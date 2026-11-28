@@ -147,6 +147,7 @@ export default function HandoverDamageMarker({ stem, views, marks = [], onChange
                 <button type="button" className="vhm-row-side" onClick={() => { setView(m.view); setSelectedId(m.id) }}>
                   {viewName(m.view)}{placed ? '' : ', position not recorded'}{m.legacy ? ' (earlier side check)' : ''}
                 </button>
+                <span className={`cc-pill ${m.carried ? 'muted' : 'warn'} vhm-origin`}>{m.carried ? 'Carried over' : 'New'}</span>
                 {readOnly ? (
                   <p>
                     {damageTypeName(m.type)}, {levelName(m.level)}{m.note ? `: ${m.note}` : ''}

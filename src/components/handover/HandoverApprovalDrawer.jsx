@@ -3,6 +3,8 @@ import { ExternalLink, AlertTriangle } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import HandoverSignOffPanel from './HandoverSignOffPanel'
 import HandoverAuthorizationPanel from './HandoverAuthorizationPanel'
+import HandoverReceiptPanel from './HandoverReceiptPanel'
+import { HANDOVER_TYPE_LABEL, RECEIVER_DECISION_LABEL, hasFullHandoverColumns } from '../../lib/handoverChecklist'
 import { getHandoverReport } from '../../lib/api/handoverReports'
 import { toUserMessage } from '../../lib/safeError'
 import { isFrozen } from '../../lib/handoverAuthorization'
@@ -36,7 +38,11 @@ export default function HandoverApprovalDrawer({ item, onClose, onActed, DrawerS
   const details = [
     ['Document no', h.document_no],
     ['Asset', h.asset_no],
-    ['Type', h.handover_type === 'checkin' ? 'Check-in' : 'Check-out'],
+    ['Type', HANDOVER_TYPE_LABEL[h.handover_type] || h.handover_type],
+    ...(hasFullHandoverColumns(h) ? [
+      ['Fit to drive', h.fit_to_drive === true ? 'Yes' : h.fit_to_drive === false ? 'No' : null],
+      ['Receiver', RECEIVER_DECISION_LABEL[h.receiver_decision || 'pending']],
+    ] : []),
     ['Handover at', fmtWhen(h.handover_at)],
     ['Handing over', h.from_signed_name || h.from_driver],
     ['Receiving', h.to_signed_name || h.to_driver],
@@ -64,6 +70,7 @@ export default function HandoverApprovalDrawer({ item, onClose, onActed, DrawerS
         </p>
       )}
       <div className="cc">
+        {row && <HandoverReceiptPanel handover={row} onDecided={() => { load(); onActed?.({ keepOpen: true }) }} />}
         {row && <HandoverAuthorizationPanel handover={row} onSigned={load} />}
         {row && <HandoverSignOffPanel handover={row} onDecided={() => { load(); onActed?.({ keepOpen: true }) }} />}
       </div>

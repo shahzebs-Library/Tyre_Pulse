@@ -18,14 +18,32 @@
  */
 
 import { damagesFromMarks } from './vehicleHandoverMarks'
+import {
+  DEFAULT_HANDOVER_TYPE, HANDOVER_TYPE_KEYS, driverReceives, defectsFromChecklist,
+  validateHandoverDetails, validateMeters, validateChecklist, validateEquipment,
+  validateDocuments, validateOutcome, validateOpenIssues, emptyChecklist, emptyEquipment,
+  emptyDocuments, asShift,
+} from './handoverChecklist'
 
+/**
+ * The full handover, in the order the driver walks it. The Flutter wizard
+ * follows the same keys and order. Labels are English fallbacks; screens read
+ * `handover.steps.<key>`.
+ */
 export const WIZARD_STEPS = [
-  { key: 'vehicle', label: 'Vehicle Details' },
-  { key: 'condition', label: 'Condition Check' },
-  { key: 'photos', label: 'Photos & Notes' },
+  { key: 'vehicle', label: 'Vehicle' },
+  { key: 'issues', label: 'Open issues' },
+  { key: 'meters', label: 'Meters' },
+  { key: 'checklist', label: 'Walk-around' },
+  { key: 'equipment', label: 'Equipment' },
+  { key: 'documents', label: 'Documents' },
+  { key: 'damage', label: 'Damage' },
+  { key: 'outcome', label: 'Outcome' },
   { key: 'signatures', label: 'Signatures' },
-  { key: 'complete', label: 'Complete' },
+  { key: 'complete', label: 'Review' },
 ]
+export const stepIndex = (key) => WIZARD_STEPS.findIndex((s) => s.key === key)
+const stepKeyOf = (step) => (typeof step === 'number' ? WIZARD_STEPS[step]?.key : step)
 
 export const ZONES = [
   { key: 'front', label: 'Front' },
@@ -49,7 +67,19 @@ export function zoneConditionMeta(key) {
 
 export const EMPTY_WIZARD = {
   asset_no: '',
-  handover_type: 'checkout',
+  handover_type: DEFAULT_HANDOVER_TYPE,
+  shift: '',
+  to_site: '',
+  site: '',
+  adblue_pct: '',
+  vehicle_class: 'general',
+  checklist: emptyChecklist('general'),
+  equipment: emptyEquipment(),
+  documents: emptyDocuments(),
+  fit_to_drive: null,
+  open_issues_reviewed: false,
+  previous_handover_id: '',
+  client_uuid: '',
   driver_name: '',
   driver_id: '',
   driver_phone: '',
@@ -145,34 +175,28 @@ export function previousReadings({ lastHandover = null, asset = null, engineHour
 
 /**
  * Step validation. Returns a list of plain-English problems; empty = can move on.
- * Step indexes follow WIZARD_STEPS (0 based).
+ * `step` is a WIZARD_STEPS key or its index. `ctx.issues` is the open-issues
+ * summary (handoverChecklist.openIssuesFrom) when the issues step is checked.
  */
-export function validateStep(step, form, prev = {}) {
+export function validateStep(step, form, prev = {}, ctx = {}) {
+  const key = stepKeyOf(step)
   const errs = []
-  if (step === 0) {
+  if (key === 'vehicle') {
     if (!String(form.asset_no || '').trim()) errs.push('Choose the vehicle being handed over.')
-    if (!['checkout', 'checkin'].includes(form.handover_type)) errs.push('Choose a handover type.')
+    if (!HANDOVER_TYPE_KEYS.includes(form.handover_type)) errs.push('Choose a handover type.')
+    else errs.push(...validateHandoverDetails(form))
     if (!String(form.driver_name || '').trim()) errs.push('Choose or enter the driver.')
-    const odo = num(form.odometer_km)
-    if (form.odometer_km !== '' && form.odometer_km != null && odo == null) errs.push('Current odometer must be a number.')
-    if (odo != null && odo < 0) errs.push('Current odometer cannot be negative.')
-    if (odo != null && prev.prevOdometer != null && odo < prev.prevOdometer) {
-      errs.push(`Current odometer cannot be lower than the previous reading (${prev.prevOdometer.toLocaleString('en-US')} km).`)
-    }
-    const fuel = num(form.fuel_level_pct)
-    if (form.fuel_level_pct !== '' && form.fuel_level_pct != null && fuel == null) errs.push('Fuel level must be a number.')
-    if (fuel != null && (fuel < 0 || fuel > 100)) errs.push('Fuel level must be between 0 and 100%.')
-    const hm = num(form.hour_meter)
-    if (form.hour_meter !== '' && form.hour_meter != null && hm == null) errs.push('Hour meter must be a number.')
-    if (hm != null && hm < 0) errs.push('Hour meter cannot be negative.')
-    if (hm != null && prev.engineHours != null && hm < prev.engineHours) {
-      errs.push(`Hour meter cannot be lower than the last reading (${prev.engineHours.toLocaleString('en-US')} h).`)
-    }
   }
-  if (step === 2) {
+  if (key === 'issues') errs.push(...validateOpenIssues(form, ctx.issues || null))
+  if (key === 'meters') errs.push(...validateMeters(form, prev))
+  if (key === 'checklist') errs.push(...validateChecklist(form.checklist))
+  if (key === 'equipment') errs.push(...validateEquipment(form.equipment))
+  if (key === 'documents') errs.push(...validateDocuments(form.documents))
+  if (key === 'damage') {
     const url = String(form.photo_url || '').trim()
     if (url && !/^https?:\/\//i.test(url)) errs.push('The photo link must start with http:// or https://.')
   }
+  if (key === 'outcome') errs.push(...validateOutcome(form))
   return errs
 }
 
@@ -183,7 +207,7 @@ export function validateStep(step, form, prev = {}) {
  */
 export function signatureProblems(form) {
   const errs = []
-  const checkout = form.handover_type !== 'checkin'
+  const checkout = driverReceives(form.handover_type)
   const handingName = String((checkout ? form.other_party : form.driver_name) || '').trim()
   const receivingName = String((checkout ? form.driver_name : form.other_party) || '').trim()
   if (!handingName) errs.push(checkout ? 'Name the person handing the vehicle over.' : 'Choose the driver returning the vehicle.')
@@ -194,8 +218,8 @@ export function signatureProblems(form) {
 }
 
 /** Every step up to (not including) `upTo` is valid. */
-export function firstInvalidStep(form, prev, upTo = WIZARD_STEPS.length) {
-  for (let i = 0; i < upTo; i++) if (validateStep(i, form, prev).length) return i
+export function firstInvalidStep(form, prev, upTo = WIZARD_STEPS.length, ctx = {}) {
+  for (let i = 0; i < upTo; i++) if (validateStep(i, form, prev, ctx).length) return i
   return -1
 }
 
@@ -212,7 +236,8 @@ export function buildHandoverPayload(form, { country = null, site = null } = {})
   const other = String(form.other_party || '').trim() || null
   const driverId = String(form.driver_id || '').trim() || null
   const otherId = String(form.other_party_id || '').trim() || null
-  const checkout = form.handover_type !== 'checkin'
+  const checkout = driverReceives(form.handover_type)
+  const type = HANDOVER_TYPE_KEYS.includes(form.handover_type) ? form.handover_type : (checkout ? 'checkout' : 'checkin')
   // Numbered picture markers are the current capture; the per-side zone map is
   // only used when no marker was placed (older drafts and callers).
   const damages = Array.isArray(form.marks) && form.marks.length
@@ -221,7 +246,7 @@ export function buildHandoverPayload(form, { country = null, site = null } = {})
   return {
     asset_no: String(form.asset_no || '').trim().toUpperCase(),
     report_no: String(form.report_no || '').trim() || null,
-    handover_type: checkout ? 'checkout' : 'checkin',
+    handover_type: type,
     from_driver: checkout ? other : driver,
     to_driver: checkout ? driver : other,
     from_driver_id: checkout ? otherId : driverId,
@@ -240,6 +265,17 @@ export function buildHandoverPayload(form, { country = null, site = null } = {})
     notes: String(form.notes || '').trim() || null,
     country: country && country !== 'All' ? country : null,
     site: String(site || form.site || '').trim() || null,
+    client_uuid: String(form.client_uuid || '').trim() || null,
+    shift: asShift(form.shift),
+    to_site: String(form.to_site || '').trim().toUpperCase() || null,
+    adblue_pct: num(form.adblue_pct),
+    checklist: Array.isArray(form.checklist) ? form.checklist : [],
+    equipment: Array.isArray(form.equipment) ? form.equipment : [],
+    documents: Array.isArray(form.documents) ? form.documents : [],
+    defects: defectsFromChecklist(form.checklist),
+    fit_to_drive: form.fit_to_drive === true ? true : form.fit_to_drive === false ? false : null,
+    open_issues_reviewed: form.open_issues_reviewed === true,
+    previous_handover_id: String(form.previous_handover_id || '').trim() || null,
   }
 }
 

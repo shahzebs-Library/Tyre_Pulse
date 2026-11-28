@@ -50,18 +50,21 @@ describe('vehicleHandoverView', () => {
 
   it('refuses a current odometer below the previous reading', () => {
     const prev = { prevOdometer: 1000 }
-    expect(validateStep(0, form({ odometer_km: '999' }), prev).join(' ')).toMatch(/lower than the previous/)
-    expect(validateStep(0, form({ odometer_km: '1000' }), prev)).toEqual([])
-    expect(validateStep(0, form({ odometer_km: '' }), prev)).toEqual([])
+    expect(validateStep('meters', form({ odometer_km: '999' }), prev).join(' ')).toMatch(/lower than the previous/)
+    expect(validateStep('meters', form({ odometer_km: '1000' }), prev)).toEqual([])
+    expect(validateStep('meters', form({ odometer_km: '' }), prev)).toEqual([])
   })
 
   it('requires vehicle and driver, and a sane fuel level', () => {
-    expect(validateStep(0, form({ asset_no: '' }), {}).length).toBe(1)
-    expect(validateStep(0, form({ driver_name: '  ' }), {}).length).toBe(1)
-    expect(validateStep(0, form({ fuel_level_pct: '120' }), {}).join(' ')).toMatch(/between 0 and 100/)
-    expect(validateStep(2, form({ photo_url: 'javascript:alert(1)' }), {}).length).toBe(1)
-    expect(firstInvalidStep(form({ asset_no: '' }), {})).toBe(0)
-    expect(firstInvalidStep(form(), {})).toBe(-1)
+    const v = (p) => form({ handover_type: 'checkout', ...p })
+    expect(validateStep('vehicle', v({ asset_no: '' }), {}).length).toBe(1)
+    expect(validateStep('vehicle', v({ driver_name: '  ' }), {}).length).toBe(1)
+    expect(validateStep('vehicle', form({ shift: '' }), {}).join(' ')).toMatch(/shift/)
+    expect(validateStep('meters', form({ fuel_level_pct: '120' }), {}).join(' ')).toMatch(/between 0 and 100/)
+    expect(validateStep('damage', form({ photo_url: 'javascript:alert(1)' }), {}).length).toBe(1)
+    expect(firstInvalidStep(v({ asset_no: '' }), {})).toBe(0)
+    // A blank form stops at the walk-around: every check must be answered.
+    expect(firstInvalidStep(v(), {}, 8)).toBe(3)
   })
 
   it('step states', () => {
@@ -70,7 +73,7 @@ describe('vehicleHandoverView', () => {
 
   it('maps the chosen driver by handover type and builds the payload', () => {
     const out = buildHandoverPayload(form({
-      other_party: 'Yard', odometer_km: '1200', fuel_level_pct: '', zones: { ...EMPTY_WIZARD.zones, rear: 'dent' }, signature: '<svg></svg>',
+      handover_type: 'checkout', other_party: 'Yard', odometer_km: '1200', fuel_level_pct: '', zones: { ...EMPTY_WIZARD.zones, rear: 'dent' }, signature: '<svg></svg>',
     }), { country: 'KSA' })
     expect(out).toMatchObject({
       asset_no: 'TM514', handover_type: 'checkout', to_driver: 'Ali', from_driver: 'Yard',

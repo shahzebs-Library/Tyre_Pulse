@@ -28,7 +28,11 @@ import {
   ClipboardCheck, LogOut, LogIn, ShieldAlert, X, Plus, Pencil, Trash2, Eye,
   AlertTriangle, Users, FileSpreadsheet, FileText, RefreshCw, Fuel, Car, Check,
   Search, Gauge, ArrowRight, ArrowLeft, CheckCircle2, Camera, PenLine, Truck,
+  FileCheck2, Package, History, Droplet, Clock, Sun, Moon, Wrench, Warehouse,
+  ArrowLeftRight, UserCheck, Repeat, MapPin,
 } from 'lucide-react'
+import { useLanguage } from '../contexts/LanguageContext'
+import HandoverReceiptPanel from '../components/handover/HandoverReceiptPanel'
 import Modal from '../components/ui/Modal'
 import SignatureCapture from '../components/checklist/SignatureCapture'
 import SignatureView from '../components/checklist/SignatureView'
@@ -45,7 +49,14 @@ import { useTenant } from '../contexts/TenantContext'
 import {
   listHandoverReports, getHandoverReport, createHandoverReport, updateHandoverReport, deleteHandoverReport,
   listHandoverDrivers, uploadHandoverPhoto, signHandover, getMyLinkedDriverId,
+  getVehicleOpenHandoverIssues,
 } from '../lib/api/handoverReports'
+import {
+  NEW_HANDOVER_TYPES, HANDOVER_TYPES as ALL_HANDOVER_TYPES, handoverTypeMeta, driverReceives, signersFor,
+  SHIFTS, VEHICLE_CLASSES, vehicleClassFor, syncChecklist, CHECK_RESULTS,
+  equipmentMeta, isExpired, checklistSummary, equipmentIssues, openIssuesFrom, defectsFromChecklist,
+  meterWarnings, RECEIVER_DECISIONS, hasFullHandoverColumns, decisionMeta, DEFAULT_HANDOVER_TYPE,
+} from '../lib/handoverChecklist'
 import {
   partiesFor, captureLocation, locationArgs, isFrozen, PARTY_HANDING, PARTY_RECEIVING,
   wizardSigningModes, wizardSigningProblems, onBehalfPrompt, SIGN_ON_BEHALF, SIGN_BLOCKED,
@@ -103,10 +114,40 @@ function toLocalInput(v) {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
 
-function TypePill({ type }) {
+const TYPE_ICON = {
+  checkout: LogOut, checkin: LogIn, shift_change: Repeat, reassignment: ArrowLeftRight,
+  to_workshop: Wrench, from_workshop: Wrench, site_transfer: MapPin, yard_in: Warehouse, yard_out: Warehouse,
+}
+function TypePill({ type, label }) {
   if (!HANDOVER_TYPE_LABEL[type]) return <span className="cc-na">N/A</span>
-  const Icon = type === 'checkout' ? LogOut : LogIn
-  return <span className={`cc-pill ${type === 'checkout' ? 'warn' : 'info'}`}><Icon size={11} aria-hidden="true" /> {HANDOVER_TYPE_LABEL[type]}</span>
+  const Icon = TYPE_ICON[type] || ClipboardCheck
+  return <span className={`cc-pill ${driverReceives(type) ? 'warn' : 'info'}`}><Icon size={11} aria-hidden="true" /> {label || HANDOVER_TYPE_LABEL[type]}</span>
+}
+function DecisionPill({ row, label }) {
+  if (!hasFullHandoverColumns(row)) return <span className="cc-na">N/A</span>
+  const meta = decisionMeta(row.receiver_decision || 'pending')
+  return <span className={`cc-pill ${meta.tone}`}>{label}</span>
+}
+const newUuid = () => {
+  try { if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID() } catch { /* fall through */ }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16)
+  })
+}
+
+/** One answer row of a choice list (checklist / equipment / documents). */
+function Choice({ name, value, options, onChange, label }) {
+  return (
+    <div className="vh-seg" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <label key={String(o.value)} className={`vh-seg-opt ${value === o.value ? `on ${o.tone || ''}` : ''}`}>
+          <input type="radio" name={name} checked={value === o.value} onChange={() => onChange(o.value)} />
+          <span>{o.label}</span>
+        </label>
+      ))}
+    </div>
+  )
 }
 function ConditionPill({ rating }) {
   if (!CONDITION_LABEL[rating]) return <span className="cc-na">N/A</span>
@@ -156,6 +197,31 @@ function ViewPhotos({ row }) {
   )
 }
 
+/** The walk-around, equipment and documents of a saved handover (read only). */
+function SavedChecks({ row, t }) {
+  const groups = [
+    { title: t('handover.view.checklist'), items: (row.checklist || []).map((c) => ({ key: c.key, label: t(`handover.checklist.items.${c.key}`), value: c.result ? t(`handover.checklist.results.${c.result}`) : 'N/A', bad: c.result === 'defect', note: c.note })) },
+    { title: t('handover.view.equipment'), items: (row.equipment || []).map((e) => ({ key: e.key, label: t(`handover.equipment.items.${e.key}`), value: e.present === true ? `${t('handover.equipment.present')}${e.count != null ? ` (${e.count})` : ''}${e.expiry ? `, ${e.expiry}` : ''}` : e.present === false ? t('handover.equipment.missing') : 'N/A', bad: e.present === false || (e.present === true && isExpired(e.expiry)) })) },
+    { title: t('handover.view.documents'), items: (row.documents || []).map((d) => ({ key: d.key, label: t(`handover.documents.items.${d.key}`), value: d.present === true ? t('handover.documents.carried') : d.present === false ? t('handover.documents.missing') : 'N/A', bad: d.present === false })) },
+  ]
+  return (
+    <div className="vh-saved-checks" data-testid="saved-checks">
+      {groups.map((g) => (
+        <div key={g.title} className="vh-view-section">
+          <span className="vh-view-label">{g.title}</span>
+          {g.items.length === 0 ? <span className="cc-na">{t('handover.view.none')}</span> : (
+            <ul className="vh-saved-list">
+              {g.items.map((it) => (
+                <li key={it.key} className={it.bad ? 'bad' : ''}><span>{it.label}</span><b>{it.value}</b>{it.note ? <small>{it.note}</small> : null}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function InfoField({ label, value }) {
   return (
     <div className="vh-info">
@@ -165,16 +231,16 @@ function InfoField({ label, value }) {
   )
 }
 
-function Stepper({ step, onJump }) {
+function Stepper({ step, onJump, labelOf, aria }) {
   return (
-    <ol className="vh-stepper" aria-label="Handover steps">
+    <ol className="vh-stepper" aria-label={aria}>
       {WIZARD_STEPS.map((s, i) => {
         const st = stepState(i, step)
         return (
           <li key={s.key} className={`vh-step ${st}`}>
             <button type="button" onClick={() => onJump(i)} aria-current={st === 'active' ? 'step' : undefined} disabled={st === 'todo'}>
               <span className="vh-step-num">{st === 'done' ? <Check size={14} aria-hidden="true" /> : i + 1}</span>
-              <span className="vh-step-label">{s.label}</span>
+              <span className="vh-step-label">{labelOf ? labelOf(s) : s.label}</span>
             </button>
           </li>
         )
@@ -186,6 +252,9 @@ function Stepper({ step, onJump }) {
 const SITE_REQUIRED = 'Enter the site of this handover. The fleet register has no site for this asset.'
 
 export default function VehicleHandover() {
+  const { t } = useLanguage()
+  const h = (k, v) => t(`handover.${k}`, v)
+  const typeLabel = (key) => (HANDOVER_TYPE_LABEL[key] ? t(`handover.types.${key}.label`) : 'N/A')
   const { activeCountry, appSettings } = useSettings()
   const { branding } = useTenant()
   const company = branding?.legal_name || branding?.display_name || appSettings?.company_name || 'TyrePulse'
@@ -248,7 +317,7 @@ export default function VehicleHandover() {
   const [myDriverId, setMyDriverId] = useState(null)
   useEffect(() => { let live = true; getMyLinkedDriverId().then((v) => { if (live) setMyDriverId(v) }); return () => { live = false } }, [])
   const signModes = useMemo(() => {
-    const checkout = form.handover_type !== 'checkin'
+    const checkout = driverReceives(form.handover_type)
     const handingId = (checkout ? form.other_party_id : form.driver_id) || null
     const receivingId = (checkout ? form.driver_id : form.other_party_id) || null
     return wizardSigningModes({ handingDriverId: handingId, receivingDriverId: receivingId, myDriverId })
@@ -292,10 +361,21 @@ export default function VehicleHandover() {
     setPhotoPreviews((p) => { const n = { ...p }; delete n[ref]; return n })
   }, [])
 
+  // Open issues of the previous handover: the server summary when the database
+  // has get_vehicle_open_handover_issues (null = not there yet, fall back to the
+  // loaded register), else the latest loaded row.
+  const [openIssues, setOpenIssues] = useState({ loading: false, data: null, asset: '' })
+  const [defectBusy, setDefectBusy] = useState('')
+  const [defectPreviews, setDefectPreviews] = useState({})
+
   const lookupAsset = useCallback(async (code) => {
     const assetNo = String(code || '').trim().toUpperCase()
     if (!assetNo) return
     setAsset({ loading: true, row: null, error: '', looked: assetNo }); setHours(null)
+    setOpenIssues({ loading: true, data: null, asset: assetNo })
+    getVehicleOpenHandoverIssues(assetNo)
+      .then((d) => setOpenIssues((cur) => (cur.asset === assetNo ? { loading: false, data: d, asset: assetNo } : cur)))
+      .catch(() => setOpenIssues((cur) => (cur.asset === assetNo ? { loading: false, data: null, asset: assetNo } : cur)))
     try {
       const [m, eh] = await Promise.all([
         getAssetMatches(assetNo, activeCountry),
@@ -330,16 +410,61 @@ export default function VehicleHandover() {
   const artStem = useMemo(() => handoverStemFor(wizardAsset), [wizardAsset])
   const artViews = useMemo(() => handoverViewsFor(wizardAsset || { asset_no: form.asset_no }), [wizardAsset, form.asset_no])
 
-  const startWizard = (type = 'checkout') => {
-    setTab('new'); setStep(0); setForm({ ...EMPTY_WIZARD, handover_type: type })
+  // The walk-around follows the vehicle class: from the fleet register's type,
+  // else the asset number prefix (TM mixer, MP pump). Answers already given are
+  // kept for the items that still apply.
+  const autoClass = vehicleClassFor(wizardAsset?.vehicle_type, form.asset_no)
+  const classTouched = useRef(false)
+  useEffect(() => {
+    if (classTouched.current) return
+    setForm((f) => (f.vehicle_class === autoClass ? f : { ...f, vehicle_class: autoClass, checklist: syncChecklist(f.checklist, autoClass) }))
+  }, [autoClass])
+  const setVehicleClass = (cls) => {
+    classTouched.current = true
+    setForm((f) => ({ ...f, vehicle_class: cls, checklist: syncChecklist(f.checklist, cls) }))
+  }
+  const setCheck = (key, patch) => setForm((f) => ({ ...f, checklist: f.checklist.map((c) => (c.key === key ? { ...c, ...patch } : c)) }))
+  const setEquip = (key, patch) => setForm((f) => ({ ...f, equipment: f.equipment.map((e) => (e.key === key ? { ...e, ...patch } : e)) }))
+  const setDoc = (key, patch) => setForm((f) => ({ ...f, documents: f.documents.map((d) => (d.key === key ? { ...d, ...patch } : d)) }))
+  const markRestOk = () => setForm((f) => ({ ...f, checklist: f.checklist.map((c) => (c.result ? c : { ...c, result: 'ok' })) }))
+  const onDefectPhoto = async (key, file) => {
+    if (!file) return
+    setDefectBusy(key); setPhotoError('')
+    try {
+      const ref = await uploadHandoverPhoto(file, 0)
+      let url = null
+      try { url = await resolveStorageUrl(ref) } catch { /* preview best-effort */ }
+      setCheck(key, { photo: ref })
+      setDefectPreviews((p) => ({ ...p, [ref]: url }))
+    } catch (err) {
+      setPhotoError(toUserMessage(err, 'Could not add the photo.'))
+    } finally {
+      setDefectBusy('')
+    }
+  }
+
+  const issueSource = openIssues.asset && openIssues.asset === form.asset_no.trim().toUpperCase()
+    ? (openIssues.data && (openIssues.data.handover_id || openIssues.data.id) ? openIssues.data : (openIssues.data && typeof openIssues.data === 'object' ? null : lastHandover))
+    : lastHandover
+  const issues = useMemo(() => openIssuesFrom(issueSource), [issueSource])
+  const validationCtx = { issues }
+  const carryMarks = useMemo(() => (issues ? marksFromDamages(issues.damages).marks : []), [issues])
+  const hasCarried = form.marks.some((m) => m.carried)
+  const carryOver = () => setForm((f) => ({ ...f, marks: [...carryMarks.map((m) => ({ ...m, carried: true })), ...f.marks.filter((m) => !m.carried)] }))
+
+  const startWizard = (type = DEFAULT_HANDOVER_TYPE) => {
+    setTab('new'); setStep(0); setForm({ ...EMPTY_WIZARD, handover_type: type, client_uuid: newUuid() })
+    classTouched.current = false
+    setOpenIssues({ loading: false, data: null, asset: '' }); setDefectPreviews({})
     setStepErrors([]); setSaveError(''); setSaved(null); setAsset({ loading: false, row: null, error: '', looked: '' }); setHours(null)
     setSignKey((k) => k + 1)
     setPhotoPreviews({}); setPhotoError('')
     setLocation({ busy: false, reading: null })
   }
+  const formForCheck = () => ({ ...form, site: resolveHandoverSite(assetRow, form) || '' })
   const next = () => {
     const errs = [
-      ...validateStep(step, form, prev),
+      ...validateStep(step, formForCheck(), prev, validationCtx),
       ...(step === 0 && !resolveHandoverSite(assetRow, form) ? [SITE_REQUIRED] : []),
       ...(WIZARD_STEPS[step]?.key === 'signatures' ? wizardSigningProblems(signatureProblems(form), form, signModes) : []),
     ]
@@ -350,8 +475,9 @@ export default function VehicleHandover() {
   const jump = (i) => { if (i <= step) { setStepErrors([]); setStep(i) } }
   const goComplete = () => {
     setTab('new')
-    const bad = firstInvalidStep(form, prev, WIZARD_STEPS.length - 1)
-    if (bad >= 0) { setStep(bad); setStepErrors(validateStep(bad, form, prev)) } else { setStepErrors([]); setStep(WIZARD_STEPS.length - 1) }
+    const f = formForCheck()
+    const bad = firstInvalidStep(f, prev, WIZARD_STEPS.length - 1, validationCtx)
+    if (bad >= 0) { setStep(bad); setStepErrors(validateStep(bad, f, prev, validationCtx)) } else { setStepErrors([]); setStep(WIZARD_STEPS.length - 1) }
   }
   const pickDriver = (text) => {
     const m = matchDriver(driverOpts, text)
@@ -366,8 +492,9 @@ export default function VehicleHandover() {
   }
 
   const completeHandover = async () => {
-    const bad = firstInvalidStep(form, prev, WIZARD_STEPS.length - 1)
-    if (bad >= 0) { setStep(bad); setStepErrors(validateStep(bad, form, prev)); return }
+    const f = formForCheck()
+    const bad = firstInvalidStep(f, prev, WIZARD_STEPS.length - 1, validationCtx)
+    if (bad >= 0) { setStep(bad); setStepErrors(validateStep(bad, f, prev, validationCtx)); return }
     // Site isolation only protects a handover that carries its site, so every
     // handover is saved with one: the asset's fleet site, else the one chosen.
     const site = resolveHandoverSite(assetRow, form)
@@ -379,12 +506,14 @@ export default function VehicleHandover() {
     setSaving(true); setSaveError('')
     let row = null
     try {
+      const prevId = issues?.handoverId && /^[0-9a-f-]{36}$/i.test(String(issues.handoverId)) ? issues.handoverId : ''
       const payload = buildHandoverPayload(
-        { ...form, artwork_stem: artStem, signature: null },
+        { ...form, artwork_stem: artStem, signature: null, previous_handover_id: prevId, client_uuid: form.client_uuid || newUuid() },
         { country: asset.row?.country || activeCountry, site },
       )
       row = await createHandoverReport(payload)
-      const isCheckout = form.handover_type !== 'checkin'
+      const savedBasic = !!row?._basic
+      const isCheckout = driverReceives(form.handover_type)
       const handingName = isCheckout ? form.other_party : form.driver_name
       const receivingName = isCheckout ? form.driver_name : form.other_party
       if (row?._legacy) {
@@ -406,7 +535,7 @@ export default function VehicleHandover() {
         }
         row = (await getHandoverReport(row.id)) || row
       }
-      setSaved(row)
+      setSaved(row ? { ...row, _basic: savedBasic } : row)
       await load()
     } catch (err) {
       setSaveError(row?.id
@@ -424,22 +553,26 @@ export default function VehicleHandover() {
   const [conditionFilter, setConditionFilter] = useState('')
   const [cleanFilter, setCleanFilter] = useState('')
   const [damagedOnly, setDamagedOnly] = useState(false)
+  const [decisionFilter, setDecisionFilter] = useState('')
+  const [unfitOnly, setUnfitOnly] = useState(false)
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
   const [search, setSearch] = useState('')
   const countryOptions = useMemo(() => [...new Set(all.map((r) => r.country).filter(Boolean))].sort(), [all])
   const filtered = useMemo(() => filterHandovers(all, {
     country: countryFilter, type: typeFilter, condition: conditionFilter, cleanliness: cleanFilter,
-    damagedOnly, from: fromDate, to: toDate, search,
-  }), [all, countryFilter, typeFilter, conditionFilter, cleanFilter, damagedOnly, fromDate, toDate, search])
+    damagedOnly, from: fromDate, to: toDate, search, decision: decisionFilter, unfitOnly,
+  }), [all, countryFilter, typeFilter, conditionFilter, cleanFilter, damagedOnly, fromDate, toDate, search, decisionFilter, unfitOnly])
   const kpi = useMemo(() => handoverKpis(filtered, { now: asOf }), [filtered, asOf])
   const mix = useMemo(() => conditionMix(filtered), [filtered])
   const trend = useMemo(() => monthlyHandoverTrend(filtered, { now: asOf }), [filtered, asOf])
   const leaders = useMemo(() => assetDamageLeaders(filtered), [filtered])
   const stillOut = useMemo(() => vehiclesStillOut(filtered), [filtered])
-  const hasFilters = !!(countryFilter || typeFilter || conditionFilter || cleanFilter || damagedOnly || fromDate || toDate || search)
+  const hasFilters = !!(countryFilter || typeFilter || conditionFilter || cleanFilter || damagedOnly || fromDate || toDate || search || decisionFilter || unfitOnly)
+  const tracksDecisions = all.some(hasFullHandoverColumns)
   const clearFilters = () => {
     setCountryFilter(''); setTypeFilter(''); setConditionFilter(''); setCleanFilter('')
+    setDecisionFilter(''); setUnfitOnly(false)
     setDamagedOnly(false); setFromDate(''); setToDate(''); setSearch('')
   }
   const na = rows === null
@@ -567,7 +700,7 @@ export default function VehicleHandover() {
         </div>
       ),
     },
-    { key: 'handover_type', header: 'Type', sortValue: (r) => HANDOVER_TYPE_LABEL[r.handover_type] || '', cell: (r) => <TypePill type={r.handover_type} /> },
+    { key: 'handover_type', header: h('register.type'), sortValue: (r) => HANDOVER_TYPE_LABEL[r.handover_type] || '', cell: (r) => <TypePill type={r.handover_type} label={typeLabel(r.handover_type)} /> },
     { key: 'from_driver', header: 'From driver', cell: (r) => r.from_driver || <span className="cc-na">N/A</span> },
     { key: 'to_driver', header: 'To driver', cell: (r) => r.to_driver || <span className="cc-na">N/A</span> },
     { key: 'handover_at', header: 'Handover at', sortValue: (r) => (r.handover_at ? new Date(r.handover_at).getTime() : -Infinity), cell: (r) => fmtDateTime(r.handover_at) },
@@ -579,6 +712,14 @@ export default function VehicleHandover() {
       cell: (r) => (damageCount(r) > 0 ? <span className="cc-pill warn"><ShieldAlert size={11} aria-hidden="true" /> {damageCount(r)}</span> : <span className="cc-na">None logged</span>),
     },
     { key: 'cleanliness', header: 'Cleanliness', cell: (r) => cap(r.cleanliness) },
+    {
+      key: 'fit', header: h('register.fit'), sortValue: (r) => (r.fit_to_drive === false ? 0 : r.fit_to_drive === true ? 2 : 1),
+      cell: (r) => (r.fit_to_drive === false ? <span className="cc-pill bad">{h('register.fitNo')}</span> : r.fit_to_drive === true ? <span className="cc-pill good">{h('register.fitYes')}</span> : <span className="cc-na">N/A</span>),
+    },
+    {
+      key: 'receipt', header: h('register.decision'), sortValue: (r) => (hasFullHandoverColumns(r) ? r.receiver_decision || 'pending' : ''),
+      cell: (r) => <DecisionPill row={r} label={hasFullHandoverColumns(r) ? t(`handover.receipt.statuses.${r.receiver_decision || 'pending'}`) : ''} />,
+    },
     { key: 'signoff', header: 'Sign-off', sortValue: (r) => statusSummary(r).text, cell: (r) => <SignOffPill row={r} /> },
     {
       key: 'actions', header: '', sortable: false,
@@ -590,24 +731,35 @@ export default function VehicleHandover() {
         </div>
       ),
     },
-  ], [openEdit])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  ], [openEdit, t])
 
-  const checkout = form.handover_type !== 'checkin'
+  const checkout = driverReceives(form.handover_type)
   const assetRow = asset.looked && asset.looked === form.asset_no.trim().toUpperCase() ? asset.row : null
-  const nextLabel = WIZARD_STEPS[step + 1]?.label
+  const stepLabel = (st) => (st ? t(`handover.steps.${st.key}`) : '')
+  const nextLabel = stepLabel(WIZARD_STEPS[step + 1])
+  const stepKey = WIZARD_STEPS[step]?.key
+  const typeMeta = handoverTypeMeta(form.handover_type) || handoverTypeMeta(DEFAULT_HANDOVER_TYPE)
+  const signers = signersFor(form.handover_type)
+  const roleText = (role) => t(`handover.types.${typeMeta.key}.${role}`)
+  const csum = checklistSummary(form.checklist)
+  const eqIssues = equipmentIssues(form.equipment)
+  const docsMissing = form.documents.filter((d) => d.present === false).map((d) => t(`handover.documents.items.${d.key}`))
+  const defects = defectsFromChecklist(form.checklist)
+  const warnings = stepKey === 'meters' ? meterWarnings(form, prev) : []
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className="cc vh-page">
       <div className="vh-hero-wrap">
         <PageHero
-          title="Vehicle Handover"
-          lead="Complete handover process with condition check, odometer, fuel level, photos and digital signatures."
+          title={h('title')}
+          lead={h('lead')}
           imgLight="/dashboard/hero-history-light.webp"
           imgDark="/dashboard/hero-history-dark.webp"
         />
         <div className="vh-hero-actions">
-          <button type="button" className="cc-btn-ghost" onClick={() => startWizard('checkout')} disabled={failed}><LogOut size={15} aria-hidden="true" /> Check Out</button>
+          <button type="button" className="cc-btn-ghost" onClick={() => startWizard()} disabled={failed}><Plus size={15} aria-hidden="true" /> {h('newHandover')}</button>
           <button type="button" className="cc-btn-primary" onClick={goComplete} disabled={failed || !!saved}><CheckCircle2 size={15} aria-hidden="true" /> Complete</button>
         </div>
       </div>
@@ -635,28 +787,29 @@ export default function VehicleHandover() {
 
       <Tabs
         variant="line" label="Handover sections" value={tab} onChange={setTab}
-        tabs={[{ key: 'new', label: 'New handover' }, { key: 'register', label: 'Handover register', count: na ? null : all.length }]}
+        tabs={[{ key: 'new', label: h('tabs.new') }, { key: 'register', label: h('tabs.register'), count: na ? null : all.length }]}
       />
 
       {tab === 'new' && (
         <>
-          <Card><Stepper step={step} onJump={jump} /></Card>
+          <Card><Stepper step={step} onJump={jump} labelOf={stepLabel} aria={h('stepsAria')} /></Card>
 
           {saved ? (
             <Card title="Handover recorded">
               <div className="vh-done">
                 <CheckCircle2 size={40} aria-hidden="true" />
-                <p><b>{saved.asset_no}</b> {saved.handover_type === 'checkin' ? 'checked in from' : 'checked out to'} {(saved.handover_type === 'checkin' ? saved.from_driver : saved.to_driver) || 'the driver'}.</p>
+                <p><b>{saved.asset_no}</b>, {typeLabel(saved.handover_type)}: {saved.from_driver || 'N/A'} <ArrowRight size={13} aria-hidden="true" /> {saved.to_driver || 'N/A'}.</p>
+                {saved._basic && <p className="vh-note" role="status">{h('basicSaved')}</p>}
                 {saved.document_no && <p>Document no <b>{saved.document_no}</b>{saved.to_signed_at ? ', signed by both drivers and sent for sign-off.' : '.'}</p>}
                 <div className="vh-actions">
                   <button type="button" className="cc-btn-ghost" onClick={() => setTab('register')}>View register</button>
-                  <button type="button" className="cc-btn-primary" onClick={() => startWizard('checkout')}><Plus size={14} aria-hidden="true" /> Start another handover</button>
+                  <button type="button" className="cc-btn-primary" onClick={() => startWizard(form.handover_type)}><Plus size={14} aria-hidden="true" /> Start another handover</button>
                 </div>
               </div>
             </Card>
           ) : (
             <>
-              {step === 0 && (
+              {stepKey === 'vehicle' && (
                 <div className="vh-grid">
                   <div className="vh-col">
                     <Card title="Vehicle Information" sub="Pick the vehicle by asset number; details come from the fleet register.">
@@ -690,25 +843,44 @@ export default function VehicleHandover() {
                       </div>
                     </Card>
 
-                    <Card title="Handover Type">
-                      <div className="vh-radio-row" role="radiogroup" aria-label="Handover type">
-                        {[
-                          { key: 'checkout', label: 'Check Out', sub: 'Vehicle is handed to a driver', icon: LogOut },
-                          { key: 'checkin', label: 'Check In', sub: 'Vehicle is returned by a driver', icon: LogIn },
-                        ].map((o) => (
-                          <label key={o.key} className={`vh-radio ${form.handover_type === o.key ? 'on' : ''}`}>
-                            <input type="radio" name="vh-type" value={o.key} checked={form.handover_type === o.key} onChange={() => setF('handover_type', o.key)} />
-                            <o.icon size={18} aria-hidden="true" />
-                            <span><b>{o.label}</b><small>{o.sub}</small></span>
-                          </label>
-                        ))}
+                    <Card title={h('typeTitle')} sub={t(signers.receiverAccepts ? 'handover.signersAccept' : 'handover.signers', { handing: roleText('handing'), receiving: roleText('receiving') })}>
+                      <div className="vh-radio-row vh-type-grid" role="radiogroup" aria-label={h('typeTitle')}>
+                        {(typeMeta.legacy ? [...NEW_HANDOVER_TYPES, typeMeta] : NEW_HANDOVER_TYPES).map((o) => {
+                          const Icon = TYPE_ICON[o.key] || ClipboardCheck
+                          return (
+                            <label key={o.key} className={`vh-radio ${form.handover_type === o.key ? 'on' : ''}`}>
+                              <input type="radio" name="vh-type" value={o.key} checked={form.handover_type === o.key} onChange={() => setF('handover_type', o.key)} />
+                              <Icon size={18} aria-hidden="true" />
+                              <span><b>{t(`handover.types.${o.key}.label`)}</b><small>{t(`handover.types.${o.key}.sub`)}</small></span>
+                            </label>
+                          )
+                        })}
                       </div>
+                      {typeMeta.needsShift && <p className="vh-hint vh-sub-label">{h('shift.title')}</p>}
+                      {typeMeta.needsShift && (
+                        <div className="vh-radio-row" role="radiogroup" aria-label={h('shift.title')} data-testid="wizard-shift">
+                          {SHIFTS.map((sh) => (
+                            <label key={sh.key} className={`vh-radio ${form.shift === sh.key ? 'on' : ''}`}>
+                              <input type="radio" name="vh-shift" value={sh.key} checked={form.shift === sh.key} onChange={() => setF('shift', sh.key)} />
+                              {sh.key === 'night' ? <Moon size={18} aria-hidden="true" /> : <Sun size={18} aria-hidden="true" />}
+                              <span><b>{h(`shift.${sh.key}`)}</b></span>
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                      {typeMeta.needsToSite && (
+                        <label className="cc-field" data-testid="wizard-to-site">
+                          <span>{h('toSite.label')}</span>
+                          <input className="vh-input" value={form.to_site} maxLength={80} placeholder={h('toSite.placeholder')} onChange={(e) => setF('to_site', e.target.value)} />
+                          <small className="vh-hint">{h('toSite.hint')}</small>
+                        </label>
+                      )}
                     </Card>
 
                     <Card title="Driver Information" sub={drivers.error ? drivers.error : undefined}>
                       <div className="vh-form-grid">
                         <label className="cc-field">
-                          <span>{checkout ? 'Driver receiving the vehicle' : 'Driver returning the vehicle'}</span>
+                          <span>{checkout ? roleText('receiving') : roleText('handing')}</span>
                           <input className="vh-input" list="vh-driver-list" placeholder={drivers.loading ? 'Loading drivers...' : 'Search or select driver'} value={form.driver_name} onChange={(e) => pickDriver(e.target.value)} />
                           <datalist id="vh-driver-list">
                             {driverOpts.map((d) => <option key={d.id} value={d.name}>{d.code}</option>)}
@@ -719,7 +891,7 @@ export default function VehicleHandover() {
                           <input className="vh-input" value={form.driver_phone} readOnly placeholder="From the driver register" />
                         </label>
                         <label className="cc-field">
-                          <span>{checkout ? 'Handed over by' : 'Received by'}</span>
+                          <span>{checkout ? roleText('handing') : roleText('receiving')}</span>
                           <input className="vh-input" list="vh-driver-list" placeholder="Driver from the register, or a name" value={form.other_party} maxLength={200} onChange={(e) => pickOther(e.target.value)} />
                           <small className="vh-hint">{form.other_party_id ? 'Matched to the driver register.' : 'Signs the handover as the other party.'}</small>
                         </label>
@@ -741,51 +913,176 @@ export default function VehicleHandover() {
                     <Card title="Condition Overview" sub={artStem ? 'The picture of this vehicle. Damage is marked on it in the Condition Check step.' : 'Choose the vehicle to see its picture. Damage is marked in the Condition Check step.'}>
                       <HandoverDamageMarker stem={artStem} views={artViews} marks={form.marks} compact />
                     </Card>
-                    <Card title="Odometer & Fuel">
-                      <div className="vh-readings">
-                        <div className="vh-reading">
-                          <Gauge size={16} aria-hidden="true" />
-                          <div>
-                            <span>Previous odometer</span>
-                            <b>{prev.prevOdometer != null ? `${fmtInt(prev.prevOdometer)} km` : <span className="cc-na">N/A</span>}</b>
-                            {prev.odometerSource && <small>{prev.odometerSource}</small>}
-                          </div>
-                        </div>
-                        <label className="cc-field">
-                          <span>Current odometer (km)</span>
-                          <input className="vh-input" type="number" min="0" step="1" inputMode="numeric" value={form.odometer_km} onChange={(e) => setF('odometer_km', e.target.value)} />
-                          {deltas.kmSince != null && deltas.kmSince >= 0 && <small className="vh-hint">{fmtInt(deltas.kmSince)} km since the previous reading</small>}
-                        </label>
-                        <div className="vh-reading">
-                          <Fuel size={16} aria-hidden="true" />
-                          <div>
-                            <span>Previous fuel</span>
-                            <b>{prev.prevFuel != null ? `${prev.prevFuel}%` : <span className="cc-na">N/A</span>}</b>
-                            {prev.prevHandoverAt && <small>{fmtDateTime(prev.prevHandoverAt)}</small>}
-                          </div>
-                        </div>
-                        <label className="cc-field">
-                          <span>Hour meter (h)</span>
-                          <input className="vh-input" type="number" min="0" step="0.1" inputMode="decimal" value={form.hour_meter} onChange={(e) => setF('hour_meter', e.target.value)} />
-                          {prev.engineHours != null && <small className="vh-hint">Last reading {fmtInt(prev.engineHours)} h</small>}
-                        </label>
-                        <label className="cc-field">
-                          <span>Current fuel level (%)</span>
-                          <input className="vh-input" type="number" min="0" max="100" step="1" inputMode="numeric" value={form.fuel_level_pct} onChange={(e) => setF('fuel_level_pct', e.target.value)} />
-                          {num(form.fuel_level_pct) != null && num(form.fuel_level_pct) >= 0 && num(form.fuel_level_pct) <= 100 && (
-                            <span className="vh-fuel" aria-hidden="true"><i style={{ width: `${num(form.fuel_level_pct)}%` }} /></span>
-                          )}
-                        </label>
-                      </div>
-                    </Card>
-                    <Card title="Handover Notes">
-                      <textarea className="vh-input vh-textarea" aria-label="Handover notes" placeholder="Anything the next driver or the workshop should know" value={form.notes} maxLength={8000} onChange={(e) => setF('notes', e.target.value)} />
-                    </Card>
                   </div>
                 </div>
               )}
 
-              {step === 1 && (
+              {stepKey === 'issues' && (
+                <Card title={h('issues.title')} sub={h('issues.sub')}>
+                  {!form.asset_no.trim() ? <p className="vh-note">{h('issues.chooseVehicle')}</p>
+                    : openIssues.loading && openIssues.asset === form.asset_no.trim().toUpperCase() ? <div className="cc-skel" style={{ height: 80 }} aria-label={h('issues.loading')} />
+                      : !issues ? <div className="cc-empty" data-testid="issues-none">{h('issues.noPrevious')}</div> : (
+                        <div className="vh-issues" data-testid="issues-list">
+                          <p className="vh-hint"><History size={13} aria-hidden="true" /> {h('issues.from', { doc: issues.documentNo || '', when: fmtDateTime(issues.at) })}</p>
+                          {(issues.fromDriver || issues.toDriver) && <p className="vh-hint">{h('issues.drivers', { from: issues.fromDriver || 'N/A', to: issues.toDriver || 'N/A' })}</p>}
+                          {!issues.hasIssues && <p className="vh-note">{h('issues.none')}</p>}
+                          {issues.unfit && <p className="vh-error" role="status"><AlertTriangle size={14} aria-hidden="true" /> {h('issues.unfit')}</p>}
+                          {issues.defects.length > 0 && (
+                            <div className="vh-issue-block"><b>{h('issues.defects')}</b>
+                              <ul>{issues.defects.map((d, i) => <li key={`${d.key || d.item}-${i}`}>{d.key ? t(`handover.checklist.items.${d.key}`) : d.item}{d.note ? `: ${d.note}` : ''}</li>)}</ul>
+                            </div>
+                          )}
+                          {issues.damages.length > 0 && <div className="vh-issue-block"><b>{h('issues.damage')}</b> <span className="cc-pill warn">{issues.damages.length}</span></div>}
+                          {issues.missingEquipment.length > 0 && <div className="vh-issue-block"><b>{h('issues.missingEquipment')}</b> {issues.missingEquipment.join(', ')}</div>}
+                          {issues.notes && <div className="vh-issue-block"><b>{h('issues.notes')}</b><p className="vh-review-notes">{issues.notes}</p></div>}
+                          {issues.hasIssues && (
+                            <label className="vh-check" data-testid="issues-reviewed">
+                              <input type="checkbox" checked={!!form.open_issues_reviewed} onChange={(e) => setF('open_issues_reviewed', e.target.checked)} /> {h('issues.reviewed')}
+                            </label>
+                          )}
+                        </div>
+                      )}
+                </Card>
+              )}
+
+              {stepKey === 'meters' && (
+                <Card title={h('meters.title')} sub={h('meters.sub')}>
+                  <div className="vh-meters">
+                    <label className="cc-field">
+                      <span><Gauge size={14} aria-hidden="true" /> {h('meters.odometer')}</span>
+                      <input className="vh-input" type="number" min="0" step="1" inputMode="numeric" value={form.odometer_km} onChange={(e) => setF('odometer_km', e.target.value)} />
+                      <small className="vh-hint">{prev.prevOdometer != null ? h('meters.previous', { value: `${fmtInt(prev.prevOdometer)} km${prev.odometerSource ? ` (${prev.odometerSource})` : ''}` }) : h('meters.notRecorded')}</small>
+                      {deltas.kmSince != null && deltas.kmSince >= 0 && <small className="vh-hint">{h('meters.kmSince', { km: fmtInt(deltas.kmSince) })}</small>}
+                    </label>
+                    <label className="cc-field">
+                      <span><Clock size={14} aria-hidden="true" /> {h('meters.hourMeter')}</span>
+                      <input className="vh-input" type="number" min="0" step="0.1" inputMode="decimal" value={form.hour_meter} onChange={(e) => setF('hour_meter', e.target.value)} />
+                      <small className="vh-hint">{prev.engineHours != null ? h('meters.previous', { value: `${fmtInt(prev.engineHours)} h` }) : h('meters.notRecorded')}</small>
+                    </label>
+                    <label className="cc-field">
+                      <span><Fuel size={14} aria-hidden="true" /> {h('meters.fuel')}</span>
+                      <input className="vh-input" type="number" min="0" max="100" step="1" inputMode="numeric" value={form.fuel_level_pct} onChange={(e) => setF('fuel_level_pct', e.target.value)} />
+                      {num(form.fuel_level_pct) != null && num(form.fuel_level_pct) >= 0 && num(form.fuel_level_pct) <= 100 && (
+                        <span className="vh-fuel" aria-hidden="true"><i style={{ width: `${num(form.fuel_level_pct)}%` }} /></span>
+                      )}
+                      <small className="vh-hint">{prev.prevFuel != null ? h('meters.previous', { value: `${prev.prevFuel}%` }) : h('meters.notRecorded')}</small>
+                    </label>
+                    <label className="cc-field">
+                      <span><Droplet size={14} aria-hidden="true" /> {h('meters.adblue')}</span>
+                      <input className="vh-input" type="number" min="0" max="100" step="1" inputMode="numeric" value={form.adblue_pct} onChange={(e) => setF('adblue_pct', e.target.value)} />
+                      {num(form.adblue_pct) != null && num(form.adblue_pct) >= 0 && num(form.adblue_pct) <= 100 && (
+                        <span className="vh-fuel adblue" aria-hidden="true"><i style={{ width: `${num(form.adblue_pct)}%` }} /></span>
+                      )}
+                    </label>
+                  </div>
+                  {warnings.map((w) => <p key={w} className="vh-note" role="status"><AlertTriangle size={13} aria-hidden="true" /> {w}</p>)}
+                </Card>
+              )}
+
+              {stepKey === 'checklist' && (
+                <Card
+                  title={h('checklist.title')}
+                  sub={h('checklist.sub')}
+                  action={<button type="button" className="cc-btn-ghost" onClick={markRestOk} disabled={!csum.unanswered}><Check size={14} aria-hidden="true" /> {h('checklist.allOk')}</button>}
+                >
+                  <div className="vh-check-head">
+                    <label className="cc-field"><span>{h('checklist.class')}</span>
+                      <select className="cc-select" value={form.vehicle_class} onChange={(e) => setVehicleClass(e.target.value)}>
+                        {VEHICLE_CLASSES.map((c) => <option key={c} value={c}>{h(`checklist.classes.${c}`)}</option>)}
+                      </select>
+                    </label>
+                    <span className="vh-hint">{h('checklist.progress', { done: csum.total - csum.unanswered, total: csum.total })}</span>
+                  </div>
+                  <ul className="vh-checklist" data-testid="wizard-checklist">
+                    {form.checklist.map((c) => (
+                      <li key={c.key} className={`vh-check-row ${c.result || 'todo'}`}>
+                        <div className="vh-check-main">
+                          <span className="vh-check-label">{t(`handover.checklist.items.${c.key}`)}</span>
+                          <Choice
+                            name={`chk-${c.key}`} label={t(`handover.checklist.items.${c.key}`)} value={c.result}
+                            onChange={(v) => setCheck(c.key, { result: v })}
+                            options={CHECK_RESULTS.map((r) => ({ value: r.key, label: h(`checklist.results.${r.key}`), tone: r.key === 'defect' ? 'bad' : r.key === 'ok' ? 'good' : '' }))}
+                          />
+                        </div>
+                        {c.result === 'defect' && (
+                          <div className="vh-defect">
+                            <label className="cc-field"><span>{h('checklist.note')}</span>
+                              <input className="vh-input" value={c.note} maxLength={1000} placeholder={h('checklist.notePh')} onChange={(e) => setCheck(c.key, { note: e.target.value })} />
+                            </label>
+                            <div className="vh-defect-photo">
+                              {c.photo && safeImageSrc(defectPreviews[c.photo]) ? <img src={safeImageSrc(defectPreviews[c.photo])} alt={h('checklist.photo')} /> : c.photo ? <span className="vh-photo-pending"><Camera size={16} aria-hidden="true" /></span> : null}
+                              <label className="cc-btn-ghost vh-file-btn">
+                                <Camera size={14} aria-hidden="true" /> {defectBusy === c.key ? h('checklist.uploading') : c.photo ? h('checklist.replacePhoto') : h('checklist.addPhoto')}
+                                <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden aria-label={h('checklist.photo')} disabled={!!defectBusy} onChange={(e) => { onDefectPhoto(c.key, e.target.files?.[0]); e.target.value = '' }} />
+                              </label>
+                            </div>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  {photoError && <p className="vh-note" role="alert">{photoError}</p>}
+                </Card>
+              )}
+
+              {stepKey === 'equipment' && (
+                <Card title={h('equipment.title')} sub={h('equipment.sub')}>
+                  <ul className="vh-checklist" data-testid="wizard-equipment">
+                    {form.equipment.map((e) => {
+                      const meta = equipmentMeta(e.key) || {}
+                      const expired = e.present === true && isExpired(e.expiry)
+                      return (
+                        <li key={e.key} className={`vh-check-row ${e.present === false ? 'defect' : e.present === true ? 'ok' : 'todo'}`}>
+                          <div className="vh-check-main">
+                            <span className="vh-check-label"><Package size={14} aria-hidden="true" /> {h(`equipment.items.${e.key}`)}</span>
+                            <Choice
+                              name={`eq-${e.key}`} label={h(`equipment.items.${e.key}`)} value={e.present}
+                              onChange={(v) => setEquip(e.key, { present: v })}
+                              options={[{ value: true, label: h('equipment.present'), tone: 'good' }, { value: false, label: h('equipment.missing'), tone: 'bad' }]}
+                            />
+                          </div>
+                          {e.present === true && (meta.counted || meta.hasExpiry) && (
+                            <div className="vh-defect">
+                              {meta.counted && (
+                                <label className="cc-field"><span>{h('equipment.count')}</span>
+                                  <input className="vh-input" type="number" min="1" step="1" inputMode="numeric" value={e.count ?? ''} onChange={(ev) => setEquip(e.key, { count: ev.target.value })} />
+                                </label>
+                              )}
+                              {meta.hasExpiry && (
+                                <label className="cc-field"><span>{h('equipment.expiry')}</span>
+                                  <input className="vh-input" type="date" value={e.expiry || ''} onChange={(ev) => setEquip(e.key, { expiry: ev.target.value })} />
+                                  {expired && <span className="cc-pill bad">{h('equipment.expired')}</span>}
+                                </label>
+                              )}
+                            </div>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </Card>
+              )}
+
+              {stepKey === 'documents' && (
+                <Card title={h('documents.title')} sub={h('documents.sub')}>
+                  <ul className="vh-checklist" data-testid="wizard-documents">
+                    {form.documents.map((d) => (
+                      <li key={d.key} className={`vh-check-row ${d.present === false ? 'defect' : d.present === true ? 'ok' : 'todo'}`}>
+                        <div className="vh-check-main">
+                          <span className="vh-check-label"><FileCheck2 size={14} aria-hidden="true" /> {h(`documents.items.${d.key}`)}</span>
+                          <Choice
+                            name={`doc-${d.key}`} label={h(`documents.items.${d.key}`)} value={d.present}
+                            onChange={(v) => setDoc(d.key, { present: v })}
+                            options={[{ value: true, label: h('documents.carried'), tone: 'good' }, { value: false, label: h('documents.missing'), tone: 'bad' }]}
+                          />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+
+              {stepKey === 'damage' && (
                 <div className="vh-grid">
                   <div className="vh-col">
                     <Card title="Overall condition">
@@ -808,43 +1105,76 @@ export default function VehicleHandover() {
                         ))}
                       </div>
                     </Card>
+                    <Card title={h('damage.photosTitle')} sub="Take or upload photos of the vehicle at handover. They are stored securely with this record.">
+                      <div className="vh-photo-grid">
+                        {(form.photos || []).map((ref) => (
+                          <div key={ref} className="vh-photo-tile">
+                            {safeImageSrc(photoPreviews[ref])
+                              ? <img src={safeImageSrc(photoPreviews[ref])} alt="Handover photo" />
+                              : <span className="vh-photo-pending"><Camera size={18} aria-hidden="true" /></span>}
+                            <button type="button" className="vh-photo-del" onClick={() => removePhoto(ref)} aria-label="Remove photo"><X size={13} /></button>
+                          </div>
+                        ))}
+                        <button type="button" className="vh-photo-add" onClick={() => photoInputRef.current?.click()} disabled={photoBusy}>
+                          <Camera size={20} aria-hidden="true" />
+                          <span>{photoBusy ? 'Uploading...' : 'Add photos'}</span>
+                        </button>
+                        <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple hidden aria-label="Add handover photos" onChange={onAddPhotos} />
+                      </div>
+                      {photoError && <p className="vh-note" role="alert">{photoError}</p>}
+                    </Card>
                   </div>
                   <div className="vh-col">
-                    <Card title="Mark damage on the vehicle" sub="Switch sides with the arrows or thumbnails, then click the picture where the damage is. Each marker is numbered.">
+                    <Card
+                      title="Mark damage on the vehicle"
+                      sub="Switch sides with the arrows or thumbnails, then click the picture where the damage is. Each marker is numbered."
+                      action={carryMarks.length > 0 && !hasCarried ? <button type="button" className="cc-btn-ghost" onClick={carryOver} data-testid="carry-over"><History size={14} aria-hidden="true" /> {h('damage.carryOver', { count: carryMarks.length })}</button> : undefined}
+                    >
+                      {hasCarried && <p className="vh-hint">{h('damage.carriedDone')}</p>}
                       <HandoverDamageMarker stem={artStem} views={artViews} marks={form.marks} onChange={setMarks} />
                     </Card>
                   </div>
                 </div>
               )}
 
-              {step === 2 && (
+              {stepKey === 'outcome' && (
                 <div className="vh-grid">
-                  <Card title="Photos" sub="Take or upload photos of the vehicle at handover. They are stored securely with this record.">
-                    <div className="vh-photo-grid">
-                      {(form.photos || []).map((ref) => (
-                        <div key={ref} className="vh-photo-tile">
-                          {safeImageSrc(photoPreviews[ref])
-                            ? <img src={safeImageSrc(photoPreviews[ref])} alt="Handover photo" />
-                            : <span className="vh-photo-pending"><Camera size={18} aria-hidden="true" /></span>}
-                          <button type="button" className="vh-photo-del" onClick={() => removePhoto(ref)} aria-label="Remove photo"><X size={13} /></button>
-                        </div>
-                      ))}
-                      <button type="button" className="vh-photo-add" onClick={() => photoInputRef.current?.click()} disabled={photoBusy}>
-                        <Camera size={20} aria-hidden="true" />
-                        <span>{photoBusy ? 'Uploading...' : 'Add photos'}</span>
-                      </button>
-                      <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple hidden aria-label="Add handover photos" onChange={onAddPhotos} />
-                    </div>
-                    {photoError && <p className="vh-note" role="alert">{photoError}</p>}
-                    {!(form.photos || []).length && !photoBusy && <p className="vh-hint">No photos added yet.</p>}
-                  </Card>
-                  <Card title="Notes">
-                    <textarea className="vh-input vh-textarea tall" aria-label="Handover notes" placeholder="For example: minor scratch on the rear left panel, noted at handover" value={form.notes} maxLength={8000} onChange={(e) => setF('notes', e.target.value)} />
-                  </Card>
+                  <div className="vh-col">
+                    <Card title={h('outcome.title')} sub={h('outcome.sub')}>
+                      <div className="vh-radio-row" role="radiogroup" aria-label={h('outcome.title')} data-testid="wizard-fit">
+                        {[
+                          { v: true, label: h('outcome.fit'), sub: h('outcome.fitSub'), icon: CheckCircle2 },
+                          { v: false, label: h('outcome.unfit'), sub: h('outcome.unfitSub'), icon: AlertTriangle },
+                        ].map((o) => (
+                          <label key={String(o.v)} className={`vh-radio ${form.fit_to_drive === o.v ? `on ${o.v ? '' : 'bad'}` : ''}`}>
+                            <input type="radio" name="vh-fit" checked={form.fit_to_drive === o.v} onChange={() => setF('fit_to_drive', o.v)} />
+                            <o.icon size={18} aria-hidden="true" />
+                            <span><b>{o.label}</b><small>{o.sub}</small></span>
+                          </label>
+                        ))}
+                      </div>
+                      <label className="cc-field">
+                        <span>{h('outcome.notes')}</span>
+                        <textarea className="vh-input vh-textarea tall" aria-label={h('outcome.notes')} placeholder={h('outcome.notesPh')} value={form.notes} maxLength={8000} onChange={(e) => setF('notes', e.target.value)} />
+                      </label>
+                    </Card>
+                  </div>
+                  <div className="vh-col">
+                    <Card title={h('outcome.defectsTitle')}>
+                      {defects.length === 0 ? <div className="cc-empty">{h('outcome.noDefects')}</div> : (
+                        <ul className="vh-defect-list">
+                          {defects.map((d) => <li key={d.key}><AlertTriangle size={13} aria-hidden="true" /> <b>{t(`handover.checklist.items.${d.key}`)}</b>{d.note ? `: ${d.note}` : ''}</li>)}
+                        </ul>
+                      )}
+                      {(eqIssues.missing.length > 0 || eqIssues.expired.length > 0) && (
+                        <p className="vh-note">{h('review.missingList', { list: [...eqIssues.missing, ...eqIssues.expired].join(', ') })}</p>
+                      )}
+                    </Card>
+                  </div>
                 </div>
               )}
 
-              {step === 3 && (() => {
+              {stepKey === 'signatures' && (() => {
                 const parties = partiesFor(form.handover_type)
                 const nameOf = (party) => (party === parties.driverParty ? form.driver_name : form.other_party)
                 const pad = (party, key, label) => (
@@ -897,16 +1227,24 @@ export default function VehicleHandover() {
                 )
               })()}
 
-              {step === 4 && (
+              {stepKey === 'complete' && (
                 <Card title="Review and complete" sub="Check the details, then complete the handover.">
                   <div className="vh-review">
                     <InfoField label="Vehicle" value={form.asset_no.trim().toUpperCase()} />
-                    <InfoField label="Handover type" value={HANDOVER_TYPE_LABEL[form.handover_type]} />
-                    <InfoField label={checkout ? 'To driver' : 'From driver'} value={form.driver_name} />
-                    <InfoField label={checkout ? 'Handed over by' : 'Received by'} value={form.other_party} />
+                    <InfoField label={h('review.type')} value={typeLabel(form.handover_type)} />
+                    {typeMeta.needsShift && <InfoField label={h('review.shift')} value={form.shift ? h(`shift.${form.shift}`) : null} />}
+                    {typeMeta.needsToSite && <InfoField label={h('review.toSite')} value={form.to_site.trim().toUpperCase() || null} />}
+                    <InfoField label={checkout ? roleText('receiving') : roleText('handing')} value={form.driver_name} />
+                    <InfoField label={checkout ? roleText('handing') : roleText('receiving')} value={form.other_party} />
                     <InfoField label="Handover at" value={form.handover_at ? fmtDateTime(form.handover_at) : 'Now'} />
                     <InfoField label="Odometer" value={num(form.odometer_km) != null ? fmtKm(form.odometer_km) : null} />
                     <InfoField label="Fuel level" value={num(form.fuel_level_pct) != null ? fmtFuel(form.fuel_level_pct) : null} />
+                    <InfoField label={h('review.adblue')} value={num(form.adblue_pct) != null ? fmtFuel(form.adblue_pct) : null} />
+                    <InfoField label={h('review.issuesReviewed')} value={!issues?.hasIssues ? h('review.noIssues') : form.open_issues_reviewed ? h('review.reviewed') : h('review.notReviewed')} />
+                    <InfoField label={h('review.checklist')} value={h('review.checklistValue', { ok: csum.ok, defect: csum.defect, na: csum.na })} />
+                    <InfoField label={h('review.equipment')} value={eqIssues.missing.length || eqIssues.expired.length ? h('review.missingList', { list: [...eqIssues.missing, ...eqIssues.expired].join(', ') }) : h('review.equipmentAll')} />
+                    <InfoField label={h('review.documents')} value={docsMissing.length ? h('review.missingList', { list: docsMissing.join(', ') }) : h('review.documentsAll')} />
+                    <InfoField label={h('review.fit')} value={form.fit_to_drive === true ? h('review.yes') : form.fit_to_drive === false ? h('review.no') : h('review.notSet')} />
                     <InfoField label="Overall condition" value={CONDITION_LABEL[form.condition_rating]} />
                     <InfoField label="Cleanliness" value={cap(form.cleanliness)} />
                     <InfoField label="Damage marks" value={String(form.marks.length)} />
@@ -934,7 +1272,7 @@ export default function VehicleHandover() {
                 <div className="vh-actions">
                   {step > 0 && <button type="button" className="cc-btn-ghost" onClick={back} disabled={saving}><ArrowLeft size={14} aria-hidden="true" /> Back</button>}
                   {step < WIZARD_STEPS.length - 1
-                    ? <button type="button" className="cc-btn-primary" onClick={next} disabled={failed}>Next: {nextLabel} <ArrowRight size={14} aria-hidden="true" /></button>
+                    ? <button type="button" className="cc-btn-primary" onClick={next} disabled={failed}>{h('next', { step: nextLabel })} <ArrowRight size={14} aria-hidden="true" /></button>
                     : <button type="button" className="cc-btn-primary" onClick={completeHandover} disabled={saving || failed}><CheckCircle2 size={14} aria-hidden="true" /> {saving ? 'Saving...' : 'Complete handover'}</button>}
                 </div>
               </div>
@@ -952,6 +1290,9 @@ export default function VehicleHandover() {
             <Kpi icon={Car} tone="t-orange" loading={kpiLoading} display={na ? 'N/A' : fmtInt(kpi.stillOut)} label="Vehicles still out" />
             <Kpi icon={ShieldAlert} tone="t-red" loading={kpiLoading} display={na ? 'N/A' : fmtRate(kpi.poorRate)} label={na ? 'Poor condition rate' : `Poor condition, ${kpi.poorConditionCount} of ${kpi.ratedReports} rated`} />
             <Kpi icon={AlertTriangle} tone="t-amber" loading={kpiLoading} display={na ? 'N/A' : fmtRate(kpi.damageRate)} label={na ? 'Reports with damage' : `With damage, ${kpi.totalDamages} logged`} onClick={() => setDamagedOnly(true)} />
+            <Kpi icon={UserCheck} tone="t-amber" loading={kpiLoading} display={na || kpi.pendingAcceptance == null ? 'N/A' : fmtInt(kpi.pendingAcceptance)} label={h('register.pendingAcceptance')} onClick={tracksDecisions ? () => setDecisionFilter('pending') : undefined} />
+            <Kpi icon={X} tone="t-red" loading={kpiLoading} display={na || kpi.refused == null ? 'N/A' : fmtInt(kpi.refused)} label={h('register.refused')} onClick={tracksDecisions ? () => setDecisionFilter('refused') : undefined} />
+            <Kpi icon={Wrench} tone="t-red" loading={kpiLoading} display={na || kpi.unfit == null ? 'N/A' : fmtInt(kpi.unfit)} label={h('register.unfit')} onClick={tracksDecisions ? () => setUnfitOnly(true) : undefined} />
           </div>
           <div className="vh-kpi-foot">
             <span><Fuel size={13} aria-hidden="true" /> Average fuel at handover: <b>{na ? (kpiLoading ? '...' : 'N/A') : fmtRate(kpi.avgFuelPct)}</b></span>
@@ -1014,7 +1355,7 @@ export default function VehicleHandover() {
                 <button type="button" className="cc-btn-ghost" onClick={load} disabled={refreshing}><RefreshCw size={14} aria-hidden="true" /> Refresh</button>
                 <button type="button" className="cc-btn-ghost" onClick={doExcel} disabled={!filtered.length}><FileSpreadsheet size={14} aria-hidden="true" /> Excel</button>
                 <button type="button" className="cc-btn-ghost" onClick={doPdf} disabled={!filtered.length}><FileText size={14} aria-hidden="true" /> PDF</button>
-                <button type="button" className="cc-btn-primary" onClick={() => startWizard('checkout')} disabled={failed}><Plus size={14} aria-hidden="true" /> New handover</button>
+                <button type="button" className="cc-btn-primary" onClick={() => startWizard()} disabled={failed}><Plus size={14} aria-hidden="true" /> {h('newHandover')}</button>
               </div>
             )}
           >
@@ -1032,8 +1373,16 @@ export default function VehicleHandover() {
               )}
               <label className="cc-field"><span>Type</span>
                 <select className="cc-select" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-                  <option value="">All types</option><option value="checkout">Check-out</option><option value="checkin">Check-in</option>
+                  <option value="">{h('register.allTypes')}</option>
+                  {ALL_HANDOVER_TYPES.map((ty) => <option key={ty.key} value={ty.key}>{typeLabel(ty.key)}</option>)}
                 </select></label>
+              {tracksDecisions && (
+                <label className="cc-field"><span>{h('register.decision')}</span>
+                  <select className="cc-select" value={decisionFilter} onChange={(e) => setDecisionFilter(e.target.value)}>
+                    <option value="">{h('register.anyDecision')}</option>
+                    {RECEIVER_DECISIONS.map((d) => <option key={d.key} value={d.key}>{t(`handover.receipt.statuses.${d.key}`)}</option>)}
+                  </select></label>
+              )}
               <label className="cc-field"><span>Condition</span>
                 <select className="cc-select" value={conditionFilter} onChange={(e) => setConditionFilter(e.target.value)}>
                   <option value="">All conditions</option>
@@ -1048,6 +1397,7 @@ export default function VehicleHandover() {
               <label className="cc-field"><span>From</span><input type="date" className="vh-input" value={fromDate} onChange={(e) => setFromDate(e.target.value)} /></label>
               <label className="cc-field"><span>To</span><input type="date" className="vh-input" value={toDate} onChange={(e) => setToDate(e.target.value)} /></label>
               <label className="vh-check"><input type="checkbox" checked={damagedOnly} onChange={(e) => setDamagedOnly(e.target.checked)} /> Only with damage</label>
+              {tracksDecisions && <label className="vh-check"><input type="checkbox" checked={unfitOnly} onChange={(e) => setUnfitOnly(e.target.checked)} /> {h('register.unfitOnly')}</label>}
               {hasFilters && <button type="button" className="cc-btn-ghost" onClick={clearFilters}><X size={14} aria-hidden="true" /> Clear</button>}
             </div>
             {failed ? <div className="cc-empty">Handover reports are unavailable.</div> : (
@@ -1068,7 +1418,11 @@ export default function VehicleHandover() {
         {viewing && (
           <div className="cc vh-view">
             <div className="vh-review">
-              <InfoField label="Type" value={HANDOVER_TYPE_LABEL[viewing.handover_type]} />
+              <InfoField label="Type" value={typeLabel(viewing.handover_type)} />
+              {viewing.shift && <InfoField label={h('view.shift')} value={h(`shift.${viewing.shift}`)} />}
+              {viewing.to_site && <InfoField label={h('view.toSite')} value={viewing.to_site} />}
+              {num(viewing.adblue_pct) != null && <InfoField label={h('view.adblue')} value={fmtFuel(viewing.adblue_pct)} />}
+              {hasFullHandoverColumns(viewing) && <InfoField label={h('view.fit')} value={viewing.fit_to_drive === true ? h('review.yes') : viewing.fit_to_drive === false ? h('review.no') : null} />}
               <InfoField label="Report no" value={viewing.report_no} />
               <InfoField label="Handover at" value={fmtDateTime(viewing.handover_at)} />
               <InfoField label="From driver" value={viewing.from_driver} />
@@ -1082,6 +1436,7 @@ export default function VehicleHandover() {
               {num(viewing.hour_meter) != null && <InfoField label="Hour meter" value={`${fmtInt(num(viewing.hour_meter))} h`} />}
               {viewing.site && <InfoField label="Site" value={viewing.site} />}
             </div>
+            {hasFullHandoverColumns(viewing) && <SavedChecks row={viewing} t={t} />}
             <SavedMarks row={viewing} country={activeCountry} />
             {viewing.notes && <p className="vh-review-notes">{viewing.notes}</p>}
             <div className="vh-view-section">
@@ -1099,6 +1454,7 @@ export default function VehicleHandover() {
                 <SignatureView value={viewing.signature_url} label="Driver (single signature)" name={viewing.handover_type === 'checkin' ? (viewing.from_driver || null) : (viewing.to_driver || null)} />
               </div>
             )}
+            <HandoverReceiptPanel handover={viewing} onDecided={() => { load(); refreshViewing(viewing.id) }} />
             <HandoverAuthorizationPanel handover={viewing} onSigned={() => { load(); refreshViewing(viewing.id) }} />
             <HandoverSignOffPanel handover={viewing} onDecided={() => { load(); refreshViewing(viewing.id) }} />
           </div>
@@ -1115,7 +1471,7 @@ export default function VehicleHandover() {
               <input className="input w-full" value={editForm.report_no} maxLength={120} onChange={(e) => setE('report_no', e.target.value)} /></label>
             <label className="block"><span className="label">Handover type</span>
               <select className="input w-full" value={editForm.handover_type} onChange={(e) => setE('handover_type', e.target.value)}>
-                <option value="checkout">Check-out</option><option value="checkin">Check-in</option>
+                {ALL_HANDOVER_TYPES.map((ty) => <option key={ty.key} value={ty.key}>{typeLabel(ty.key)}</option>)}
               </select></label>
             <label className="block"><span className="label">Handover date and time</span>
               <input className="input w-full" type="datetime-local" value={editForm.handover_at} onChange={(e) => setE('handover_at', e.target.value)} /></label>
@@ -1183,7 +1539,7 @@ export default function VehicleHandover() {
         )}
       >
         <p className="text-sm text-[var(--text-muted)]">
-          {confirmDelete?.asset_no || 'Report'}, {HANDOVER_TYPE_LABEL[confirmDelete?.handover_type] || 'N/A'}, {fmtDateTime(confirmDelete?.handover_at)}. This cannot be undone.
+          {confirmDelete?.asset_no || 'Report'}, {typeLabel(confirmDelete?.handover_type)}, {fmtDateTime(confirmDelete?.handover_at)}. This cannot be undone.
         </p>
       </Modal>
     </div>

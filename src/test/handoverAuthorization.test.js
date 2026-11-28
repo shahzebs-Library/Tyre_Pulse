@@ -76,7 +76,7 @@ describe('wizard signatures and payload', () => {
   })
 
   it('refuses a falling hour meter', () => {
-    expect(validateStep(0, { ...base, hour_meter: '10' }, { engineHours: 20 }).join(' ')).toMatch(/lower than the last reading/)
+    expect(validateStep('meters', { ...base, hour_meter: '10' }, { engineHours: 20 }).join(' ')).toMatch(/lower than the last reading/)
   })
 })
 

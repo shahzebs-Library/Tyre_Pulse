@@ -128,6 +128,9 @@ export function normalizeMarker(raw) {
     note: String(raw.note || '').slice(0, DAMAGE_NOTE_MAX),
     photo_url: cleanPhoto(raw.photo_url),
     legacy: !!raw.legacy,
+    // Damage already recorded on the previous handover and carried onto this
+    // one, as opposed to damage found now.
+    carried: raw.carried === true,
   }
 }
 
@@ -192,6 +195,7 @@ export function damagesFromMarks(marks = [], { stem = null } = {}) {
       level: m.level,
       note: m.note || null,
       photo_url: m.photo_url || null,
+      carried: m.carried === true,
       stem: safeStem,
       label: markLabel(m),
     }))

@@ -1,0 +1,279 @@
+{
+  "title": "Vehicle Handover",
+  "lead": "Full handover between drivers, shifts, the workshop, sites and the yard: open issues, meters, walk-around, equipment, documents, damage, fit to drive and both signatures.",
+  "newHandover": "New handover",
+  "stepsAria": "Handover steps",
+  "next": "Next: {step}",
+  "steps": {
+    "vehicle": "Vehicle",
+    "issues": "Open issues",
+    "meters": "Meters",
+    "checklist": "Walk-around",
+    "equipment": "Equipment",
+    "documents": "Documents",
+    "damage": "Damage",
+    "outcome": "Outcome",
+    "signatures": "Signatures",
+    "complete": "Review"
+  },
+  "typeTitle": "Handover type",
+  "types": {
+    "shift_change": {
+      "label": "Shift change",
+      "sub": "Day and night driver on the same vehicle",
+      "handing": "Outgoing driver",
+      "receiving": "Incoming driver"
+    },
+    "reassignment": {
+      "label": "Reassignment",
+      "sub": "The vehicle moves to a new driver for good",
+      "handing": "Previous driver",
+      "receiving": "New driver"
+    },
+    "to_workshop": {
+      "label": "To workshop",
+      "sub": "Driver leaves the vehicle at the workshop",
+      "handing": "Driver",
+      "receiving": "Workshop receiver"
+    },
+    "from_workshop": {
+      "label": "From workshop",
+      "sub": "Vehicle returns to a driver after repair",
+      "handing": "Workshop",
+      "receiving": "Driver"
+    },
+    "site_transfer": {
+      "label": "Site transfer",
+      "sub": "Vehicle moves from one site to another",
+      "handing": "Sending site",
+      "receiving": "Receiving driver"
+    },
+    "yard_in": {
+      "label": "Yard in",
+      "sub": "Driver parks the vehicle in the yard or pool",
+      "handing": "Driver",
+      "receiving": "Yard keeper"
+    },
+    "yard_out": {
+      "label": "Yard out",
+      "sub": "Vehicle leaves the yard to a driver",
+      "handing": "Yard keeper",
+      "receiving": "Driver"
+    },
+    "checkout": {
+      "label": "Check-out",
+      "sub": "Vehicle is handed to a driver",
+      "handing": "Handed over by",
+      "receiving": "Driver"
+    },
+    "checkin": {
+      "label": "Check-in",
+      "sub": "Vehicle is returned by a driver",
+      "handing": "Driver",
+      "receiving": "Received by"
+    }
+  },
+  "signers": "Signs: {handing}, then {receiving}, then the supervisor.",
+  "signersAccept": "Signs: {handing}, then {receiving}, then the supervisor. {receiving} also accepts or refuses the vehicle.",
+  "shift": {
+    "title": "Shift",
+    "day": "Day shift",
+    "night": "Night shift"
+  },
+  "toSite": {
+    "label": "Moving to site",
+    "placeholder": "For example: RIYADH",
+    "hint": "The site that receives the vehicle."
+  },
+  "issues": {
+    "title": "Open issues from the previous handover",
+    "sub": "Read what the last driver reported before you take the vehicle.",
+    "loading": "Loading the previous handover...",
+    "noPrevious": "No previous handover for this vehicle.",
+    "none": "The previous handover reported no defects, damage or missing equipment.",
+    "chooseVehicle": "Choose the vehicle first.",
+    "from": "Last handover {doc} on {when}",
+    "drivers": "From {from} to {to}",
+    "defects": "Defects",
+    "damage": "Damage marks",
+    "missingEquipment": "Missing equipment",
+    "unfit": "The vehicle was handed over as NOT fit to drive.",
+    "notes": "Notes",
+    "reviewed": "I have read these open issues and checked them on the vehicle."
+  },
+  "meters": {
+    "title": "Meters",
+    "sub": "Read the meters on the vehicle now. A reading lower than the last one is refused.",
+    "odometer": "Odometer (km)",
+    "hourMeter": "Hour meter (h)",
+    "fuel": "Fuel level (%)",
+    "adblue": "AdBlue level (%)",
+    "previous": "Previous: {value}",
+    "kmSince": "{km} km since the previous reading",
+    "notRecorded": "No previous reading"
+  },
+  "checklist": {
+    "title": "Walk-around checklist",
+    "sub": "Check each item on the vehicle. A defect needs a note and a photo.",
+    "class": "Vehicle class",
+    "classes": {
+      "general": "General vehicle",
+      "mixer": "Transit mixer",
+      "pump": "Concrete pump"
+    },
+    "allOk": "Mark the rest OK",
+    "progress": "{done} of {total} checked",
+    "results": {
+      "ok": "OK",
+      "defect": "Defect",
+      "na": "N/A"
+    },
+    "note": "What is wrong",
+    "notePh": "For example: front left indicator not working",
+    "photo": "Photo of the defect",
+    "addPhoto": "Add photo",
+    "replacePhoto": "Replace photo",
+    "uploading": "Uploading...",
+    "items": {
+      "tyres_wheel_nuts": "Tyres and wheel nuts",
+      "lights_indicators": "Lights and indicators",
+      "mirrors": "Mirrors",
+      "glass_wipers": "Glass and wipers",
+      "brakes_air": "Brakes and air leaks",
+      "fluids_leaks": "Fluids and leaks",
+      "horn": "Horn",
+      "seat_belt": "Seat belt",
+      "exhaust_smoke": "Exhaust smoke",
+      "body_load": "Body and load",
+      "drum": "Drum",
+      "chute_pins": "Chute and pins",
+      "travel_latch": "Travel latch",
+      "water_tank_pump": "Water tank and pump",
+      "hydraulics_pto": "Hydraulics and PTO",
+      "boom": "Boom",
+      "outriggers": "Outriggers",
+      "hoses_clamps": "Hoses and clamps",
+      "remote": "Remote control"
+    }
+  },
+  "equipment": {
+    "title": "Equipment on the vehicle",
+    "sub": "Count what is handed over with the vehicle.",
+    "present": "Present",
+    "missing": "Missing",
+    "count": "How many",
+    "expiry": "Expiry date",
+    "expired": "Expired",
+    "items": {
+      "fire_extinguisher": "Fire extinguisher",
+      "first_aid_kit": "First aid kit",
+      "warning_triangle": "Warning triangle",
+      "jack": "Jack",
+      "spare_tyre": "Spare tyre",
+      "wheel_spanner": "Wheel spanner",
+      "keys": "Keys",
+      "fuel_card": "Fuel card",
+      "radio_tablet": "Radio or tablet"
+    }
+  },
+  "documents": {
+    "title": "Documents in the vehicle",
+    "sub": "Confirm the documents the driver must carry.",
+    "carried": "Carried",
+    "missing": "Missing",
+    "items": {
+      "registration": "Registration (Istimara)",
+      "insurance": "Insurance",
+      "operating_card": "Operating card",
+      "driver_card": "Driver card"
+    }
+  },
+  "damage": {
+    "carryOver": "Carry over {count} marks from the previous handover",
+    "carriedDone": "Marks from the previous handover are shown as carried over. New marks are damage found now.",
+    "photosTitle": "Photos"
+  },
+  "outcome": {
+    "title": "Outcome",
+    "sub": "Decide whether the vehicle can be driven. An unfit vehicle alerts the workshop and the supervisors.",
+    "fit": "Fit to drive",
+    "fitSub": "The vehicle is safe to use",
+    "unfit": "Not fit to drive",
+    "unfitSub": "Do not use the vehicle until it is repaired",
+    "notes": "Handover notes",
+    "notesPh": "Anything the next driver or the workshop should know",
+    "defectsTitle": "Defects found on this handover",
+    "noDefects": "No defects found on the walk-around."
+  },
+  "review": {
+    "type": "Handover type",
+    "shift": "Shift",
+    "toSite": "Moving to site",
+    "adblue": "AdBlue",
+    "checklist": "Walk-around",
+    "checklistValue": "{ok} OK, {defect} defect, {na} N/A",
+    "equipment": "Equipment",
+    "equipmentAll": "All present",
+    "documents": "Documents",
+    "documentsAll": "All carried",
+    "missingList": "Missing: {list}",
+    "fit": "Fit to drive",
+    "yes": "Yes",
+    "no": "No",
+    "notSet": "Not set",
+    "issuesReviewed": "Open issues",
+    "reviewed": "Reviewed",
+    "notReviewed": "Not reviewed",
+    "noIssues": "None"
+  },
+  "receipt": {
+    "title": "Receiving driver decision",
+    "statuses": {
+      "pending": "Waiting for acceptance",
+      "accepted": "Accepted",
+      "accepted_with_notes": "Accepted with notes",
+      "refused": "Refused"
+    },
+    "accept": "Accept",
+    "acceptNotes": "Accept with notes",
+    "refuse": "Refuse",
+    "note": "Notes or reason",
+    "notePh": "Required when you accept with notes or refuse",
+    "reviewed": "I reviewed the open issues from the previous handover.",
+    "decidedAt": "Decided {when}",
+    "dueBy": "Accept by {when}",
+    "waitingHint": "The receiving driver checks the vehicle and accepts or refuses it.",
+    "cannotDecide": "Only the receiving driver or a supervisor can accept or refuse.",
+    "saving": "Saving...",
+    "notAvailable": "Acceptance is not switched on for this database yet."
+  },
+  "register": {
+    "pendingAcceptance": "Waiting for acceptance",
+    "refused": "Refused by the receiver",
+    "unfit": "Handed over unfit",
+    "decision": "Receiver",
+    "anyDecision": "Any decision",
+    "unfitOnly": "Only unfit to drive",
+    "fit": "Fit",
+    "fitYes": "Fit",
+    "fitNo": "Unfit",
+    "allTypes": "All types",
+    "type": "Type"
+  },
+  "view": {
+    "shift": "Shift",
+    "toSite": "Moving to site",
+    "adblue": "AdBlue",
+    "fit": "Fit to drive",
+    "checklist": "Walk-around checklist",
+    "equipment": "Equipment",
+    "documents": "Documents",
+    "defects": "Defects",
+    "none": "Not recorded on this handover."
+  },
+  "basicSaved": "This database has not had the full handover update yet. The checklist, equipment, documents and outcome were saved in the notes.",
+  "tabs": {
+    "new": "New handover",
+    "register": "Handover register"
+  }
+}

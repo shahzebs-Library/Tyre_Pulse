@@ -17,12 +17,16 @@
  * check-in the picked driver HANDS it back.
  */
 
+import { driverReceives } from './handoverChecklist'
+
 export const PARTY_HANDING = 'handing'
 export const PARTY_RECEIVING = 'receiving'
 
 /** Which wizard role sits in which party for a handover type. */
 export function partiesFor(handoverType) {
-  const checkin = handoverType === 'checkin'
+  // On a check-in, to-workshop or yard-in the picked driver hands the vehicle
+  // over; on every other type the picked driver receives it.
+  const checkin = !driverReceives(handoverType)
   return {
     driverParty: checkin ? PARTY_HANDING : PARTY_RECEIVING,
     otherParty: checkin ? PARTY_RECEIVING : PARTY_HANDING,

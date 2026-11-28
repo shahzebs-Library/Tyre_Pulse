@@ -16,9 +16,15 @@
  */
 import { damageCount, summariseHandovers, toFiniteNumber } from './handoverReports'
 import { damageSummaryText } from './vehicleHandoverMarks'
+import { HANDOVER_TYPE_KEYS, HANDOVER_TYPE_LABEL as TYPE_LABEL, RECEIVER_DECISION_LABEL, hasFullHandoverColumns } from './handoverChecklist'
 
-export const HANDOVER_TYPES = ['checkout', 'checkin']
-export const HANDOVER_TYPE_LABEL = { checkout: 'Check-out', checkin: 'Check-in' }
+export const HANDOVER_TYPES = HANDOVER_TYPE_KEYS
+export const HANDOVER_TYPE_LABEL = TYPE_LABEL
+
+/** Receiver decision of a row, or null when the row predates the full handover. */
+export function receiverDecisionOf(r) {
+  return hasFullHandoverColumns(r) ? (r.receiver_decision || 'pending') : null
+}
 export const CONDITIONS = ['excellent', 'good', 'fair', 'poor']
 export const CONDITION_LABEL = { excellent: 'Excellent', good: 'Good', fair: 'Fair', poor: 'Poor' }
 export const CLEANLINESS = ['clean', 'acceptable', 'dirty']
@@ -52,6 +58,8 @@ export function filterHandovers(rows = [], f = {}) {
       if (f.condition === NOT_RATED ? CONDITIONS.includes(r?.condition_rating) : r?.condition_rating !== f.condition) return false
     }
     if (f.cleanliness && r?.cleanliness !== f.cleanliness) return false
+    if (f.decision && receiverDecisionOf(r) !== f.decision) return false
+    if (f.unfitOnly && r?.fit_to_drive !== false) return false
     if (f.damagedOnly && damageCount(r) <= 0) return false
     if (fromMs != null || toMsEnd != null) {
       const t = toMs(r?.handover_at)
@@ -94,8 +102,19 @@ export function handoverKpis(rows = [], { now } = {}) {
   let fuelSum = 0
   let fuelN = 0
   let last30 = 0
+  let pendingAcceptance = 0
+  let refused = 0
+  let unfit = 0
+  let decisionTracked = 0
   const drivers = new Set()
   for (const r of list) {
+    const decision = receiverDecisionOf(r)
+    if (decision != null) {
+      decisionTracked += 1
+      if (decision === 'pending') pendingAcceptance += 1
+      if (decision === 'refused') refused += 1
+    }
+    if (r?.fit_to_drive === false) unfit += 1
     if (CONDITIONS.includes(r?.condition_rating)) {
       rated += 1
       if (r.condition_rating === 'poor' || r.condition_rating === 'fair') poorOrFair += 1
@@ -121,6 +140,11 @@ export function handoverKpis(rows = [], { now } = {}) {
     last30Days: last30,
     distinctDrivers: drivers.size,
     stillOut: vehiclesStillOut(list).length,
+    // Null when no row carries the full-handover columns (database not updated
+    // yet), so the tiles read N/A rather than a reassuring 0.
+    pendingAcceptance: decisionTracked ? pendingAcceptance : null,
+    refused: decisionTracked ? refused : null,
+    unfit: decisionTracked ? unfit : null,
   }
 }
 
@@ -178,7 +202,9 @@ export const HANDOVER_EXPORT_COLUMNS = [
   ['report_no', 'Report #'], ['asset_no', 'Asset'], ['handover_type', 'Type'],
   ['from_driver', 'From driver'], ['to_driver', 'To driver'], ['handover_at', 'Handover at'],
   ['odometer_km', 'Odometer (km)'], ['fuel_level_pct', 'Fuel (%)'], ['condition_rating', 'Condition'],
-  ['damage_count', 'Damages'], ['damage_marks', 'Damage marks'], ['cleanliness', 'Cleanliness'], ['notes', 'Notes'],
+  ['damage_count', 'Damages'], ['damage_marks', 'Damage marks'], ['cleanliness', 'Cleanliness'],
+  ['shift', 'Shift'], ['fit_to_drive', 'Fit to drive'], ['receiver_decision', 'Receiver decision'], ['defects', 'Defects'],
+  ['notes', 'Notes'],
 ]
 
 /** Flat export rows; blanks stay blank (never a fabricated 0). */
@@ -196,6 +222,10 @@ export function handoverExportRows(rows = []) {
     damage_count: damageCount(r),
     damage_marks: damageSummaryText(r?.damages),
     cleanliness: r?.cleanliness || '',
+    shift: r?.shift || '',
+    fit_to_drive: r?.fit_to_drive === true ? 'Yes' : r?.fit_to_drive === false ? 'No' : '',
+    receiver_decision: RECEIVER_DECISION_LABEL[receiverDecisionOf(r)] || '',
+    defects: Array.isArray(r?.defects) ? r.defects.map((d) => d?.item).filter(Boolean).join(', ') : '',
     notes: r?.notes || '',
   }))
 }

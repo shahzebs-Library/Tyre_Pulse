@@ -131,7 +131,7 @@ begin
       select p.id, 'alert',
              'Vehicle ' || new.asset_no || ' handed over as unfit to drive',
              coalesce((select string_agg(d->>'item', ', ') from jsonb_array_elements(new.defects) d), 'See the handover for the defects.'),
-             'handover_report', new.id::text, 'handover-unfit-' || new.id || '-' || p.id
+             'handover_report', new.id, 'handover-unfit-' || new.id || '-' || p.id
         from public.profiles p
        where p.organisation_id = new.organisation_id
          and coalesce(p.approved, false) and not coalesce(p.locked, false)
@@ -148,7 +148,7 @@ begin
     begin
       insert into public.notifications (user_id, type, title, body, entity_type, entity_id, dedupe_key)
       select p.id, 'action', 'Vehicle ' || new.asset_no || ' is waiting for you to accept',
-             'Check the vehicle and accept or refuse the handover.', 'handover_report', new.id::text,
+             'Check the vehicle and accept or refuse the handover.', 'handover_report', new.id,
              'handover-accept-' || new.id
         from public.profiles p where p.id = new.to_driver_id
       on conflict do nothing;
@@ -193,7 +193,7 @@ begin
    where id = p_id;
   if p_decision = 'refused' then
     insert into public.notifications (user_id, type, title, body, entity_type, entity_id, dedupe_key)
-    select p.id, 'alert', 'Handover of ' || r.asset_no || ' was refused', p_note, 'handover_report', p_id::text,
+    select p.id, 'alert', 'Handover of ' || r.asset_no || ' was refused', p_note, 'handover_report', p_id,
            'handover-refused-' || p_id || '-' || p.id
       from public.profiles p
      where p.organisation_id = r.organisation_id and coalesce(p.approved,false) and not coalesce(p.locked,false)
@@ -229,7 +229,7 @@ begin
             limit 200 loop
     insert into public.notifications (user_id, type, title, body, entity_type, entity_id, dedupe_key)
     select p.id, 'alert', 'Handover of ' || r.asset_no || ' not accepted in time',
-           'The receiving driver has not accepted or refused yet.', 'handover_report', r.id::text,
+           'The receiving driver has not accepted or refused yet.', 'handover_report', r.id,
            'handover-overdue-' || r.id || '-' || p.id
       from public.profiles p
      where p.organisation_id = r.organisation_id and coalesce(p.approved,false) and not coalesce(p.locked,false)

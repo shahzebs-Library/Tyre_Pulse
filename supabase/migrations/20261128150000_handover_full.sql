@@ -241,6 +241,59 @@ begin
   return n;
 end $$;
 
+-- 9. Freeze guard: a signed handover stays frozen, except for what happens
+--    AFTER signing by design: the receiver's accept/refuse, the overdue
+--    escalation stamp, and photos that finish uploading late (append only).
+create or replace function public.guard_handover_record_integrity()
+returns trigger language plpgsql security definer set search_path to 'public' as $function$
+declare
+  v_via      text := coalesce(current_setting('handover.via', true), '');
+  v_sendback boolean := coalesce(current_setting('handover.sendback', true), '') = 'on';
+  v_sign_cols text[] := array['from_signature','from_signed_name','from_signed_at','from_signed_by',
+    'to_signature','to_signed_name','to_signed_at','to_signed_by','latitude','longitude',
+    'location_accuracy_m','location_status','location_captured_at','frozen_at',
+    'from_on_behalf','to_on_behalf'];
+  v_open_cols text[] := array['approval_status','supervisor_name','supervisor_signature','supervisor_at',
+    'supervisor_by','incharge_name','incharge_signature','incharge_at','incharge_by','review_note','updated_at',
+    'receiver_decision','receiver_note','receiver_decided_at','open_issues_reviewed','escalated_at'];
+  v_old jsonb := to_jsonb(old);
+  v_new jsonb := to_jsonb(new);
+  k text;
+begin
+  if v_sendback then
+    foreach k in array v_sign_cols loop
+      if (v_new -> k) is not null and v_new -> k <> 'null'::jsonb then
+        raise exception 'Sending a handover back can only clear its signatures.' using errcode = '42501';
+      end if;
+    end loop;
+  elsif v_via <> 'sign' then
+    foreach k in array v_sign_cols loop
+      if (v_old -> k) is distinct from (v_new -> k) then
+        raise exception 'Signatures and location are recorded through the signing step only.' using errcode = '42501';
+      end if;
+    end loop;
+  end if;
+
+  if old.from_signed_at is not null or old.to_signed_at is not null then
+    if v_via = 'sign' or v_sendback then
+      v_open_cols := v_open_cols || v_sign_cols;
+    end if;
+    -- Late photos may be ADDED, never removed or replaced.
+    if coalesce(v_new -> 'photos', '[]'::jsonb) @> coalesce(v_old -> 'photos', '[]'::jsonb) then
+      v_open_cols := v_open_cols || array['photos'];
+    end if;
+    foreach k in array v_open_cols loop
+      v_old := v_old - k;
+      v_new := v_new - k;
+    end loop;
+    if v_old is distinct from v_new then
+      raise exception 'This handover has been signed and can no longer be changed.' using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end
+$function$;
+
 revoke all on function public.handover_before_insert() from public, anon, authenticated;
 revoke all on function public.handover_after_insert() from public, anon, authenticated;
 revoke all on function public.escalate_overdue_handovers() from public, anon, authenticated;

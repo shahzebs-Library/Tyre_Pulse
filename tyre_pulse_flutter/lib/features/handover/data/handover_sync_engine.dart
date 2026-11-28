@@ -10,6 +10,14 @@
 /// catch block loses the submission with no trace. Mirrors
 /// `inspection_sync_engine.dart`.
 ///
+/// # Photos never block the record
+///
+/// Every attempt uploads what it can; a photo that fails keeps its local path
+/// and the ROW is still written with the photos that did upload, so the
+/// drivers can sign and the supervisor sees the handover. The entry then stays
+/// in the queue (marked [QueuedHandover.recordSyncedAt]) only to finish the
+/// photos, which a later attempt attaches to the same row by `client_uuid`.
+///
 /// # Photos are re-read from the QUEUED ENTRY every attempt
 ///
 /// A handover's photos (general and per-damage-marker) are carried as local
@@ -29,6 +37,7 @@ import 'package:tyre_pulse/features/handover/data/handover_photo_uploader.dart';
 import 'package:tyre_pulse/features/handover/data/handover_remote_repository.dart';
 import 'package:tyre_pulse/features/handover/data/handover_submission_queue.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_damage_marker.dart';
+import 'package:tyre_pulse/features/handover/domain/handover_inspection.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_payload.dart';
 import 'package:tyre_pulse/features/handover/domain/queued_handover.dart';
 
@@ -57,11 +66,16 @@ class HandoverSubmitResult {
     required this.outcome,
     required this.clientUuid,
     this.warning,
+    this.photosWaiting = 0,
   });
 
   final HandoverSubmitOutcome outcome;
   final String clientUuid;
   final AppError? warning;
+
+  /// Photos still on this device after this attempt. The record itself may
+  /// already be on the server ([HandoverSubmitOutcome.deliveredNow]).
+  final int photosWaiting;
 }
 
 /// Summary of one [HandoverSyncEngine.flushQueue] pass.
@@ -90,6 +104,11 @@ final class HandoverSyncEngine {
   final HandoverRemoteRepository _remote;
   final HandoverPhotoUploader _photoUploader;
 
+  /// Entries being delivered right now. A flush triggered by the network
+  /// coming back while a submit is still running must not upload the same
+  /// photos twice.
+  final Set<String> _inFlight = <String>{};
+
   /// Queues [payload] and attempts to deliver it once, immediately. Never
   /// throws - every failure resolves to [HandoverSubmitOutcome.queued] or
   /// [HandoverSubmitOutcome.queuedWithWarning], because a submit must never
@@ -109,9 +128,12 @@ final class HandoverSyncEngine {
       createdAt: DateTime.now().toUtc(),
     );
 
-    // Durable commit point FIRST.
-    await _queue.enqueue(item);
-    return _attemptDelivery(item);
+    // Durable commit point FIRST. A resubmit of the same draft (same
+    // client_uuid) keeps what an earlier attempt already achieved.
+    final QueuedHandover? existing = await _queue.byId(clientUuid);
+    final QueuedHandover toSend = existing ?? item;
+    if (existing == null) await _queue.enqueue(item);
+    return _guarded(toSend);
   }
 
   /// Retries every queue entry that has not yet synced. Called right after
@@ -128,7 +150,7 @@ final class HandoverSyncEngine {
     for (final QueuedHandover item in read.items) {
       if (item.status == HandoverQueueStatus.synced) continue;
       attempted++;
-      final HandoverSubmitResult result = await _attemptDelivery(item);
+      final HandoverSubmitResult result = await _guarded(item);
       if (result.outcome == HandoverSubmitOutcome.deliveredNow) {
         delivered++;
       }
@@ -140,31 +162,72 @@ final class HandoverSyncEngine {
     );
   }
 
-  Future<HandoverSubmitResult> _attemptDelivery(QueuedHandover item) async {
-    try {
-      final _ResolvedPhotos resolved = await _uploadOutstandingPhotos(item);
-      final HandoverPayload resolvedPayload = item.payload.copyWith(
-        photos: resolved.photos,
-        damages: resolved.damages,
-      );
-
-      await _remote.upsertHandover(
-        payload: resolvedPayload,
+  Future<HandoverSubmitResult> _guarded(QueuedHandover item) async {
+    if (!_inFlight.add(item.id)) {
+      return HandoverSubmitResult(
+        outcome: item.isRecordSynced
+            ? HandoverSubmitOutcome.deliveredNow
+            : HandoverSubmitOutcome.queued,
         clientUuid: item.id,
+        photosWaiting: item.localPhotoCount,
       );
+    }
+    try {
+      return await _attemptDelivery(item);
+    } finally {
+      _inFlight.remove(item.id);
+    }
+  }
 
-      final DateTime now = DateTime.now().toUtc();
-      await _queue.markSynced(item.id, now);
+  Future<HandoverSubmitResult> _attemptDelivery(QueuedHandover item) async {
+    // Upload what we can. A failed photo keeps its local path; it never stops
+    // the record from being written.
+    final _ResolvedPhotos resolved = await _uploadOutstandingPhotos(item);
+    final HandoverPayload resolvedPayload = item.payload.copyWith(
+      photos: resolved.photos,
+      damages: resolved.damages,
+      checklist: resolved.checklist,
+    );
+    // Persist the references that did upload, so a later attempt never
+    // uploads the same file twice.
+    QueuedHandover current = item.copyWith(payload: resolvedPayload);
+    if (resolved.uploadedLocalPaths.isNotEmpty) {
+      await _queue.enqueue(current);
+    }
 
-      // Delivery confirmed - safe to delete the local photo files now, and
-      // only now; they are durably represented by their tp-storage refs on the
-      // server row.
+    try {
+      if (!current.isRecordSynced) {
+        await _remote.upsertHandover(
+          payload: resolvedPayload,
+          clientUuid: item.id,
+        );
+        current = current.copyWith(
+          recordSyncedAt: DateTime.now().toUtc(),
+          status: HandoverQueueStatus.pending,
+          clearError: true,
+        );
+        await _queue.enqueue(current);
+      } else if (resolved.uploadedLocalPaths.isNotEmpty) {
+        await _remote.attachPhotos(
+          clientUuid: item.id,
+          photos: resolvedPayload.photos,
+          damages: resolvedPayload.damages,
+          checklist: resolvedPayload.checklist,
+        );
+      }
+
+      // The uploaded files are durably represented on the server row now.
       await _deleteFilesBestEffort(resolved.uploadedLocalPaths);
-      await _queue.remove(item.id);
 
+      final int waiting = current.localPhotoCount;
+      if (waiting == 0) {
+        await _queue.markSynced(item.id, DateTime.now().toUtc());
+        await _queue.remove(item.id);
+      }
       return HandoverSubmitResult(
         outcome: HandoverSubmitOutcome.deliveredNow,
         clientUuid: item.id,
+        photosWaiting: waiting,
       );
     } on Object catch (error) {
       final SupabaseFailure failure =
@@ -175,87 +238,91 @@ final class HandoverSyncEngine {
 
       final bool isNetworkFailure = appError.kind == AppErrorKind.network;
       return HandoverSubmitResult(
-        outcome: isNetworkFailure
-            ? HandoverSubmitOutcome.queued
-            : HandoverSubmitOutcome.queuedWithWarning,
+        outcome: current.isRecordSynced
+            ? HandoverSubmitOutcome.deliveredNow
+            : (isNetworkFailure
+                ? HandoverSubmitOutcome.queued
+                : HandoverSubmitOutcome.queuedWithWarning),
         clientUuid: item.id,
         warning: isNetworkFailure ? null : appError,
+        photosWaiting: current.localPhotoCount,
       );
     }
   }
 
-  /// Uploads every still-local photo - the general ones and each damage
-  /// marker's - [uploadConcurrency] at a time (never an unbounded fan-out: that
-  /// is a documented out-of-memory crash on the low-end handsets this fleet
-  /// uses). A photo whose upload fails keeps its LOCAL path so the next attempt
-  /// retries exactly it.
+  /// Uploads every still-local photo - the general ones, each damage
+  /// marker's and each walk-around defect's - [uploadConcurrency] at a time
+  /// (never an unbounded fan-out: that is a documented out-of-memory crash on
+  /// the low-end handsets this fleet uses). A photo whose upload fails keeps
+  /// its LOCAL path so the next attempt retries exactly it; it does not fail
+  /// the attempt.
   Future<_ResolvedPhotos> _uploadOutstandingPhotos(QueuedHandover item) async {
     final List<String> uploadedLocalPaths = <String>[];
 
-    // --- general photos ---
-    final List<String> general = List<String>.of(item.payload.photos);
-    final List<int> pendingGeneral = <int>[
-      for (int i = 0; i < general.length; i++)
-        if (_isLocalPhoto(general[i])) i,
-    ];
-    for (int i = 0; i < pendingGeneral.length; i += uploadConcurrency) {
-      final List<int> slice = pendingGeneral.sublist(
-        i,
-        (i + uploadConcurrency > pendingGeneral.length)
-            ? pendingGeneral.length
-            : i + uploadConcurrency,
-      );
-      await Future.wait(<Future<void>>[
-        for (final int index in slice)
-          () async {
-            final String localPath = general[index];
-            final String ref = await _photoUploader.upload(
-              localPath: localPath,
-              handoverId: item.id,
-              slot: 'photo',
-            );
-            general[index] = ref;
-            uploadedLocalPaths.add(localPath);
-          }(),
-      ]);
+    Future<String?> tryUpload(String localPath, String slot) async {
+      try {
+        final String ref = await _photoUploader.upload(
+          localPath: localPath,
+          handoverId: item.id,
+          slot: slot,
+        );
+        uploadedLocalPaths.add(localPath);
+        return ref;
+      } on Object {
+        return null;
+      }
     }
 
-    // --- per-marker damage photos ---
+    Future<void> inBatches(List<Future<void> Function()> jobs) async {
+      for (int i = 0; i < jobs.length; i += uploadConcurrency) {
+        final int end = i + uploadConcurrency > jobs.length
+            ? jobs.length
+            : i + uploadConcurrency;
+        await Future.wait(<Future<void>>[
+          for (final Future<void> Function() job in jobs.sublist(i, end)) job(),
+        ]);
+      }
+    }
+
+    final List<String> general = List<String>.of(item.payload.photos);
     final List<HandoverDamageMarker> markers =
         List<HandoverDamageMarker>.of(item.payload.damages);
-    final List<int> pendingMarkers = <int>[
-      for (int i = 0; i < markers.length; i++)
-        if (markers[i].photoLocalPath != null && markers[i].photoUrl == null) i,
-    ];
-    for (int i = 0; i < pendingMarkers.length; i += uploadConcurrency) {
-      final List<int> slice = pendingMarkers.sublist(
-        i,
-        (i + uploadConcurrency > pendingMarkers.length)
-            ? pendingMarkers.length
-            : i + uploadConcurrency,
-      );
-      await Future.wait(<Future<void>>[
-        for (final int index in slice)
+    final List<HandoverCheckEntry> checks =
+        List<HandoverCheckEntry>.of(item.payload.checklist);
+
+    await inBatches(<Future<void> Function()>[
+      for (int i = 0; i < general.length; i++)
+        if (_isLocalPhoto(general[i]))
           () async {
-            final HandoverDamageMarker marker = markers[index];
-            final String localPath = marker.photoLocalPath!;
-            final String ref = await _photoUploader.upload(
-              localPath: localPath,
-              handoverId: item.id,
-              slot: 'damage_${marker.view.key}',
-            );
-            markers[index] = marker.copyWith(
-              photoUrl: ref,
-              clearPhotoLocalPath: true,
-            );
-            uploadedLocalPaths.add(localPath);
-          }(),
-      ]);
-    }
+            final String? ref = await tryUpload(general[i], 'photo');
+            if (ref != null) general[i] = ref;
+          },
+      for (int i = 0; i < markers.length; i++)
+        if (markers[i].photoLocalPath != null && markers[i].photoUrl == null)
+          () async {
+            final HandoverDamageMarker m = markers[i];
+            final String? ref =
+                await tryUpload(m.photoLocalPath!, 'damage_${m.view.key}');
+            if (ref != null) {
+              markers[i] = m.copyWith(photoUrl: ref, clearPhotoLocalPath: true);
+            }
+          },
+      for (int i = 0; i < checks.length; i++)
+        if (checks[i].photoLocalPath != null && checks[i].photoUrl == null)
+          () async {
+            final HandoverCheckEntry e = checks[i];
+            final String? ref =
+                await tryUpload(e.photoLocalPath!, 'check_${e.item.key}');
+            if (ref != null) {
+              checks[i] = e.copyWith(photoUrl: ref, clearPhotoLocalPath: true);
+            }
+          },
+    ]);
 
     return _ResolvedPhotos(
       photos: general,
       damages: markers,
+      checklist: checks,
       uploadedLocalPaths: uploadedLocalPaths,
     );
   }
@@ -293,10 +360,12 @@ class _ResolvedPhotos {
   const _ResolvedPhotos({
     required this.photos,
     required this.damages,
+    required this.checklist,
     required this.uploadedLocalPaths,
   });
 
   final List<String> photos;
   final List<HandoverDamageMarker> damages;
+  final List<HandoverCheckEntry> checklist;
   final List<String> uploadedLocalPaths;
 }

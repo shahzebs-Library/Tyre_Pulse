@@ -718,10 +718,13 @@ void main() {
     // 3006 -> 3041: merged branch keys.
     // 3041 + 4 = 3045: first-run intro (introTagline, introSkip,
     // introSkipSemantics) and Profile's profileReplayIntro row.
-    test('en, ar and ur each carry exactly 3045 translatable keys today', () {
-      expect(_translatableKeys(en).length, 3045);
-      expect(_translatableKeys(ar).length, 3045);
-      expect(_translatableKeys(ur).length, 3045);
+    // 3045 + 1 = 3046: handoverFullCopyCatalog, the full vehicle handover
+    // (types, shift, previous shift, walk-around, equipment, documents,
+    // outcome, receiver accept / refuse, sync status) - one catalog key.
+    test('en, ar and ur each carry exactly 3046 translatable keys today', () {
+      expect(_translatableKeys(en).length, 3046);
+      expect(_translatableKeys(ar).length, 3046);
+      expect(_translatableKeys(ur).length, 3046);
     });
   });
 

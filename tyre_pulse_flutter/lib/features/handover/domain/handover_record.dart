@@ -11,6 +11,7 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_approval.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_damage_marker.dart';
+import 'package:tyre_pulse/features/handover/domain/handover_inspection.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_payload.dart';
 
 /// The columns the history/detail reads select, in one place so the `.select()`
@@ -30,6 +31,14 @@ const String handoverAuthorizationColumns = 'from_driver_id,to_driver_id,'
     'from_signed_by,to_signature,to_signed_name,to_signed_at,to_signed_by,'
     'latitude,longitude,location_accuracy_m,location_status,'
     'location_captured_at,frozen_at,from_on_behalf,to_on_behalf';
+
+/// The full-handover columns (20261128150000), selected on top of the other
+/// two lists; a server without that migration answers 42703 / PGRST204 and the
+/// repository re-reads without them.
+const String handoverFullColumns = 'client_uuid,shift,adblue_pct,checklist,'
+    'equipment,documents,defects,fit_to_drive,to_site,receiver_decision,'
+    'receiver_note,receiver_decided_at,open_issues_reviewed,'
+    'previous_handover_id,accept_due_at';
 
 /// Which driver signs which side of the paper.
 enum HandoverParty {
@@ -103,6 +112,34 @@ class HandoverRecord {
   String? get frozenAt => _text('frozen_at');
   String? get locationStatus => _text('location_status');
   double? get hourMeter => (row['hour_meter'] as num?)?.toDouble();
+
+  /// True when the server returned the full-handover columns.
+  bool get hasFullColumns => row.containsKey('receiver_decision');
+
+  HandoverShift? get shift => HandoverShift.fromKey(row['shift'] as String?);
+  double? get adbluePct => (row['adblue_pct'] as num?)?.toDouble();
+  List<HandoverCheckEntry> get checklist =>
+      HandoverCheckEntry.listFromJson(row['checklist']);
+  List<HandoverEquipmentEntry> get equipment =>
+      HandoverEquipmentEntry.listFromJson(row['equipment']);
+  List<HandoverDocumentEntry> get documents =>
+      HandoverDocumentEntry.listFromJson(row['documents']);
+  List<Map<String, Object?>> get defects => <Map<String, Object?>>[
+        if (row['defects'] case final List<Object?> raw)
+          for (final Object? d in raw)
+            if (d is Map) d.cast<String, Object?>(),
+      ];
+  bool? get fitToDrive =>
+      row['fit_to_drive'] is bool ? row['fit_to_drive']! as bool : null;
+  String? get toSite => _text('to_site');
+
+  /// Null on a server without the full-handover columns.
+  HandoverReceiverDecision? get receiverDecision =>
+      HandoverReceiverDecision.fromKey(row['receiver_decision'] as String?);
+  String? get receiverNote => _text('receiver_note');
+  String? get receiverDecidedAt => _text('receiver_decided_at');
+  String? get previousHandoverId => _text('previous_handover_id');
+  bool get openIssuesReviewed => row['open_issues_reviewed'] == true;
 
   /// True when a supervisor signed for that party (not the driver's own
   /// account). Shown on screen and on the paper.

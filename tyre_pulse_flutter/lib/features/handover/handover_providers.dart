@@ -12,6 +12,7 @@ import 'package:tyre_pulse/features/handover/data/handover_remote_repository.dar
 import 'package:tyre_pulse/features/handover/data/handover_submission_queue.dart';
 import 'package:tyre_pulse/features/handover/data/handover_sync_engine.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_record.dart';
+import 'package:tyre_pulse/features/handover/domain/queued_handover.dart';
 
 final Provider<HandoverRemoteRepository> handoverRemoteRepositoryProvider =
     Provider<HandoverRemoteRepository>(
@@ -74,4 +75,40 @@ final FutureProvider<List<HandoverRecord>> pendingHandoversProvider =
   return ref
       .watch(handoverRemoteRepositoryProvider)
       .pendingHandovers(country: context.activeCountry);
+});
+
+/// What the on-device queue is still holding, split so the screen can say
+/// "1 handover waiting to send" apart from "3 photos waiting to upload" (a
+/// record whose row is already on the server but whose photos are not).
+final class HandoverQueueSummary {
+  const HandoverQueueSummary({
+    this.recordsWaiting = 0,
+    this.photosWaiting = 0,
+    this.readable = true,
+  });
+
+  final int recordsWaiting;
+  final int photosWaiting;
+
+  /// False when the queue folder could not be read at all.
+  final bool readable;
+
+  bool get isEmpty => recordsWaiting == 0 && photosWaiting == 0;
+}
+
+final FutureProvider<HandoverQueueSummary> handoverQueueSummaryProvider =
+    FutureProvider<HandoverQueueSummary>((ref) async {
+  final HandoverQueueReadResult read =
+      await ref.watch(handoverSubmissionQueueProvider).list();
+  if (!read.isReadable) {
+    return const HandoverQueueSummary(readable: false);
+  }
+  int records = 0;
+  int photos = 0;
+  for (final QueuedHandover q in read.items) {
+    if (q.status == HandoverQueueStatus.synced) continue;
+    if (!q.isRecordSynced) records++;
+    photos += q.localPhotoCount;
+  }
+  return HandoverQueueSummary(recordsWaiting: records, photosWaiting: photos);
 });

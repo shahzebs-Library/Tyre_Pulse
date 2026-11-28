@@ -19,11 +19,14 @@ import 'package:tyre_pulse/app/router/routes.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
+import 'package:tyre_pulse/features/handover/domain/handover_inspection.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_payload.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_record.dart';
 import 'package:tyre_pulse/features/handover/handover_providers.dart';
 import 'package:tyre_pulse/features/handover/presentation/handover_copy.dart';
+import 'package:tyre_pulse/features/handover/presentation/handover_full_copy.dart';
 import 'package:tyre_pulse/features/handover/presentation/handover_ui.dart';
+import 'package:tyre_pulse/features/handover/presentation/widgets/handover_type_picker.dart';
 
 enum _HandoverScope { mine, toSign }
 
@@ -53,6 +56,7 @@ class _HandoverHistoryScreenState extends ConsumerState<HandoverHistoryScreen> {
     if (!mounted) return;
     ref
       ..invalidate(handoverPendingCountProvider)
+      ..invalidate(handoverQueueSummaryProvider)
       ..invalidate(myHandoversProvider)
       ..invalidate(pendingHandoversProvider);
   }
@@ -85,6 +89,9 @@ class _HandoverHistoryScreenState extends ConsumerState<HandoverHistoryScreen> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final AsyncValue<int> pending = ref.watch(handoverPendingCountProvider);
+    final HandoverQueueSummary summary =
+        ref.watch(handoverQueueSummaryProvider).value ??
+            const HandoverQueueSummary();
     final AsyncValue<List<HandoverRecord>> records = ref.watch(
       _scope == _HandoverScope.mine
           ? myHandoversProvider
@@ -142,7 +149,10 @@ class _HandoverHistoryScreenState extends ConsumerState<HandoverHistoryScreen> {
                   TpSpace.lg,
                   TpSpace.sm,
                 ),
-                child: _PendingSyncBanner(count: pending.value!),
+                child: _PendingSyncBanner(
+                  count: pending.value!,
+                  summary: summary,
+                ),
               ),
             Expanded(
               child: RefreshIndicator(
@@ -204,9 +214,10 @@ class _HandoverHistoryScreenState extends ConsumerState<HandoverHistoryScreen> {
 }
 
 class _PendingSyncBanner extends StatelessWidget {
-  const _PendingSyncBanner({required this.count});
+  const _PendingSyncBanner({required this.count, required this.summary});
 
   final int count;
+  final HandoverQueueSummary summary;
 
   @override
   Widget build(BuildContext context) {
@@ -223,7 +234,15 @@ class _PendingSyncBanner extends StatelessWidget {
           const SizedBox(width: TpSpace.sm),
           Expanded(
             child: Text(
-              l10n.handoverPendingSync,
+              key: const Key('handover.syncStatus'),
+              <String>[
+                if (summary.recordsWaiting > 0)
+                  HandoverFullCopy.of(context)
+                      .recordsWaiting(summary.recordsWaiting),
+                if (summary.photosWaiting > 0)
+                  HandoverFullCopy.of(context)
+                      .photosWaiting(summary.photosWaiting),
+              ].join('\n').ifEmpty(l10n.handoverPendingSync),
               style: Theme.of(context)
                   .textTheme
                   .bodySmall
@@ -289,9 +308,9 @@ class _HandoverCard extends StatelessWidget {
             children: <Widget>[
               TpStatusChip(
                 status: TpStatus.info,
-                icon: record.handoverType == HandoverType.checkin
-                    ? Icons.login
-                    : Icons.logout,
+                icon: handoverTypeIcon(
+                  record.handoverType ?? HandoverType.checkout,
+                ),
                 label: typeLabel,
                 isCompact: true,
               ),
@@ -311,6 +330,20 @@ class _HandoverCard extends StatelessWidget {
                       .bodySmall
                       ?.copyWith(color: palette.textMuted),
                 ),
+              if (record.receiverDecision case final HandoverReceiverDecision d)
+                TpStatusChip(
+                  key: Key('handover.decision.${record.id}'),
+                  status: handoverDecisionTone(d),
+                  label: HandoverFullCopy.of(context).decision(d),
+                  isCompact: true,
+                ),
+              if (record.fitToDrive == false)
+                TpStatusChip(
+                  status: TpStatus.critical,
+                  icon: Icons.block,
+                  label: HandoverFullCopy.of(context)('unfit'),
+                  isCompact: true,
+                ),
               if (record.effectiveDamageCount > 0)
                 TpStatusChip(
                   status: TpStatus.warning,
@@ -324,4 +357,8 @@ class _HandoverCard extends StatelessWidget {
       ),
     );
   }
+}
+
+extension on String {
+  String ifEmpty(String fallback) => isEmpty ? fallback : this;
 }

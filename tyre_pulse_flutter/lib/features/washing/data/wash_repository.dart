@@ -45,6 +45,9 @@ library;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tyre_pulse/core/database/dao/queue_dao.dart'
     show QueuedMediaAttachment;
+import 'package:tyre_pulse/core/network/settle_all.dart';
+import 'package:tyre_pulse/core/network/supabase_error_mapper.dart'
+    show SupabaseFailure;
 import 'package:tyre_pulse/core/network/supabase_gateway.dart';
 import 'package:tyre_pulse/core/network/supabase_tables.dart';
 import 'package:tyre_pulse/core/sync/command_registry.dart';
@@ -54,6 +57,8 @@ import 'package:tyre_pulse/core/sync/queued_command_repository.dart';
 import 'package:tyre_pulse/core/sync/supabase_command_pusher.dart'
     show moduleMediaBucket, washMediaPrefix;
 import 'package:tyre_pulse/core/workspace/workspace_context.dart';
+import 'package:tyre_pulse/features/assets/data/vehicle_fleet_repository.dart'
+    show PagedRows, fetchAllPages;
 import 'package:tyre_pulse/features/washing/data/wash_record.dart';
 import 'package:uuid/uuid.dart';
 
@@ -68,6 +73,40 @@ const String _washBaseColumns = 'id,asset_no,vehicle_type,wash_date,wash_time,'
 /// that has not received that migration yet.
 const String _washVerificationColumns =
     ',verification_status,verified_by,verified_at,verification_note,next_wash_due';
+
+/// PostgREST codes for a column the server does not carry yet.
+const Set<String> _washMissingColumnCodes = <String>{
+  '42703', // undefined_column
+  'PGRST204', // column not in the schema cache
+};
+
+/// True only when the read was refused because a column does not exist on
+/// this database (a server without the verification migration). A missing
+/// TABLE, a permission refusal or a network failure is NOT this.
+bool isWashMissingColumn(Object error) {
+  final String? code = switch (error) {
+    SupabaseFailure(:final String? code) => code,
+    PostgrestException(:final String? code) => code,
+    _ => null,
+  };
+  return _washMissingColumnCodes.contains((code ?? '').trim().toUpperCase());
+}
+
+/// Runs [read] with the [full] column list and, only when that is refused
+/// for a missing column, once more with [base]. Every other failure is
+/// rethrown, so verification data is never silently dropped.
+Future<({String columns, T rows})> readWithWashColumnFallback<T>(
+  Future<T> Function(String columns) read, {
+  required String full,
+  required String base,
+}) async {
+  try {
+    return (columns: full, rows: await read(full));
+  } on Object catch (error) {
+    if (!isWashMissingColumn(error)) rethrow;
+    return (columns: base, rows: await read(base));
+  }
+}
 
 /// Roles allowed to verify a wash. Mirrors `wash_verifier_role()` in the
 /// migration above; the server re-checks every call.
@@ -203,35 +242,57 @@ final class SupabaseWashRepository
 
   static const Uuid _uuid = Uuid();
 
+  /// PostgREST's own per-response cap.
+  static const int _washPageSize = 1000;
+
+  /// The complete-history bound the screen has always enforced.
+  static const int _washHistoryLimit = 20000;
+
   @override
   Future<List<WashRecord>> listRecentWashes({int limit = 200}) async {
-    final rows = <Map<String, dynamic>>[];
     String columns = _washBaseColumns + _washVerificationColumns;
-    try {
-      await guard<List<Map<String, dynamic>>>(
-        () => _client.from(SupabaseTables.washRecords).select(columns).limit(1),
-      );
-    } on Object {
-      columns = _washBaseColumns;
-    }
+    Future<List<Map<String, dynamic>>> page(String select, int from, int to) =>
+        guard<List<Map<String, dynamic>>>(
+          () => _client
+              .from(SupabaseTables.washRecords)
+              .select(select)
+              .order('wash_date', ascending: false, nullsFirst: false)
+              .order('created_at', ascending: false)
+              .order('id')
+              .range(from, to),
+        );
+
+    // The first page doubles as the column probe: when the verification
+    // columns are not on this database yet the read is refused as a missing
+    // column, and it is asked again with the base columns. Any other failure
+    // (offline, permission, timeout) is reported, never hidden behind a
+    // quieter read that drops the verification data. That saves the separate one-row
+    // probe round trip the history used to pay on every open.
+    final ({String columns, List<Map<String, dynamic>> rows}) probe =
+        await readWithWashColumnFallback<List<Map<String, dynamic>>>(
+      (String select) => page(select, 0, _washPageSize - 1),
+      full: columns,
+      base: _washBaseColumns,
+    );
+    columns = probe.columns;
+    final List<Map<String, dynamic>> first = probe.rows;
+
     // Fetch complete history; never derive due status or staff totals from a
-    // silent 200-row cap. Bound runaway history explicitly.
-    for (var start = 0; start < 20000; start += 500) {
-      final batch = await guard<List<Map<String, dynamic>>>(
-        () => _client
-            .from(SupabaseTables.washRecords)
-            .select(columns)
-            .order('wash_date', ascending: false, nullsFirst: false)
-            .order('created_at', ascending: false)
-            .order('id')
-            .range(start, start + 499),
-      );
-      rows.addAll(batch);
-      if (batch.length < 500) break;
-      if (start == 19500) {
-        throw StateError('Wash history exceeds the complete-history limit.');
-      }
+    // silent 200-row cap. Bound runaway history explicitly. Pages are the
+    // server's full 1,000 rows and the rest go out three at a time, so a
+    // long history costs a few round trips instead of one per 500 rows.
+    final PagedRows<Map<String, dynamic>> paged =
+        await fetchAllPages<Map<String, dynamic>>(
+      (int from, int to) async =>
+          from == 0 ? first : await page(columns, from, to),
+      pageSize: _washPageSize,
+      maxRows: _washHistoryLimit,
+      concurrency: 3,
+    );
+    if (paged.truncated) {
+      throw StateError('Wash history exceeds the complete-history limit.');
     }
+    final List<Map<String, dynamic>> rows = paged.rows;
     final missing = rows
         .where(
           (r) =>
@@ -240,21 +301,32 @@ final class SupabaseWashRepository
               r['entry_username'] == null,
         )
         .toList();
-    for (var start = 0; start < missing.length; start += 500) {
-      final end = (start + 500) < missing.length ? start + 500 : missing.length;
-      final result = await guard<dynamic>(
-        () => _client.rpc(
-          'wash_entry_people',
-          params: {
-            'p_ids': missing.sublist(start, end).map((r) => r['id']).toList(),
-          },
+    // Name look-ups for older rows, 500 ids per call, all at once.
+    final List<List<Map<String, dynamic>>> chunks =
+        <List<Map<String, dynamic>>>[
+      for (var start = 0; start < missing.length; start += 500)
+        missing.sublist(
+          start,
+          (start + 500) < missing.length ? start + 500 : missing.length,
         ),
-      );
+    ];
+    final List<Future<dynamic>> lookups = <Future<dynamic>>[
+      for (final List<Map<String, dynamic>> chunk in chunks)
+        guard<dynamic>(
+          () => _client.rpc(
+            'wash_entry_people',
+            params: {'p_ids': chunk.map((r) => r['id']).toList()},
+          ),
+        ),
+    ];
+    if (lookups.length > 1) await settleAll(lookups);
+    for (int i = 0; i < chunks.length; i++) {
+      final result = await lookups[i];
       final people = {
         for (final p in (result as List<dynamic>).cast<Map<String, dynamic>>())
           p['id']: p,
       };
-      for (final row in missing.sublist(start, end)) {
+      for (final row in chunks[i]) {
         row['entry_name'] = people[row['created_by']]?['full_name'];
         row['entry_username'] = people[row['created_by']]?['username'];
       }

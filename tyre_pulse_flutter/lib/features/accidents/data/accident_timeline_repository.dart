@@ -18,6 +18,7 @@ import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
+import 'package:tyre_pulse/core/network/settle_all.dart';
 import 'package:tyre_pulse/core/network/supabase_client_provider.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/network/supabase_gateway.dart';
@@ -185,12 +186,33 @@ class AccidentTimelineRepository with SupabaseGateway {
     final Set<String> unavailable = <String>{};
     final Set<String> failed = <String>{};
 
+    // The five ledgers are independent: they are asked for together (one
+    // round trip, not five) and each is then judged exactly as before, in
+    // the same order, so the primary ledger's failure is still the one that
+    // propagates.
+    final Future<List<Map<String, Object?>>> communicationsRead =
+        guard(() => _remote.communications(accidentId));
+    final Future<List<Map<String, Object?>>> evidenceRead =
+        guard(() => _remote.evidence(accidentId));
+    final Future<List<Map<String, Object?>>> slaRead =
+        guard(() => _remote.slaInstances(accidentId));
+    final Future<Map<String, Object?>?> dispatchRead =
+        guard(() => _remote.latestDispatch(accidentId));
+    final Future<Map<String, Object?>?> positionRead =
+        guard(() => _remote.accidentPosition(accidentId));
+    await settleAll(<Future<Object?>>[
+      communicationsRead,
+      evidenceRead,
+      slaRead,
+      dispatchRead,
+      positionRead,
+    ]);
+
     // Primary ledger: a genuine failure propagates.
     List<AccidentCommunication> communications =
         const <AccidentCommunication>[];
     try {
-      final List<Map<String, Object?>> rows =
-          await guard(() => _remote.communications(accidentId));
+      final List<Map<String, Object?>> rows = await communicationsRead;
       communications = rows.map(AccidentCommunication.fromRow).toList();
     } on SupabaseFailure catch (failure) {
       if (!failure.isSchemaMismatch) rethrow;
@@ -199,33 +221,28 @@ class AccidentTimelineRepository with SupabaseGateway {
 
     Future<List<Map<String, Object?>>> secondary(
       String ledger,
-      Future<List<Map<String, Object?>>> Function() read,
+      Future<List<Map<String, Object?>>> read,
     ) async {
       try {
-        return await guard(read);
+        return await read;
       } on SupabaseFailure catch (failure) {
         (failure.isSchemaMismatch ? unavailable : failed).add(ledger);
         return const <Map<String, Object?>>[];
       }
     }
 
-    final List<AccidentEvidenceRow> evidence = (await secondary(
-      TimelineLedger.evidence,
-      () => _remote.evidence(accidentId),
-    ))
-        .map(AccidentEvidenceRow.fromRow)
-        .toList();
-    final List<AccidentSlaRow> slas = (await secondary(
-      TimelineLedger.sla,
-      () => _remote.slaInstances(accidentId),
-    ))
-        .map(AccidentSlaRow.fromRow)
-        .toList();
+    final List<AccidentEvidenceRow> evidence =
+        (await secondary(TimelineLedger.evidence, evidenceRead))
+            .map(AccidentEvidenceRow.fromRow)
+            .toList();
+    final List<AccidentSlaRow> slas =
+        (await secondary(TimelineLedger.sla, slaRead))
+            .map(AccidentSlaRow.fromRow)
+            .toList();
 
     AccidentDispatch? dispatch;
     try {
-      final Map<String, Object?>? row =
-          await guard(() => _remote.latestDispatch(accidentId));
+      final Map<String, Object?>? row = await dispatchRead;
       dispatch = row == null ? null : AccidentDispatch.fromRow(row);
     } on SupabaseFailure catch (failure) {
       (failure.isSchemaMismatch ? unavailable : failed)
@@ -234,8 +251,7 @@ class AccidentTimelineRepository with SupabaseGateway {
 
     String? gps;
     try {
-      final Map<String, Object?>? row =
-          await guard(() => _remote.accidentPosition(accidentId));
+      final Map<String, Object?>? row = await positionRead;
       gps = _gps(row);
     } on SupabaseFailure catch (failure) {
       (failure.isSchemaMismatch ? unavailable : failed).add(TimelineLedger.gps);

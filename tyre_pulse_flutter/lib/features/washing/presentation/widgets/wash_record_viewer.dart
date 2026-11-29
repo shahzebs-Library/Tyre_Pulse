@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
+import 'package:tyre_pulse/core/design_system/tp_thumbnail_cache.dart';
 import 'package:tyre_pulse/core/storage/storage_providers.dart';
 import 'package:tyre_pulse/core/workspace/workspace_context.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
@@ -139,6 +140,8 @@ class _WashRecordViewerState extends ConsumerState<WashRecordViewer> {
                                 data: (url) => Image.network(
                                   url,
                                   fit: BoxFit.cover,
+                                  cacheWidth:
+                                      tpThumbnailCacheWidth(context, 120, 90),
                                   errorBuilder: (_, __, ___) =>
                                       const Icon(Icons.broken_image_outlined),
                                 ),

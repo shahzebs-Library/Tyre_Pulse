@@ -69,6 +69,25 @@ class _Source implements AssetInsightsSource {
   }
 }
 
+/// Counts how many timeline reads are in flight at the same time.
+class _SlowSource extends _Source {
+  int inFlight = 0;
+  int peak = 0;
+
+  @override
+  Future<List<Map<String, dynamic>>> timelineRows(
+    AssetScope scope,
+    AssetTimelineFilter source, {
+    required String fromIso,
+  }) async {
+    inFlight++;
+    if (inFlight > peak) peak = inFlight;
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    inFlight--;
+    return super.timelineRows(scope, source, fromIso: fromIso);
+  }
+}
+
 const AssetScope _scope =
     (assetNo: 'MP045', country: 'KSA', organisationId: null);
 final AssetCostPeriod _period =
@@ -109,6 +128,17 @@ void main() {
       );
       expect(source.queried, contains(AssetTimelineFilter.accidents));
       expect(data.events, hasLength(1));
+    });
+
+    test('asks for every permitted source at once, not one after another',
+        () async {
+      final _SlowSource source = _SlowSource();
+      await AssetInsightsRepository(source).loadTimeline(
+        _scope,
+        DateTime(2026),
+        sources: AssetInsightsRepository.timelineSources.toSet(),
+      );
+      expect(source.peak, AssetInsightsRepository.timelineSources.length);
     });
 
     test('no permitted source reads nothing and is not an error', () async {

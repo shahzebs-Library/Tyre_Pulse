@@ -20,6 +20,7 @@ import 'dart:convert';
 import 'package:tyre_pulse/core/database/app_database.dart';
 import 'package:tyre_pulse/core/database/dao/queue_dao.dart';
 import 'package:tyre_pulse/core/database/database_constants.dart';
+import 'package:tyre_pulse/core/network/settle_all.dart';
 import 'package:tyre_pulse/core/sync/command_registry.dart';
 import 'package:tyre_pulse/features/checklists/data/checklist_history_row.dart';
 
@@ -122,15 +123,25 @@ final class DefaultChecklistHistoryRepository
     List<ChecklistHistoryRow> completed = const <ChecklistHistoryRow>[];
     int? completedTotal;
     if (userId.isNotEmpty) {
+      // The rows and their total are independent reads: asked for together,
+      // one round trip instead of two.
+      final Future<List<ChecklistHistoryRow>> completedRead =
+          Future<List<ChecklistHistoryRow>>.sync(() => _loadCompleted(userId));
+      final Future<int?> Function(String)? countFn = _loadCompletedCount;
+      final Future<int?>? countRead =
+          countFn == null ? null : Future<int?>.sync(() => countFn(userId));
+      await settleAll(<Future<Object?>>[
+        completedRead,
+        if (countRead != null) countRead,
+      ]);
       try {
-        completed = await _loadCompleted(userId);
+        completed = await completedRead;
       } on Object {
         completed = const <ChecklistHistoryRow>[];
       }
-      final Future<int?> Function(String)? countFn = _loadCompletedCount;
-      if (countFn != null) {
+      if (countRead != null) {
         try {
-          completedTotal = await countFn(userId);
+          completedTotal = await countRead;
         } on Object {
           completedTotal = null;
         }

@@ -53,6 +53,16 @@ export function driverReceives(type) {
  * The type a database without the full-handover update accepts (its CHECK only
  * allows checkout / checkin): the driver taking the vehicle is a check-out.
  */
+/**
+ * Which way the vehicle moved for reporting: 'checkout' (a driver takes it),
+ * 'checkin' (a driver leaves it), or null for an unknown or blank type, which
+ * is counted in neither direction.
+ */
+export function handoverDirection(type) {
+  if (!handoverTypeMeta(type)) return null
+  return legacyTypeFor(type)
+}
+
 export function legacyTypeFor(type) {
   if (type === 'checkout' || type === 'checkin') return type
   return driverReceives(type) ? 'checkout' : 'checkin'

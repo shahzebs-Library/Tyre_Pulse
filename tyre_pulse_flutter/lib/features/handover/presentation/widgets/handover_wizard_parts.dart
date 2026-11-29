@@ -20,6 +20,11 @@ String _num(double v) =>
 
 /// Three-way OK / Defect / N/A, or any small choice where "nothing picked
 /// yet" must look different from a pick.
+///
+/// The options share one row when every label fits its share of the width.
+/// When a label would be cut (a long Arabic or Urdu word, a 320 dp phone, a
+/// large text size), the options are split into rows of two, and as a last
+/// resort one per row, so no label is ever shortened to "Excell...".
 class HandoverChoice<T> extends StatelessWidget {
   const HandoverChoice({
     required this.value,
@@ -32,17 +37,81 @@ class HandoverChoice<T> extends StatelessWidget {
   final List<(T, String, IconData?)> options;
   final ValueChanged<T> onChanged;
 
-  @override
-  Widget build(BuildContext context) {
+  /// Width one segment needs to show its label on one line: the label, the
+  /// icon and gap, the segment's own side padding, plus a share of the
+  /// track's 3 px inset on each side.
+  static double _segmentWidth(
+    BuildContext context,
+    String label,
+    bool hasIcon,
+  ) {
+    final TextStyle? base = Theme.of(context).textTheme.labelMedium;
+    final TextPainter painter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: base?.copyWith(fontWeight: FontWeight.w700),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final double icon = hasIcon ? TpSizing.iconSm + TpSpace.xs : 0;
+    return painter.width + icon + TpSpace.lg * 2 + 2;
+  }
+
+  /// How many options go on one row so that every label fits.
+  int _perRow(BuildContext context, double maxWidth) {
+    final double needed = options
+        .map(
+          ((T, String, IconData?) o) =>
+              _segmentWidth(context, o.$2, o.$3 != null),
+        )
+        .fold<double>(0, (double a, double b) => a > b ? a : b);
+    // 6 = the track's 3 px inset on both sides.
+    final double usable = maxWidth - 6;
+    if (needed * options.length <= usable) return options.length;
+    // Rows of two read as a grid; one per row is the last resort.
+    if (options.length > 2 && needed * 2 <= usable) return 2;
+    return 1;
+  }
+
+  Widget _track(List<(T, String, IconData?)> slice) {
     return TpSegmented<T?>(
       expanded: true,
       value: value,
       options: <TpSegmentedOption<T?>>[
-        for (final (T v, String label, IconData? icon) in options)
+        for (final (T v, String label, IconData? icon) in slice)
           TpSegmentedOption<T?>(value: v, label: label, icon: icon),
       ],
       onChanged: (T? v) {
         if (v != null) onChanged(v);
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final int perRow = constraints.hasBoundedWidth
+            ? _perRow(context, constraints.maxWidth)
+            : options.length;
+        if (perRow >= options.length) return _track(options);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int i = 0; i < options.length; i += perRow) ...<Widget>[
+              if (i > 0) const SizedBox(height: TpSpace.xs),
+              _track(
+                options.sublist(
+                  i,
+                  i + perRow > options.length ? options.length : i + perRow,
+                ),
+              ),
+            ],
+          ],
+        );
       },
     );
   }

@@ -1650,7 +1650,9 @@ class _NewHandoverScreenState extends ConsumerState<NewHandoverScreen> {
         (copy('shift'), copy.shift(_shift!)),
       (
         l10n.handoverVehicleLabel,
-        _assetNo.isEmpty ? l10n.valueUnavailable : _assetNo
+        _assetNo.isEmpty
+            ? l10n.valueUnavailable
+            : TpDirection.isolateLtr(_assetNo)
       ),
       if (_fromDriver.text.trim().isNotEmpty)
         (copy('giverLabel'), _fromDriver.text.trim()),

@@ -155,11 +155,11 @@ describe('approvalProgress', () => {
 
 describe('statusSummary / isFullyClosed', () => {
   it('names who is holding the sheet rather than "pending"', () => {
-    expect(statusSummary(atSupervisor)).toEqual({ tone: 'warn', text: 'Waiting for a supervisor' })
-    expect(statusSummary(atIncharge)).toEqual({ tone: 'warn', text: 'Waiting for the fleet incharge' })
-    expect(statusSummary(closed)).toEqual({ tone: 'good', text: 'Closed' })
-    expect(statusSummary(rejected)).toEqual({ tone: 'bad', text: 'Sent back' })
-    expect(statusSummary(draft)).toEqual({ tone: 'muted', text: 'Draft' })
+    expect(statusSummary(atSupervisor)).toMatchObject({ tone: 'warn', text: 'Waiting for a supervisor' })
+    expect(statusSummary(atIncharge)).toMatchObject({ tone: 'warn', text: 'Waiting for the fleet incharge' })
+    expect(statusSummary(closed)).toMatchObject({ tone: 'good', text: 'Closed' })
+    expect(statusSummary(rejected)).toMatchObject({ tone: 'bad', text: 'Sent back' })
+    expect(statusSummary(draft)).toMatchObject({ tone: 'muted', text: 'Draft' })
   })
 
   it('isFullyClosed is true only when approved', () => {

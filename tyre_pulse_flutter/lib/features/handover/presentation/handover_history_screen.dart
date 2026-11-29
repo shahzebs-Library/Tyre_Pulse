@@ -13,7 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tyre_pulse/app/localization/tp_direction.dart'
-    show TpIdentifierText;
+    show TpDirection, TpIdentifierText;
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/router/routes.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
@@ -243,8 +243,10 @@ class _PendingSyncBanner extends StatelessWidget {
                   HandoverFullCopy.of(context)
                       .photosWaiting(summary.photosWaiting),
                 for (final HandoverRefusedPhotos r in summary.refused)
-                  HandoverFullCopy.of(context)
-                      .photosRefused(r.assetNo, r.count),
+                  HandoverFullCopy.of(context).photosRefused(
+                    TpDirection.isolateLtr(r.assetNo),
+                    r.count,
+                  ),
               ].join('\n').ifEmpty(l10n.handoverPendingSync),
               style: Theme.of(context)
                   .textTheme

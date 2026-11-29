@@ -60,6 +60,30 @@ describe('vehicleHandoverAnalytics', () => {
     expect(t[0].month).toBe('2025-10')
   })
 
+  it('monthly trend counts the full handover types, not only checkout/checkin', () => {
+    const today = '2026-09-27T09:00:00Z'
+    const full = [
+      { id: 'a', asset_no: 'TM514', handover_type: 'shift_change', handover_at: today },
+      { id: 'b', asset_no: 'PL077', handover_type: 'to_workshop', handover_at: today },
+      { id: 'c', asset_no: 'TM520', handover_type: 'yard_out', handover_at: today },
+    ]
+    const last = monthlyHandoverTrend(full, { now: NOW })[11]
+    expect(last).toMatchObject({ month: '2026-09', checkouts: 2, checkins: 1 })
+  })
+
+  it('KPI counts, the direction filter and vehicles still out follow the same direction', () => {
+    const full = [
+      { id: 'a', asset_no: 'TM514', handover_type: 'shift_change', handover_at: '2026-09-27T09:00:00Z' },
+      { id: 'b', asset_no: 'PL077', handover_type: 'to_workshop', handover_at: '2026-09-27T09:00:00Z' },
+      { id: 'c', asset_no: 'TM520', handover_type: 'mystery', handover_at: '2026-09-27T09:00:00Z' },
+    ]
+    const k = handoverKpis(full, { now: NOW })
+    expect(k.checkoutCount).toBe(1)
+    expect(k.checkinCount).toBe(1)
+    expect(filterHandovers(full, { direction: 'checkout' }).map((r) => r.id)).toEqual(['a'])
+    expect(vehiclesStillOut(full).map((r) => r.asset_no)).toEqual(['TM514'])
+  })
+
   it('ranks damage leaders and exports blanks rather than zeros', () => {
     expect(assetDamageLeaders(rows)[0]).toMatchObject({ asset: 'T1', damages: 2, poor: 1 })
     const ex = handoverExportRows([rows[3]])[0]

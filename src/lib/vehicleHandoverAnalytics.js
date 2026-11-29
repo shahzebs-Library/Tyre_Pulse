@@ -16,7 +16,7 @@
  */
 import { damageCount, summariseHandovers, toFiniteNumber } from './handoverReports'
 import { damageSummaryText } from './vehicleHandoverMarks'
-import { HANDOVER_TYPE_KEYS, HANDOVER_TYPE_LABEL as TYPE_LABEL, RECEIVER_DECISION_LABEL, hasFullHandoverColumns } from './handoverChecklist'
+import { HANDOVER_TYPE_KEYS, HANDOVER_TYPE_LABEL as TYPE_LABEL, RECEIVER_DECISION_LABEL, hasFullHandoverColumns, handoverDirection } from './handoverChecklist'
 
 export const HANDOVER_TYPES = HANDOVER_TYPE_KEYS
 export const HANDOVER_TYPE_LABEL = TYPE_LABEL
@@ -54,6 +54,7 @@ export function filterHandovers(rows = [], f = {}) {
   return list.filter((r) => {
     if (f.country && r?.country !== f.country) return false
     if (f.type && r?.handover_type !== f.type) return false
+    if (f.direction && handoverDirection(r?.handover_type) !== f.direction) return false
     if (f.condition) {
       if (f.condition === NOT_RATED ? CONDITIONS.includes(r?.condition_rating) : r?.condition_rating !== f.condition) return false
     }
@@ -86,7 +87,7 @@ export function vehiclesStillOut(rows = []) {
     if (!cur || t > cur.t) latest.set(asset, { t, row: r })
   }
   return [...latest.values()]
-    .filter((x) => x.row.handover_type === 'checkout')
+    .filter((x) => handoverDirection(x.row.handover_type) === 'checkout')
     .sort((a, b) => a.t - b.t)
     .map((x) => x.row)
 }
@@ -160,7 +161,16 @@ export function conditionMix(rows = []) {
   return notRated.count ? [...out, notRated] : out
 }
 
-/** Last `months` calendar months (UTC) ending at `now`: check-outs, check-ins, damages. */
+/**
+ * Last `months` calendar months (UTC) ending at `now`: check-outs, check-ins, damages.
+ *
+ * Every handover type counts. The full handover types (shift change,
+ * reassignment, to/from workshop, site transfer, ...) are folded onto the two
+ * bars the same way a database without the full-handover update stores them:
+ * the driver taking the vehicle is a check-out, the driver leaving it a
+ * check-in. Counting only the literal 'checkout' / 'checkin' tokens left the
+ * chart empty ("No dated handovers") while dated handovers were listed.
+ */
 export function monthlyHandoverTrend(rows = [], { now, months = 12 } = {}) {
   const end = new Date(nowMs(now))
   const keys = []
@@ -173,8 +183,9 @@ export function monthlyHandoverTrend(rows = [], { now, months = 12 } = {}) {
     if (t == null) continue
     const b = map.get(monthKey(t))
     if (!b) continue
-    if (r.handover_type === 'checkout') b.checkouts += 1
-    else if (r.handover_type === 'checkin') b.checkins += 1
+    const kind = handoverDirection(r?.handover_type)
+    if (kind === 'checkout') b.checkouts += 1
+    else if (kind === 'checkin') b.checkins += 1
     b.damages += damageCount(r)
   }
   return keys.map((k) => map.get(k))

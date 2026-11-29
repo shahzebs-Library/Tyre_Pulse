@@ -331,7 +331,7 @@ class _HandoverDetailScreenState extends ConsumerState<HandoverDetailScreen> {
     final String title = record == null
         ? l10n.handoverDetailTitle
         : (record.assetNo.isNotEmpty
-            ? record.assetNo
+            ? TpDirection.isolateLtr(record.assetNo)
             : l10n.handoverDetailTitle);
 
     return TpScaffold(

@@ -100,8 +100,8 @@ void main() {
       // receive-goods keys (sr_*) + 1 offline delivery-note photo key
       // (sr_photoKept), 1 remove-photo key, 79 "Correct stock here" keys
       // (corr_*: request, reasons, outbox, approver review, locations)
-      // and retry.
-      expect(c.length, 397, reason: lang);
+      // and retry, + linesN_one ("1 line", not "1 lines").
+      expect(c.length, 398, reason: lang);
       expect(c.keys.where((String k) => k.startsWith('corr_')).length, 79);
       expect(c.keys.where((String k) => k.startsWith('jc_')).length, 36);
       expect(c.keys.where((String k) => k.startsWith('sr_')).length, 55);

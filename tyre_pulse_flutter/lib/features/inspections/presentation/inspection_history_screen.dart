@@ -18,6 +18,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tyre_pulse/app/localization/tp_direction.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/router/routes.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
@@ -275,8 +276,8 @@ class _SectionHeader extends StatelessWidget {
         label,
         style: Theme.of(context)
             .textTheme
-            .labelLarge
-            ?.copyWith(color: TpPalette.of(context).textMuted),
+            .titleSmall
+            ?.copyWith(fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -336,25 +337,34 @@ class _DraftRow extends StatelessWidget {
         children: <Widget>[
           Icon(
             Icons.edit_note_outlined,
-            color: TpPalette.of(context).info.base,
+            color: TpPalette.of(context).textSecondary,
           ),
           const SizedBox(width: TpSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
+                TpIdentifierText(
                   draft.assetNo,
-                  style: Theme.of(context).textTheme.titleSmall,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
+                const SizedBox(height: TpSpace.xs),
                 Text(
                   l10n.inspectionResumeProgress(draft.filled, draft.total),
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: TpPalette.of(context).textSecondary,
+                      ),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right),
+          Icon(
+            Icons.chevron_right,
+            color: TpPalette.of(context).textMuted,
+          ),
         ],
       ),
     );
@@ -370,7 +380,13 @@ class _HistoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final (IconData icon, TpStatus tone, String label) = _statusOf(l10n);
+    final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    final (IconData, TpStatus, String)? status = _statusOf(l10n);
+    final String where = <String>[
+      if (entry.site.trim().isNotEmpty) entry.site.trim(),
+      _formatDate(entry.inspectionDate),
+    ].join(' · ');
 
     return TpCard(
       margin: const EdgeInsets.only(bottom: TpSpace.sm),
@@ -381,31 +397,57 @@ class _HistoryRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
+                TpIdentifierText(
                   entry.assetNo,
-                  style: Theme.of(context).textTheme.titleSmall,
+                  style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                 ),
-                Text(entry.site, style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: TpSpace.xs),
                 Text(
-                  _formatDate(entry.inspectionDate),
-                  style: Theme.of(context).textTheme.labelSmall,
+                  where,
+                  style: text.bodySmall?.copyWith(color: palette.textSecondary),
                 ),
               ],
             ),
           ),
-          TpStatusChip(status: tone, label: label, icon: icon, isCompact: true),
+          if (status != null) ...<Widget>[
+            const SizedBox(width: TpSpace.sm),
+            TpStatusChip(
+              status: status.$2,
+              label: status.$3,
+              icon: status.$1,
+              isCompact: true,
+            ),
+          ],
+          const SizedBox(width: TpSpace.xs),
+          Icon(Icons.chevron_right, color: palette.textMuted),
         ],
       ),
     );
   }
 
-  (IconData, TpStatus, String) _statusOf(AppLocalizations l10n) {
-    if (entry.source == InspectionHistorySource.synced) {
-      return (
-        Icons.cloud_done_outlined,
-        TpStatus.ok,
-        entry.approvalStatus ?? l10n.inspectionStatusSynced,
-      );
+  /// A chip only when the row needs action or is good news (owner rule,
+  /// 2026-11-29): not sent, failed, approved, or returned. A synced
+  /// inspection waiting for approval is the normal case and shows nothing,
+  /// and the raw database word (`pending_approval`) is never shown.
+  (IconData, TpStatus, String)? _statusOf(AppLocalizations l10n) {
+    if (entry.source == InspectionHistorySource.synced ||
+        entry.queueStatus == InspectionQueueStatus.synced) {
+      final String approval = (entry.approvalStatus ?? '').toLowerCase();
+      if (approval == 'approved') {
+        return (
+          Icons.check_circle_outline,
+          TpStatus.ok,
+          l10n.inspectionApprovalsApprovedTab,
+        );
+      }
+      if (approval == 'rejected' || approval == 'returned') {
+        return (
+          Icons.undo_rounded,
+          TpStatus.critical,
+          l10n.inspectionApprovalsReturnedTab,
+        );
+      }
+      return null;
     }
     return switch (entry.queueStatus) {
       InspectionQueueStatus.failed => (
@@ -413,14 +455,10 @@ class _HistoryRow extends StatelessWidget {
           TpStatus.critical,
           l10n.inspectionQueueFailedLabel,
         ),
-      InspectionQueueStatus.synced => (
-          Icons.cloud_done_outlined,
-          TpStatus.ok,
-          l10n.inspectionStatusSynced,
-        ),
+      InspectionQueueStatus.synced => null,
       InspectionQueueStatus.pending || null => (
           Icons.cloud_upload_outlined,
-          TpStatus.info,
+          TpStatus.warning,
           l10n.inspectionQueuePendingLabel,
         ),
     };

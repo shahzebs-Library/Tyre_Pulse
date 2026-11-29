@@ -15,10 +15,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/app/localization/tp_direction.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
+import 'package:tyre_pulse/core/design_system/tp_summary_strip.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
@@ -302,7 +304,6 @@ class _WashHistoryScreenState extends ConsumerState<WashHistoryScreen> {
                               () => _type = _type == type ? null : type,
                             ),
                             icon: WashTypeStyle.of(type).icon,
-                            tone: WashTypeStyle.of(type).tone,
                           ),
                       ],
                     ),
@@ -354,20 +355,17 @@ class _WashHistoryScreenState extends ConsumerState<WashHistoryScreen> {
     bool selected,
     VoidCallback onTap, {
     IconData? icon,
-    TpGemTone? tone,
   }) {
-    final ({Color background, Color foreground})? tint =
-        tone == null ? null : washToneColors(context, tone);
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: TpSpace.sm),
       child: FilterChip(
         key: key,
-        avatar:
-            icon == null ? null : Icon(icon, size: 16, color: tint?.foreground),
+        // Neutral: the theme's selected style marks the choice, not a
+        // per-type colour (layout pass 2026-11-29).
+        avatar: icon == null ? null : Icon(icon, size: 16),
         label: Text(label),
         selected: selected,
         showCheckmark: icon == null,
-        selectedColor: tint?.background,
         onSelected: (_) => onTap(),
       ),
     );
@@ -377,6 +375,10 @@ class _WashHistoryScreenState extends ConsumerState<WashHistoryScreen> {
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 }
 
+/// The history's summary: one compact strip (the owner-approved Stock Count
+/// look) with this week's and this month's counts, then the most-washed
+/// vehicle as one quiet line. The coloured icon tiles it replaced carried no
+/// meaning (layout pass 2026-11-29).
 class _StatsRow extends StatelessWidget {
   const _StatsRow({required this.stats});
 
@@ -385,110 +387,52 @@ class _StatsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    return LayoutBuilder(
-      key: WashHistoryKeys.stats,
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final List<Widget> tiles = <Widget>[
-          _StatTile(
-            icon: Icons.today_rounded,
-            tone: TpGemTone.teal,
-            label: l10n.washStatLastSevenDays,
-            value: '${stats.lastSevenDays}',
-          ),
-          _StatTile(
-            icon: Icons.calendar_month_rounded,
-            tone: TpGemTone.blue,
-            label: l10n.washStatThisMonth,
-            value: '${stats.thisMonth}',
-          ),
-          _StatTile(
-            icon: Icons.leaderboard_rounded,
-            tone: TpGemTone.violet,
-            label: l10n.washStatTopAsset,
-            value: stats.topAsset ?? l10n.washStatNone,
-            detail: stats.topAsset == null
-                ? null
-                : l10n.washCount(stats.topAssetCount),
-          ),
-        ];
-        if (constraints.maxWidth >= 560) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              for (int i = 0; i < tiles.length; i++) ...<Widget>[
-                if (i > 0) const SizedBox(width: TpSpace.sm),
-                Expanded(child: tiles[i]),
-              ],
-            ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Expanded(child: tiles[0]),
-                const SizedBox(width: TpSpace.sm),
-                Expanded(child: tiles[1]),
-              ],
-            ),
-            const SizedBox(height: TpSpace.sm),
-            tiles[2],
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  const _StatTile({
-    required this.icon,
-    required this.tone,
-    required this.label,
-    required this.value,
-    this.detail,
-  });
-
-  final IconData icon;
-  final TpGemTone tone;
-  final String label;
-  final String value;
-  final String? detail;
-
-  @override
-  Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
     final TextTheme text = Theme.of(context).textTheme;
-    return TpCard(
-      padding: const EdgeInsets.all(TpSpace.md),
-      child: Row(
-        children: <Widget>[
-          WashGem(icon: icon, tone: tone, size: 40),
-          const SizedBox(width: TpSpace.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleLarge?.copyWith(
-                    color: palette.text,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  detail == null ? label : '$label · $detail',
-                  style: text.labelSmall?.copyWith(color: palette.textMuted),
-                ),
-              ],
+    return Column(
+      key: WashHistoryKeys.stats,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        TpSummaryStrip<Object>(
+          segments: <TpSummarySegment<Object>>[
+            TpSummarySegment<Object>(
+              value: '${stats.lastSevenDays}',
+              label: l10n.washStatLastSevenDays,
             ),
-          ),
-        ],
-      ),
+            TpSummarySegment<Object>(
+              value: '${stats.thisMonth}',
+              label: l10n.washStatThisMonth,
+            ),
+          ],
+        ),
+        const SizedBox(height: TpSpace.sm),
+        Row(
+          children: <Widget>[
+            Icon(
+              Icons.leaderboard_outlined,
+              size: TpSizing.iconSm,
+              color: palette.textMuted,
+            ),
+            const SizedBox(width: TpSpace.xs),
+            if (stats.topAsset != null) ...<Widget>[
+              TpIdentifierText(
+                stats.topAsset!,
+                style: text.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(width: TpSpace.sm),
+            ],
+            Expanded(
+              child: Text(
+                stats.topAsset == null
+                    ? '${l10n.washStatTopAsset} · ${l10n.washStatNone}'
+                    : '${l10n.washStatTopAsset} · '
+                        '${l10n.washCount(stats.topAssetCount)}',
+                style: text.bodySmall?.copyWith(color: palette.textSecondary),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -504,16 +448,13 @@ class _WashHistoryRow extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final TpPalette palette = TpPalette.of(context);
     final TextTheme text = Theme.of(context).textTheme;
-    final WashTypeStyle style = WashTypeStyle.of(wash.washType);
     final int photos = wash.photos?.length ?? 0;
     final String when = <String>[
       if (wash.washDate != null) wash.washDate!,
       if (wash.washTime != null) wash.washTime!,
     ].join(' ');
-    final String person = wash.entryName ??
-        wash.entryUsername ??
-        wash.washedBy ??
-        l10n.washNotRecorded;
+    final String? person =
+        wash.entryName ?? wash.entryUsername ?? wash.washedBy;
 
     return TpCard(
       padding: const EdgeInsets.all(TpSpace.md),
@@ -522,16 +463,16 @@ class _WashHistoryRow extends StatelessWidget {
           builder: (_) => WashRecordViewer(wash: wash, onVerified: onChanged),
         ),
       ),
+      // No icon tile: the type chip below already says the wash type, so a
+      // second coloured symbol for it was the same fact twice.
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          WashGem(icon: style.icon, tone: style.tone, size: 40),
-          const SizedBox(width: TpSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
+                TpIdentifierText(
                   wash.assetNo,
                   style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                 ),
@@ -573,7 +514,8 @@ class _WashHistoryRow extends StatelessWidget {
                   <String>[
                     if (when.isNotEmpty) when,
                     if (wash.site != null) wash.site!,
-                    '${l10n.washEnteredByLabel}: $person',
+                    // Who entered it, only when known.
+                    if (person != null) '${l10n.washEnteredByLabel}: $person',
                   ].join(' · '),
                   style: text.bodySmall?.copyWith(color: palette.textSecondary),
                 ),

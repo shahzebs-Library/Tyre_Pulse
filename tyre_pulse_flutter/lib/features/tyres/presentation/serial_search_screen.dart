@@ -344,25 +344,41 @@ class _FoundResult extends StatelessWidget {
             style: Theme.of(context).textTheme.labelMedium,
           ),
           const SizedBox(height: TpSpace.sm),
-          Wrap(
-            spacing: TpSpace.md,
-            runSpacing: TpSpace.sm,
-            children: <Widget>[
-              _Detail(label: l10n.serialSearchBrand, value: tyre.brand),
-              _Detail(label: l10n.serialSearchSize, value: tyre.size),
-              _Detail(
-                label: l10n.serialSearchPosition,
-                value: tyre.bestPosition,
-                isIdentifier: true,
-              ),
-              _Detail(
-                label: l10n.serialSearchAsset,
-                value: tyre.assetNo,
-                isIdentifier: true,
-              ),
-              _Detail(label: l10n.serialSearchSite, value: tyre.site),
-              _Detail(label: l10n.serialSearchLastReading, value: lastReading),
-            ],
+          // Two columns at phone width (a fixed 150dp column fell to one
+          // column on a 360dp phone).
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints c) {
+              final double half = (c.maxWidth - TpSpace.md) / 2;
+              return Wrap(
+                spacing: TpSpace.md,
+                runSpacing: TpSpace.sm,
+                children: <Widget>[
+                  // Position and the last reading are in the tyre chip above;
+                  // they are not repeated here (layout pass 2026-11-29).
+                  _Detail(
+                    width: half,
+                    label: l10n.serialSearchBrand,
+                    value: tyre.brand,
+                  ),
+                  _Detail(
+                    width: half,
+                    label: l10n.serialSearchSize,
+                    value: tyre.size,
+                  ),
+                  _Detail(
+                    width: half,
+                    label: l10n.serialSearchAsset,
+                    value: tyre.assetNo,
+                    isIdentifier: true,
+                  ),
+                  _Detail(
+                    width: half,
+                    label: l10n.serialSearchSite,
+                    value: tyre.site,
+                  ),
+                ],
+              );
+            },
           ),
           if (state.scrapMark?.reason != null) ...<Widget>[
             const SizedBox(height: TpSpace.sm),
@@ -419,11 +435,13 @@ class _FoundResult extends StatelessWidget {
 
 class _Detail extends StatelessWidget {
   const _Detail({
+    required this.width,
     required this.label,
     required this.value,
     this.isIdentifier = false,
   });
 
+  final double width;
   final String label;
   final String? value;
   final bool isIdentifier;
@@ -432,19 +450,30 @@ class _Detail extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final TextTheme text = Theme.of(context).textTheme;
+    final TpPalette palette = TpPalette.of(context);
     final String display = value ?? l10n.valueNotMeasured;
 
     return SizedBox(
-      width: 150,
+      width: width,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Text(label, style: text.labelSmall),
-          if (isIdentifier)
+          Text(
+            label,
+            style: text.labelSmall?.copyWith(color: palette.textSecondary),
+          ),
+          const SizedBox(height: TpSpace.xs),
+          // A missing value is said quietly, never in full ink.
+          if (isIdentifier && value != null)
             TpIdentifierText(display, style: text.bodyLarge)
           else
-            Text(display, style: text.bodyLarge),
+            Text(
+              display,
+              style: value == null
+                  ? text.bodyMedium?.copyWith(color: palette.textMuted)
+                  : text.bodyLarge,
+            ),
         ],
       ),
     );

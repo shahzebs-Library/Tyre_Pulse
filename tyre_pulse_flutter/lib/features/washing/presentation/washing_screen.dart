@@ -886,20 +886,15 @@ class _LoggedByBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final TpPalette palette = TpPalette.of(context);
-    return Container(
+    // Neutral, like the meter log's audit card: who logs it is a locked
+    // fact, not a status, so it carries no colour (layout pass 2026-11-29).
+    return TpCard(
       key: WashingScreenKeys.loggedBy,
+      background: palette.surfaceAlt,
       padding: const EdgeInsets.all(TpSpace.md),
-      decoration: BoxDecoration(
-        color: palette.info.soft,
-        borderRadius: BorderRadius.circular(TpRadius.md),
-      ),
       child: Row(
         children: <Widget>[
-          const WashGem(
-            icon: Icons.verified_user_rounded,
-            tone: TpGemTone.blue,
-            size: 36,
-          ),
+          Icon(Icons.badge_outlined, color: palette.textSecondary),
           const SizedBox(width: TpSpace.md),
           Expanded(
             child: Column(
@@ -908,10 +903,11 @@ class _LoggedByBanner extends StatelessWidget {
                 Text(
                   l10n.washLoggedBy(name, time),
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: palette.info.onSoft,
-                        fontWeight: FontWeight.w800,
+                        color: palette.text,
+                        fontWeight: FontWeight.w700,
                       ),
                 ),
+                const SizedBox(height: TpSpace.xs),
                 Text(
                   l10n.washLoggedByNote,
                   style: Theme.of(context)
@@ -923,7 +919,7 @@ class _LoggedByBanner extends StatelessWidget {
             ),
           ),
           const SizedBox(width: TpSpace.sm),
-          Icon(Icons.lock_rounded, color: palette.info.onSoft, size: 18),
+          Icon(Icons.lock_outline_rounded, color: palette.textMuted, size: 18),
         ],
       ),
     );

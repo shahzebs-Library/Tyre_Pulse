@@ -121,9 +121,8 @@ class TyreDetailScreen extends StatelessWidget {
     return TpScaffold(
       appBar: TpAppBar(
         title: l10n.tyreDetailTitle,
-        subtitle: <String?>[assetNo, siteName]
-            .where((String? v) => v != null && v.trim().isNotEmpty)
-            .join(' - '),
+        // No subtitle: the asset and site are in the Overview card below,
+        // so the header no longer says them a second time.
         // Explicit pop, not `TpBack`: this screen has no `go_router` route
         // identity of its own (see the library comment), so it is popped
         // off the plain `Navigator` it was pushed onto directly rather than

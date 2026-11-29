@@ -146,21 +146,27 @@ class StoreBrandField extends ConsumerWidget {
                       key: Key('$keyPrefix.newBrand'),
                       avatar: const Icon(Icons.add_rounded, size: 18),
                       label: Text('${labels.newBrand}: $typed'),
-                      onPressed: enabled ? () {} : null,
+                      // The one add action while the typed name is new:
+                      // opens the same checked dialog, prefilled.
+                      onPressed: enabled ? () => _addBrand(context, all) : null,
                     ),
                 ],
               ),
-              const SizedBox(height: TpSpace.xs),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TpButton.text(
-                  key: Key('$keyPrefix.addBrand'),
-                  label: AppLocalizations.of(context).storeBrandAddNew,
-                  icon: Icons.add_circle_outline_rounded,
-                  isCompact: true,
-                  onPressed: enabled ? () => _addBrand(context, all) : null,
+              // Only one add action at a time: the "New brand: <name>" chip
+              // above while the typed name matches nothing, else this button.
+              if (!isNew) ...<Widget>[
+                const SizedBox(height: TpSpace.xs),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TpButton.text(
+                    key: Key('$keyPrefix.addBrand'),
+                    label: AppLocalizations.of(context).storeBrandAddNew,
+                    icon: Icons.add_circle_outline_rounded,
+                    isCompact: true,
+                    onPressed: enabled ? () => _addBrand(context, all) : null,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         );

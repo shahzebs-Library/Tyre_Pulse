@@ -27,6 +27,7 @@ import 'package:tyre_pulse/features/inventory/data/physical_inventory_repository
 import 'package:tyre_pulse/features/inventory/domain/physical_capture.dart';
 import 'package:tyre_pulse/features/inventory/physical_inventory_providers.dart';
 import 'package:tyre_pulse/features/inventory/presentation/physical_inventory_screen.dart';
+import 'package:tyre_pulse/features/stock_count/store_item_providers.dart';
 
 // TP_SHOTS_DIR=/abs/dir writes elsewhere (review shots outside the repo).
 final String _outDir = Platform.environment['TP_SHOTS_DIR'] ??
@@ -156,6 +157,11 @@ void main() {
                 workspaceContextProvider
                     .overrideWithValue(null as WorkspaceContext?),
                 physicalInventoryRepositoryProvider.overrideWithValue(_Repo()),
+                // The company's known brands, as a signed-in phone reads them.
+                storeBrandsProvider.overrideWith(
+                  (Ref ref) async =>
+                      const <String>['Donaldson', 'Mann', 'Sany'],
+                ),
                 openPhysicalSessionsProvider
                     .overrideWith((Ref ref) async => const <PhysicalSession>[]),
               ],

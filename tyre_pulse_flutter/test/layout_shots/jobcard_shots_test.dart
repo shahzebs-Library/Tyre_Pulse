@@ -53,7 +53,9 @@ void main() {
           const JobCardIssueScreen(item: _line, move: JobCardMove.issue),
       interact: (WidgetTester t) async {
         await t.enterText(
-            find.byKey(const Key('inventory.jc.jobCard')), 'GCKR/JC/1/0826');
+          find.byKey(const Key('inventory.jc.jobCard')),
+          'GCKR/JC/1/0826',
+        );
         await t.tap(find.byKey(const Key('inventory.jc.check')));
       },
     );

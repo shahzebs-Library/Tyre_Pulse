@@ -22,24 +22,30 @@ void main() {
   setUpAll(loadShotFonts);
   testWidgets('admin hub', (WidgetTester tester) async {
     if (!shotsEnabled) return;
-    await shoot(tester,
-        name: 'admin_hub',
-        overrides: _o(),
-        home: () => const AdminHubScreen(route: AdminConsoleRoute()));
+    await shoot(
+      tester,
+      name: 'admin_hub',
+      overrides: _o(),
+      home: () => const AdminHubScreen(route: AdminConsoleRoute()),
+    );
   });
   testWidgets('admin access', (WidgetTester tester) async {
     if (!shotsEnabled) return;
-    await shoot(tester,
-        name: 'admin_access',
-        size: const Size(390, 1200),
-        overrides: _o(),
-        home: () => const AdminAccessScreen(route: AdminAccessRoute()));
+    await shoot(
+      tester,
+      name: 'admin_access',
+      size: const Size(390, 1200),
+      overrides: _o(),
+      home: () => const AdminAccessScreen(route: AdminAccessRoute()),
+    );
   });
   testWidgets('admin ai chat', (WidgetTester tester) async {
     if (!shotsEnabled) return;
-    await shoot(tester,
-        name: 'admin_ai',
-        overrides: _o(),
-        home: () => const AdminAiChatScreen(route: AdminAiChatRoute()));
+    await shoot(
+      tester,
+      name: 'admin_ai',
+      overrides: _o(),
+      home: () => const AdminAiChatScreen(route: AdminAiChatRoute()),
+    );
   });
 }

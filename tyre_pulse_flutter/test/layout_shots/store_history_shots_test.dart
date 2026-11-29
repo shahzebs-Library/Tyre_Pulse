@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -6,7 +5,6 @@ import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/features/stock_count/data/stock_history_repository.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_item.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_movement.dart';
-import 'package:tyre_pulse/features/stock_count/presentation/stock_movement_pager.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/store_history_screen.dart';
 import 'package:tyre_pulse/features/stock_count/stock_count_providers.dart';
 

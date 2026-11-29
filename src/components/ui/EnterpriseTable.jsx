@@ -20,6 +20,7 @@ import Skeleton from './Skeleton'
 import ExportMenu from './ExportMenu'
 import useAnchoredPopover from './useAnchoredPopover'
 import useRegisterView from './useRegisterView'
+import { useLanguage } from '../../contexts/LanguageContext'
 
 /**
  * EnterpriseTable - reusable data table built on @tanstack/react-table v8.
@@ -131,6 +132,14 @@ export default function EnterpriseTable({
   toolbarExtras = null,
   onRowClick,
 }) {
+  const { t } = useLanguage() || {}
+  // Pager text in the reader's language. Falls back to the English string
+  // when a caller's language context (often a test mock) returns nothing
+  // usable, so the table can never render an object or a raw key.
+  const tp = (key, vars, en) => {
+    const s = typeof t === 'function' ? t(key, vars) : null
+    return typeof s === 'string' && s && s !== key ? s : en
+  }
   // ── table state ────────────────────────────────────────────────────────────
   const [sorting, setSorting] = useState([])
   const [columnFilters, setColumnFilters] = useState([])
@@ -674,7 +683,7 @@ export default function EnterpriseTable({
               <p className="text-sm text-muted">
                 {paginationLabel
                   ? paginationLabel({ from: fromRow, to: toRow, total: filteredTotal, page: effectivePageIndex + 1, pageCount: effectivePageCount })
-                  : `${fromRow.toLocaleString()} to ${toRow.toLocaleString()} of ${filteredTotal.toLocaleString()}`}
+                  : tp('ui.pager.range', { from: fromRow.toLocaleString(), to: toRow.toLocaleString(), total: filteredTotal.toLocaleString() }, `${fromRow.toLocaleString()} to ${toRow.toLocaleString()} of ${filteredTotal.toLocaleString()}`)}
               </p>
               <div className="flex items-center gap-2">
                 {showPageSizeSelector && (
@@ -682,10 +691,10 @@ export default function EnterpriseTable({
                     className="input w-auto py-1.5 px-2 text-xs"
                     value={effectivePageSize}
                     onChange={e => changePageSize(Number(e.target.value))}
-                    aria-label="Rows per page"
+                    aria-label={tp('ui.pager.rowsPerPage', undefined, 'Rows per page')}
                   >
                     {pageSizeOptions.map(size => (
-                      <option key={size} value={size}>{size} / page</option>
+                      <option key={size} value={size}>{tp('ui.pager.perPageShort', { n: size }, `${size} / page`)}</option>
                     ))}
                   </select>
                 )}
@@ -696,19 +705,19 @@ export default function EnterpriseTable({
                       onClick={() => goToPage(effectivePageIndex - 1)}
                       disabled={effectivePageIndex === 0}
                       className="btn-secondary py-1.5 px-3 disabled:opacity-40 tp-touch-target"
-                      aria-label="Previous page"
+                      aria-label={tp('ui.pager.previous', undefined, 'Previous page')}
                     >
                       <ChevronLeft size={16} />
                     </button>
                     <span className="text-sm text-muted whitespace-nowrap">
-                      {effectivePageIndex + 1} / {effectivePageCount}
+                      {tp('ui.pager.pageCount', { page: effectivePageIndex + 1, pages: effectivePageCount }, `${effectivePageIndex + 1} / ${effectivePageCount}`)}
                     </span>
                     <button
                       type="button"
                       onClick={() => goToPage(effectivePageIndex + 1)}
                       disabled={effectivePageIndex >= effectivePageCount - 1}
                       className="btn-secondary py-1.5 px-3 disabled:opacity-40 tp-touch-target"
-                      aria-label="Next page"
+                      aria-label={tp('ui.pager.next', undefined, 'Next page')}
                     >
                       <ChevronRight size={16} />
                     </button>

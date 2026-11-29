@@ -110,3 +110,7 @@
 .wks-filters .cc-field { min-width: 150px; }
 .wks-item-btn { display: block; width: 100%; text-align: start; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
 .wks-item-btn:focus-visible { outline: 2px solid var(--cc-green); outline-offset: 2px; border-radius: 8px; }
+
+/* The conflict outcome is a sentence ("Kept: updated in TyrePulse after this
+   file"); a nowrap pill was cut at the table edge. Let it wrap inside its cell. */
+.wks-rule-pill { white-space: normal; max-width: 220px; line-height: 1.35; border-radius: 10px; }

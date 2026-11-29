@@ -111,6 +111,7 @@
     "/alerts": "Alerts",
     "/alert-thresholds": "Alert Thresholds",
     "/driver-management": "Driver Intelligence",
+    "/driver-concerns": "Driver Concerns",
     "/retread": "Retread Management",
     "/accidents": "Accidents",
     "/warranty": "Warranty Tracker",
@@ -144,7 +145,11 @@
     "/billing": "Billing & Subscription",
     "/settings": "Settings",
     "/request-access": "Request Access",
-    "/users": "User Management"
+    "/users": "User Management",
+    "/repair-requests": "Repair Requests (RFR)",
+    "/board-overview": "Board Overview",
+    "/accident-cases": "Accident Cases",
+    "/rfid": "RFID Registry"
   },
   "parents": {
     "Registry": "Registry",

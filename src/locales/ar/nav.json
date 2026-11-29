@@ -111,6 +111,7 @@
     "/alerts": "التنبيهات",
     "/alert-thresholds": "حدود التنبيه",
     "/driver-management": "ذكاء السائقين",
+    "/driver-concerns": "مخاوف السائقين",
     "/retread": "إدارة التجديد",
     "/accidents": "الحوادث",
     "/warranty": "متتبّع الضمان",
@@ -144,7 +145,11 @@
     "/billing": "الفوترة والاشتراك",
     "/settings": "الإعدادات",
     "/request-access": "طلب صلاحية مؤقتة",
-    "/users": "إدارة المستخدمين"
+    "/users": "إدارة المستخدمين",
+    "/repair-requests": "طلبات الإصلاح (RFR)",
+    "/board-overview": "نظرة عامة لمجلس الإدارة",
+    "/accident-cases": "حالات الحوادث",
+    "/rfid": "سجل RFID"
   },
   "parents": {
     "Registry": "السجل",

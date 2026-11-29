@@ -526,13 +526,13 @@ export default function CostCenter() {
             options={PERIOD_PRESETS.map(p => ({ value: p.label, label: t(`costcenter.periods.${p.label}`) }))}
           />
           <DateField
-            className="text-sm w-40" value={dateFrom}
+            className="text-sm w-48" value={dateFrom}
             onChange={(v) => { setDateFrom(v); setPreset('custom') }}
             placeholder="From date" ariaLabel="From date" max={dateTo || undefined}
           />
           <span className="text-[var(--text-muted)] text-xs">to</span>
           <DateField
-            className="text-sm w-40" value={dateTo}
+            className="text-sm w-48" value={dateTo}
             onChange={(v) => { setDateTo(v); setPreset('custom') }}
             placeholder="To date" ariaLabel="To date" min={dateFrom || undefined}
           />
@@ -1459,12 +1459,12 @@ function CostPerUnitSection({ currency, country, siteOptions = [] }) {
           options={UNIT_RANGES.map(r => ({ value: r.label, label: r.label }))} />
         <div className="flex flex-col gap-1">
           <span className="text-[11px] text-[var(--text-muted)]" aria-hidden="true">From</span>
-          <DateField className="text-sm w-40" value={from} onChange={v => { setFrom(v); setRangeKey('custom') }}
+          <DateField className="text-sm w-48" value={from} onChange={v => { setFrom(v); setRangeKey('custom') }}
             placeholder="From date" ariaLabel="From date" />
         </div>
         <div className="flex flex-col gap-1">
           <span className="text-[11px] text-[var(--text-muted)]" aria-hidden="true">To</span>
-          <DateField className="text-sm w-40" value={to} onChange={v => { setTo(v); setRangeKey('custom') }}
+          <DateField className="text-sm w-48" value={to} onChange={v => { setTo(v); setRangeKey('custom') }}
             placeholder="To date" ariaLabel="To date" min={from || undefined} />
         </div>
         <div className="flex flex-col gap-1">

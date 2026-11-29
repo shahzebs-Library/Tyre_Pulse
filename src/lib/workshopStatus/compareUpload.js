@@ -164,12 +164,15 @@ export function normaliseForCompare(field, value, opts = {}) {
   return collapse(value).toLowerCase()
 }
 
-const shown = (v) => {
-  if (v == null) return '(blank)'
-  if (v instanceof Date) return parseWorkshopDate(v).value || '(blank)'
+/** Display text of one changed value, or null when it is blank. */
+export function changeValueText(v) {
+  if (v == null) return null
+  if (v instanceof Date) return parseWorkshopDate(v).value || null
   const s = collapse(v)
-  return s === '' ? '(blank)' : s
+  return s === '' ? null : s
 }
+
+const shown = (v) => changeValueText(v) ?? '(blank)'
 
 /** "Complaint: X -> Y" for the preview list. */
 export function describeChange(field, from, to) {

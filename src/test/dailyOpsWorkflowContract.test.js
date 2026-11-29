@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 
-const page = fs.readFileSync(`${process.cwd()}/src/pages/DailyOps.jsx`, 'utf8')
+const pageSrc = fs.readFileSync(`${process.cwd()}/src/pages/DailyOps.jsx`, 'utf8')
+// User-facing copy lives in the locale file; the contract covers page + English strings.
+const page = pageSrc + fs.readFileSync(`${process.cwd()}/src/locales/en/dailyops.json`, 'utf8')
 const api = fs.readFileSync(`${process.cwd()}/src/lib/api/actionCenter.js`, 'utf8')
 
 describe('Daily Operations advanced workflow contract', () => {

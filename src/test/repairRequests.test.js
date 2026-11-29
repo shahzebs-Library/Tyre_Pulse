@@ -535,9 +535,19 @@ vi.mock('../contexts/SettingsContext', () => ({ useSettings: () => ({ activeCoun
 vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({ profile: { role: 'Manager' }, isSuperAdmin: false }),
 }))
-vi.mock('../contexts/LanguageContext', () => ({
-  useLanguage: () => ({ t: (k, d) => d || k, language: 'en', dir: 'ltr' }),
-}))
+// The page reads its strings from the repairrequests namespace, so the mock
+// resolves keys against the real English dictionary (with {var} interpolation).
+vi.mock('../contexts/LanguageContext', async () => {
+  const en = (await import('../locales/en/repairrequests.json')).default
+  const t = (key, vars) => {
+    const [ns, ...path] = String(key).split('.')
+    let cur = ns === 'repairrequests' ? en : undefined
+    for (const p of path) cur = cur && typeof cur === 'object' ? cur[p] : undefined
+    if (typeof cur !== 'string') return key
+    return vars ? cur.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m)) : cur
+  }
+  return { useLanguage: () => ({ t, language: 'en', dir: 'ltr' }) }
+})
 vi.mock('../lib/exportUtils', () => ({
   exportToExcel: () => {}, exportToPdf: () => {}, reportFileName: (...p) => p.join(' '),
 }))

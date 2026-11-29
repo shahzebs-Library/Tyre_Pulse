@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { LanguageProvider, useLanguage } from '../contexts/LanguageContext'
 
 // RFID scanner: look the tag up by the LIVE column rfid_tags.tag_id, then the
 // tyre by the tag's tyre_serial (no foreign key, so no embedded join).
@@ -33,6 +34,11 @@ vi.mock('framer-motion', () => {
 const { default: RfidScanner } = await import('../components/RfidScanner')
 
 beforeEach(() => { cleanup(); log.length = 0 })
+
+// The rfidScanner namespace loads lazily; warm it once so synchronous queries
+// see the real English strings.
+function WarmLocale() { const { t } = useLanguage(); return <span>{t('rfidScanner.title')}</span> }
+beforeAll(async () => { render(<LanguageProvider><WarmLocale /></LanguageProvider>); await screen.findByText('RFID Scanner'); cleanup() })
 
 describe('RfidScanner lookup', () => {
   it('queries rfid_tags by tag_id with no tyre_records embed, then the tyre by serial', async () => {

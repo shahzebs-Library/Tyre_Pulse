@@ -13,10 +13,14 @@
  *     distinct, with `custom_data.raised_by` / `raised_at` on every one. That
  *     data exists TODAY, which is why this module is useful before V608 lands.
  *
- * MISSING-RELATION HANDLING IS NOT COPY-PASTED. `isMissingRelation` from
- * _client.js is THE shared detector (it reads the CODE first - 42P01 / PGRST205
- * / 42883 / PGRST202 - and only falls back to the untouched text on `.cause`,
- * because unwrap() sanitises `err.message` for display).
+ * NOT-PROVISIONED IS DECIDED BY THE ERROR CODE ONLY. The shared
+ * `isMissingRelation` in _client.js falls back to sniffing the message text for
+ * the bare word "relation", so a timeout or a permission denial that happens to
+ * name a relation ("permission denied for relation x") was being reported as
+ * "not set up in this workspace". That is a false statement about the
+ * workspace and it hid a real failure behind a calm empty state. Here only a
+ * genuinely missing table (42P01 / PGRST205) or a missing RPC (PGRST202)
+ * degrades; everything else surfaces as an error with Retry.
  *
  * ONE CASE IT DELIBERATELY DOES NOT COVER, handled separately below: 42703,
  * "column does not exist". PostgREST fails the WHOLE request on an unknown
@@ -25,7 +29,7 @@
  * That would be a silent lie about the workspace, so 42703 is checked FIRST and
  * reported as a schema mismatch naming the column list to reconcile.
  */
-import { supabase, isMissingRelation, applyCountry, fetchAllPages, toServiceError } from './_client'
+import { supabase, applyCountry, fetchAllPages, toServiceError } from './_client'
 
 /**
  * The repair_requests columns this module reads.
@@ -85,10 +89,19 @@ const unavailable = (reason, detail) => ({
 
 /**
  * Classify a failure into a degrade reason, or rethrow when it is a real error.
- * Order matters: 42703 is checked BEFORE the shared missing-relation detector,
- * whose text fallback would otherwise swallow it.
+ * 42703 (unknown column) is reported as a schema mismatch; a missing table or
+ * RPC, by code only, as not provisioned. Anything else returns null so the
+ * caller rethrows and the page shows the error with Retry.
  */
-function degrade(err) {
+const MISSING_RELATION_CODES = new Set(['42P01', 'PGRST205', 'PGRST202'])
+
+/** True only for a missing table or RPC, judged by code. Text is never read. */
+export function isMissingRelationCode(err) {
+  const code = err && (err.code || (err.cause && err.cause.code))
+  return MISSING_RELATION_CODES.has(String(code || ''))
+}
+
+export function degradeRepairRequestError(err) {
   const code = err && (err.code || (err.cause && err.cause.code))
   if (String(code) === '42703') {
     return unavailable(
@@ -96,9 +109,10 @@ function degrade(err) {
       'The repair requests table exists but does not carry the columns this page reads.',
     )
   }
-  if (isMissingRelation(err)) return unavailable('not_provisioned')
+  if (isMissingRelationCode(err)) return unavailable('not_provisioned')
   return null
 }
+const degrade = degradeRepairRequestError
 
 // ---------------------------------------------------------------------------
 // Sanitising

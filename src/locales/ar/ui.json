@@ -53,6 +53,9 @@
     "searchPlaceholder": "بحث..."
   },
   "pager": {
+    "range": "{from} إلى {to} من {total}",
+    "perPageShort": "{n} / الصفحة",
+    "pageCount": "{page} / {pages}",
     "showing": "عرض {from} إلى {to} من {total} {noun}",
     "rows": "صفوف",
     "previous": "الصفحة السابقة",

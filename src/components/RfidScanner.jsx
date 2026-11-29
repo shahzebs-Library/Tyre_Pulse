@@ -8,6 +8,12 @@ import {
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { sanitizeSearchTerm, escapeLike } from '../lib/searchFilter'
+import { useLanguage } from '../contexts/LanguageContext'
+
+// Theme-aware fills: a tint of the theme's own text colour, so the panels read on
+// the near-black dark base and on the light base alike. In dark mode these
+// resolve to the same white tints the scanner always used.
+const TINT = (pct) => `color-mix(in srgb, var(--text-primary) ${pct}%, transparent)`
 
 function barcodeDetectorSupported() {
   return typeof window !== 'undefined' && 'BarcodeDetector' in window
@@ -35,6 +41,7 @@ const TAG_TYPE_ICONS = {
 
 export default function RfidScanner({ onClose, onResult }) {
   const navigate = useNavigate()
+  const { t } = useLanguage()
   const [mode, setMode] = useState('camera')
   const [scanning, setScanning] = useState(false)
   const [error, setError] = useState(null)
@@ -176,9 +183,7 @@ export default function RfidScanner({ onClose, onResult }) {
     } catch (err) {
       setScanning(false)
       setError(
-        err.name === 'NotAllowedError'
-          ? 'Camera permission denied. Please allow camera access in your browser settings.'
-          : 'Unable to access camera. Use manual entry below.',
+        err.name === 'NotAllowedError' ? 'denied' : 'unavailable',
       )
     }
   }, [hasBarcodeApi, lookupTag])
@@ -194,7 +199,7 @@ export default function RfidScanner({ onClose, onResult }) {
     const file = e.target.files?.[0]
     if (!file) return
     if (!hasBarcodeApi) {
-      setError('Barcode detection not supported on this device. Use manual entry.')
+      setError('unsupported')
       return
     }
     const img = new Image()
@@ -204,9 +209,9 @@ export default function RfidScanner({ onClose, onResult }) {
         const det = new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13'] })
         const codes = await det.detect(img)
         if (codes.length > 0) lookupTag(codes[0].rawValue)
-        else setError('No barcode found in the captured image. Try again or use manual entry.')
+        else setError('noBarcode')
       } catch {
-        setError('Could not read barcode. Try again or use manual entry.')
+        setError('unreadable')
       } finally {
         URL.revokeObjectURL(url)
       }
@@ -243,13 +248,16 @@ export default function RfidScanner({ onClose, onResult }) {
     setMode(m)
   }
 
-  const tagTypeIcon = result?.tag?.tag_type ? TAG_TYPE_ICONS[result.tag.tag_type] || Tag : Tag
-  const statusStyle = (result?.tag?.status && STATUS_STYLES[String(result.tag.status).toLowerCase()]) || STATUS_STYLES.attached
+  const TagTypeIcon = result?.tag?.tag_type ? TAG_TYPE_ICONS[result.tag.tag_type] || Tag : Tag
+  const statusKey = result?.tag?.status ? String(result.tag.status).toLowerCase() : ''
+  const statusKnown = Boolean(STATUS_STYLES[statusKey])
+  const statusStyle = (statusKnown && STATUS_STYLES[statusKey]) || STATUS_STYLES.attached
+  const statusText = t(`rfidScanner.status.${statusKnown ? statusKey : 'attached'}`)
 
   return (
     <motion.div
       className="fixed inset-0 z-[70] flex flex-col"
-      style={{ background: 'rgba(2,6,4,0.99)', touchAction: 'none' }}
+      style={{ background: 'var(--bg-base)', color: 'var(--text-primary)', touchAction: 'none' }}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 20 }}
@@ -268,15 +276,15 @@ export default function RfidScanner({ onClose, onResult }) {
             <Radio className="w-4.5 h-4.5 text-green-400" style={{ width: 18, height: 18 }} />
           </div>
           <div>
-            <p className="text-sm font-bold text-white leading-tight">RFID Scanner</p>
-            <p className="text-[10px] text-gray-500">Scan RFID · QR code · manual entry</p>
+            <p className="text-sm font-bold text-white leading-tight">{t('rfidScanner.title')}</p>
+            <p className="text-[10px] text-gray-500">{t('rfidScanner.subtitle')}</p>
           </div>
         </div>
         <button
           onClick={() => { stopCamera(); onClose?.() }}
           className="w-8 h-8 flex items-center justify-center rounded-xl text-gray-500 hover:text-white transition-colors"
-          style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)' }}
-          aria-label="Close scanner"
+          style={{ background: TINT(6), border: `1px solid ${TINT(8)}` }}
+          aria-label={t('rfidScanner.close')}
         >
           <X className="w-4 h-4" />
         </button>
@@ -285,8 +293,8 @@ export default function RfidScanner({ onClose, onResult }) {
       {/* Mode switcher */}
       <div className="flex gap-2 px-4 pt-3 pb-1 flex-shrink-0">
         {[
-          { id: 'camera', label: 'Camera', Icon: Radio },
-          { id: 'manual', label: 'Manual', Icon: Keyboard },
+          { id: 'camera', label: t('rfidScanner.mode.camera'), Icon: Radio },
+          { id: 'manual', label: t('rfidScanner.mode.manual'), Icon: Keyboard },
         ].map(({ id, label, Icon }) => (
           <button
             key={id}
@@ -294,7 +302,7 @@ export default function RfidScanner({ onClose, onResult }) {
             className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold transition-all"
             style={mode === id
               ? { background: 'rgba(22,163,74,0.14)', border: '1px solid rgba(22,163,74,0.35)', color: '#16a34a' }
-              : { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)', color: '#6b7280' }}
+              : { background: TINT(4), border: `1px solid ${TINT(6)}`, color: 'var(--text-muted)' }}
           >
             <Icon className="w-3.5 h-3.5" /> {label}
           </button>
@@ -347,7 +355,7 @@ export default function RfidScanner({ onClose, onResult }) {
                     </div>
                   </div>
                   <p className="absolute bottom-3 inset-x-0 text-center text-[11px] text-green-400 font-semibold">
-                    {hasBarcodeApi ? 'Point at RFID tag or QR code' : 'Capture image to scan'}
+                    {hasBarcodeApi ? t('rfidScanner.camera.point') : t('rfidScanner.camera.capturePrompt')}
                   </p>
                 </>
               )}
@@ -355,7 +363,7 @@ export default function RfidScanner({ onClose, onResult }) {
               {error && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6">
                   <AlertCircle className="w-10 h-10 text-red-400" />
-                  <p className="text-sm text-red-300 text-center font-medium leading-relaxed">{error}</p>
+                  <p className="text-sm text-red-300 text-center font-medium leading-relaxed">{t(`rfidScanner.errors.${error}`)}</p>
                 </div>
               )}
             </div>
@@ -367,7 +375,7 @@ export default function RfidScanner({ onClose, onResult }) {
                 style={{ background: 'rgba(22,163,74,0.08)', border: '1px solid rgba(22,163,74,0.25)', color: '#16a34a' }}
               >
                 <Radio className="w-4 h-4" />
-                {hasBarcodeApi ? 'Capture Image to Scan' : 'Capture & Scan (iOS)'}
+                {hasBarcodeApi ? t('rfidScanner.camera.capture') : t('rfidScanner.camera.captureIos')}
                 <input
                   type="file"
                   accept="image/*"
@@ -385,17 +393,17 @@ export default function RfidScanner({ onClose, onResult }) {
           <form onSubmit={handleManualSubmit} className="flex flex-col gap-3">
             <div
               className="rounded-2xl p-4 flex flex-col gap-2"
-              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
+              style={{ background: TINT(4), border: `1px solid ${TINT(8)}` }}
             >
               <label className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
-                RFID Tag UID / Serial Number
+                {t('rfidScanner.manual.label')}
               </label>
-              <p className="text-[10px] text-gray-600">Enter RFID tag ID, tyre serial, or vehicle asset number</p>
+              <p className="text-[10px] text-gray-600">{t('rfidScanner.manual.hint')}</p>
               <input
                 type="text"
                 value={manualTag}
                 onChange={e => setManualTag(e.target.value.toUpperCase())}
-                placeholder="e.g. RFID-ABC123 or CM-0123"
+                placeholder={t('rfidScanner.manual.placeholder')}
                 className="w-full bg-transparent text-white placeholder-gray-700 focus:outline-none text-base font-mono caret-green-400"
                 autoFocus
                 autoCapitalize="characters"
@@ -407,11 +415,11 @@ export default function RfidScanner({ onClose, onResult }) {
             <button
               type="submit"
               disabled={!manualTag.trim() || loading}
-              className="flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-bold text-white transition-opacity disabled:opacity-40"
+              className="flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-bold text-[#fff] transition-opacity disabled:opacity-40"
               style={{ background: 'linear-gradient(135deg, #16a34a, #15803d)', boxShadow: '0 0 20px rgba(22,163,74,0.3)' }}
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-              Lookup RFID
+              {t('rfidScanner.manual.lookup')}
             </button>
           </form>
         )}
@@ -425,7 +433,7 @@ export default function RfidScanner({ onClose, onResult }) {
             >
               <Loader2 className="w-8 h-8 text-green-400" />
             </motion.div>
-            <p className="text-sm text-gray-400 font-medium">Looking up RFID tag...</p>
+            <p className="text-sm text-gray-400 font-medium">{t('rfidScanner.loading')}</p>
           </div>
         )}
 
@@ -457,7 +465,7 @@ export default function RfidScanner({ onClose, onResult }) {
                 }}
               >
                 {result.tag ? (
-                  <tagTypeIcon className="w-5 h-5 text-green-400 flex-shrink-0" />
+                  <TagTypeIcon className="w-5 h-5 text-green-400 flex-shrink-0" />
                 ) : result.tyre ? (
                   <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0" />
                 ) : result.fleet ? (
@@ -473,10 +481,10 @@ export default function RfidScanner({ onClose, onResult }) {
                     result.fleet ? 'text-blue-400' :
                     'text-red-400'
                   }`}>
-                    {result.tag ? `RFID Tag · ${statusStyle.label}` :
-                     result.tyre ? 'Tyre found (no RFID tag assigned)' :
-                     result.fleet ? 'Vehicle asset found' :
-                       'Not found in database'}
+                    {result.tag ? t('rfidScanner.result.tag', { status: statusText }) :
+                     result.tyre ? t('rfidScanner.result.tyre') :
+                     result.fleet ? t('rfidScanner.result.fleet') :
+                       t('rfidScanner.result.none')}
                   </p>
                 </div>
                 {result.tag?.status && (
@@ -484,7 +492,7 @@ export default function RfidScanner({ onClose, onResult }) {
                     className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0"
                     style={{ background: statusStyle.bg, border: `1px solid ${statusStyle.border}`, color: statusStyle.text }}
                   >
-                    {result.tag.status}
+                    {statusKnown ? statusText : result.tag.status}
                   </span>
                 )}
               </div>
@@ -493,15 +501,15 @@ export default function RfidScanner({ onClose, onResult }) {
               {result.tag && (
                 <div
                   className="px-4 py-3 grid grid-cols-2 gap-3"
-                  style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}
+                  style={{ borderTop: `1px solid ${TINT(5)}` }}
                 >
                   {[
-                    ['Tag', result.tag.tag_id],
-                    ['Tyre serial', result.tag.tyre_serial],
-                    ['Asset', result.tag.asset_no],
-                    ['Site', result.tag.site],
-                    ['Last Seen', result.tag.last_scanned_at ? new Date(result.tag.last_scanned_at).toLocaleString() : null],
-                    ['Notes', result.tag.notes],
+                    [t('rfidScanner.field.tag'), result.tag.tag_id],
+                    [t('rfidScanner.field.tyreSerial'), result.tag.tyre_serial],
+                    [t('rfidScanner.field.asset'), result.tag.asset_no],
+                    [t('rfidScanner.field.site'), result.tag.site],
+                    [t('rfidScanner.field.lastSeen'), result.tag.last_scanned_at ? new Date(result.tag.last_scanned_at).toLocaleString() : null],
+                    [t('rfidScanner.field.notes'), result.tag.notes],
                   ].filter(([, v]) => v).map(([label, value]) => (
                     <div key={label}>
                       <p className="text-[9px] font-bold text-gray-600 uppercase tracking-widest">{label}</p>
@@ -515,15 +523,15 @@ export default function RfidScanner({ onClose, onResult }) {
               {result.tyre && (
                 <div
                   className="px-4 py-3 grid grid-cols-2 gap-3"
-                  style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}
+                  style={{ borderTop: `1px solid ${TINT(5)}` }}
                 >
                   {[
-                    ['Asset', result.tyre.asset_no],
-                    ['Brand', result.tyre.brand],
-                    ['Site', result.tyre.site],
-                    ['Status', result.tyre.status],
-                    ['Tread', result.tyre.tread_depth != null ? `${result.tyre.tread_depth} mm` : null],
-                    ['Pressure', result.tyre.pressure != null ? `${result.tyre.pressure} PSI` : null],
+                    [t('rfidScanner.field.asset'), result.tyre.asset_no],
+                    [t('rfidScanner.field.brand'), result.tyre.brand],
+                    [t('rfidScanner.field.site'), result.tyre.site],
+                    [t('rfidScanner.field.status'), result.tyre.status],
+                    [t('rfidScanner.field.tread'), result.tyre.tread_depth != null ? `${result.tyre.tread_depth} mm` : null],
+                    [t('rfidScanner.field.pressure'), result.tyre.pressure != null ? `${result.tyre.pressure} PSI` : null],
                   ].filter(([, v]) => v).map(([label, value]) => (
                     <div key={label}>
                       <p className="text-[9px] font-bold text-gray-600 uppercase tracking-widest">{label}</p>
@@ -537,13 +545,13 @@ export default function RfidScanner({ onClose, onResult }) {
               {result.fleet && (
                 <div
                   className="px-4 py-3 grid grid-cols-2 gap-3"
-                  style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}
+                  style={{ borderTop: `1px solid ${TINT(5)}` }}
                 >
                   {[
-                    ['Asset No', result.fleet.asset_no],
-                    ['Vehicle Type', result.fleet.vehicle_type],
-                    ['Site', result.fleet.site],
-                    ['Registration', result.fleet.registration_no],
+                    [t('rfidScanner.field.assetNo'), result.fleet.asset_no],
+                    [t('rfidScanner.field.vehicleType'), result.fleet.vehicle_type],
+                    [t('rfidScanner.field.site'), result.fleet.site],
+                    [t('rfidScanner.field.registration'), result.fleet.registration_no],
                   ].filter(([, v]) => v).map(([label, value]) => (
                     <div key={label}>
                       <p className="text-[9px] font-bold text-gray-600 uppercase tracking-widest">{label}</p>
@@ -560,19 +568,19 @@ export default function RfidScanner({ onClose, onResult }) {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="rounded-2xl overflow-hidden"
-                style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
+                style={{ background: TINT(4), border: `1px solid ${TINT(8)}` }}
               >
                 <div className="px-4 py-3 border-b border-white/5 flex items-center gap-2">
                   <History className="w-4 h-4 text-green-400" />
-                  <p className="text-sm font-bold text-white">Recent Reads</p>
+                  <p className="text-sm font-bold text-white">{t('rfidScanner.reads.title')}</p>
                 </div>
                 <div className="max-h-48 overflow-y-auto">
                   <table className="w-full text-xs">
                     <thead className="bg-white/2">
                       <tr className="text-left text-[10px] text-gray-500 uppercase">
-                        <th className="px-3 py-2">Date/Time</th>
-                        <th className="px-3 py-2">Zone</th>
-                        <th className="px-3 py-2">RSSI</th>
+                        <th className="px-3 py-2">{t('rfidScanner.reads.dateTime')}</th>
+                        <th className="px-3 py-2">{t('rfidScanner.reads.zone')}</th>
+                        <th className="px-3 py-2">{t('rfidScanner.reads.rssi')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -606,26 +614,26 @@ export default function RfidScanner({ onClose, onResult }) {
               <button
                 onClick={resetScan}
                 className="flex-1 flex items-center justify-center gap-1.5 py-3.5 rounded-xl text-sm font-bold text-gray-300 transition-opacity active:opacity-75"
-                style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)' }}
+                style={{ background: TINT(6), border: `1px solid ${TINT(8)}` }}
               >
-                <RefreshCw className="w-3.5 h-3.5" /> Scan Again
+                <RefreshCw className="w-3.5 h-3.5" /> {t('rfidScanner.actions.scanAgain')}
               </button>
               {result.tyre && (
                 <button
                   onClick={() => { stopCamera(); onClose?.(); navigate(`/tyres?search=${encodeURIComponent(result.tyre.serial_no || result.tag_uid)}`) }}
-                  className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-bold text-white transition-opacity active:opacity-75"
+                  className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-bold text-[#fff] transition-opacity active:opacity-75"
                   style={{ background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', boxShadow: '0 0 20px rgba(59,130,246,0.3)' }}
                 >
-                  <Package className="w-4 h-4" /> View Tyre Record
+                  <Package className="w-4 h-4" /> {t('rfidScanner.actions.viewTyre')}
                 </button>
               )}
               {result.fleet && (
                 <button
                   onClick={() => { stopCamera(); onClose?.(); navigate(`/fleet-master?search=${encodeURIComponent(result.tag_uid)}`) }}
-                  className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-bold text-white transition-opacity active:opacity-75"
+                  className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-bold text-[#fff] transition-opacity active:opacity-75"
                   style={{ background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', boxShadow: '0 0 20px rgba(59,130,246,0.3)' }}
                 >
-                  <Truck className="w-4 h-4" /> View Vehicle
+                  <Truck className="w-4 h-4" /> {t('rfidScanner.actions.viewVehicle')}
                 </button>
               )}
             </div>

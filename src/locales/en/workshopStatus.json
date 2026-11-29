@@ -138,6 +138,22 @@
     "rule": {
       "kept": "Kept: updated in TyrePulse after this file",
       "takeFile": "Will take the file values"
+    },
+    "blank": "(blank)",
+    "changeLine": "{field}: {from} -> {to}",
+    "field": {
+      "reg_no": "Registration",
+      "job_card_ref": "Job card",
+      "vehicle_category": "Category",
+      "site": "Location",
+      "department": "Account",
+      "complaint": "Complaint",
+      "diagnostics": "Diagnostics",
+      "ooc_since": "Breakdown date",
+      "excel_down_days": "Down days (file)",
+      "excel_expected_release": "Expected release (file)",
+      "excel_status_note": "Status note (file)",
+      "source_remarks": "Remarks"
     }
   },
   "active": {

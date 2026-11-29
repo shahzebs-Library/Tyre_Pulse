@@ -85,6 +85,15 @@ html.light .cc {
 }
 html.light .cc-select { background-color: #fff; }
 .cc-select option { color: #101828; }
+/* Plain text/date inputs used next to .cc-select had no style of their own,
+   so they rendered as white browser boxes in dark mode. Same surface as the
+   select; color-scheme makes the native date picker icon and popup match. */
+.cc-input {
+  font-size: 12px; color: var(--cc-ink); background: var(--cc-inner); border: 1px solid var(--cc-inner-border);
+  border-radius: 8px; padding: 6px 10px; color-scheme: dark; min-width: 0;
+}
+html.light .cc-input { background-color: #fff; color-scheme: light; }
+.cc-input::placeholder { color: var(--cc-ink-3); }
 
 /* Hero */
 .cc-hero { position: relative; min-height: 132px; border-radius: 14px; overflow: hidden; display: flex; align-items: center; }

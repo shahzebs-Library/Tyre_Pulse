@@ -138,6 +138,22 @@
     "rule": {
       "kept": "تبقى: حُدّثت في TyrePulse بعد هذا الملف",
       "takeFile": "ستأخذ قيم الملف"
+    },
+    "blank": "(فارغ)",
+    "changeLine": "{field}: {from} ← {to}",
+    "field": {
+      "reg_no": "رقم التسجيل",
+      "job_card_ref": "بطاقة العمل",
+      "vehicle_category": "الفئة",
+      "site": "الموقع",
+      "department": "الحساب",
+      "complaint": "الشكوى",
+      "diagnostics": "التشخيص",
+      "ooc_since": "تاريخ العطل",
+      "excel_down_days": "أيام التوقف (الملف)",
+      "excel_expected_release": "الإفراج المتوقع (الملف)",
+      "excel_status_note": "ملاحظة الحالة (الملف)",
+      "source_remarks": "الملاحظات"
     }
   },
   "active": {

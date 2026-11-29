@@ -1,0 +1,142 @@
+{
+  "title": "Board Overview",
+  "subtitle": "One report: KPIs, trends and charts across every module",
+  "currencyNote": "The countries in scope report in different currencies ({currencies}). Money is shown per country and is never added across currencies. Counts and rates carry no currency, so those are totalled across the scope.",
+  "sections": {
+    "kpis": "KPIs",
+    "trends": "Trends",
+    "yearlyTrend": "Yearly Expense",
+    "charts": "Charts",
+    "costSplit": "Tyres vs Maintenance",
+    "fleetCpk": "Fleet CPK",
+    "builder": "Chart Builder",
+    "recommendations": "Recommendations"
+  },
+  "toggle": {
+    "hide": "Hide {label}",
+    "show": "Show {label}"
+  },
+  "dates": {
+    "from": "From date",
+    "to": "To date",
+    "clear": "Clear dates"
+  },
+  "updated": "Updated {time}",
+  "sectionsShown": "{shown} of {total} sections shown",
+  "refresh": "Refresh",
+  "excelSummary": "Excel summary",
+  "preparing": "Preparing...",
+  "exportPdf": "Export PDF",
+  "rangeNote": "Date range applies to tyres, accidents, inspections and work orders. The fleet register count, Fleet CPK (last 365 days) and the expense-grid cost panels keep their own windows.",
+  "err": {
+    "load": "Could not load the board overview.",
+    "export": "Export failed. Please try again.",
+    "cost": "Could not load the cost split.",
+    "cpk": "Could not load Fleet CPK."
+  },
+  "retry": "Retry",
+  "noScope": "No countries are selected in the reporting scope, so there is nothing to report on.",
+  "loading": "Loading the board overview...",
+  "notBuilt": "The board could not be built because its data did not load. Use Retry above.",
+  "noData": "No data yet for {scope}. Records will appear here as they are captured.",
+  "source": {
+    "workOrders": "work orders",
+    "stock": "stock",
+    "and": " and "
+  },
+  "failedSources": "Could not load {sources}. Those figures show N/A; everything else on the board is complete. Use Retry above.",
+  "capped": "Showing a capped view of up to {count} records for {scope}. KPIs, trends and charts reflect this capped set. Select fewer countries in the reporting scope for full detail.",
+  "kpi": {
+    "fleetVehicles": "Fleet vehicles",
+    "tyresTracked": "Tyres tracked",
+    "fleetAvgCpk": "Fleet avg CPK",
+    "tyreSpend": "Tyre spend",
+    "tyreSpendGrid": "expense grid, last 12 mo",
+    "tyreSpendRecords": "from tyre records",
+    "failureRate": "Failure rate",
+    "accidents": "Accidents",
+    "open": "{count} open",
+    "claimsValue": "Claims value",
+    "recovered": "{amount} recovered",
+    "netExposure": "Net exposure",
+    "inspections": "Inspections",
+    "compliant": "{pct} compliant",
+    "workOrdersOpen": "Work orders open",
+    "overdue": "{count} overdue"
+  },
+  "trends": {
+    "title": "Trends, last 12 months",
+    "mixedNote": "The two spend charts carry one line per country in its own currency. They share an axis but are never added together; compare each country against itself.",
+    "tyreSpend": "Tyre spend",
+    "accidents": "Accidents",
+    "claims": "Claims: claimed vs recovered",
+    "inspections": "Inspections"
+  },
+  "yearly": {
+    "title": "Yearly expense trend & forecast",
+    "panel": "Expense by year (tyres / spare / lubricant) + forecast"
+  },
+  "charts": {
+    "title": "Breakdowns",
+    "sev": "Accidents by severity",
+    "claimStatus": "Claim status",
+    "accSite": "Accidents by site",
+    "tyreSite": "Tyres by site"
+  },
+  "cost": {
+    "title": "Tyres vs Maintenance",
+    "loading": "Loading the cost split...",
+    "unavailable": "{error} The cost split is unavailable, not zero.",
+    "none": "No tyre or maintenance spend recorded in the last 12 months for {scope}.",
+    "headline": "{mode} spend, last 12 months",
+    "tyres": "Tyres: {amount}",
+    "maintenance": "Maintenance: {amount}",
+    "combined": "Combined: {amount}",
+    "perCountryNote": "Shown per country because the scope spans more than one currency. These figures are never added together."
+  },
+  "mode": {
+    "combined": "Combined",
+    "tyres": "Tyres",
+    "maintenance": "Maintenance"
+  },
+  "cpk": {
+    "title": "Fleet CPK (cost per km / hour)",
+    "note": "Km for road assets, engine-hours for plant. Currency stays per country. Window: last 365 days.",
+    "computing": "Computing unit-aware CPK...",
+    "unavailable": "{error} Fleet CPK is unavailable, not zero.",
+    "none": "No CPK data for the selected scope. CPK needs measured distance (odometer) or engine-hours plus expense data.",
+    "fleet": "Fleet",
+    "perHour": "per engine hour",
+    "perKm": "per tyre km",
+    "measured": "{distance} measured | Coverage {coverage}",
+    "topTitle": "Highest rate by asset type (tyre spend ratio or cost per engine hour)",
+    "topActions": "top {count}, each in its own currency",
+    "emptyTable": "No asset type has a measured rate in this scope.",
+    "colType": "Asset type",
+    "colUnit": "Unit",
+    "colDistance": "Distance / hours",
+    "colRate": "Tyre spend ratio or cost per hour"
+  },
+  "studio": {
+    "noteMixed": "Present any board figure as a chart, then copy, download a PNG, or export a PowerPoint deck. Spend series are per country in their own currency and are never added together.",
+    "note": "Present any board figure as a chart, then copy, download a PNG, or export a PowerPoint deck.",
+    "accSite": "Accidents by site",
+    "tyreSite": "Tyres by site",
+    "accSev": "Accident severity",
+    "claimStatus": "Claim status",
+    "mTyre": "Monthly tyre spend",
+    "mAcc": "Monthly accidents",
+    "mInsp": "Monthly inspections",
+    "mClaims": "Monthly claims (claimed vs recovered)",
+    "mCost": "Monthly {mode} cost"
+  },
+  "recs": {
+    "title": "Recommendations",
+    "none": "No critical issues stand out this period. Maintain inspection cadence and monitor the trends above."
+  },
+  "level": {
+    "high": "high",
+    "medium": "medium",
+    "low": "low"
+  }
+}

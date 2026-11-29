@@ -50,6 +50,7 @@ import DateField from '../components/ui/DateField'
 import ReportingScopeBar from '../components/shell/ReportingScopeBar'
 import YearlyTrendPanel from '../components/expense/YearlyTrendPanel'
 import { useSettings } from '../contexts/SettingsContext'
+import { useLanguage } from '../contexts/LanguageContext'
 import { formatCurrency } from '../lib/formatters'
 import { fetchAllPages } from '../lib/fetchAll'
 import {
@@ -71,7 +72,7 @@ import {
 import { scopeLabel } from '../lib/reportingScope'
 import { scopeRequestCountries, scopeQueryKey } from '../lib/reportingScopeQuery'
 import {
-  scopeCurrency, isMixedCurrencyScope, currencyScopeNote, splitRowsByCountry,
+  scopeCurrency, isMixedCurrencyScope, currencyScopeNote, scopeCurrencies, splitRowsByCountry,
   perCountryMoney, perCountryMonthlySeries, mergeCostSplits, mergeFleetCpk,
   formatPerCountryMoney,
 } from '../lib/boardScope'
@@ -202,6 +203,14 @@ export default function BoardOverview() {
   // countries the reader picked. `activeCountry` / `activeCurrency` are
   // deliberately NOT read - the currency of this report follows its scope.
   const { appSettings, reportingScope, allowedScopeCountries } = useSettings()
+  const { t } = useLanguage()
+  const SECTION_LABEL = {
+    kpis: t('boardoverview.sections.kpis'), trends: t('boardoverview.sections.trends'), yearlyTrend: t('boardoverview.sections.yearlyTrend'), charts: t('boardoverview.sections.charts'),
+    costSplit: t('boardoverview.sections.costSplit'), fleetCpk: t('boardoverview.sections.fleetCpk'), builder: t('boardoverview.sections.builder'), recommendations: t('boardoverview.sections.recommendations'),
+  }
+  const MODE_LABEL = useMemo(() => ({ combined: t('boardoverview.mode.combined'), tyres: t('boardoverview.mode.tyres'), maintenance: t('boardoverview.mode.maintenance') }), [t])
+  const LEVEL_LABEL = { high: t('boardoverview.level.high'), medium: t('boardoverview.level.medium'), low: t('boardoverview.level.low') }
+  const SOURCE_LABEL = { 'work orders': t('boardoverview.source.workOrders'), stock: t('boardoverview.source.stock') }
 
   // Every country this page will request. Permission-filtered by
   // `scopeRequestCountries`, so a persisted or stale scope can never ask for a
@@ -296,12 +305,12 @@ export default function BoardOverview() {
       setUpdatedAt(new Date())
     } catch (e) {
       if (stale()) return
-      setError(toUserMessage(e, 'Could not load the board overview.'))
+      setError(toUserMessage(e, t('boardoverview.err.load')))
       setTruncated(false)
     } finally {
       if (!stale()) { setLoading(false); setRefreshing(false) }
     }
-  }, [hasScope, scopeCountryList, latestLoad])
+  }, [hasScope, scopeCountryList, latestLoad, t])
 
   useEffect(() => { load() }, [load])
 
@@ -400,10 +409,10 @@ export default function BoardOverview() {
       ),
     )
       .then((res) => { if (!cancelled) setCost(mergeCostSplits(res)) })
-      .catch((e) => { if (!cancelled) setCostError(toUserMessage(e, 'Could not load the cost split.')) })
+      .catch((e) => { if (!cancelled) setCostError(toUserMessage(e, t('boardoverview.err.cost'))) })
       .finally(() => { if (!cancelled) setCostLoading(false) })
     return () => { cancelled = true }
-  }, [hasScope, scopeCountryList])
+  }, [hasScope, scopeCountryList, t])
 
   // True when the cost panel spans currencies, so it must report per country.
   const costMixed = Boolean(cost?.blended)
@@ -449,11 +458,11 @@ export default function BoardOverview() {
       .catch((e) => {
         if (cancelled) return
         setFleetCpk({ perVehicle: [], byType: [], fleet: [] })
-        setFleetCpkError(toUserMessage(e, 'Could not load Fleet CPK.'))
+        setFleetCpkError(toUserMessage(e, t('boardoverview.err.cpk')))
       })
       .finally(() => { if (!cancelled) setFleetCpkLoading(false) })
     return () => { cancelled = true }
-  }, [hasScope, scopeCountryList, fleetCpkNonce])
+  }, [hasScope, scopeCountryList, fleetCpkNonce, t])
 
   const cpkFleetTiles = useMemo(() => fleetTiles(fleetCpk.fleet), [fleetCpk])
   // Top worst asset-types (highest CPK first). Cap at 6 for a board summary.
@@ -461,7 +470,7 @@ export default function BoardOverview() {
   const cpkHasData = cpkFleetTiles.length > 0 || cpkTopTypes.length > 0
   const cpkColumns = useMemo(() => [
     {
-      id: 'type', header: 'Asset type', accessorFn: (r) => r.vehicle_type, size: 200,
+      id: 'type', header: t('boardoverview.cpk.colType'), accessorFn: (r) => r.vehicle_type, size: 200,
       cell: ({ row }) => (
         <span className="font-medium text-[var(--text-secondary)]">
           {row.original.vehicle_type}
@@ -469,20 +478,20 @@ export default function BoardOverview() {
         </span>
       ),
     },
-    { id: 'unit', header: 'Unit', accessorFn: (r) => unitSuffix(r.unit).replace('/', ''), size: 80 },
+    { id: 'unit', header: t('boardoverview.cpk.colUnit'), accessorFn: (r) => unitSuffix(r.unit).replace('/', ''), size: 80 },
     {
-      id: 'distance', header: 'Distance / hours', accessorFn: (r) => r.distance, size: 140, sortUndefined: 'last', meta: { align: 'right' },
+      id: 'distance', header: t('boardoverview.cpk.colDistance'), accessorFn: (r) => r.distance, size: 140, sortUndefined: 'last', meta: { align: 'right' },
       cell: ({ row }) => fmtDistance(row.original.distance, row.original.unit),
     },
     {
-      id: 'cpk', header: 'Tyre spend ratio or cost per hour', accessorFn: (r) => r.cpk, size: 140, sortUndefined: 'last', meta: { align: 'right' },
+      id: 'cpk', header: t('boardoverview.cpk.colRate'), accessorFn: (r) => r.cpk, size: 140, sortUndefined: 'last', meta: { align: 'right' },
       cell: ({ row }) => (
         <span className={row.original.cpk == null ? 'text-[var(--text-muted)]' : 'font-medium text-[var(--text-primary)]'}>
           {fmtCpkValue(row.original.cpk, row.original.currency, row.original.unit)}
         </span>
       ),
     },
-  ], [])
+  ], [t])
 
   // AUTHORITATIVE tyre spend = the classified expense grid (loadCostSplit),
   // never a sum of tyre_records.cost_per_tyre: a large share of tyre rows carry
@@ -568,7 +577,7 @@ export default function BoardOverview() {
   // Chart Builder catalog: the board's own breakdowns + trends, ready to present.
   const studioCatalog = useMemo(() => {
     const b = data?.breakdowns
-    const t = data?.trends
+    const tr = data?.trends
     const flat = (key, label, chart, valueKind) => {
       const labels = chart?.labels || []
       const d = chart?.datasets?.[0]?.data || []
@@ -581,24 +590,24 @@ export default function BoardOverview() {
     })
     const out = []
     if (b) {
-      out.push(flat('acc_site', 'Accidents by site', b.accidentsBySite, 'count'))
-      out.push(flat('tyre_site', 'Tyres by site', b.tyresBySite, 'count'))
-      out.push(flat('acc_sev', 'Accident severity', b.accidentSeverity, 'count'))
-      out.push(flat('claim_status', 'Claim status', b.claimStatus, 'count'))
+      out.push(flat('acc_site', t('boardoverview.studio.accSite'), b.accidentsBySite, 'count'))
+      out.push(flat('tyre_site', t('boardoverview.studio.tyreSite'), b.tyresBySite, 'count'))
+      out.push(flat('acc_sev', t('boardoverview.studio.accSev'), b.accidentSeverity, 'count'))
+      out.push(flat('claim_status', t('boardoverview.studio.claimStatus'), b.claimStatus, 'count'))
     }
-    if (t) {
+    if (tr) {
       // The money series come from the scope-aware versions, so a deck built
       // from a multi-country scope carries one series per country rather than a
       // blended line. `allowTotal` stays off for them: totalling across
       // currencies is exactly what must not happen.
-      out.push(series('m_tyre', 'Monthly tyre spend', tyreSpendTrend, 'money'))
-      out.push(series('m_acc', 'Monthly accidents', t.accidents, 'count'))
-      out.push(series('m_insp', 'Monthly inspections', t.inspections, 'count'))
-      out.push(series('m_claims', 'Monthly claims (claimed vs recovered)', claimsTrend, 'money', !mixedCurrency))
+      out.push(series('m_tyre', t('boardoverview.studio.mTyre'), tyreSpendTrend, 'money'))
+      out.push(series('m_acc', t('boardoverview.studio.mAcc'), tr.accidents, 'count'))
+      out.push(series('m_insp', t('boardoverview.studio.mInsp'), tr.inspections, 'count'))
+      out.push(series('m_claims', t('boardoverview.studio.mClaims'), claimsTrend, 'money', !mixedCurrency))
     }
-    if ((costChart.labels || []).length) out.push(series('m_cost', `Monthly ${costModeLabel(costMode).toLowerCase()} cost`, costChart, 'money'))
+    if ((costChart.labels || []).length) out.push(series('m_cost', t('boardoverview.studio.mCost', { mode: (MODE_LABEL[costMode] || costModeLabel(costMode)).toLowerCase() }), costChart, 'money'))
     return out.filter((s) => (s.kind === 'series' ? (s.labels || []).length : (s.rows || []).length))
-  }, [data, costChart, costMode, tyreSpendTrend, claimsTrend, mixedCurrency])
+  }, [data, costChart, costMode, tyreSpendTrend, claimsTrend, mixedCurrency, t, MODE_LABEL])
 
   /**
    * The headline figures as [label, value] strings. Shared by the PDF and the
@@ -654,7 +663,7 @@ export default function BoardOverview() {
         reportFileName(company, 'Board Overview Summary', reportDateLabel()),
       )
     } catch (e) {
-      setError(toUserMessage(e, 'Export failed. Please try again.'))
+      setError(toUserMessage(e, t('boardoverview.err.export')))
     } finally {
       setExporting(false)
     }
@@ -747,26 +756,26 @@ export default function BoardOverview() {
       const built = await buildBoardDoc()
       if (built) built.doc.save(`${reportFileName(built.company, 'Board Overview', reportDateLabel())}.pdf`)
     } catch (e) {
-      setError(toUserMessage(e, 'Export failed. Please try again.'))
+      setError(toUserMessage(e, t('boardoverview.err.export')))
     } finally {
       setExporting(false)
     }
   }
 
   const k = data?.kpis
-  const t = data?.trends
+  const tr = data?.trends
   const b = data?.breakdowns
   const hasAny = k && (k.tyresTracked || k.accidents || k.inspections || k.fleetSize)
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Board Overview" subtitle="One report: KPIs, trends and charts across every module" icon={LayoutDashboard} />
+      <PageHeader title={t('boardoverview.title')} subtitle={t('boardoverview.subtitle')} icon={LayoutDashboard} />
 
       {/* Reporting scope: which countries this report aggregates. Separate from
           the working context in the top bar, and it drives every query below. */}
       <Card pad="tight" className="space-y-2">
         <ReportingScopeBar />
-        {currencyNote && <p className="text-[11px] text-[var(--text-muted)]">{currencyNote}</p>}
+        {currencyNote && <p className="text-[11px] text-[var(--text-muted)]">{t('boardoverview.currencyNote', { currencies: scopeCurrencies(scopeCountryList).join(', ') })}</p>}
       </Card>
 
       {/* Section toggles + actions */}
@@ -778,37 +787,37 @@ export default function BoardOverview() {
               key={key}
               onClick={() => toggle(key)}
               aria-pressed={!!sections[key]}
-              title={sections[key] ? `Hide ${label}` : `Show ${label}`}
+              title={sections[key] ? t('boardoverview.toggle.hide', { label: SECTION_LABEL[key] || label }) : t('boardoverview.toggle.show', { label: SECTION_LABEL[key] || label })}
               className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 min-h-[44px] rounded-lg border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${sections[key] ? 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/30' : 'bg-[var(--input-bg)] text-[var(--text-muted)] border-[var(--input-border)]'}`}
             >
-              <Icon size={13} aria-hidden="true" /> {label} {sections[key] ? <Eye size={12} aria-hidden="true" /> : <EyeOff size={12} aria-hidden="true" />}
+              <Icon size={13} aria-hidden="true" /> {SECTION_LABEL[key] || label} {sections[key] ? <Eye size={12} aria-hidden="true" /> : <EyeOff size={12} aria-hidden="true" />}
             </button>
           ))}
           <div className="flex items-center gap-2">
-            <DateField className="text-sm w-40" value={fromDate} onChange={setFromDate} placeholder="From date" ariaLabel="From date" />
-            <DateField className="text-sm w-40" value={toDate} onChange={setToDate} placeholder="To date" ariaLabel="To date" min={fromDate || undefined} />
+            <DateField className="text-sm w-40" value={fromDate} onChange={setFromDate} placeholder={t('boardoverview.dates.from')} ariaLabel={t('boardoverview.dates.from')} />
+            <DateField className="text-sm w-40" value={toDate} onChange={setToDate} placeholder={t('boardoverview.dates.to')} ariaLabel={t('boardoverview.dates.to')} min={fromDate || undefined} />
             {rangeActive && (
               <button
                 type="button"
                 onClick={() => { setFromDate(''); setToDate('') }}
                 className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] underline min-h-[44px] px-2"
               >
-                Clear dates
+                {t('boardoverview.dates.clear')}
               </button>
             )}
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {updatedAt && <span className="text-[11px] text-[var(--text-muted)]">Updated {updatedAt.toLocaleTimeString()}</span>}
-          <span className="text-[11px] text-[var(--text-muted)]">{visibleSectionCount(sections)} of {SECTIONS.length} sections shown</span>
+          {updatedAt && <span className="text-[11px] text-[var(--text-muted)]">{t('boardoverview.updated', { time: updatedAt.toLocaleTimeString() })}</span>}
+          <span className="text-[11px] text-[var(--text-muted)]">{t('boardoverview.sectionsShown', { shown: visibleSectionCount(sections), total: SECTIONS.length })}</span>
           <button type="button" onClick={load} disabled={refreshing} className="btn-secondary text-sm px-3 min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-50">
-            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" /> Refresh
+            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" /> {t('boardoverview.refresh')}
           </button>
           <button type="button" onClick={exportExcel} disabled={exporting || !hasAny} className="btn-secondary text-sm px-3 min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-50">
-            <FileSpreadsheet size={14} aria-hidden="true" /> Excel summary
+            <FileSpreadsheet size={14} aria-hidden="true" /> {t('boardoverview.excelSummary')}
           </button>
           <button type="button" onClick={exportPdf} disabled={exporting || !hasAny} className="btn-primary text-sm px-3 min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-50">
-            <Download size={14} aria-hidden="true" /> {exporting ? 'Preparing...' : 'Export PDF'}
+            <Download size={14} aria-hidden="true" /> {exporting ? t('boardoverview.preparing') : t('boardoverview.exportPdf')}
           </button>
           <EmailPdfButton
             disabled={!hasAny}
@@ -829,7 +838,7 @@ export default function BoardOverview() {
 
       {rangeActive && (
         <p className="text-[11px] text-[var(--text-muted)]">
-          Date range applies to tyres, accidents, inspections and work orders. The fleet register count, Fleet CPK (last 365 days) and the expense-grid cost panels keep their own windows.
+          {t('boardoverview.rangeNote')}
         </p>
       )}
 
@@ -840,34 +849,34 @@ export default function BoardOverview() {
       {error && (
         <Card tone="crit" className="items-start justify-between gap-3 flex-wrap" style={{ flexDirection: 'row' }}>
           <div role="alert" className="text-sm">
-            <p className="font-medium text-red-300">Could not load the board overview.</p>
+            <p className="font-medium text-red-300">{t('boardoverview.err.load')}</p>
             <p className="text-[var(--text-muted)] mt-0.5">{error}</p>
           </div>
-          <button type="button" onClick={load} disabled={refreshing} className="btn-secondary text-sm min-h-[44px]">Retry</button>
+          <button type="button" onClick={load} disabled={refreshing} className="btn-secondary text-sm min-h-[44px]">{t('boardoverview.retry')}</button>
         </Card>
       )}
       {!hasScope ? (
         <Card className="text-center text-[var(--text-muted)]">
-          <div className="py-10">No countries are selected in the reporting scope, so there is nothing to report on.</div>
+          <div className="py-10">{t('boardoverview.noScope')}</div>
         </Card>
       ) : loading ? (
-        <Card className="text-center text-[var(--text-muted)]"><div className="py-10">Loading the board overview...</div></Card>
+        <Card className="text-center text-[var(--text-muted)]"><div className="py-10">{t('boardoverview.loading')}</div></Card>
       ) : !data && error ? (
-        <Card className="text-center text-[var(--text-muted)]"><div className="py-10">The board could not be built because its data did not load. Use Retry above.</div></Card>
+        <Card className="text-center text-[var(--text-muted)]"><div className="py-10">{t('boardoverview.notBuilt')}</div></Card>
       ) : !hasAny ? (
-        <Card className="text-center text-[var(--text-muted)]"><div className="py-10">No data yet for {scopeTitle}. Records will appear here as they are captured.</div></Card>
+        <Card className="text-center text-[var(--text-muted)]"><div className="py-10">{t('boardoverview.noData', { scope: scopeTitle === 'All countries' ? t('dashboard.commandCenter.map.allCountries') : scopeTitle })}</div></Card>
       ) : (
         <>
           {failedSources.length > 0 && (
             <div role="alert" className="flex items-center gap-2 text-amber-400 text-xs bg-amber-400/10 border border-amber-400/20 rounded-xl px-4 py-2.5">
               <AlertTriangle size={13} />
-              Could not load {failedSources.join(' and ')}. Those figures show N/A; everything else on the board is complete. Use Retry above.
+              {t('boardoverview.failedSources', { sources: failedSources.map((s) => SOURCE_LABEL[s] || s).join(t('boardoverview.source.and')) })}
             </div>
           )}
           {truncated && (
             <div className="flex items-center gap-2 text-amber-400 text-xs bg-amber-400/10 border border-amber-400/20 rounded-xl px-4 py-2.5">
               <AlertTriangle size={13} />
-              Showing a capped view of up to {ROW_CAP.toLocaleString('en-US')} records for {scopeTitle}. KPIs, trends and charts reflect this capped set. Select fewer countries in the reporting scope for full detail.
+              {t('boardoverview.capped', { count: ROW_CAP.toLocaleString('en-US'), scope: scopeTitle })}
             </div>
           )}
 
@@ -879,51 +888,51 @@ export default function BoardOverview() {
                     the whole scope. Every MONEY tile goes through ScopeMoney,
                     which reports per country the moment the scope spans more
                     than one currency. */}
-                <Kpi label="Fleet vehicles" value={num(k.fleetSize)} accent={ACCENTS.primary} />
-                <Kpi label="Tyres tracked" value={num(k.tyresTracked)} accent={ACCENTS.info} />
-                <Kpi label="Fleet avg CPK" accent={ACCENTS.good}
+                <Kpi label={t('boardoverview.kpi.fleetVehicles')} value={num(k.fleetSize)} accent={ACCENTS.primary} />
+                <Kpi label={t('boardoverview.kpi.tyresTracked')} value={num(k.tyresTracked)} accent={ACCENTS.info} />
+                <Kpi label={t('boardoverview.kpi.fleetAvgCpk')} accent={ACCENTS.good}
                   value={<ScopeMoney mixed={mixedCurrency} value={k.fleetAvgCpk} currency={scopeCur}
                     entries={perCountry} pick={(e) => e.kpis?.fleetAvgCpk} />} />
                 {/* GOVERNED: renders one figure per currency when the scope
                     spans countries, instead of labelling a blend as SAR. */}
-                <Kpi label="Tyre spend"
+                <Kpi label={t('boardoverview.kpi.tyreSpend')}
                   value={costHasSpend && (costMixed || costTotals.tyre > 0)
                     ? <CostValue split={cost} mode="tyres" />
                     : <ScopeMoney mixed={mixedCurrency} value={tyreSpendValue} currency={scopeCur}
                       entries={tyreSpendPerCountry} pick={(e) => e.value} />}
                   accent={ACCENTS.watch}
-                  sub={costHasSpend && (costMixed || costTotals.tyre > 0) ? 'expense grid, last 12 mo' : 'from tyre records'} />
-                <Kpi label="Failure rate" value={pct(k.failureRatePct)} accent={ACCENTS.risk} />
-                <Kpi label="Accidents" value={num(k.accidents)} accent={ACCENTS.risk} sub={`${num(k.openAccidents)} open`} />
-                <Kpi label="Claims value" accent={ACCENTS.primary}
+                  sub={costHasSpend && (costMixed || costTotals.tyre > 0) ? t('boardoverview.kpi.tyreSpendGrid') : t('boardoverview.kpi.tyreSpendRecords')} />
+                <Kpi label={t('boardoverview.kpi.failureRate')} value={pct(k.failureRatePct)} accent={ACCENTS.risk} />
+                <Kpi label={t('boardoverview.kpi.accidents')} value={num(k.accidents)} accent={ACCENTS.risk} sub={t('boardoverview.kpi.open', { count: num(k.openAccidents) })} />
+                <Kpi label={t('boardoverview.kpi.claimsValue')} accent={ACCENTS.primary}
                   value={<ScopeMoney mixed={mixedCurrency} value={k.claimed} currency={scopeCur}
                     entries={perCountry} pick={(e) => e.kpis?.claimed} />}
                   sub={mixedCurrency
-                    ? `${formatPerCountryMoney(perCountryMoney(perCountry, (e) => e.kpis?.recovered), (v, cur) => formatCurrency(v, cur))} recovered`
-                    : `${money(k.recovered, scopeCur)} recovered`} />
-                <Kpi label="Net exposure" accent={ACCENTS.watch}
+                    ? t('boardoverview.kpi.recovered', { amount: formatPerCountryMoney(perCountryMoney(perCountry, (e) => e.kpis?.recovered), (v, cur) => formatCurrency(v, cur)) })
+                    : t('boardoverview.kpi.recovered', { amount: money(k.recovered, scopeCur) })} />
+                <Kpi label={t('boardoverview.kpi.netExposure')} accent={ACCENTS.watch}
                   value={<ScopeMoney mixed={mixedCurrency} value={k.netExposure} currency={scopeCur}
                     entries={perCountry} pick={(e) => e.kpis?.netExposure} />} />
-                <Kpi label="Inspections" value={num(k.inspections)} accent={ACCENTS.info} sub={k.inspectionCompliancePct != null ? `${pct(k.inspectionCompliancePct)} compliant` : undefined} />
-                <Kpi label="Work orders open" value={num(k.workOrdersOpen)} accent={ACCENTS.good} sub={`${num(k.workOrdersOverdue)} overdue`} />
+                <Kpi label={t('boardoverview.kpi.inspections')} value={num(k.inspections)} accent={ACCENTS.info} sub={k.inspectionCompliancePct != null ? t('boardoverview.kpi.compliant', { pct: pct(k.inspectionCompliancePct) }) : undefined} />
+                <Kpi label={t('boardoverview.kpi.workOrdersOpen')} value={num(k.workOrdersOpen)} accent={ACCENTS.good} sub={t('boardoverview.kpi.overdue', { count: num(k.workOrdersOverdue) })} />
               </div>
             </section>
           )}
 
           {/* Trends */}
-          {sections.trends && t && (
+          {sections.trends && tr && (
             <section className="space-y-3">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-2"><TrendingUp size={15} /> Trends, last 12 months</h2>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-2"><TrendingUp size={15} /> {t('boardoverview.trends.title')}</h2>
               {mixedCurrency && (
                 <p className="text-[11px] text-[var(--text-muted)]">
-                  The two spend charts carry one line per country in its own currency. They share an axis but are never added together; compare each country against itself.
+                  {t('boardoverview.trends.mixedNote')}
                 </p>
               )}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <ChartCard title="Tyre spend" refCb={setRef('trendSpend')}><Line data={stylize(tyreSpendTrend, mixedCurrency ? 'line' : 'area')} options={chartBase(mixedCurrency)} /></ChartCard>
-                <ChartCard title="Accidents" refCb={setRef('trendAccidents')}><Line data={stylize(t.accidents, 'area')} options={chartBase(false)} /></ChartCard>
-                <ChartCard title="Claims: claimed vs recovered" refCb={setRef('trendClaims')}><Line data={stylize(claimsTrend, 'line')} options={chartBase(true)} /></ChartCard>
-                <ChartCard title="Inspections" refCb={setRef('trendInspections')}><Line data={stylize(t.inspections, 'area')} options={chartBase(false)} /></ChartCard>
+                <ChartCard title={t('boardoverview.trends.tyreSpend')} refCb={setRef('trendSpend')}><Line data={stylize(tyreSpendTrend, mixedCurrency ? 'line' : 'area')} options={chartBase(mixedCurrency)} /></ChartCard>
+                <ChartCard title={t('boardoverview.trends.accidents')} refCb={setRef('trendAccidents')}><Line data={stylize(tr.accidents, 'area')} options={chartBase(false)} /></ChartCard>
+                <ChartCard title={t('boardoverview.trends.claims')} refCb={setRef('trendClaims')}><Line data={stylize(claimsTrend, 'line')} options={chartBase(true)} /></ChartCard>
+                <ChartCard title={t('boardoverview.trends.inspections')} refCb={setRef('trendInspections')}><Line data={stylize(tr.inspections, 'area')} options={chartBase(false)} /></ChartCard>
               </div>
             </section>
           )}
@@ -931,20 +940,20 @@ export default function BoardOverview() {
           {/* Yearly expense trend + forecast */}
           {sections.yearlyTrend && (
             <section className="space-y-3">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-2"><TrendingUp size={15} /> Yearly expense trend &amp; forecast</h2>
-              <YearlyTrendPanel title="Expense by year (tyres / spare / lubricant) + forecast" />
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-2"><TrendingUp size={15} /> {t('boardoverview.yearly.title')}</h2>
+              <YearlyTrendPanel title={t('boardoverview.yearly.panel')} />
             </section>
           )}
 
           {/* Charts */}
           {sections.charts && b && (
             <section className="space-y-3">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-2"><PieChart size={15} /> Breakdowns</h2>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-2"><PieChart size={15} /> {t('boardoverview.charts.title')}</h2>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <ChartCard title="Accidents by severity" refCb={setRef('sev')}><Doughnut data={stylize(b.accidentSeverity, 'doughnut')} options={DOUGHNUT_OPTS} /></ChartCard>
-                <ChartCard title="Claim status" refCb={setRef('claimStatus')}><Doughnut data={stylize(b.claimStatus, 'doughnut')} options={DOUGHNUT_OPTS} /></ChartCard>
-                <ChartCard title="Accidents by site" refCb={setRef('accSite')}><Bar data={stylize(b.accidentsBySite, 'bar')} options={chartBase(false)} /></ChartCard>
-                <ChartCard title="Tyres by site" refCb={setRef('tyreSite')}><Bar data={stylize(b.tyresBySite, 'bar')} options={chartBase(false)} /></ChartCard>
+                <ChartCard title={t('boardoverview.charts.sev')} refCb={setRef('sev')}><Doughnut data={stylize(b.accidentSeverity, 'doughnut')} options={DOUGHNUT_OPTS} /></ChartCard>
+                <ChartCard title={t('boardoverview.charts.claimStatus')} refCb={setRef('claimStatus')}><Doughnut data={stylize(b.claimStatus, 'doughnut')} options={DOUGHNUT_OPTS} /></ChartCard>
+                <ChartCard title={t('boardoverview.charts.accSite')} refCb={setRef('accSite')}><Bar data={stylize(b.accidentsBySite, 'bar')} options={chartBase(false)} /></ChartCard>
+                <ChartCard title={t('boardoverview.charts.tyreSite')} refCb={setRef('tyreSite')}><Bar data={stylize(b.tyresBySite, 'bar')} options={chartBase(false)} /></ChartCard>
               </div>
             </section>
           )}
@@ -952,14 +961,14 @@ export default function BoardOverview() {
           {/* Tyres vs Maintenance cost split */}
           {sections.costSplit && (
             <section className="space-y-3">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-2"><Wallet size={15} /> Tyres vs Maintenance</h2>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-2"><Wallet size={15} /> {t('boardoverview.cost.title')}</h2>
               <Card>
                 {costLoading ? (
-                  <div className="text-center text-[var(--text-muted)] py-8">Loading the cost split...</div>
+                  <div className="text-center text-[var(--text-muted)] py-8">{t('boardoverview.cost.loading')}</div>
                 ) : costError ? (
-                  <div className="text-sm text-red-300" role="alert">{costError} The cost split is unavailable, not zero.</div>
+                  <div className="text-sm text-red-300" role="alert">{t('boardoverview.cost.unavailable', { error: costError })}</div>
                 ) : !costHasSpend ? (
-                  <div className="text-center text-[var(--text-muted)] py-8">No tyre or maintenance spend recorded in the last 12 months for {scopeTitle}.</div>
+                  <div className="text-center text-[var(--text-muted)] py-8">{t('boardoverview.cost.none', { scope: scopeTitle })}</div>
                 ) : (
                   <>
                     <div className="flex items-start justify-between flex-wrap gap-3 mb-4">
@@ -970,26 +979,26 @@ export default function BoardOverview() {
                         <p className="text-3xl font-bold" style={{ color: ACCENTS.primary }}>
                           {costMixed ? 'N/A' : formatCurrency(costHeadline, scopeCur, 0)}
                         </p>
-                        <p className="text-xs text-[var(--text-muted)] mt-1">{costModeLabel(costMode)} spend, last 12 months</p>
+                        <p className="text-xs text-[var(--text-muted)] mt-1">{t('boardoverview.cost.headline', { mode: MODE_LABEL[costMode] || costModeLabel(costMode) })}</p>
                         {costMixed ? (
                           <div className="mt-2 space-y-1 text-[11px] text-[var(--text-dim)]">
                             {costPerCountry.map((p) => (
                               <div key={p.country} className="flex items-center gap-3 flex-wrap">
                                 <span className="text-[var(--text-secondary)] font-medium">{p.country}</span>
-                                <span>Tyres: {formatCurrency(p.tyre, p.currency, 0)}</span>
-                                <span>Maintenance: {formatCurrency(p.maintenance, p.currency, 0)}</span>
-                                <span>Combined: {formatCurrency(p.combined, p.currency, 0)}</span>
+                                <span>{t('boardoverview.cost.tyres', { amount: formatCurrency(p.tyre, p.currency, 0) })}</span>
+                                <span>{t('boardoverview.cost.maintenance', { amount: formatCurrency(p.maintenance, p.currency, 0) })}</span>
+                                <span>{t('boardoverview.cost.combined', { amount: formatCurrency(p.combined, p.currency, 0) })}</span>
                               </div>
                             ))}
                             <p className="text-[var(--text-muted)]">
-                              Shown per country because the scope spans more than one currency. These figures are never added together.
+                              {t('boardoverview.cost.perCountryNote')}
                             </p>
                           </div>
                         ) : (
                           <div className="flex items-center gap-4 mt-2 text-[11px] text-[var(--text-dim)]">
-                            <span>Tyres: {formatCurrency(costTotals.tyre, scopeCur, 0)}</span>
-                            <span>Maintenance: {formatCurrency(costTotals.maintenance, scopeCur, 0)}</span>
-                            <span>Combined: {formatCurrency(costTotals.combined, scopeCur, 0)}</span>
+                            <span>{t('boardoverview.cost.tyres', { amount: formatCurrency(costTotals.tyre, scopeCur, 0) })}</span>
+                            <span>{t('boardoverview.cost.maintenance', { amount: formatCurrency(costTotals.maintenance, scopeCur, 0) })}</span>
+                            <span>{t('boardoverview.cost.combined', { amount: formatCurrency(costTotals.combined, scopeCur, 0) })}</span>
                           </div>
                         )}
                       </div>
@@ -1002,7 +1011,7 @@ export default function BoardOverview() {
                             aria-pressed={costMode === m.key}
                             className={`text-xs font-semibold px-3 min-h-[44px] transition-colors ${costMode === m.key ? 'bg-[var(--accent)] text-white' : 'bg-[var(--input-bg)] text-[var(--text-muted)] hover:text-[var(--text-secondary)]'}`}
                           >
-                            {m.label}
+                            {MODE_LABEL[m.key] || m.label}
                           </button>
                         ))}
                       </div>
@@ -1021,21 +1030,21 @@ export default function BoardOverview() {
           {sections.fleetCpk && (
             <section className="space-y-3">
               <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-2">
-                <Gauge size={15} /> Fleet CPK (cost per km / hour)
+                <Gauge size={15} /> {t('boardoverview.cpk.title')}
               </h2>
               <p className="text-xs text-[var(--text-muted)]">
-                Km for road assets, engine-hours for plant. Currency stays per country. Window: last 365 days.
+                {t('boardoverview.cpk.note')}
               </p>
               {fleetCpkLoading ? (
-                <Card className="text-center text-[var(--text-muted)]"><div className="py-8">Computing unit-aware CPK...</div></Card>
+                <Card className="text-center text-[var(--text-muted)]"><div className="py-8">{t('boardoverview.cpk.computing')}</div></Card>
               ) : fleetCpkError ? (
                 <Card tone="crit" className="items-start justify-between gap-3 flex-wrap" style={{ flexDirection: 'row' }}>
-                  <p className="text-sm text-red-300" role="alert">{fleetCpkError} Fleet CPK is unavailable, not zero.</p>
-                  <button type="button" onClick={() => setFleetCpkNonce((n) => n + 1)} className="btn-secondary text-sm min-h-[44px]">Retry</button>
+                  <p className="text-sm text-red-300" role="alert">{t('boardoverview.cpk.unavailable', { error: fleetCpkError })}</p>
+                  <button type="button" onClick={() => setFleetCpkNonce((n) => n + 1)} className="btn-secondary text-sm min-h-[44px]">{t('boardoverview.retry')}</button>
                 </Card>
               ) : !cpkHasData ? (
                 <Card className="text-center text-[var(--text-muted)]">
-                  <div className="py-8">No CPK data for the selected scope. CPK needs measured distance (odometer) or engine-hours plus expense data.</div>
+                  <div className="py-8">{t('boardoverview.cpk.none')}</div>
                 </Card>
               ) : (
                 <>
@@ -1052,7 +1061,7 @@ export default function BoardOverview() {
                             <div className="flex items-center gap-1.5 min-w-0">
                               {isHours ? <Clock size={14} className="text-amber-400 shrink-0" /> : <Gauge size={14} className="text-[var(--accent)] shrink-0" />}
                               <span className="text-xs text-[var(--text-secondary)] font-medium truncate">
-                                {tile.country || 'Fleet'} - {isHours ? 'per engine hour' : 'per tyre km'}
+                                {tile.country || t('boardoverview.cpk.fleet')} - {isHours ? t('boardoverview.cpk.perHour') : t('boardoverview.cpk.perKm')}
                               </span>
                             </div>
                             <span className="text-[10px] text-[var(--text-muted)] uppercase">{tile.currency}</span>
@@ -1066,7 +1075,7 @@ export default function BoardOverview() {
                             ))}
                           </div>
                           <p className="text-[10px] text-[var(--text-muted)]">
-                            {isHours ? fmtDistance(tile.distance, tile.unit) : `${fmtDistance(tile.distance, tile.unit).replace(/ km$/, ' tyre km')}`} measured | Coverage {fmtCoverage(tile.coveragePct)}
+                            {t('boardoverview.cpk.measured', { distance: isHours ? fmtDistance(tile.distance, tile.unit) : fmtDistance(tile.distance, tile.unit).replace(/ km$/, ' tyre km'), coverage: fmtCoverage(tile.coveragePct) })}
                           </p>
                           <p className="text-[10px] text-[var(--text-muted)]">{tileBasis(tile)}</p>
                         </Card>
@@ -1078,8 +1087,8 @@ export default function BoardOverview() {
                     <Card>
                       <CardHeader
                         icon={Layers}
-                        title="Highest rate by asset type (tyre spend ratio or cost per engine hour)"
-                        actions={<span className="text-xs text-[var(--text-muted)]">top {cpkTopTypes.length}, each in its own currency</span>}
+                        title={t('boardoverview.cpk.topTitle')}
+                        actions={<span className="text-xs text-[var(--text-muted)]">{t('boardoverview.cpk.topActions', { count: cpkTopTypes.length })}</span>}
                       />
                       <EnterpriseTable
                         columns={cpkColumns}
@@ -1090,7 +1099,7 @@ export default function BoardOverview() {
                         enableExport={false}
                         enableColumnVisibility={false}
                         initialPageSize={25}
-                        emptyMessage="No asset type has a measured rate in this scope."
+                        emptyMessage={t('boardoverview.cpk.emptyTable')}
                       />
                     </Card>
                   )}
@@ -1113,8 +1122,8 @@ export default function BoardOverview() {
                 company={appSettings?.company_name || 'TyrePulse'}
                 filePrefix="Board"
                 note={mixedCurrency
-                  ? 'Present any board figure as a chart, then copy, download a PNG, or export a PowerPoint deck. Spend series are per country in their own currency and are never added together.'
-                  : 'Present any board figure as a chart, then copy, download a PNG, or export a PowerPoint deck.'}
+                  ? t('boardoverview.studio.noteMixed')
+                  : t('boardoverview.studio.note')}
               />
             </StudioBoundary>
           )}
@@ -1122,9 +1131,9 @@ export default function BoardOverview() {
           {/* Recommendations */}
           {sections.recommendations && (
             <section className="space-y-3">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-2"><Lightbulb size={15} /> Recommendations</h2>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-2"><Lightbulb size={15} /> {t('boardoverview.recs.title')}</h2>
               {recs.length === 0 ? (
-                <Card className="text-sm text-[var(--text-muted)]">No critical issues stand out this period. Maintain inspection cadence and monitor the trends above.</Card>
+                <Card className="text-sm text-[var(--text-muted)]">{t('boardoverview.recs.none')}</Card>
               ) : (
                 <div className="space-y-2">
                   {recs.map((r, i) => {
@@ -1139,7 +1148,7 @@ export default function BoardOverview() {
                         className="items-start gap-3"
                         style={{ flexDirection: 'row', borderLeft: `3px solid ${c}` }}
                       >
-                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded" style={{ background: `${c}22`, color: c }}>{r.level}</span>
+                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded" style={{ background: `${c}22`, color: c }}>{LEVEL_LABEL[r.level] || r.level}</span>
                         <p className="text-sm text-[var(--text-secondary)]">{r.text}</p>
                       </Card>
                     )

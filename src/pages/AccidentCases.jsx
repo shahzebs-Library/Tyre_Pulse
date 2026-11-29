@@ -29,6 +29,9 @@ import PageHeader from '../components/ui/PageHeader'
 import EnterpriseTable from '../components/ui/EnterpriseTable'
 import { exportToExcel, exportToPdf, reportFileName } from '../lib/exportUtils'
 import { useSettings } from '../contexts/SettingsContext'
+import { useLanguage } from '../contexts/LanguageContext'
+import { CASE_STATUS_TOKENS } from '../lib/accidentCase'
+import { STAGE_KEYS } from '../lib/accidentWorkflow'
 import { loadAccidentCaseBoard, loadAccidentCaseAnalytics } from '../lib/api/accidentCaseBoard'
 import {
   buildCaseAnalytics, slaBreachRate,
@@ -81,32 +84,63 @@ const SLA_PILL = {
   none: 'border-slate-600/50 bg-slate-800/30 text-slate-400',
 }
 
-const REGISTER_COLUMNS = [
-  { accessorKey: 'ref', header: 'Case', cell: ({ getValue }) => getValue() || 'N/A' },
-  { accessorKey: 'asset', header: 'Asset', cell: ({ getValue }) => getValue() || 'N/A' },
-  { accessorKey: 'site', header: 'Site', cell: ({ getValue }) => getValue() || 'N/A' },
-  { accessorKey: 'statusLabel', header: 'Status' },
-  { accessorKey: 'team', header: 'Team', cell: ({ getValue }) => getValue() || 'N/A' },
-  { accessorKey: 'closureLabel', header: 'Closure level' },
-  {
-    accessorKey: 'ageDays',
-    header: 'Age',
-    meta: { align: 'right' },
-    sortUndefined: 'last',
-    cell: ({ getValue }) => days(getValue()),
-  },
-  {
-    accessorKey: 'sla',
-    header: 'SLA',
-    cell: ({ row }) => (
-      <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] ${SLA_PILL[row.original.sla] || SLA_PILL.none}`}>
-        {CASE_SLA_LABELS[row.original.sla] || 'No SLA'}
-        {row.original.slaDue ? `, due ${row.original.slaDue}` : ''}
-      </span>
-    ),
-  },
-  { accessorKey: 'reopened', header: 'Reopened', cell: ({ getValue }) => (getValue() ? 'Yes' : 'No') },
-]
+// Every token the register can carry: the case_status vocabulary plus the
+// workflow_stage tokens older cases still hold in case_status.
+const KNOWN_STATUS = new Set([...CASE_STATUS_TOKENS, ...STAGE_KEYS])
+
+function registerColumns(t, fmtDays, statusName) {
+  const na = t('accidentCases.register.na')
+  return [
+    { accessorKey: 'ref', header: t('accidentCases.register.case'), cell: ({ getValue }) => getValue() || na },
+    { accessorKey: 'asset', header: t('accidentCases.register.asset'), cell: ({ getValue }) => getValue() || na },
+    { accessorKey: 'site', header: t('accidentCases.register.site'), cell: ({ getValue }) => getValue() || na },
+    {
+      accessorKey: 'statusLabel',
+      header: t('accidentCases.register.status'),
+      cell: ({ row }) => statusName(row.original.statusToken, row.original.statusLabel),
+    },
+    { accessorKey: 'team', header: t('accidentCases.register.team'), cell: ({ getValue }) => getValue() || na },
+    {
+      accessorKey: 'closureLabel',
+      header: t('accidentCases.register.closure'),
+      cell: ({ row, getValue }) => {
+        const key = Object.keys(CLOSURE_KEYS).find((k) => CLOSURE_KEYS[k] === row.original.closureLabel)
+        return key ? t(`accidentCases.closure.${key}`) : getValue()
+      },
+    },
+    {
+      accessorKey: 'ageDays',
+      header: t('accidentCases.register.age'),
+      meta: { align: 'right' },
+      sortUndefined: 'last',
+      cell: ({ getValue }) => fmtDays(getValue()),
+    },
+    {
+      accessorKey: 'sla',
+      header: t('accidentCases.register.sla'),
+      cell: ({ row }) => (
+        <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] ${SLA_PILL[row.original.sla] || SLA_PILL.none}`}>
+          {CASE_SLA_LABELS[row.original.sla] ? t(`accidentCases.sla.${row.original.sla}`) : t('accidentCases.sla.none')}
+          {row.original.slaDue ? t('accidentCases.register.due', { date: row.original.slaDue }) : ''}
+        </span>
+      ),
+    },
+    {
+      accessorKey: 'reopened',
+      header: t('accidentCases.register.reopened'),
+      cell: ({ getValue }) => (getValue() ? t('accidentCases.register.yes') : t('accidentCases.register.no')),
+    },
+  ]
+}
+
+// English closure labels the register rows carry, keyed by locale key.
+const CLOSURE_KEYS = {
+  financially_open: 'Financially open',
+  operationally_completed: 'Operationally completed',
+  fully_closed: 'Fully closed',
+  open: 'Open',
+  notRecorded: 'Not recorded',
+}
 
 function FilterSelect({ label, value, onChange, options }) {
   return (
@@ -159,6 +193,15 @@ function ChartCard({ icon: Icon, title, note, empty, emptyReason, children }) {
 
 export default function AccidentCases() {
   const { activeCountry } = useSettings() || {}
+  const { t } = useLanguage()
+  const statusName = useCallback((token, fallback) => {
+    if (!token) return t('accidentCases.status.notRecorded')
+    return KNOWN_STATUS.has(token) ? t(`accidentCases.status.${token}`) : (fallback || token)
+  }, [t])
+  const fmtDays = useCallback((n) => (n == null
+    ? t('accidentCases.register.na')
+    : n === 1 ? t('accidentCases.days.one', { n }) : t('accidentCases.days.other', { n })), [t])
+  const registerCols = useMemo(() => registerColumns(t, fmtDays, statusName), [t, fmtDays, statusName])
   const [board, setBoard] = useState(null) // { cases, workstreams, inbox, ok }
   // Server-side aggregate fast path: { server:true, ... } over the FULL dataset,
   // or null when the RPCs are not provisioned (then the client path is used).
@@ -228,10 +271,10 @@ export default function AccidentCases() {
   const statusChart = useMemo(() => {
     const rows = analytics?.status?.rows || []
     return {
-      labels: rows.map((r) => r.label),
+      labels: rows.map((r) => statusName(r.token, r.label)),
       datasets: [{ data: rows.map((r) => r.value), backgroundColor: categorical(rows.length), borderWidth: 0 }],
     }
-  }, [analytics])
+  }, [analytics, statusName])
 
   const bottleneckChart = useMemo(() => {
     const rows = analytics?.bottleneck?.rows || []
@@ -251,13 +294,16 @@ export default function AccidentCases() {
 
   const closureChart = useMemo(() => {
     const rows = analytics?.closureLevel?.rows || []
-    const labels = [...rows.map((r) => r.label), 'Open']
+    const labels = [
+      ...rows.map((r) => (CLOSURE_KEYS[r.level] ? t(`accidentCases.closure.${r.level}`) : r.label)),
+      t('accidentCases.closure.open'),
+    ]
     const values = [...rows.map((r) => r.value), analytics?.closureLevel?.open ?? 0]
     return {
       labels,
       datasets: [{ data: values, backgroundColor: categorical(labels.length), borderWidth: 0 }],
     }
-  }, [analytics])
+  }, [analytics, t])
 
   const registerRows = useMemo(
     () => (board?.ok ? caseRegisterRows(board.cases, { now: Date.now() }) : []),
@@ -486,7 +532,7 @@ export default function AccidentCases() {
       <div className="card p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <ClipboardList size={15} className="text-orange-400 shrink-0" />
-          <p className="text-sm font-semibold text-[var(--text-primary)]">Case register</p>
+          <p className="text-sm font-semibold text-[var(--text-primary)]">{t('accidentCases.register.title')}</p>
           <div className="ml-auto flex gap-2">
             <button
               type="button"
@@ -509,71 +555,79 @@ export default function AccidentCases() {
 
         <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-2 items-end">
           <label className="col-span-2 flex flex-col gap-1 text-[11px] text-[var(--text-muted)]">
-            Search
+            {t('accidentCases.filters.search')}
             <span className="relative">
               <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-dim)]" />
               <input
                 type="search"
                 value={filters.search}
                 onChange={(e) => setFilter('search')(e.target.value)}
-                placeholder="Case, asset, site, status or team"
+                placeholder={t('accidentCases.filters.searchPlaceholder')}
                 className="input w-full pl-8 text-sm py-1.5"
               />
             </span>
           </label>
-          <FilterSelect label="State" value={filters.state} onChange={setFilter('state')} options={[
-            { value: 'all', label: 'All' }, { value: 'open', label: 'Open' }, { value: 'closed', label: 'Closed' }, { value: 'terminal', label: 'Withdrawn' },
+          <FilterSelect label={t('accidentCases.filters.state')} value={filters.state} onChange={setFilter('state')} options={[
+            { value: 'all', label: t('accidentCases.filters.all') },
+            { value: 'open', label: t('accidentCases.filters.open') },
+            { value: 'closed', label: t('accidentCases.filters.closed') },
+            { value: 'terminal', label: t('accidentCases.filters.withdrawn') },
           ]} />
-          <FilterSelect label="Status" value={filters.status} onChange={setFilter('status')} options={[
-            { value: 'all', label: 'All statuses' }, ...registerOptions.statuses.map((v) => ({ value: v, label: v })),
+          <FilterSelect label={t('accidentCases.filters.status')} value={filters.status} onChange={setFilter('status')} options={[
+            { value: 'all', label: t('accidentCases.filters.allStatuses') },
+            ...registerOptions.statuses.map((v) => {
+              const token = registerRows.find((r) => r.statusLabel === v)?.statusToken
+              return { value: v, label: statusName(token, v) }
+            }),
           ]} />
-          <FilterSelect label="Team" value={filters.team} onChange={setFilter('team')} options={[
-            { value: 'all', label: 'All teams' }, ...registerOptions.teams.map((v) => ({ value: v, label: v })),
+          <FilterSelect label={t('accidentCases.filters.team')} value={filters.team} onChange={setFilter('team')} options={[
+            { value: 'all', label: t('accidentCases.filters.allTeams') }, ...registerOptions.teams.map((v) => ({ value: v, label: v })),
           ]} />
-          <FilterSelect label="Site" value={filters.site} onChange={setFilter('site')} options={[
-            { value: 'all', label: 'All sites' }, ...registerOptions.sites.map((v) => ({ value: v, label: v })),
+          <FilterSelect label={t('accidentCases.filters.site')} value={filters.site} onChange={setFilter('site')} options={[
+            { value: 'all', label: t('accidentCases.filters.allSites') }, ...registerOptions.sites.map((v) => ({ value: v, label: v })),
           ]} />
-          <FilterSelect label="Severity" value={filters.severity} onChange={setFilter('severity')} options={[
-            { value: 'all', label: 'All severities' }, ...registerOptions.severities.map((v) => ({ value: v, label: v })),
+          <FilterSelect label={t('accidentCases.filters.severity')} value={filters.severity} onChange={setFilter('severity')} options={[
+            { value: 'all', label: t('accidentCases.filters.allSeverities') }, ...registerOptions.severities.map((v) => ({ value: v, label: v })),
           ]} />
-          <FilterSelect label="SLA" value={filters.sla} onChange={setFilter('sla')} options={[
-            { value: 'all', label: 'All' }, ...Object.entries(CASE_SLA_LABELS).map(([value, label]) => ({ value, label })),
+          <FilterSelect label={t('accidentCases.filters.sla')} value={filters.sla} onChange={setFilter('sla')} options={[
+            { value: 'all', label: t('accidentCases.filters.all') },
+            ...Object.keys(CASE_SLA_LABELS).map((value) => ({ value, label: t(`accidentCases.sla.${value}`) })),
           ]} />
         </div>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--text-muted)]">
-          <span>{shownSummary.shown} of {registerRows.length} cases shown</span>
-          <span>{shownSummary.open} open</span>
-          <span>{shownSummary.overdue} overdue on SLA</span>
-          <span>{shownSummary.noSla} open with no SLA</span>
-          <span>Average open age {days(shownSummary.avgOpenAge)}</span>
-          <span>Oldest open {days(shownSummary.oldestOpenAge)}</span>
+          <span>{t('accidentCases.summary.shown', { shown: shownSummary.shown, total: registerRows.length })}</span>
+          <span>{t('accidentCases.summary.open', { count: shownSummary.open })}</span>
+          <span>{t('accidentCases.summary.overdue', { count: shownSummary.overdue })}</span>
+          <span>{t('accidentCases.summary.noSla', { count: shownSummary.noSla })}</span>
+          <span>{t('accidentCases.summary.avgAge', { age: fmtDays(shownSummary.avgOpenAge) })}</span>
+          <span>{t('accidentCases.summary.oldest', { age: fmtDays(shownSummary.oldestOpenAge) })}</span>
           {filtersActive && (
             <button
               type="button"
               onClick={() => setFilters(EMPTY_FILTERS)}
               className="inline-flex items-center gap-1 text-orange-400"
             >
-              <X size={12} /> Clear filters
+              <X size={12} /> {t('accidentCases.filters.clear')}
             </button>
           )}
         </div>
         {filtersActive && (
           <p className="text-[11px] text-[var(--text-dim)]">
-            The KPI tiles and charts above cover every case in scope. These register figures cover the filtered rows only.
+            {t('accidentCases.summary.filteredNote')}
           </p>
         )}
         {exportError && <p className="text-xs text-red-300" role="alert">{exportError}</p>}
 
         <EnterpriseTable
-          columns={REGISTER_COLUMNS}
+          columns={registerCols}
           data={shownRows}
           getRowId={(r) => r.id}
           loading={loading}
           enableGlobalFilter={false}
           enableExport={false}
           initialPageSize={25}
-          emptyMessage={filtersActive ? 'No cases match these filters' : 'No cases in scope'}
+          emptyMessage={filtersActive ? t('accidentCases.register.emptyFiltered') : t('accidentCases.register.empty')}
         />
       </div>
 

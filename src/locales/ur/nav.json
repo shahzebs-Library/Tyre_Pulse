@@ -111,6 +111,7 @@
     "/alerts": "الرٹس",
     "/alert-thresholds": "الرٹ کی حدیں",
     "/driver-management": "ڈرائیور انٹیلیجنس",
+    "/driver-concerns": "ڈرائیور کے خدشات",
     "/retread": "ری ٹریڈ انتظام",
     "/accidents": "حادثات",
     "/warranty": "وارنٹی ٹریکر",
@@ -144,7 +145,11 @@
     "/billing": "بلنگ اور سبسکرپشن",
     "/settings": "ترتیبات",
     "/request-access": "رسائی کی درخواست",
-    "/users": "صارف انتظام"
+    "/users": "صارف انتظام",
+    "/repair-requests": "مرمت کی درخواستیں (RFR)",
+    "/board-overview": "بورڈ کا جائزہ",
+    "/accident-cases": "حادثات کے کیس",
+    "/rfid": "RFID رجسٹری"
   },
   "parents": {
     "Registry": "رجسٹری",

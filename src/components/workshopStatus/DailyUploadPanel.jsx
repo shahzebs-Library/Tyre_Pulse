@@ -26,8 +26,9 @@ import { useSettings, COUNTRIES } from '../../contexts/SettingsContext'
 import { toUserMessage } from '../../lib/safeError'
 import { parseWorkshopFile } from '../../lib/workshopStatus/excelParser'
 import {
-  compareWorkshopUpload, describeChange,
+  compareWorkshopUpload, describeChange, changeValueText, FIELD_LABELS,
 } from '../../lib/workshopStatus/compareUpload'
+import { vocabKey } from '../../lib/workshopStatus/updateForm'
 import UploadHistoryPanel from './UploadHistoryPanel'
 import {
   listActiveRecords, findPreviousUploadByHash, stageUpload, confirmUpload, cancelUpload, buildStagedRows, listSiteAliases,
@@ -50,11 +51,22 @@ const SUMMARY_KEYS = ['new', 'updated', 'unchanged', 'removed', 'closed', 'inval
 const CONFLICT_SUMMARY_KEYS = ['kept']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
+/**
+ * Arabic dates use Arabic month names with Latin digits. Hand-built
+ * "28 Nov 2026" inside an Arabic line is reordered by the browser's bidi
+ * rules into "Nov 2026 28", so Arabic goes through Intl instead.
+ */
+const AR_DATE_LOCALE = 'ar-u-nu-latn'
+
 /** yyyy-mm-dd (or an ISO timestamp) -> "07 Oct 2026"; anything else as given. */
-export function fmtDay(v) {
+export function fmtDay(v, language = 'en') {
   if (!v) return null
   const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/)
   if (!m) return String(v)
+  if (language === 'ar') {
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+    return d.toLocaleDateString(AR_DATE_LOCALE, { day: '2-digit', month: 'long', year: 'numeric' })
+  }
   return `${m[3]} ${MONTHS[Number(m[2]) - 1] || m[2]} ${m[1]}`
 }
 
@@ -74,10 +86,15 @@ function parseErrorMessage(err, fallback) {
 }
 
 /** ISO timestamp -> "07 Oct 2026 14:05" (local), or '-'. */
-export function fmtWhen(v) {
+export function fmtWhen(v, language = 'en') {
   if (!v) return '-'
   const d = new Date(v)
   if (Number.isNaN(d.getTime())) return String(v)
+  if (language === 'ar') {
+    return d.toLocaleString(AR_DATE_LOCALE, {
+      day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+    })
+  }
   const p = (n) => String(n).padStart(2, '0')
   return `${p(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`
 }
@@ -87,7 +104,7 @@ const errCode = (err) => (err && typeof err === 'object' && typeof err.code === 
 const MANUAL_FIELDS = ['current_stage', 'delay_reason', 'remarks']
 
 /** Display rows for one review tab, from the comparison. */
-function itemsFor(tab, cmp) {
+function itemsFor(tab, cmp, describe = describeChange, language = 'en') {
   if (!cmp) return []
   const warn = (row) => (row?.warnings?.length ? row.warnings.join('; ') : null)
   switch (tab) {
@@ -95,7 +112,7 @@ function itemsFor(tab, cmp) {
       return (cmp.conflictRecords || []).map((r) => ({
         id: `k-${r.asset_no}`, asset: r.asset_no, kind: r.kind,
         changes: r.kind === 'changed'
-          ? Object.entries(r.changes || {}).map(([f, c]) => describeChange(f, c.from, c.to))
+          ? Object.entries(r.changes || {}).map(([f, c]) => describe(f, c.from, c.to))
           : [],
         rule: r.rule,
         manualAt: r.record?.last_manual_update_at || null,
@@ -106,13 +123,13 @@ function itemsFor(tab, cmp) {
       return cmp.newRecords.map((r) => ({
         id: `n-${r.asset_no}`, asset: r.asset_no, rowNumber: r.row?.rowNumber ?? null,
         category: r.data.vehicle_category, site: r.data.site, jobCard: r.data.job_card_ref,
-        complaint: r.data.complaint, since: fmtDay(r.data.ooc_since), daysDown: r.row?.data?.days_down ?? null,
+        complaint: r.data.complaint, since: fmtDay(r.data.ooc_since, language), daysDown: r.row?.data?.days_down ?? null,
         notes: warn(r.row),
       }))
     case 'changed':
       return cmp.changedRecords.map((r) => ({
         id: `c-${r.asset_no}`, asset: r.asset_no, rowNumber: r.row?.rowNumber ?? null,
-        changes: Object.entries(r.changes).map(([f, c]) => describeChange(f, c.from, c.to)),
+        changes: Object.entries(r.changes).map(([f, c]) => describe(f, c.from, c.to)),
         notes: warn(r.row),
       }))
     case 'unchanged':
@@ -145,8 +162,34 @@ function itemsFor(tab, cmp) {
 }
 
 export default function DailyUploadPanel({ permissions, permState = 'ready', onRetryPermissions }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const w = useCallback((k, v) => t(`workshopStatus.upload.${k}`, v), [t])
+  // Stage / delay-reason / parts values in the reader's language; an
+  // unknown value stays as it was written.
+  const vocabValue = useCallback((v) => {
+    const key = `workshopStatusUpdate.values.${vocabKey(v)}`
+    const s = t(key)
+    return !s || s === key ? String(v) : s
+  }, [t])
+  const manualValue = (f, v) => (f === 'current_stage' || f === 'delay_reason' ? vocabValue(v) : String(v))
+  /** "Job card: X -> Y" with the field name and "(blank)" translated. */
+  const describe = useCallback((field, from, to) => {
+    // In Arabic each value is a bidi isolate: "JC/514 ← JC/1001" would
+    // otherwise join into one left-to-right run and the arrow would point
+    // the wrong way.
+    const iso = (x) => (language === 'ar' ? `\u2068${x}\u2069` : x)
+    const show = (v) => {
+      const raw = changeValueText(v)
+      return iso(raw == null ? w('blank') : raw)
+    }
+    const fieldKey = `workshopStatus.upload.field.${field}`
+    const label = t(fieldKey)
+    return w('changeLine', {
+      field: label && label !== fieldKey ? label : (FIELD_LABELS[field] || field),
+      from: show(from),
+      to: show(to),
+    })
+  }, [t, w, language])
   const { activeCountry } = useSettings()
   const countries = Array.isArray(COUNTRIES) && COUNTRIES.length ? COUNTRIES : ['KSA', 'UAE', 'Egypt']
 
@@ -322,10 +365,10 @@ export default function DailyUploadPanel({ permissions, permState = 'ready', onR
   }
 
   const items = useMemo(() => {
-    const all = itemsFor(reviewTab, comparison)
+    const all = itemsFor(reviewTab, comparison, describe, language)
     const q = search.trim().toUpperCase().replace(/\s+/g, '')
     return q ? all.filter((it) => String(it.asset || '').toUpperCase().includes(q)) : all
-  }, [reviewTab, comparison, search])
+  }, [reviewTab, comparison, search, describe, language])
 
   const canViewHistory = permissions?.view_uploads === true
   const history = canViewHistory ? (
@@ -405,7 +448,7 @@ export default function DailyUploadPanel({ permissions, permState = 'ready', onR
   const blockedByDuplicate = Boolean(duplicateOf) && !ackDuplicate
   const confirmDisabled = !comparison || submitting || busy || !canConfirm || blockedByDuplicate || Boolean(recordsError)
 
-  const columns = columnsFor(reviewTab, w)
+  const columns = columnsFor(reviewTab, w, { language, manualValue })
   const visibleTabs = REVIEW_TABS.filter((k) => k !== 'conflict' || summary?.conflict > 0)
 
   return (
@@ -502,7 +545,7 @@ export default function DailyUploadPanel({ permissions, permState = 'ready', onR
               <Copy size={17} aria-hidden="true" />
               <div>
                 <p>{w('duplicateBanner', {
-                  date: fmtDay(duplicateOf.uploaded_at) || '-',
+                  date: fmtDay(duplicateOf.uploaded_at, language) || '-',
                   name: duplicateOf.uploaded_by_name || w('duplicateUnknownName'),
                 })}</p>
                 <label className="wks-check wks-tap">
@@ -532,7 +575,7 @@ export default function DailyUploadPanel({ permissions, permState = 'ready', onR
           <Card title={w('previewTitle')} sub={w('previewSub')}>
             <dl className="wks-meta">
               <div><dt>{w('fileName')}</dt><dd>{fileMeta?.fileName}</dd></div>
-              <div><dt>{w('reportDate')}</dt><dd>{fmtDay(preview.reportDate) || w('notInFile')}</dd></div>
+              <div><dt>{w('reportDate')}</dt><dd>{fmtDay(preview.reportDate, language) || w('notInFile')}</dd></div>
               <div><dt>{w('sheet')}</dt><dd>{preview.sheetName || w('notInFile')}</dd></div>
               <div><dt>{w('previousActive')}</dt><dd>{fmtInt(summary.previousActive)}</dd></div>
               <div><dt>{w('rowsInFile')}</dt><dd>{fmtInt(summary.rowsInFile)}</dd></div>
@@ -689,7 +732,7 @@ export default function DailyUploadPanel({ permissions, permState = 'ready', onR
   )
 }
 
-function columnsFor(tab, w) {
+function columnsFor(tab, w, { language = 'en', manualValue = (f, v) => String(v) } = {}) {
   const asset = { key: 'asset', header: w('col.asset'), cell: (r) => <span className="wks-mono">{r.asset || '-'}</span> }
   const row = { key: 'rowNumber', header: w('col.row'), numeric: true }
   const site = { key: 'site', header: w('col.site') }
@@ -706,16 +749,16 @@ function columnsFor(tab, w) {
         key: 'manual', header: w('col.manualSays'), sortable: false,
         cell: (r) => (
           <div>
-            <p className="wks-muted">{w('manualUpdated', { name: r.manualBy || w('duplicateUnknownName'), when: fmtWhen(r.manualAt) })}</p>
+            <p className="wks-muted">{w('manualUpdated', { name: r.manualBy || w('duplicateUnknownName'), when: fmtWhen(r.manualAt, language) })}</p>
             {r.manual.length > 0 && (
-              <ul className="wks-changes">{r.manual.map(([f, v]) => <li key={f}>{w(`manualField.${f}`)}: {String(v)}</li>)}</ul>
+              <ul className="wks-changes">{r.manual.map(([f, v]) => <li key={f}>{w(`manualField.${f}`)}: {manualValue(f, v)}</li>)}</ul>
             )}
           </div>
         ),
       }, {
         key: 'rule', header: w('col.outcome'), sortable: false,
         cell: (r) => (
-          <span className={`cc-pill ${r.kind === 'kept' ? 'info' : 'warn'}`} data-testid={`wks-rule-${r.asset}`}>
+          <span className={`cc-pill wks-rule-pill ${r.kind === 'kept' ? 'info' : 'warn'}`} data-testid={`wks-rule-${r.asset}`}>
             {w(`rule.${r.kind === 'kept' ? 'kept' : 'takeFile'}`)}
           </span>
         ),

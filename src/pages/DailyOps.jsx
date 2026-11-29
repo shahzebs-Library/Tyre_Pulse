@@ -57,9 +57,9 @@ const EVENT_TYPE_I18N_KEY = {
   'New Fitment': 'newFitment', Removal: 'removal', Inspection: 'inspection', Alert: 'alert', 'Work Order': 'workOrder',
 }
 
-function fmtDisp(iso) {
+function fmtDisp(iso, locale = 'en-GB') {
   const d = new Date(iso + 'T00:00:00')
-  return d.toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+  return d.toLocaleDateString(locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
 }
 function fmtShort(iso) {
   if (!iso) return 'N/A'
@@ -82,24 +82,26 @@ function readKpiTargets() {
 
 /** A section that failed to load says so, with Retry; it never renders as "none". */
 function Failed({ what, onRetry }) {
+  const { t } = useLanguage()
   return (
     <div className="cc-empty" role="alert">
-      <div>{what} could not be loaded, so this is not shown as empty.<br />
-        <button type="button" className="cc-btn" onClick={onRetry}>Try again</button>
+      <div>{t('dailyops.live.failed.notLoaded', { what })}<br />
+        <button type="button" className="cc-btn" onClick={onRetry}>{t('dailyops.live.failed.tryAgain')}</button>
       </div>
     </div>
   )
 }
 
 function WeekTile({ curr, prev, label, prefix = '' }) {
+  const { t } = useLanguage()
   let note
-  if (curr == null) note = 'No priced records this week'
-  else if (prev == null) note = 'No priced records last week to compare'
+  if (curr == null) note = t('dailyops.live.week.noPricedThis')
+  else if (prev == null) note = t('dailyops.live.week.noPricedLast')
   else {
     const { val, pct } = weekDelta(curr, prev)
-    if (val === 0) note = 'Same as last week'
-    else if (pct == null) note = `${val > 0 ? '+' : ''}${prefix}${Math.abs(val).toLocaleString()} vs last week (no prior base)`
-    else note = `${val > 0 ? '+' : '-'}${prefix}${Math.abs(val).toLocaleString()} (${pct > 0 ? '+' : ''}${pct}%) vs last week`
+    if (val === 0) note = t('dailyops.weekSummary.sameAsLastWeek')
+    else if (pct == null) note = t('dailyops.live.week.deltaNoBase', { delta: `${val > 0 ? '+' : ''}${prefix}${Math.abs(val).toLocaleString()}` })
+    else note = t('dailyops.live.week.delta', { delta: `${val > 0 ? '+' : '-'}${prefix}${Math.abs(val).toLocaleString()}`, pct: `${pct > 0 ? '+' : ''}${pct}` })
   }
   return (
     <div className="do-week-tile">
@@ -111,7 +113,7 @@ function WeekTile({ curr, prev, label, prefix = '' }) {
 }
 
 export default function DailyOps() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { activeCurrency, activeCountry, appSettings } = useSettings()
   const { branding } = useTenant()
   const { user, profile, isSuperAdmin } = useAuth()
@@ -323,7 +325,7 @@ export default function DailyOps() {
           branding, currency: activeCurrency, filename: `DailyOps_${selectedDate}`,
         },
       )
-    } catch (err) { setActionError(toUserMessage(err, 'Could not create the briefing PDF.')) }
+    } catch (err) { setActionError(toUserMessage(err, t('dailyops.live.err.pdf'))) }
   }
 
   function printBriefing() {
@@ -413,7 +415,7 @@ export default function DailyOps() {
       })
       setActionItems((rows) => rows.map((row) => row.id === item.id ? updated : row))
     } catch (err) {
-      setActionError(toUserMessage(err, 'Could not update the action. Try again.'))
+      setActionError(toUserMessage(err, t('dailyops.live.err.update')))
     } finally {
       setActionSaving('')
     }
@@ -432,7 +434,7 @@ export default function DailyOps() {
     setHistoryRows([])
     setHistoryLoading(true)
     try { setHistoryRows(await listActionItemHistory(item.id)) }
-    catch (err) { setActionError(toUserMessage(err, 'Could not load action history.')) }
+    catch (err) { setActionError(toUserMessage(err, t('dailyops.live.err.history'))) }
     finally { setHistoryLoading(false) }
   }
   async function createHandover() {
@@ -443,55 +445,61 @@ export default function DailyOps() {
       const created = await submitShiftHandover({ country: activeCountry, site: actionSite, shiftId: actionShift === 'All' ? null : actionShift, summary: handoverSummary, actionItemIds: activeIds })
       setHandovers((rows) => [created, ...rows])
       setHandoverSummary('')
-    } catch (err) { setActionError(toUserMessage(err, 'Could not submit shift handover.')) }
+    } catch (err) { setActionError(toUserMessage(err, t('dailyops.live.err.handoverSubmit'))) }
     finally { setHandoverSaving(false) }
   }
   async function acceptHandover(handover) {
     try {
       const row = await reviewShiftHandover(handover.id, true)
       setHandovers((all) => all.map((h) => h.id === handover.id ? { ...h, ...row } : h))
-    } catch (err) { setActionError(toUserMessage(err, 'Could not accept handover.')) }
+    } catch (err) { setActionError(toUserMessage(err, t('dailyops.live.err.handoverAccept'))) }
   }
 
   // ── Tables ─────────────────────────────────────────────────────────────────
   const jobColumns = [
-    { key: 'ref', header: 'Job', cell: (r) => <span className="do-job-ref"><i className={`do-dot ${r.delayed ? 'bad' : (STATUS_TONE[r.status] || 'muted')}`} aria-hidden="true" />{r.ref}</span> },
-    { key: 'asset', header: 'Asset', cell: (r) => r.asset || NA },
-    { key: 'site', header: 'Site', cell: (r) => r.site || NA },
-    { key: 'workType', header: 'Type', cell: (r) => r.workType || NA },
-    { key: 'target', header: 'Target', sortValue: (r) => r.target || '', cell: (r) => (r.target ? fmtShort(r.target) : NA) },
-    { key: 'status', header: 'Status', cell: (r) => <span className={`cc-pill ${STATUS_TONE[r.status] || 'muted'}`}>{r.status}</span> },
-    { key: 'delayDays', header: 'Delay', numeric: true, cell: (r) => (r.delayed ? <span className="do-late">+{r.delayDays} d</span> : <span className="cc-na">On time</span>) },
-    { key: 'priority', header: 'Priority', sortValue: (r) => ['critical', 'high', 'medium', 'low', 'unset'].indexOf(r.priority), cell: (r) => <span className={`cc-pill ${PRIORITY_TONE[r.priority]}`}>{r.priorityLabel}</span> },
+    { key: 'ref', header: t('dailyops.live.col.job'), cell: (r) => <span className="do-job-ref"><i className={`do-dot ${r.delayed ? 'bad' : (STATUS_TONE[r.status] || 'muted')}`} aria-hidden="true" />{r.ref}</span> },
+    { key: 'asset', header: t('dailyops.live.col.asset'), cell: (r) => r.asset || NA },
+    { key: 'site', header: t('dailyops.live.col.site'), cell: (r) => r.site || NA },
+    { key: 'workType', header: t('dailyops.live.col.type'), cell: (r) => r.workType || NA },
+    { key: 'target', header: t('dailyops.live.col.target'), sortValue: (r) => r.target || '', cell: (r) => (r.target ? fmtShort(r.target) : NA) },
+    { key: 'status', header: t('dailyops.live.col.status'), cell: (r) => <span className={`cc-pill ${STATUS_TONE[r.status] || 'muted'}`}>{r.status}</span> },
+    { key: 'delayDays', header: t('dailyops.live.col.delay'), numeric: true, cell: (r) => (r.delayed ? <span className="do-late">+{r.delayDays} d</span> : <span className="cc-na">{t('dailyops.live.col.onTime')}</span>) },
+    { key: 'priority', header: t('dailyops.live.col.priority'), sortValue: (r) => ['critical', 'high', 'medium', 'low', 'unset'].indexOf(r.priority), cell: (r) => <span className={`cc-pill ${PRIORITY_TONE[r.priority]}`}>{r.priorityLabel}</span> },
   ]
   const upcomingColumns = [
-    { key: 'scheduled_date', header: 'Date', cell: (r) => fmtShort(r.scheduled_date) },
-    { key: 'asset_no', header: 'Asset', cell: (r) => r.asset_no || NA },
-    { key: 'work_order_no', header: 'WO No.', cell: (r) => r.work_order_no || String(r.id || '').slice(0, 8) },
-    { key: 'status', header: 'Status', cell: (r) => <span className="cc-pill muted">{r.status || 'N/A'}</span> },
-    { key: 'priority', header: 'Priority', cell: (r) => r.priority || NA },
-    { key: 'site', header: 'Site', cell: (r) => r.site || NA },
+    { key: 'scheduled_date', header: t('dailyops.upcoming.columns.date'), cell: (r) => fmtShort(r.scheduled_date) },
+    { key: 'asset_no', header: t('dailyops.upcoming.columns.asset'), cell: (r) => r.asset_no || NA },
+    { key: 'work_order_no', header: t('dailyops.upcoming.columns.woNo'), cell: (r) => r.work_order_no || String(r.id || '').slice(0, 8) },
+    { key: 'status', header: t('dailyops.upcoming.columns.status'), cell: (r) => <span className="cc-pill muted">{r.status || 'N/A'}</span> },
+    { key: 'priority', header: t('dailyops.upcoming.columns.priority'), cell: (r) => r.priority || NA },
+    { key: 'site', header: t('dailyops.upcoming.columns.site'), cell: (r) => r.site || NA },
   ]
 
   const exceptionTabs = [
-    { key: 'delays', label: 'Delays', count: queues.delays.length, countTone: queues.delays.length ? 'red' : '' },
-    { key: 'breakdowns', label: 'Breakdowns', count: queues.breakdowns.length },
-    { key: 'sla', label: 'SLA risk', count: actionsFailed ? null : queues.sla.length },
-    { key: 'alerts', label: 'Alerts', count: failed('alerts') ? null : queues.alerts.length },
+    { key: 'delays', label: t('dailyops.live.exc.delays'), count: queues.delays.length, countTone: queues.delays.length ? 'red' : '' },
+    { key: 'breakdowns', label: t('dailyops.live.exc.breakdowns'), count: queues.breakdowns.length },
+    { key: 'sla', label: t('dailyops.live.exc.sla'), count: actionsFailed ? null : queues.sla.length },
+    { key: 'alerts', label: t('dailyops.live.exc.alerts'), count: failed('alerts') ? null : queues.alerts.length },
   ]
   const exceptionList = queues[exceptionTab] || []
   const exceptionFailed = (exceptionTab === 'sla' && actionsFailed) || (exceptionTab === 'alerts' && failed('alerts'))
     || (['delays', 'breakdowns'].includes(exceptionTab) && failed('work orders'))
   const EXCEPTION_EMPTY = {
-    delays: 'No open job is past its target completion date.',
-    breakdowns: 'No open breakdown (Emergency) jobs.',
-    sla: 'No operational action is past its SLA.',
-    alerts: 'No unresolved high or critical alerts in the last 30 days.',
+    delays: t('dailyops.live.exc.emptyDelays'),
+    breakdowns: t('dailyops.live.exc.emptyBreakdowns'),
+    sla: t('dailyops.live.exc.emptySla'),
+    alerts: t('dailyops.live.exc.emptyAlerts'),
   }
 
   const wkFail = failed('work orders')
   const loadingFirst = loading && !loadedAt
   const kv = (v) => (loadingFirst ? null : v)
+  const liveLabel = liveStatus === 'live' ? t('dailyops.live.live.live') : liveStatus === 'degraded' ? t('dailyops.live.live.paused') : t('dailyops.live.live.connecting')
+  const SOURCE_LABEL = {
+    'tyre records': t('dailyops.live.source.tyreRecords'), inspections: t('dailyops.live.source.inspections'), 'work orders': t('dailyops.live.source.workOrders'), alerts: t('dailyops.live.source.alerts'),
+    fitments: t('dailyops.live.source.fitments'), 'operational actions': t('dailyops.live.source.actions'), accidents: t('dailyops.live.source.accidents'),
+  }
+  const PRIO_LABEL = { All: t('dailyops.live.prio.all'), Critical: t('dailyops.live.prio.critical'), High: t('dailyops.live.prio.high'), Medium: t('dailyops.live.prio.medium'), Low: t('dailyops.live.prio.low') }
 
   return (
     <div className="cc do-page">
@@ -499,25 +507,25 @@ export default function DailyOps() {
         <div className="do-head-art do-art-dark" style={{ backgroundImage: 'url(/dashboard/hero-dailyops-dark.webp)' }} aria-hidden="true" />
         <div className="do-head-art do-art-light" style={{ backgroundImage: 'url(/dashboard/hero-dailyops-light.webp)' }} aria-hidden="true" />
         <div className="do-head-copy">
-          <nav className="do-crumb" aria-label="Breadcrumb">Monitoring and Logistics <ChevronRight size={12} aria-hidden="true" /> <span>Daily Ops</span></nav>
+          <nav className="do-crumb" aria-label={t('dailyops.live.head.crumbAria')}>{t('dailyops.live.head.crumb')} <ChevronRight size={12} aria-hidden="true" /> <span>{t('dailyops.header.title')}</span></nav>
           <h1>{t('dailyops.header.title')}</h1>
-          <p>Live operational control for the day: jobs, delays, exceptions and owned work. {fmtDisp(selectedDate)}.</p>
+          <p>{t('dailyops.live.head.intro', { date: fmtDisp(selectedDate, language === 'ar' ? 'ar' : 'en-GB') })}</p>
         </div>
         <div className="do-head-actions">
-          <div className="do-datebar" role="group" aria-label="Briefing date">
-            <button type="button" className="cc-icon-btn" onClick={() => navigate(-1)} aria-label="Previous day"><ChevronLeft size={15} /></button>
+          <div className="do-datebar" role="group" aria-label={t('dailyops.live.head.dateAria')}>
+            <button type="button" className="cc-icon-btn" onClick={() => navigate(-1)} aria-label={t('dailyops.live.head.prevDay')}><ChevronLeft size={15} /></button>
             <button type="button" className="cc-btn-ghost" onClick={() => setSelectedDate(fmtDate(new Date()))}>{t('dailyops.header.today')}</button>
-            <button type="button" className="cc-icon-btn" onClick={() => navigate(1)} aria-label="Next day"><ChevronRight size={15} /></button>
-            <input type="date" className="cc-select do-date" value={selectedDate} onChange={e => e.target.value && setSelectedDate(e.target.value)} aria-label="Briefing date" />
+            <button type="button" className="cc-icon-btn" onClick={() => navigate(1)} aria-label={t('dailyops.live.head.nextDay')}><ChevronRight size={15} /></button>
+            <input type="date" className="cc-select do-date" value={selectedDate} onChange={e => e.target.value && setSelectedDate(e.target.value)} aria-label={t('dailyops.live.head.dateAria')} />
           </div>
           <div className="do-btnrow">
             <button type="button" className="cc-btn-primary" onClick={retry} disabled={loading}>
-              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} aria-hidden="true" /> Refresh live board
+              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} aria-hidden="true" /> {t('dailyops.live.head.refresh')}
             </button>
-            <Link className="cc-btn-ghost" to="/dispatch"><Navigation size={14} aria-hidden="true" /> Dispatch vehicle</Link>
-            <Link className="cc-btn-ghost" to="/workshop-live"><ArrowLeftRight size={14} aria-hidden="true" /> Reassign</Link>
-            <Link className="cc-btn-ghost" to="/action-center"><Siren size={14} aria-hidden="true" /> Escalate</Link>
-            <Link className="cc-btn-ghost" to="/report-sharing"><MonitorPlay size={14} aria-hidden="true" /> Share TV view</Link>
+            <Link className="cc-btn-ghost" to="/dispatch"><Navigation size={14} aria-hidden="true" /> {t('dailyops.live.head.dispatch')}</Link>
+            <Link className="cc-btn-ghost" to="/workshop-live"><ArrowLeftRight size={14} aria-hidden="true" /> {t('dailyops.live.head.reassign')}</Link>
+            <Link className="cc-btn-ghost" to="/action-center"><Siren size={14} aria-hidden="true" /> {t('dailyops.live.head.escalate')}</Link>
+            <Link className="cc-btn-ghost" to="/report-sharing"><MonitorPlay size={14} aria-hidden="true" /> {t('dailyops.live.head.shareTv')}</Link>
             <button type="button" className="cc-btn-ghost" onClick={generatePDF} disabled={loading}><FileText size={14} aria-hidden="true" /> {t('dailyops.header.pdf')}</button>
             <button type="button" className="cc-btn-ghost" onClick={printBriefing} disabled={loading}><Printer size={14} aria-hidden="true" /> {t('dailyops.header.printBriefing')}</button>
           </div>
@@ -527,27 +535,27 @@ export default function DailyOps() {
       {!loading && coreFailedCount === 5 && (
         <div className="cc-card do-banner bad" role="alert">
           <AlertTriangle size={16} aria-hidden="true" />
-          <div>Daily operations data could not be loaded. No operational conclusion is shown.</div>
-          <button type="button" className="cc-btn" onClick={retry}>Retry all sources</button>
+          <div>{t('dailyops.live.banner.allFailed')}</div>
+          <button type="button" className="cc-btn" onClick={retry}>{t('dailyops.live.banner.retryAll')}</button>
         </div>
       )}
       {!loading && failedSources.length > 0 && coreFailedCount < 5 && (
         <div className="cc-card do-banner warn" role="status">
           <AlertTriangle size={16} aria-hidden="true" />
-          <div>Partial view: {failedSources.join(', ')} could not be loaded. Figures from those sources read N/A.</div>
-          <button type="button" className="cc-btn" onClick={retry}>Retry all sources</button>
+          <div>{t('dailyops.live.banner.partial', { sources: failedSources.map((s) => SOURCE_LABEL[s] || s).join(', ') })}</div>
+          <button type="button" className="cc-btn" onClick={retry}>{t('dailyops.live.banner.retryAll')}</button>
         </div>
       )}
       {activeCountry === 'All' && (
         <div className="cc-card do-banner info" role="note">
           <AlertTriangle size={16} aria-hidden="true" />
-          <div>Showing all countries. Cost figures span SAR, AED and EGP and are not added together; select a country to see spend in its own currency.</div>
+          <div>{t('dailyops.live.banner.allCountries')}</div>
         </div>
       )}
       {capped && (
         <div className="cc-card do-banner warn" role="status">
           <AlertTriangle size={16} aria-hidden="true" />
-          <div>Capped view. This 30-day window holds more work orders or alerts than the display limit (20,000). Pick a country for a complete view.</div>
+          <div>{t('dailyops.live.banner.capped')}</div>
         </div>
       )}
 
@@ -555,24 +563,24 @@ export default function DailyOps() {
       <div className="cc-kpis do-kpis">
         <Kpi icon={Truck} tone="t-green" loading={loadingFirst} value={kv(kpis.activeVehicles.value)}
           display={failed('tyre records') && failed('inspections') ? 'N/A' : undefined}
-          label="Active vehicles" trend={kpis.activeVehicles.trend}
-          title="Distinct assets with a tyre change or inspection on this day. Trend against the previous day." />
+          label={t('dailyops.live.kpi.activeVehicles')} trend={kpis.activeVehicles.trend}
+          title={t('dailyops.live.kpi.activeVehiclesTip')} />
         <Kpi icon={PlayCircle} tone="t-blue" loading={loadingFirst} value={kv(kpis.jobsInProgress.value)}
           display={wkFail ? 'N/A' : undefined}
-          label={<>Jobs in progress<small className="do-kpi-sub">{fmtInt(kpis.workOrdersOpened.value)} opened this day. Trips are not recorded</small></>}
+          label={<>{t('dailyops.live.kpi.jobsInProgress')}<small className="do-kpi-sub">{t('dailyops.live.kpi.jobsInProgressSub', { count: fmtInt(kpis.workOrdersOpened.value) })}</small></>}
           onClick={() => setJobStatus('In Progress')}
-          title="Open work orders whose current status is In Progress or Quality Inspection. Trips are not recorded (the trips table holds no rows), so jobs stand in for trips. No trend: job status is not snapshotted per day." />
+          title={t('dailyops.live.kpi.jobsInProgressTip')} />
         <Kpi icon={AlertOctagon} tone="t-red" loading={loadingFirst} value={kv(kpis.delayedJobs.value)}
-          display={wkFail ? 'N/A' : undefined} label="Delayed jobs" danger={kpis.delayedJobs.value > 0}
+          display={wkFail ? 'N/A' : undefined} label={t('dailyops.live.kpi.delayedJobs')} danger={kpis.delayedJobs.value > 0}
           onClick={() => { setJobStatus('delayed'); setExceptionTab('delays') }}
-          title="Open work orders past their target completion date. No day-before trend: delay is not snapshotted." />
+          title={t('dailyops.live.kpi.delayedJobsTip')} />
         <Kpi icon={AlertTriangle} tone="t-amber" loading={loadingFirst} value={kv(kpis.incidents.value)}
-          display={failed('accidents') ? 'N/A' : undefined} label="Incidents today" trend={kpis.incidents.trend} goodWhenUp={false}
-          to="/accidents" title="Accidents reported with this incident date." />
+          display={failed('accidents') ? 'N/A' : undefined} label={t('dailyops.live.kpi.incidents')} trend={kpis.incidents.trend} goodWhenUp={false}
+          to="/accidents" title={t('dailyops.live.kpi.incidentsTip')} />
         <Kpi icon={CheckCircle2} tone="t-green" loading={loadingFirst}
           display={wkFail ? 'N/A' : fmtPct(kpis.onTime.value)}
-          label={<>On-time completion<small className="do-kpi-sub">{kpis.onTime.judged ? `${fmtInt(kpis.onTime.judged)} jobs with a target, last 30 days` : 'No completed job with a target date'}</small></>}
-          title="Completed work orders whose completion date is on or before the target, over the 30-day window." />
+          label={<>{t('dailyops.live.kpi.onTime')}<small className="do-kpi-sub">{kpis.onTime.judged ? t('dailyops.live.kpi.onTimeSub', { count: fmtInt(kpis.onTime.judged) }) : t('dailyops.live.kpi.onTimeNone')}</small></>}
+          title={t('dailyops.live.kpi.onTimeTip')} />
       </div>
 
       {/* Workshop Status summary (renders nothing unless the caller may view Workshop Status) */}
@@ -580,66 +588,66 @@ export default function DailyOps() {
 
       {/* Row 1: location, operations overview, job details */}
       <div className="do-grid">
-        <Card area="do-a-map" title="Live fleet location" sub="Where today's activity happened, by site"
-          action={<ViewAll to="/gps-tracking" label="GPS tracking" />}>
+        <Card area="do-a-map" title={t('dailyops.live.map.title')} sub={t('dailyops.live.map.sub')}
+          action={<ViewAll to="/gps-tracking" label={t('dailyops.live.map.gps')} />}>
           <div className="do-map">
             <div className="do-map-note">
               <MapPin size={18} aria-hidden="true" />
-              <div><b>No live GPS positions recorded.</b> The gps_positions and trips tables hold no rows, so vehicles are not placed on a map. Activity is shown by site instead.</div>
+              <div><b>{t('dailyops.live.map.noGpsTitle')}</b> {t('dailyops.live.map.noGpsBody')}</div>
             </div>
             {loadingFirst ? <div className="cc-skel" style={{ height: 160 }} />
-              : coreFailedCount === 5 ? <Failed what="Site activity" onRetry={retry} />
-                : sites.length === 0 ? <div className="cc-empty">No tyre, inspection or job activity at any site on this day.</div>
+              : coreFailedCount === 5 ? <Failed what={t('dailyops.live.what.siteActivity')} onRetry={retry} />
+                : sites.length === 0 ? <div className="cc-empty">{t('dailyops.live.map.empty')}</div>
                   : (
-                    <ul className="do-sites" aria-label="Activity by site">
+                    <ul className="do-sites" aria-label={t('dailyops.live.map.aria')}>
                       {sites.slice(0, 8).map((s) => (
                         <li key={s.site}>
                           <span className="do-site-name"><Building2 size={13} aria-hidden="true" />{s.site}</span>
                           <span className="do-site-bar" aria-hidden="true"><i style={{ width: `${Math.max(6, (s.total / sites[0].total) * 100)}%` }} /></span>
-                          <span className="do-site-num" title={`${s.tyres} tyre changes, ${s.inspections} inspections, ${s.workOrders} jobs`}>{s.total}</span>
+                          <span className="do-site-num" title={t('dailyops.live.map.siteTip', { tyres: s.tyres, inspections: s.inspections, jobs: s.workOrders })}>{s.total}</span>
                         </li>
                       ))}
                     </ul>
                   )}
             <div className="do-map-legend">
-              <div><i className="do-dot good" />Active today<b>{fmtInt(fleet.active)}</b></div>
-              <div><i className="do-dot bad" />Critical tyre risk<b>{fmtInt(fleet.critical)}</b></div>
-              <div><i className="do-dot muted" />Dormant 30 days<b>{fmtInt(fleet.dormant)}</b></div>
+              <div><i className="do-dot good" />{t('dailyops.live.map.activeToday')}<b>{fmtInt(fleet.active)}</b></div>
+              <div><i className="do-dot bad" />{t('dailyops.live.map.critical')}<b>{fmtInt(fleet.critical)}</b></div>
+              <div><i className="do-dot muted" />{t('dailyops.live.map.dormant')}<b>{fmtInt(fleet.dormant)}</b></div>
             </div>
           </div>
         </Card>
 
-        <Card area="do-a-ops" title="Operations overview"
-          sub={loadedAt ? `Updated ${fmtTime(loadedAt)}` : 'Loading'}
-          action={<span className={`do-live ${liveStatus}`}><i aria-hidden="true" />{liveStatus === 'live' ? 'Live' : liveStatus === 'degraded' ? 'Updates paused' : 'Connecting'}</span>}>
+        <Card area="do-a-ops" title={t('dailyops.live.ops.title')}
+          sub={loadedAt ? t('dailyops.live.ops.updated', { time: fmtTime(loadedAt) }) : t('dailyops.live.ops.loading')}
+          action={<span className={`do-live ${liveStatus}`}><i aria-hidden="true" />{liveLabel}</span>}>
           <div className="do-ops">
             <div className="do-ops-cell">
-              <h3>Shift progress</h3>
+              <h3>{t('dailyops.live.ops.shiftProgress')}</h3>
               {loadingFirst ? <div className="cc-skel" style={{ height: 120 }} />
-                : wkFail ? <Failed what="Today's jobs" onRetry={retry} />
-                  : progress.total === 0 ? <div className="cc-empty">No jobs opened on this day.</div>
+                : wkFail ? <Failed what={t('dailyops.live.what.todaysJobs')} onRetry={retry} />
+                  : progress.total === 0 ? <div className="cc-empty">{t('dailyops.live.ops.noJobsToday')}</div>
                     : (
                       <>
-                        <Donut total={progress.total} centerLabel="jobs today" segments={[
-                          { label: 'Completed', count: progress.completed, color: 'var(--cc-green)' },
-                          { label: 'In progress', count: progress.inProgress, color: 'var(--cc-blue)' },
-                          { label: 'Pending', count: progress.pending, color: 'var(--cc-amber)' },
-                          { label: 'Cancelled', count: progress.cancelled, color: 'var(--cc-red)' },
+                        <Donut total={progress.total} centerLabel={t('dailyops.live.ops.jobsToday')} segments={[
+                          { label: t('dailyops.live.ops.completed'), count: progress.completed, color: 'var(--cc-green)' },
+                          { label: t('dailyops.live.ops.inProgress'), count: progress.inProgress, color: 'var(--cc-blue)' },
+                          { label: t('dailyops.live.ops.pending'), count: progress.pending, color: 'var(--cc-amber)' },
+                          { label: t('dailyops.live.ops.cancelled'), count: progress.cancelled, color: 'var(--cc-red)' },
                         ]} />
-                        <p className="do-foot">{progress.pct == null ? 'Completion N/A' : `${progress.pct}% of today's jobs completed`}</p>
+                        <p className="do-foot">{progress.pct == null ? t('dailyops.live.ops.completionNa') : t('dailyops.live.ops.completionPct', { pct: progress.pct })}</p>
                       </>
                     )}
             </div>
             <div className="do-ops-cell">
-              <h3>Job backlog</h3>
+              <h3>{t('dailyops.live.ops.backlog')}</h3>
               {loadingFirst ? <div className="cc-skel" style={{ height: 120 }} />
-                : wkFail ? <Failed what="Job backlog" onRetry={retry} />
+                : wkFail ? <Failed what={t('dailyops.live.what.jobBacklog')} onRetry={retry} />
                   : (
                     <>
-                      <div className="do-big"><Briefcase size={18} aria-hidden="true" /><b>{fmtInt(backlog.total)}</b><span>open jobs opened in the last 30 days</span></div>
-                      <div className="do-prio-bars" aria-label="Open jobs by priority">
-                        {[['Critical', backlog.critical, 'var(--cc-red)'], ['High', backlog.high, 'var(--cc-orange)'], ['Medium', backlog.medium, 'var(--cc-amber)'], ['Low', backlog.low, 'var(--cc-green)'], ['Not set', backlog.unset, 'var(--cc-ink-3)']].map(([l, n, c]) => (
-                          <div key={l} className="do-prio">
+                      <div className="do-big"><Briefcase size={18} aria-hidden="true" /><b>{fmtInt(backlog.total)}</b><span>{t('dailyops.live.ops.backlogNote')}</span></div>
+                      <div className="do-prio-bars" aria-label={t('dailyops.live.ops.backlogAria')}>
+                        {[['critical', t('dailyops.live.prio.critical'), backlog.critical, 'var(--cc-red)'], ['high', t('dailyops.live.prio.high'), backlog.high, 'var(--cc-orange)'], ['medium', t('dailyops.live.prio.medium'), backlog.medium, 'var(--cc-amber)'], ['low', t('dailyops.live.prio.low'), backlog.low, 'var(--cc-green)'], ['unset', t('dailyops.live.prio.unset'), backlog.unset, 'var(--cc-ink-3)']].map(([id, l, n, c]) => (
+                          <div key={id} className="do-prio">
                             <span className="do-prio-track"><i style={{ height: `${backlog.total ? Math.max(4, (n / backlog.total) * 100) : 0}%`, background: c }} /></span>
                             <small>{l}</small><b>{fmtInt(n)}</b>
                           </div>
@@ -649,66 +657,66 @@ export default function DailyOps() {
                   )}
             </div>
             <div className="do-ops-cell">
-              <h3>Job turnaround</h3>
+              <h3>{t('dailyops.live.ops.turnaround')}</h3>
               {loadingFirst ? <div className="cc-skel" style={{ height: 60 }} /> : (
                 <>
                   <div className="do-big"><Timer size={18} aria-hidden="true" /><b>{wkFail ? 'N/A' : fmtHours(tat.hours)}</b></div>
-                  <p className="do-foot">{wkFail ? 'Work orders could not be loaded.' : tat.n ? `Average opened to completed, ${tat.n} job${tat.n === 1 ? '' : 's'} completed this day${tat.trend != null ? `, ${tat.trend > 0 ? '+' : ''}${tat.trend}% vs previous day` : ''}` : 'No job was completed on this day.'}</p>
+                  <p className="do-foot">{wkFail ? t('dailyops.live.ops.woFailed') : tat.n ? `${tat.n === 1 ? t('dailyops.live.ops.tatOne', { count: tat.n }) : t('dailyops.live.ops.tatMany', { count: tat.n })}${tat.trend != null ? t('dailyops.live.ops.tatTrend', { trend: `${tat.trend > 0 ? '+' : ''}${tat.trend}` }) : ''}` : t('dailyops.live.ops.tatNone')}</p>
                 </>
               )}
             </div>
             <div className="do-ops-cell">
-              <h3>Fleet activity</h3>
+              <h3>{t('dailyops.live.ops.fleetActivity')}</h3>
               {loadingFirst ? <div className="cc-skel" style={{ height: 60 }} /> : (
                 <>
                   <div className="do-big"><Gauge size={18} aria-hidden="true" /><b>{fmtPct(share.pct)}</b></div>
-                  <p className="do-foot">{share.pct == null ? 'No asset had a tyre fitment in the last 30 days, so there is no base.' : `Assets active this day out of ${fmtInt(share.known)} seen in the last 30 days. Utilisation hours are not recorded.`}</p>
+                  <p className="do-foot">{share.pct == null ? t('dailyops.live.ops.shareNone') : t('dailyops.live.ops.shareNote', { known: fmtInt(share.known) })}</p>
                 </>
               )}
             </div>
           </div>
         </Card>
 
-        <Card area="do-a-detail" title="Job details" sub={selectedJob ? 'Selected from the dispatch board' : undefined}>
+        <Card area="do-a-detail" title={t('dailyops.live.detail.title')} sub={selectedJob ? t('dailyops.live.detail.sub') : undefined}>
           {loadingFirst ? <div className="cc-skel" style={{ height: 260 }} />
-            : wkFail ? <Failed what="Jobs" onRetry={retry} />
-              : !selectedJob ? <div className="cc-empty">No open or new job for this day. Select a day with jobs, or open Work Orders.</div>
+            : wkFail ? <Failed what={t('dailyops.live.what.jobs')} onRetry={retry} />
+              : !selectedJob ? <div className="cc-empty">{t('dailyops.live.detail.empty')}</div>
                 : (
                   <div className="do-detail">
                     <div className="do-detail-head">
                       <VehicleThumb row={{ asset_no: selectedJob.asset }} size="lg" />
                       <div className="do-detail-id">
                         <b>{selectedJob.ref}</b>
-                        <span className={`cc-pill ${selectedJob.delayed ? 'bad' : (STATUS_TONE[selectedJob.status] || 'muted')}`}>{selectedJob.delayed ? 'Delayed' : selectedJob.status}</span>
-                        <small><MapPin size={12} aria-hidden="true" /> {selectedJob.asset || 'No asset'} | {selectedJob.site || 'No site'}</small>
+                        <span className={`cc-pill ${selectedJob.delayed ? 'bad' : (STATUS_TONE[selectedJob.status] || 'muted')}`}>{selectedJob.delayed ? t('dailyops.live.detail.delayed') : selectedJob.status}</span>
+                        <small><MapPin size={12} aria-hidden="true" /> {selectedJob.asset || t('dailyops.live.detail.noAsset')} | {selectedJob.site || t('dailyops.live.detail.noSite')}</small>
                       </div>
                     </div>
-                    <Tabs variant="line" label="Job detail" value={detailTab} onChange={setDetailTab}
-                      tabs={[{ key: 'overview', label: 'Overview' }, { key: 'timeline', label: 'Timeline' }]} />
+                    <Tabs variant="line" label={t('dailyops.live.detail.tabsAria')} value={detailTab} onChange={setDetailTab}
+                      tabs={[{ key: 'overview', label: t('dailyops.live.detail.overview') }, { key: 'timeline', label: t('dailyops.live.detail.timeline') }]} />
                     {detailTab === 'overview' ? (
                       <>
                         <div className="do-detail-tiles">
-                          <div><span>Target completion</span><b>{selectedJob.target ? fmtShort(selectedJob.target) : 'Not set'}</b>{selectedJob.delayed && <em>+{selectedJob.delayDays} days</em>}</div>
-                          <div><span>Opened</span><b>{selectedJob.opened ? fmtShort(selectedJob.opened) : 'N/A'}</b><small>{selectedJob.opened ? fmtTime(selectedJob.opened) : ''}</small></div>
+                          <div><span>{t('dailyops.live.detail.target')}</span><b>{selectedJob.target ? fmtShort(selectedJob.target) : t('dailyops.live.detail.notSet')}</b>{selectedJob.delayed && <em>{t('dailyops.live.detail.plusDays', { count: selectedJob.delayDays })}</em>}</div>
+                          <div><span>{t('dailyops.live.detail.opened')}</span><b>{selectedJob.opened ? fmtShort(selectedJob.opened) : 'N/A'}</b><small>{selectedJob.opened ? fmtTime(selectedJob.opened) : ''}</small></div>
                         </div>
                         <dl className="do-dl">
-                          <dt>Priority</dt><dd><span className={`cc-pill ${PRIORITY_TONE[selectedJob.priority]}`}>{selectedJob.priorityLabel}</span></dd>
-                          <dt>Job type</dt><dd>{selectedJob.workType || 'Not recorded'}</dd>
-                          <dt>Status</dt><dd>{selectedJob.status}</dd>
-                          <dt>Completed</dt><dd>{selectedJob.completed ? fmtShort(selectedJob.completed) : 'Not yet'}</dd>
-                          <dt>Driver and ETA</dt><dd className="cc-na">Not recorded: no trip is linked to work orders</dd>
+                          <dt>{t('dailyops.live.detail.priority')}</dt><dd><span className={`cc-pill ${PRIORITY_TONE[selectedJob.priority]}`}>{selectedJob.priorityLabel}</span></dd>
+                          <dt>{t('dailyops.live.detail.jobType')}</dt><dd>{selectedJob.workType || t('dailyops.live.detail.notRecorded')}</dd>
+                          <dt>{t('dailyops.live.detail.status')}</dt><dd>{selectedJob.status}</dd>
+                          <dt>{t('dailyops.live.detail.completed')}</dt><dd>{selectedJob.completed ? fmtShort(selectedJob.completed) : t('dailyops.live.detail.notYet')}</dd>
+                          <dt>{t('dailyops.live.detail.driverEta')}</dt><dd className="cc-na">{t('dailyops.live.detail.noTrip')}</dd>
                         </dl>
                       </>
                     ) : (
                       <ol className="do-tl">
                         {jobTimeline(selectedJob, selectedDate).map((e) => (
-                          <li key={e.key}><i className={`do-dot ${e.tone}`} aria-hidden="true" /><span>{e.at ? `${fmtShort(e.at)}${String(e.at).length > 10 ? ` ${fmtTime(e.at)}` : ''}` : 'Pending'}</span><b>{e.label}</b><small>{e.note}</small></li>
+                          <li key={e.key}><i className={`do-dot ${e.tone}`} aria-hidden="true" /><span>{e.at ? `${fmtShort(e.at)}${String(e.at).length > 10 ? ` ${fmtTime(e.at)}` : ''}` : t('dailyops.live.detail.pending')}</span><b>{e.label}</b><small>{e.note}</small></li>
                         ))}
                       </ol>
                     )}
                     <div className="do-detail-actions">
-                      <Link className="cc-btn-primary" to="/work-orders"><Wrench size={14} aria-hidden="true" /> Open work orders</Link>
-                      <Link className="cc-btn-ghost" to="/action-center"><Siren size={14} aria-hidden="true" /> Escalate</Link>
+                      <Link className="cc-btn-primary" to="/work-orders"><Wrench size={14} aria-hidden="true" /> {t('dailyops.live.detail.openWo')}</Link>
+                      <Link className="cc-btn-ghost" to="/action-center"><Siren size={14} aria-hidden="true" /> {t('dailyops.live.head.escalate')}</Link>
                     </div>
                   </div>
                 )}
@@ -717,45 +725,45 @@ export default function DailyOps() {
 
       {/* Row 2: dispatch board + exception queues */}
       <div className="do-grid2">
-        <Card title="Live dispatch and jobs" sub="Open jobs and jobs opened this day, delayed first. Trips are not recorded, so jobs stand in for dispatch."
+        <Card title={t('dailyops.live.dispatch.title')} sub={t('dailyops.live.dispatch.sub')}
           action={(
             <div className="do-mini-actions">
-              <button type="button" className="cc-btn-ghost" onClick={() => exportJobs('excel')} disabled={!jobs.length}><Download size={13} aria-hidden="true" /> Excel</button>
-              <button type="button" className="cc-btn-ghost" onClick={() => exportJobs('pdf')} disabled={!jobs.length}><FileText size={13} aria-hidden="true" /> PDF</button>
+              <button type="button" className="cc-btn-ghost" onClick={() => exportJobs('excel')} disabled={!jobs.length}><Download size={13} aria-hidden="true" /> {t('dailyops.live.common.excel')}</button>
+              <button type="button" className="cc-btn-ghost" onClick={() => exportJobs('pdf')} disabled={!jobs.length}><FileText size={13} aria-hidden="true" /> {t('dailyops.live.common.pdf')}</button>
             </div>
           )}>
           <div className="cc-filters do-filters">
-            <label className="cc-search"><Search size={14} aria-hidden="true" /><span className="sr-only">Search jobs</span>
-              <input type="search" value={jobSearch} onChange={(e) => setJobSearch(e.target.value)} placeholder="Search job, asset, site" /></label>
-            <select className="cc-select" aria-label="Filter jobs by status" value={jobStatus} onChange={(e) => setJobStatus(e.target.value)}>
-              <option value="">All status</option><option value="delayed">Delayed</option>
+            <label className="cc-search"><Search size={14} aria-hidden="true" /><span className="sr-only">{t('dailyops.live.dispatch.searchSr')}</span>
+              <input type="search" value={jobSearch} onChange={(e) => setJobSearch(e.target.value)} placeholder={t('dailyops.live.dispatch.searchPh')} /></label>
+            <select className="cc-select" aria-label={t('dailyops.live.dispatch.statusAria')} value={jobStatus} onChange={(e) => setJobStatus(e.target.value)}>
+              <option value="">{t('dailyops.live.dispatch.allStatus')}</option><option value="delayed">{t('dailyops.live.detail.delayed')}</option>
               {WO_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
-            <select className="cc-select" aria-label="Filter jobs by priority" value={jobPriority} onChange={(e) => setJobPriority(e.target.value)}>
-              <option value="">All priorities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="unset">Not set</option>
+            <select className="cc-select" aria-label={t('dailyops.live.dispatch.priorityAria')} value={jobPriority} onChange={(e) => setJobPriority(e.target.value)}>
+              <option value="">{t('dailyops.live.dispatch.allPriorities')}</option><option value="critical">{t('dailyops.live.prio.critical')}</option><option value="high">{t('dailyops.live.prio.high')}</option><option value="medium">{t('dailyops.live.prio.medium')}</option><option value="low">{t('dailyops.live.prio.low')}</option><option value="unset">{t('dailyops.live.prio.unset')}</option>
             </select>
-            <select className="cc-select" aria-label="Filter jobs by site" value={jobSite} onChange={(e) => setJobSite(e.target.value)}>
-              <option value="">All sites</option>{jobSites.map((s) => <option key={s} value={s}>{s}</option>)}
+            <select className="cc-select" aria-label={t('dailyops.live.dispatch.siteAria')} value={jobSite} onChange={(e) => setJobSite(e.target.value)}>
+              <option value="">{t('dailyops.live.dispatch.allSites')}</option>{jobSites.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
           <KitTable
             columns={jobColumns}
             rows={jobs}
             loading={loadingFirst}
-            error={wkFail ? 'Work orders could not be loaded, so jobs are not shown as empty.' : null}
+            error={wkFail ? t('dailyops.live.dispatch.error') : null}
             onRetry={retry}
             getRowId={(r) => String(r.id)}
             onRowClick={(r) => { setSelectedJobId(r.id); setDetailTab('overview') }}
             initialPageSize={10}
-            empty={jobSearch || jobStatus || jobPriority || jobSite ? 'No jobs match these filters.' : 'No open or new jobs for this day.'}
+            empty={jobSearch || jobStatus || jobPriority || jobSite ? t('dailyops.live.dispatch.emptyFiltered') : t('dailyops.live.dispatch.empty')}
           />
         </Card>
 
-        <Card title="Exception queues" sub="Jobs and work needing attention" action={<ViewAll to="/action-center" label="Action Center" />}>
-          <Tabs label="Exception queues" value={exceptionTab} onChange={setExceptionTab} tabs={exceptionTabs} />
+        <Card title={t('dailyops.live.exc.title')} sub={t('dailyops.live.exc.sub')} action={<ViewAll to="/action-center" label={t('dailyops.live.exc.actionCenter')} />}>
+          <Tabs label={t('dailyops.live.exc.title')} value={exceptionTab} onChange={setExceptionTab} tabs={exceptionTabs} />
           <div className="do-exc">
             {loadingFirst ? <div className="cc-skel" style={{ height: 200 }} />
-              : exceptionFailed ? <Failed what="This queue" onRetry={retry} />
+              : exceptionFailed ? <Failed what={t('dailyops.live.what.thisQueue')} onRetry={retry} />
                 : exceptionList.length === 0 ? <div className="cc-empty">{EXCEPTION_EMPTY[exceptionTab]}</div>
                   : (
                     <ul className="do-exc-list">
@@ -766,23 +774,23 @@ export default function DailyOps() {
                           <time>{e.when}</time>
                         </li>
                       ))}
-                      {exceptionList.length > 8 && <li className="do-exc-more">{fmtInt(exceptionList.length - 8)} more in this queue</li>}
+                      {exceptionList.length > 8 && <li className="do-exc-more">{t('dailyops.live.exc.more', { count: fmtInt(exceptionList.length - 8) })}</li>}
                     </ul>
                   )}
           </div>
-          <p className="do-foot">Missing check-ins are not tracked: no check-in schedule is recorded.</p>
+          <p className="do-foot">{t('dailyops.live.exc.checkins')}</p>
         </Card>
       </div>
 
       {/* Lower tabs: every capability of the previous board */}
       <Card className="do-lower">
-        <Tabs label="Daily Ops sections" value={lowerTab} onChange={setLowerTab} tabs={[
-          { key: 'work', label: 'Operational work', count: actionsFailed ? null : workKpis.active },
-          { key: 'handover', label: 'Shift handover' },
+        <Tabs label={t('dailyops.live.lower.aria')} value={lowerTab} onChange={setLowerTab} tabs={[
+          { key: 'work', label: t('dailyops.live.lower.work'), count: actionsFailed ? null : workKpis.active },
+          { key: 'handover', label: t('dailyops.live.lower.handover') },
           { key: 'queue', label: t('dailyops.priorityQueue.title'), count: priorityQueue.length, countTone: critCount ? 'red' : '' },
           { key: 'activity', label: t('dailyops.activityFeed.title'), count: activityFeed.length },
-          { key: 'week', label: 'Week and cost' },
-          { key: 'upcoming', label: 'Upcoming', count: upcomingWOs.length },
+          { key: 'week', label: t('dailyops.live.lower.week') },
+          { key: 'upcoming', label: t('dailyops.live.lower.upcoming'), count: upcomingWOs.length },
         ]} />
 
         {actionError && <p role="alert" className="do-error">{actionError}</p>}
@@ -791,47 +799,47 @@ export default function DailyOps() {
           <section aria-labelledby="daily-work-heading" className="do-section">
             <div className="do-section-head">
               <div>
-                <h2 id="daily-work-heading">Operational work</h2>
-                <p>Owned work, SLA, approvals and exceptions without leaving today&apos;s briefing.</p>
+                <h2 id="daily-work-heading">{t('dailyops.live.work.title')}</h2>
+                <p>{t('dailyops.live.work.intro')}</p>
               </div>
-              <span role="status" className={`do-live ${liveStatus}`}><i aria-hidden="true" />{liveStatus === 'live' ? 'Live' : liveStatus === 'degraded' ? 'Updates paused' : 'Connecting'}</span>
+              <span role="status" className={`do-live ${liveStatus}`}><i aria-hidden="true" />{liveLabel}</span>
             </div>
             <div className="cc-filters do-filters">
-              <button type="button" onClick={() => setMyWork((v) => !v)} aria-pressed={myWork} className={myWork ? 'cc-btn-primary' : 'cc-btn-ghost'}><User size={14} aria-hidden="true" />My work</button>
-              <select className="cc-select" value={actionStatus} onChange={(e) => setActionStatus(e.target.value)} aria-label="Filter operational work by status">
-                <option value="active">Active work</option><option value="overdue">Overdue work</option><option value="resolved">Resolved work</option><option value="all">All work</option>
+              <button type="button" onClick={() => setMyWork((v) => !v)} aria-pressed={myWork} className={myWork ? 'cc-btn-primary' : 'cc-btn-ghost'}><User size={14} aria-hidden="true" />{t('dailyops.live.work.myWork')}</button>
+              <select className="cc-select" value={actionStatus} onChange={(e) => setActionStatus(e.target.value)} aria-label={t('dailyops.live.work.statusAria')}>
+                <option value="active">{t('dailyops.live.work.active')}</option><option value="overdue">{t('dailyops.live.work.overdue')}</option><option value="resolved">{t('dailyops.live.work.resolved')}</option><option value="all">{t('dailyops.live.work.all')}</option>
               </select>
-              <select className="cc-select" value={actionOwner} onChange={(e) => setActionOwner(e.target.value)} aria-label="Filter operational work by owner">
-                <option value="All">All owners</option>{actionOwners.map((o) => <option key={o} value={o}>{o}</option>)}
+              <select className="cc-select" value={actionOwner} onChange={(e) => setActionOwner(e.target.value)} aria-label={t('dailyops.live.work.ownerAria')}>
+                <option value="All">{t('dailyops.live.work.allOwners')}</option>{actionOwners.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
-              <select className="cc-select" value={actionSite} onChange={(e) => setActionSite(e.target.value)} aria-label="Filter operational work by site">
-                <option value="All">All sites</option>{actionSites.map((s) => <option key={s} value={s}>{s}</option>)}
+              <select className="cc-select" value={actionSite} onChange={(e) => setActionSite(e.target.value)} aria-label={t('dailyops.live.work.siteAria')}>
+                <option value="All">{t('dailyops.live.work.allSites')}</option>{actionSites.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
-              <select className="cc-select" value={actionShift} onChange={(e) => setActionShift(e.target.value)} aria-label="Filter operational work by shift">
-                <option value="All">All shifts</option>{actionShifts.map((s) => <option key={s} value={s}>{s}</option>)}
+              <select className="cc-select" value={actionShift} onChange={(e) => setActionShift(e.target.value)} aria-label={t('dailyops.live.work.shiftAria')}>
+                <option value="All">{t('dailyops.live.work.allShifts')}</option>{actionShifts.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
-              <label className="cc-search"><Search size={14} aria-hidden="true" /><span className="sr-only">Search operational work</span>
-                <input id="dailyops-action-search" type="search" value={actionSearch} onChange={(e) => setActionSearch(e.target.value)} placeholder="Title, asset, owner or site" /></label>
-              <button type="button" className="cc-btn-ghost" onClick={() => exportActions('excel')} disabled={!visibleActions.length}><Download size={13} aria-hidden="true" /> Excel</button>
-              <button type="button" className="cc-btn-ghost" onClick={() => exportActions('pdf')} disabled={!visibleActions.length}><FileText size={13} aria-hidden="true" /> PDF</button>
-              <Link className="cc-btn-ghost" to="/action-center">Open Action Center</Link>
+              <label className="cc-search"><Search size={14} aria-hidden="true" /><span className="sr-only">{t('dailyops.live.work.searchSr')}</span>
+                <input id="dailyops-action-search" type="search" value={actionSearch} onChange={(e) => setActionSearch(e.target.value)} placeholder={t('dailyops.live.work.searchPh')} /></label>
+              <button type="button" className="cc-btn-ghost" onClick={() => exportActions('excel')} disabled={!visibleActions.length}><Download size={13} aria-hidden="true" /> {t('dailyops.live.common.excel')}</button>
+              <button type="button" className="cc-btn-ghost" onClick={() => exportActions('pdf')} disabled={!visibleActions.length}><FileText size={13} aria-hidden="true" /> {t('dailyops.live.common.pdf')}</button>
+              <Link className="cc-btn-ghost" to="/action-center">{t('dailyops.live.work.openActionCenter')}</Link>
             </div>
-            <div className="do-work-kpis" aria-label="Operational work summary">
+            <div className="do-work-kpis" aria-label={t('dailyops.live.work.summaryAria')}>
               {[
-                { label: 'Active', value: workKpis.active, icon: ClipboardList },
-                { label: 'Overdue', value: workKpis.overdue, icon: Clock, bad: workKpis.overdue > 0 },
-                { label: 'SLA breached', value: workKpis.slaBreached, icon: Timer, bad: workKpis.slaBreached > 0 },
-                { label: 'Pending approval', value: workKpis.pendingApproval, icon: CheckCheck },
-                { label: 'Blocked', value: workKpis.blocked, icon: Ban, warn: workKpis.blocked > 0 },
-              ].map(({ label, value, icon: Icon, bad, warn }) => (
-                <div key={label} className="do-work-kpi">
+                { id: 'active', label: t('dailyops.live.work.kpiActive'), value: workKpis.active, icon: ClipboardList },
+                { id: 'overdue', label: t('dailyops.live.work.kpiOverdue'), value: workKpis.overdue, icon: Clock, bad: workKpis.overdue > 0 },
+                { id: 'sla', label: t('dailyops.live.work.kpiSla'), value: workKpis.slaBreached, icon: Timer, bad: workKpis.slaBreached > 0 },
+                { id: 'pending', label: t('dailyops.live.work.kpiPending'), value: workKpis.pendingApproval, icon: CheckCheck },
+                { id: 'blocked', label: t('dailyops.live.work.kpiBlocked'), value: workKpis.blocked, icon: Ban, warn: workKpis.blocked > 0 },
+              ].map(({ id, label, value, icon: Icon, bad, warn }) => (
+                <div key={id} className="do-work-kpi">
                   <span><Icon size={12} aria-hidden="true" />{label}</span>
                   <b className={bad ? 'bad' : warn ? 'warn' : ''}>{actionsFailed ? 'N/A' : value.toLocaleString()}</b>
                 </div>
               ))}
             </div>
-            {actionsFailed ? <Failed what="Operational work" onRetry={retry} />
-              : visibleActions.length === 0 ? <div className="cc-empty">No actions match these filters.</div>
+            {actionsFailed ? <Failed what={t('dailyops.live.what.operationalWork')} onRetry={retry} />
+              : visibleActions.length === 0 ? <div className="cc-empty">{t('dailyops.live.work.empty')}</div>
                 : (
                   <ul className="do-actions">
                     {visibleActions.slice(0, 20).map((item) => (
@@ -841,26 +849,26 @@ export default function DailyOps() {
                             <b>{item.title}</b>
                             <span className="cc-pill muted">{item.severity}</span>
                             <span className="cc-pill info">{item.status?.replace('_', ' ')}</span>
-                            {item.approval_status && item.approval_status !== 'not_required' && <span className="cc-pill warn">Approval: {item.approval_status}</span>}
-                            {item.sla_due_at && <span className={`do-sla ${isSlaBreached(item, nowMs) ? 'bad' : ''}`}><Timer size={12} aria-hidden="true" />{isSlaBreached(item, nowMs) ? 'SLA breached ' : 'SLA '}{new Date(item.sla_due_at).toLocaleString()}</span>}
+                            {item.approval_status && item.approval_status !== 'not_required' && <span className="cc-pill warn">{t('dailyops.live.work.approval', { status: item.approval_status })}</span>}
+                            {item.sla_due_at && <span className={`do-sla ${isSlaBreached(item, nowMs) ? 'bad' : ''}`}><Timer size={12} aria-hidden="true" />{isSlaBreached(item, nowMs) ? t('dailyops.live.work.slaBreached') : t('dailyops.live.work.sla')}{new Date(item.sla_due_at).toLocaleString()}</span>}
                           </div>
-                          <small>{item.asset_no || 'No asset'} | {item.assigned_to || 'Unassigned'} | {item.due_date ? `Due ${item.due_date}` : 'No due date'} | {item.site || 'No site'} | {item.shift_id ? `Shift ${item.shift_id}` : 'No shift'}</small>
+                          <small>{item.asset_no || t('dailyops.live.detail.noAsset')} | {item.assigned_to || t('dailyops.live.work.unassigned')} | {item.due_date ? t('dailyops.live.work.due', { date: item.due_date }) : t('dailyops.live.work.noDue')} | {item.site || t('dailyops.live.detail.noSite')} | {item.shift_id ? t('dailyops.live.work.shift', { shift: item.shift_id }) : t('dailyops.live.work.noShift')}</small>
                           {(item.blocked_reason || item.escalated_reason) && <small className="do-warn-text">{item.blocked_reason || item.escalated_reason}</small>}
                         </div>
                         <div className="do-action-btns">
-                          <button type="button" className="cc-btn-ghost" onClick={() => openHistory(item)}><History size={12} aria-hidden="true" />History</button>
+                          <button type="button" className="cc-btn-ghost" onClick={() => openHistory(item)}><History size={12} aria-hidden="true" />{t('dailyops.live.work.history')}</button>
                           {isActiveAction(item) && <>
-                            {item.status === 'open' && <button type="button" className="cc-btn-ghost" disabled={actionSaving === item.id} onClick={() => transitionAction(item, 'acknowledged')}>Acknowledge</button>}
-                            {item.status !== 'in_progress' && <button type="button" className="cc-btn-ghost" disabled={actionSaving === item.id} onClick={() => transitionAction(item, 'in_progress')}>Start</button>}
-                            <button type="button" className="cc-btn-ghost" disabled={actionSaving === item.id} onClick={() => openTransition(item, 'blocked', 'Block work')}><Ban size={12} aria-hidden="true" />Block</button>
-                            <button type="button" className="cc-btn-ghost" disabled={actionSaving === item.id} onClick={() => openTransition(item, 'escalated', 'Escalate work')}><Siren size={12} aria-hidden="true" />Escalate</button>
-                            {item.approval_status === 'pending' && canApprove && <button type="button" className="cc-btn-ghost" disabled={actionSaving === item.id} onClick={() => openTransition(item, 'in_progress', 'Approve work')}><CheckCheck size={12} aria-hidden="true" />Approve</button>}
-                            {item.status !== 'pending_approval' && <button type="button" className="cc-btn-primary" disabled={actionSaving === item.id} onClick={() => openTransition(item, item.approval_status === 'pending' ? 'pending_approval' : 'resolved', item.approval_status === 'pending' ? 'Submit for approval' : 'Complete work')}>Complete</button>}
+                            {item.status === 'open' && <button type="button" className="cc-btn-ghost" disabled={actionSaving === item.id} onClick={() => transitionAction(item, 'acknowledged')}>{t('dailyops.live.work.acknowledge')}</button>}
+                            {item.status !== 'in_progress' && <button type="button" className="cc-btn-ghost" disabled={actionSaving === item.id} onClick={() => transitionAction(item, 'in_progress')}>{t('dailyops.live.work.start')}</button>}
+                            <button type="button" className="cc-btn-ghost" disabled={actionSaving === item.id} onClick={() => openTransition(item, 'blocked', t('dailyops.live.work.blockWork'))}><Ban size={12} aria-hidden="true" />{t('dailyops.live.work.block')}</button>
+                            <button type="button" className="cc-btn-ghost" disabled={actionSaving === item.id} onClick={() => openTransition(item, 'escalated', t('dailyops.live.work.escalateWork'))}><Siren size={12} aria-hidden="true" />{t('dailyops.live.work.escalate')}</button>
+                            {item.approval_status === 'pending' && canApprove && <button type="button" className="cc-btn-ghost" disabled={actionSaving === item.id} onClick={() => openTransition(item, 'in_progress', t('dailyops.live.work.approveWork'))}><CheckCheck size={12} aria-hidden="true" />{t('dailyops.live.work.approve')}</button>}
+                            {item.status !== 'pending_approval' && <button type="button" className="cc-btn-primary" disabled={actionSaving === item.id} onClick={() => openTransition(item, item.approval_status === 'pending' ? 'pending_approval' : 'resolved', item.approval_status === 'pending' ? t('dailyops.live.work.submitApproval') : t('dailyops.live.work.completeWork'))}>{t('dailyops.live.work.complete')}</button>}
                           </>}
                         </div>
                       </li>
                     ))}
-                    {visibleActions.length > 20 && <li className="do-exc-more">Showing 20 of {visibleActions.length.toLocaleString()} matching actions. Narrow the filters or open the Action Center; the export covers all of them.</li>}
+                    {visibleActions.length > 20 && <li className="do-exc-more">{t('dailyops.live.work.showing', { count: visibleActions.length.toLocaleString() })}</li>}
                   </ul>
                 )}
           </section>
@@ -869,17 +877,17 @@ export default function DailyOps() {
         {lowerTab === 'handover' && (
           <section aria-labelledby="shift-handover-heading" className="do-section">
             <div className="do-section-head">
-              <div><h2 id="shift-handover-heading">Shift handover</h2><p>Submit the filtered open work with an accountable handover note.</p></div>
-              <span className="do-muted">{openVisibleCount} open items included</span>
+              <div><h2 id="shift-handover-heading">{t('dailyops.live.handover.title')}</h2><p>{t('dailyops.live.handover.intro')}</p></div>
+              <span className="do-muted">{t('dailyops.live.handover.included', { count: openVisibleCount })}</span>
             </div>
-            <textarea className="do-textarea" maxLength={8000} value={handoverSummary} onChange={(e) => setHandoverSummary(e.target.value)} aria-label="Shift handover summary" placeholder="Risks, work completed, blocked items, next owner and required follow-up" />
-            <div className="do-right"><button type="button" className="cc-btn-primary" onClick={createHandover} disabled={handoverSaving || !handoverSummary.trim()}><Send size={13} aria-hidden="true" />{handoverSaving ? 'Submitting...' : 'Submit handover'}</button></div>
-            {handovers.length === 0 ? <div className="cc-empty">No shift handovers submitted yet for this site filter.</div> : (
+            <textarea className="do-textarea" maxLength={8000} value={handoverSummary} onChange={(e) => setHandoverSummary(e.target.value)} aria-label={t('dailyops.live.handover.aria')} placeholder={t('dailyops.live.handover.placeholder')} />
+            <div className="do-right"><button type="button" className="cc-btn-primary" onClick={createHandover} disabled={handoverSaving || !handoverSummary.trim()}><Send size={13} aria-hidden="true" />{handoverSaving ? t('dailyops.live.handover.submitting') : t('dailyops.live.handover.submit')}</button></div>
+            {handovers.length === 0 ? <div className="cc-empty">{t('dailyops.live.handover.empty')}</div> : (
               <ul className="do-actions">
                 {handovers.slice(0, 5).map((h) => (
                   <li key={h.id}>
-                    <div className="do-action-main"><b>{h.summary}</b><small>{h.site || 'All sites'} | {h.open_item_count || 0} items | {h.status}</small></div>
-                    {h.status === 'submitted' && canApprove && <div className="do-action-btns"><button type="button" className="cc-btn-primary" onClick={() => acceptHandover(h)}>Accept handover</button></div>}
+                    <div className="do-action-main"><b>{h.summary}</b><small>{h.site || t('dailyops.live.handover.allSites')} | {t('dailyops.live.handover.items', { count: h.open_item_count || 0 })} | {h.status}</small></div>
+                    {h.status === 'submitted' && canApprove && <div className="do-action-btns"><button type="button" className="cc-btn-primary" onClick={() => acceptHandover(h)}>{t('dailyops.live.handover.accept')}</button></div>}
                   </li>
                 ))}
               </ul>
@@ -895,15 +903,15 @@ export default function DailyOps() {
                 {critCount > 0 && <span className="cc-pill bad">{t('dailyops.priorityQueue.criticalChip', { count: critCount })}</span>}
                 {highCount > 0 && <span className="cc-pill orange">{t('dailyops.priorityQueue.highChip', { count: highCount })}</span>}
               </div>
-              <div className="do-sev" role="group" aria-label="Filter priority actions by severity">
+              <div className="do-sev" role="group" aria-label={t('dailyops.live.queue.sevAria')}>
                 {['All', 'Critical', 'High', 'Medium'].map((s) => (
-                  <button key={s} type="button" aria-pressed={queueSeverity === s} className={queueSeverity === s ? 'cc-btn-primary' : 'cc-btn-ghost'} onClick={() => { setQueueSeverity(s); setQueueLimit(12) }}>{s}</button>
+                  <button key={s} type="button" aria-pressed={queueSeverity === s} className={queueSeverity === s ? 'cc-btn-primary' : 'cc-btn-ghost'} onClick={() => { setQueueSeverity(s); setQueueLimit(12) }}>{PRIO_LABEL[s] || s}</button>
                 ))}
               </div>
             </div>
-            {coreFailedCount === 5 ? <Failed what="The priority queue" onRetry={retry} />
+            {coreFailedCount === 5 ? <Failed what={t('dailyops.live.what.priorityQueue')} onRetry={retry} />
               : priorityQueue.length === 0 ? <div className="cc-empty do-clear"><CheckCircle2 size={18} aria-hidden="true" /> {t('dailyops.priorityQueue.allClear')}</div>
-                : visibleQueue.length === 0 ? <div className="cc-empty">No {queueSeverity.toLowerCase()} priority actions for this date.</div>
+                : visibleQueue.length === 0 ? <div className="cc-empty">{t('dailyops.live.queue.noneForSeverity', { severity: language === 'ar' ? (PRIO_LABEL[queueSeverity] || queueSeverity) : queueSeverity.toLowerCase() })}</div>
                   : (
                     <ul className="do-exc-list">
                       {visibleQueue.slice(0, queueLimit).map((item) => {
@@ -922,7 +930,7 @@ export default function DailyOps() {
                         )
                       })}
                       {visibleQueue.length > queueLimit && (
-                        <li className="do-exc-more"><button type="button" className="cc-btn" onClick={() => setQueueLimit((l) => l + 25)}>Show next {Math.min(25, visibleQueue.length - queueLimit)} actions</button></li>
+                        <li className="do-exc-more"><button type="button" className="cc-btn" onClick={() => setQueueLimit((l) => l + 25)}>{t('dailyops.live.queue.showNext', { count: Math.min(25, visibleQueue.length - queueLimit) })}</button></li>
                       )}
                     </ul>
                   )}
@@ -943,7 +951,7 @@ export default function DailyOps() {
                 ))}
               </div>
               {activityFeed.length === 0 ? (
-                <div className="cc-empty">{coreFailedCount > 0 ? 'Some sources could not be loaded, so this day\'s activity may be incomplete.' : t('dailyops.activityFeed.empty')}</div>
+                <div className="cc-empty">{coreFailedCount > 0 ? t('dailyops.live.activity.incomplete') : t('dailyops.activityFeed.empty')}</div>
               ) : (
                 <ul className="do-feed">
                   {activityFeed.map((ev) => (
@@ -958,7 +966,7 @@ export default function DailyOps() {
             </div>
             <div className="do-fleet">
               <h3>{t('dailyops.fleetStatus.title')}</h3>
-              <Donut centerLabel="assets" segments={[
+              <Donut centerLabel={t('dailyops.live.activity.assets')} segments={[
                 { label: t('dailyops.fleetStatus.activeToday'), count: fleet.active, color: 'var(--cc-green)' },
                 { label: t('dailyops.fleetStatus.criticalRisk'), count: fleet.critical, color: 'var(--cc-red)' },
                 { label: t('dailyops.fleetStatus.dormant30d'), count: fleet.dormant, color: 'var(--cc-ink-3)' },
@@ -968,28 +976,28 @@ export default function DailyOps() {
         )}
 
         {lowerTab === 'week' && (
-          <section className="do-section" aria-label="Week and cost">
-            <p className="do-muted">This week: {fmtShort(thisWeekStart)} to {fmtShort(thisWeekEnd)}</p>
+          <section className="do-section" aria-label={t('dailyops.live.week.aria')}>
+            <p className="do-muted">{t('dailyops.live.week.range', { start: fmtShort(thisWeekStart), end: fmtShort(thisWeekEnd) })}</p>
             <div className="do-week">
-              <WeekTile curr={thisWeekRecs.length} prev={lastWeekRecs.length} label="Tyre changes" />
-              <WeekTile curr={thisWeekSpend.total == null ? null : Math.round(thisWeekSpend.total)} prev={lastWeekSpend.total == null ? null : Math.round(lastWeekSpend.total)} label={activeCountry === 'All' ? 'Cost (mixed currencies)' : `Cost (${activeCurrency})`} />
-              <WeekTile curr={thisWeekIns.length} prev={lastWeekIns.length} label="Inspections" />
-              <WeekTile curr={thisWeekCrit} prev={lastWeekCrit} label="Critical incidents" />
+              <WeekTile curr={thisWeekRecs.length} prev={lastWeekRecs.length} label={t('dailyops.weekSummary.tyreChanges')} />
+              <WeekTile curr={thisWeekSpend.total == null ? null : Math.round(thisWeekSpend.total)} prev={lastWeekSpend.total == null ? null : Math.round(lastWeekSpend.total)} label={activeCountry === 'All' ? t('dailyops.live.week.costMixed') : t('dailyops.weekSummary.cost', { currency: activeCurrency })} />
+              <WeekTile curr={thisWeekIns.length} prev={lastWeekIns.length} label={t('dailyops.weekSummary.inspections')} />
+              <WeekTile curr={thisWeekCrit} prev={lastWeekCrit} label={t('dailyops.weekSummary.criticalIncidents')} />
             </div>
             <div className="do-cost">
               <h3>{t('dailyops.costTracker.title')}</h3>
               <div className="do-cost-row">
-                <div><span>{t('dailyops.costTracker.todaysSpend')}</span><b>{todayCost == null ? 'N/A' : activeCountry === 'All' ? `${fmtMoney(todayCost)} (mixed)` : `${activeCurrency} ${fmtMoney(todayCost)}`}</b>
-                  {todaySpend.count > 0 && todaySpend.priced < todaySpend.count && <small>{todaySpend.priced} of {todaySpend.count} fitments priced</small>}
-                  {todayCost == null && <small>No priced fitments on this day.</small>}
+                <div><span>{t('dailyops.costTracker.todaysSpend')}</span><b>{todayCost == null ? 'N/A' : activeCountry === 'All' ? t('dailyops.live.cost.mixed', { amount: fmtMoney(todayCost) }) : `${activeCurrency} ${fmtMoney(todayCost)}`}</b>
+                  {todaySpend.count > 0 && todaySpend.priced < todaySpend.count && <small>{t('dailyops.live.cost.priced', { priced: todaySpend.priced, count: todaySpend.count })}</small>}
+                  {todayCost == null && <small>{t('dailyops.live.cost.noPriced')}</small>}
                 </div>
-                <div><span>{t('dailyops.costTracker.dailyBudget')}</span><b>{dailyBudget == null ? 'Not set' : `${activeCurrency} ${fmtMoney(dailyBudget)}`}</b>
+                <div><span>{t('dailyops.costTracker.dailyBudget')}</span><b>{dailyBudget == null ? t('dailyops.live.cost.notSet') : `${activeCurrency} ${fmtMoney(dailyBudget)}`}</b>
                   {dailyBudget == null && <small>{t('dailyops.costTracker.noBudgetHint')}</small>}
                   {dailyBudget != null && todayCost != null && todayCost > dailyBudget && <small className="do-warn-text">{t('dailyops.costTracker.overBudget', { currency: activeCurrency, amount: fmtMoney(todayCost - dailyBudget) })}</small>}
                 </div>
               </div>
               {dailyBudget != null && todayCost != null && (
-                <div className="do-budget" role="img" aria-label={`Spend ${fmtMoney(todayCost)} of a daily budget of ${fmtMoney(dailyBudget)}`}>
+                <div className="do-budget" role="img" aria-label={t('dailyops.live.cost.budgetAria', { spent: fmtMoney(todayCost), budget: fmtMoney(dailyBudget) })}>
                   <i className={todayCost > dailyBudget ? 'over' : ''} style={{ width: `${Math.min(100, (todayCost / dailyBudget) * 100)}%` }} />
                 </div>
               )}
@@ -998,23 +1006,23 @@ export default function DailyOps() {
         )}
 
         {lowerTab === 'upcoming' && (
-          <section className="do-section" aria-label="Upcoming this week">
+          <section className="do-section" aria-label={t('dailyops.live.upcoming.aria')}>
             <div className="do-section-head">
-              <div><h2>Upcoming this week</h2><p>{upcomingWOs.length.toLocaleString()} open work orders scheduled in the next 7 days.</p></div>
+              <div><h2>{t('dailyops.live.upcoming.title')}</h2><p>{t('dailyops.live.upcoming.intro', { count: upcomingWOs.length.toLocaleString() })}</p></div>
               <div className="do-mini-actions">
-                <button type="button" className="cc-btn-ghost" onClick={() => exportUpcoming('excel')} disabled={!upcomingWOs.length}><Download size={13} aria-hidden="true" /> Excel</button>
-                <button type="button" className="cc-btn-ghost" onClick={() => exportUpcoming('pdf')} disabled={!upcomingWOs.length}><FileText size={13} aria-hidden="true" /> PDF</button>
+                <button type="button" className="cc-btn-ghost" onClick={() => exportUpcoming('excel')} disabled={!upcomingWOs.length}><Download size={13} aria-hidden="true" /> {t('dailyops.live.common.excel')}</button>
+                <button type="button" className="cc-btn-ghost" onClick={() => exportUpcoming('pdf')} disabled={!upcomingWOs.length}><FileText size={13} aria-hidden="true" /> {t('dailyops.live.common.pdf')}</button>
               </div>
             </div>
             <KitTable
               columns={upcomingColumns}
               rows={upcomingWOs}
               getRowId={(r) => String(r.id)}
-              error={wkFail ? 'Work orders could not be loaded, so upcoming work is not shown as empty.' : null}
+              error={wkFail ? t('dailyops.live.upcoming.error') : null}
               onRetry={retry}
               enableGlobalFilter
-              searchPlaceholder="Search asset, WO, site"
-              empty="No upcoming work orders in the next 7 days."
+              searchPlaceholder={t('dailyops.live.upcoming.searchPh')}
+              empty={t('dailyops.upcoming.empty')}
             />
           </section>
         )}
@@ -1024,24 +1032,24 @@ export default function DailyOps() {
         <Modal open onClose={() => setWorkflowDialog(null)} size="md" title={workflowDialog.label} subtitle={workflowDialog.item.title}
           footer={(
             <>
-              <button type="button" className="btn-secondary" onClick={() => setWorkflowDialog(null)}>Cancel</button>
-              <button type="button" className="btn-primary" disabled={!workflowReason.trim() || actionSaving === workflowDialog.item.id} onClick={confirmTransition}>{actionSaving === workflowDialog.item.id ? 'Saving...' : 'Confirm'}</button>
+              <button type="button" className="btn-secondary" onClick={() => setWorkflowDialog(null)}>{t('dailyops.live.modal.cancel')}</button>
+              <button type="button" className="btn-primary" disabled={!workflowReason.trim() || actionSaving === workflowDialog.item.id} onClick={confirmTransition}>{actionSaving === workflowDialog.item.id ? t('dailyops.live.modal.saving') : t('dailyops.live.modal.confirm')}</button>
             </>
           )}>
-          <label className="block text-sm text-[var(--text-secondary)]">Reason / evidence<textarea autoFocus className="input w-full min-h-[100px] mt-1" maxLength={4000} value={workflowReason} onChange={(e) => setWorkflowReason(e.target.value)} required /></label>
+          <label className="block text-sm text-[var(--text-secondary)]">{t('dailyops.live.modal.reason')}<textarea autoFocus className="input w-full min-h-[100px] mt-1" maxLength={4000} value={workflowReason} onChange={(e) => setWorkflowReason(e.target.value)} required /></label>
         </Modal>
       )}
 
       {historyFor && (
-        <Modal open onClose={() => setHistoryFor(null)} size="lg" title="Action history" subtitle={historyFor.title}
-          footer={<button type="button" className="btn-secondary" onClick={() => setHistoryFor(null)}>Close</button>}>
-          {historyLoading ? <p className="text-sm text-[var(--text-muted)]">Loading history...</p>
-            : historyRows.length === 0 ? <p className="text-sm text-[var(--text-muted)]">No recorded transitions yet.</p>
+        <Modal open onClose={() => setHistoryFor(null)} size="lg" title={t('dailyops.live.modal.historyTitle')} subtitle={historyFor.title}
+          footer={<button type="button" className="btn-secondary" onClick={() => setHistoryFor(null)}>{t('dailyops.live.modal.close')}</button>}>
+          {historyLoading ? <p className="text-sm text-[var(--text-muted)]">{t('dailyops.live.modal.loadingHistory')}</p>
+            : historyRows.length === 0 ? <p className="text-sm text-[var(--text-muted)]">{t('dailyops.live.modal.noHistory')}</p>
               : (
                 <ol className="border-l border-[var(--input-border)] ml-2 space-y-4">
                   {historyRows.map((ev) => (
                     <li key={ev.id} className="pl-4">
-                      <p className="text-sm text-[var(--text-primary)]">{ev.event_type?.replaceAll('_', ' ') || 'Updated'}{ev.from_status || ev.to_status ? ` | ${ev.from_status || 'new'} to ${ev.to_status || 'updated'}` : ''}</p>
+                      <p className="text-sm text-[var(--text-primary)]">{ev.event_type?.replaceAll('_', ' ') || t('dailyops.live.modal.updated')}{ev.from_status || ev.to_status ? t('dailyops.live.modal.fromTo', { from: ev.from_status || t('dailyops.live.modal.new'), to: ev.to_status || t('dailyops.live.modal.updatedLower') }) : ''}</p>
                       {ev.reason && <p className="text-sm text-[var(--text-muted)] mt-1">{ev.reason}</p>}
                       <time className="text-xs text-[var(--text-muted)]">{new Date(ev.created_at).toLocaleString()}</time>
                     </li>

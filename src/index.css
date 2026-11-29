@@ -2159,8 +2159,11 @@ html.light .nav-icon-tile.is-active { background: rgba(22,163,74,0.12); }
 
 /* One breadcrumb per page: a page that draws its own trail (Command Center kit
    pages) hides the shell's copy, so the reader never sees the path twice. The
-   shell Back button stays. */
-body:has(main nav[aria-label="Breadcrumb"]:not(.tp-shell-crumb)) .tp-shell-crumb { display: none; }
+   shell Back button stays. Matched on the trail's CLASS (every page trail is a
+   `<prefix>-crumb(s)` element) or an explicit data-page-crumb, never on the
+   aria-label alone: in Arabic and Urdu the DOM translator rewrites
+   aria-label="Breadcrumb", which made both trails show. */
+body:has(main :is([data-page-crumb], nav[aria-label="Breadcrumb"], [class*="-crumb"]):not(.tp-shell-crumb):not(.tp-shell-crumb *)) .tp-shell-crumb { display: none; }
 
 /* Bundled brand lockup (TP mark + TYRE PULSE): one file per surface tone.
    A tenant logo replaces it entirely (see TopBar). */

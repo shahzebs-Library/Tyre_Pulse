@@ -232,7 +232,7 @@ export default function ConsoleUserDetail() {
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-gray-500">
+      <nav aria-label="Breadcrumb" data-page-crumb className="flex items-center gap-1 text-xs text-gray-500">
         <Link to="/console/users" className="hover:text-gray-300">Users</Link><ChevronRight size={12} />
         <Link to={`/console/users?role=${encodeURIComponent(p.role || '')}`} className="hover:text-gray-300">{p.role || 'No role'}</Link><ChevronRight size={12} />
         <span className="text-gray-300 font-medium">{name}</span>

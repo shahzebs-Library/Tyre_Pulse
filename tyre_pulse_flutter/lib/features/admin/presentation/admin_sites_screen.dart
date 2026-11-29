@@ -291,7 +291,10 @@ class _SiteEditorState extends State<_SiteEditor> {
             key: const Key('admin.sites.regionField'),
             controller: _region,
             textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(labelText: l10n.adminSitesRegionLabel),
+            decoration: tpFieldDecoration(
+              context,
+              labelText: l10n.adminSitesRegionLabel,
+            ),
           ),
           const SizedBox(height: TpSpace.sm),
           SwitchListTile(

@@ -371,7 +371,10 @@ class _CorrectStockScreenState extends ConsumerState<CorrectStockScreen> {
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(labelText: copy('corr_countedNow')),
+              decoration: tpFieldDecoration(
+                context,
+                labelText: copy('corr_countedNow'),
+              ),
             ),
             const SizedBox(height: TpSpace.md),
             Text(copy('corr_reasonPick'), style: theme.textTheme.titleSmall),
@@ -402,7 +405,8 @@ class _CorrectStockScreenState extends ConsumerState<CorrectStockScreen> {
               controller: _note,
               maxLines: 2,
               maxLength: 1000,
-              decoration: InputDecoration(
+              decoration: tpFieldDecoration(
+                context,
                 labelText: _reason == StockCorrectionReason.other
                     ? copy('corr_noteRequired')
                     : copy('corr_noteOptional'),
@@ -485,7 +489,10 @@ class _CorrectStockScreenState extends ConsumerState<CorrectStockScreen> {
                   key: const Key('inventory.corr.moveTo'),
                   isExpanded: true,
                   initialValue: _moveTo,
-                  decoration: InputDecoration(labelText: copy('corr_moveTo')),
+                  decoration: tpFieldDecoration(
+                    context,
+                    labelText: copy('corr_moveTo'),
+                  ),
                   items: <DropdownMenuItem<String>>[
                     for (final CorrectionOtherLocation o in widget.others)
                       DropdownMenuItem<String>(
@@ -503,7 +510,10 @@ class _CorrectStockScreenState extends ConsumerState<CorrectStockScreen> {
                   controller: _moveQty,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(labelText: copy('corr_moveQty')),
+                  decoration: tpFieldDecoration(
+                    context,
+                    labelText: copy('corr_moveQty'),
+                  ),
                 ),
               ],
             ],

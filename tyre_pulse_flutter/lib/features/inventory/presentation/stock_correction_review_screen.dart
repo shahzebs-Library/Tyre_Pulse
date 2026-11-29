@@ -337,7 +337,10 @@ class _RejectDialogState extends State<_RejectDialog> {
         maxLines: 3,
         maxLength: 1000,
         onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(labelText: copy('corr_rejectWhy')),
+        decoration: tpFieldDecoration(
+          context,
+          labelText: copy('corr_rejectWhy'),
+        ),
       ),
       actions: <Widget>[
         TextButton(

@@ -1512,7 +1512,10 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
               TextField(
                 key: const Key('storeItem.field.description'),
                 controller: _description,
-                decoration: InputDecoration(labelText: copy('description')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('description'),
+                ),
               ),
             if (_has(_Field.brand) || _has(_Field.brandOptional)) _brandField(),
             if (_has(_Field.numberType))
@@ -1542,19 +1545,26 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
               TextField(
                 key: const Key('storeItem.field.partNumber'),
                 controller: _value,
-                decoration: InputDecoration(labelText: copy('partNumber')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('partNumber'),
+                ),
               ),
             if (_has(_Field.manufacturer))
               TextField(
                 key: const Key('storeItem.field.manufacturer'),
                 controller: _manufacturer,
-                decoration: InputDecoration(labelText: copy('manufacturer')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('manufacturer'),
+                ),
               ),
             if (_has(_Field.barcode) || _has(_Field.barcodeOptional))
               TextField(
                 key: const Key('storeItem.field.barcode'),
                 controller: _barcode,
-                decoration: InputDecoration(
+                decoration: tpFieldDecoration(
+                  context,
                   labelText: copy('barcode'),
                   suffixIcon: IconButton(
                     key: const Key('storeItem.scan'),
@@ -1568,7 +1578,10 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
               TextField(
                 key: const Key('storeItem.field.reason'),
                 controller: _reason,
-                decoration: InputDecoration(labelText: copy('reason')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('reason'),
+                ),
               ),
             if (_problem != null) ...<Widget>[
               const SizedBox(height: TpSpace.sm),

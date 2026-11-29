@@ -537,7 +537,8 @@ class _ReasonDialogState extends State<_ReasonDialog> {
                 key: const Key('admin.users.roleField'),
                 initialValue: _role,
                 isExpanded: true,
-                decoration: InputDecoration(
+                decoration: tpFieldDecoration(
+                  context,
                   labelText: l10n.adminUsersFieldRole,
                   errorText: _showErrors && _role == null
                       ? l10n.adminUsersRoleRequired
@@ -559,7 +560,8 @@ class _ReasonDialogState extends State<_ReasonDialog> {
               controller: _reason,
               maxLines: 3,
               minLines: 1,
-              decoration: InputDecoration(
+              decoration: tpFieldDecoration(
+                context,
                 labelText: l10n.adminUsersReasonLabel,
                 errorText: _showErrors && _reason.text.trim().isEmpty
                     ? l10n.adminUsersReasonRequired

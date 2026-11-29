@@ -280,7 +280,10 @@ class _DispatchScreenState extends ConsumerState<DispatchScreen> {
             ),
           TextField(
             controller: _remarks,
-            decoration: InputDecoration(labelText: copy('remarks')),
+            decoration: tpFieldDecoration(
+              context,
+              labelText: copy('remarks'),
+            ),
           ),
           if (_problem != null) ...<Widget>[
             const SizedBox(height: TpSpace.sm),

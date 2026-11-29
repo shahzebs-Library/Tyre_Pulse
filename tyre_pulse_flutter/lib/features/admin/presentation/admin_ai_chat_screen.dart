@@ -212,7 +212,10 @@ class _AdminAiChatScreenState extends ConsumerState<AdminAiChatScreen> {
                       maxLines: 4,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => unawaited(_send()),
-                      decoration: InputDecoration(hintText: l10n.adminAiHint),
+                      decoration: tpFieldDecoration(
+                        context,
+                        hintText: l10n.adminAiHint,
+                      ),
                     ),
                   ),
                   const SizedBox(width: TpSpace.sm),

@@ -378,19 +378,28 @@ class _ReceiveStockSheetState extends State<_ReceiveStockSheet> {
                       controller: _qty,
                       enabled: !_saving,
                       keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: copy('quantity')),
+                      decoration: tpFieldDecoration(
+                        context,
+                        labelText: copy('quantity'),
+                      ),
                     ),
                     TextField(
                       key: const Key('stock.receive.ref'),
                       controller: _ref,
                       enabled: !_saving,
-                      decoration: InputDecoration(labelText: copy('reference')),
+                      decoration: tpFieldDecoration(
+                        context,
+                        labelText: copy('reference'),
+                      ),
                     ),
                     TextField(
                       key: const Key('stock.receive.reason'),
                       controller: _reason,
                       enabled: !_saving,
-                      decoration: InputDecoration(labelText: copy('reason')),
+                      decoration: tpFieldDecoration(
+                        context,
+                        labelText: copy('reason'),
+                      ),
                     ),
                     if (_problem != null) ...<Widget>[
                       const SizedBox(height: TpSpace.sm),

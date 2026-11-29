@@ -86,7 +86,8 @@ class _InventoryScanFieldState extends State<InventoryScanField> {
               FilteringTextInputFormatter.deny(RegExp(r'[\r\n\t]')),
             ],
             onSubmitted: _submit,
-            decoration: InputDecoration(
+            decoration: tpFieldDecoration(
+              context,
               prefixIcon: const Icon(Icons.qr_code_2_rounded),
               hintText: widget.hint,
             ),

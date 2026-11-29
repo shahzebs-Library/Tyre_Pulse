@@ -668,7 +668,10 @@ class _StoreReceiptFormScreenState
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(labelText: copy('sr_qtyReceived')),
+              decoration: tpFieldDecoration(
+                context,
+                labelText: copy('sr_qtyReceived'),
+              ),
             ),
             const SizedBox(height: TpSpace.md),
             TextField(
@@ -677,14 +680,19 @@ class _StoreReceiptFormScreenState
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               onChanged: _rejectedChanged,
-              decoration: InputDecoration(labelText: copy('sr_qtyRejected')),
+              decoration: tpFieldDecoration(
+                context,
+                labelText: copy('sr_qtyRejected'),
+              ),
             ),
             if (rejected > 0)
               TextField(
                 key: const Key('inventory.sr.reason'),
                 controller: _reason,
-                decoration:
-                    InputDecoration(labelText: copy('sr_rejectionReason')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('sr_rejectionReason'),
+                ),
               ),
             const SizedBox(height: TpSpace.md),
             if (widget.locations.isEmpty)
@@ -698,7 +706,10 @@ class _StoreReceiptFormScreenState
                 key: const Key('inventory.sr.location'),
                 initialValue: _locationId,
                 isExpanded: true,
-                decoration: InputDecoration(labelText: copy('sr_location')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('sr_location'),
+                ),
                 items: <DropdownMenuItem<String>>[
                   for (final ReceivingLocation l in widget.locations)
                     DropdownMenuItem<String>(
@@ -712,13 +723,19 @@ class _StoreReceiptFormScreenState
             TextField(
               key: const Key('inventory.sr.noteNo'),
               controller: _noteNo,
-              decoration: InputDecoration(labelText: copy('sr_deliveryNoteNo')),
+              decoration: tpFieldDecoration(
+                context,
+                labelText: copy('sr_deliveryNoteNo'),
+              ),
             ),
             TextField(
               key: const Key('inventory.sr.notes'),
               controller: _notes,
               maxLines: 2,
-              decoration: InputDecoration(labelText: copy('sr_notes')),
+              decoration: tpFieldDecoration(
+                context,
+                labelText: copy('sr_notes'),
+              ),
             ),
             const SizedBox(height: TpSpace.md),
             Row(

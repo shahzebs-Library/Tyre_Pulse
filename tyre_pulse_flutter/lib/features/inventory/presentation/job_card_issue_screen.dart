@@ -350,7 +350,10 @@ class _JobCardIssueScreenState extends ConsumerState<JobCardIssueScreen> {
                     textInputAction: TextInputAction.search,
                     onChanged: (_) => _jobCardChanged(),
                     onSubmitted: (_) => unawaited(_check(copy)),
-                    decoration: InputDecoration(labelText: copy('jc_jobCard')),
+                    decoration: tpFieldDecoration(
+                      context,
+                      labelText: copy('jc_jobCard'),
+                    ),
                   ),
                 ),
                 const SizedBox(width: TpSpace.sm),
@@ -396,13 +399,17 @@ class _JobCardIssueScreenState extends ConsumerState<JobCardIssueScreen> {
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(labelText: copy('jc_qty')),
+              decoration: tpFieldDecoration(
+                context,
+                labelText: copy('jc_qty'),
+              ),
             ),
             const SizedBox(height: TpSpace.md),
             TextField(
               key: const Key('inventory.jc.reason'),
               controller: _reason,
-              decoration: InputDecoration(
+              decoration: tpFieldDecoration(
+                context,
                 labelText:
                     _isIssue ? copy('jc_reasonOptional') : copy('jc_reason'),
               ),

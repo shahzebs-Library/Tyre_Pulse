@@ -388,18 +388,26 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
                         key: const Key('stock.add.size'),
                         controller: size,
                         autofocus: true,
-                        decoration: InputDecoration(labelText: copy('size')),
+                        decoration: tpFieldDecoration(
+                          context,
+                          labelText: copy('size'),
+                        ),
                       ),
                       TextField(
                         key: const Key('stock.add.description'),
                         controller: description,
-                        decoration:
-                            InputDecoration(labelText: copy('description')),
+                        decoration: tpFieldDecoration(
+                          context,
+                          labelText: copy('description'),
+                        ),
                       ),
                       TextField(
                         key: const Key('stock.add.site'),
                         controller: site,
-                        decoration: InputDecoration(labelText: copy('site')),
+                        decoration: tpFieldDecoration(
+                          context,
+                          labelText: copy('site'),
+                        ),
                       ),
                       if (sites.isNotEmpty) ...<Widget>[
                         const SizedBox(height: TpSpace.xs),
@@ -422,8 +430,10 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: false,
                         ),
-                        decoration:
-                            InputDecoration(labelText: copy('quantity')),
+                        decoration: tpFieldDecoration(
+                          context,
+                          labelText: copy('quantity'),
+                        ),
                       ),
                       const SizedBox(height: TpSpace.sm),
                       Text(
@@ -2262,7 +2272,8 @@ class _CountDialogState extends State<_CountDialog> {
                 enabled: !_saving,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: false),
-                decoration: InputDecoration(
+                decoration: tpFieldDecoration(
+                  context,
                   labelText: copy('physicalCount'),
                   errorText: _problem,
                 ),
@@ -2271,7 +2282,10 @@ class _CountDialogState extends State<_CountDialog> {
                 key: const Key('stock.reason'),
                 controller: _reason,
                 enabled: !_saving,
-                decoration: InputDecoration(labelText: copy('reason')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('reason'),
+                ),
               ),
               const SizedBox(height: TpSpace.md),
               _GenuineChoice(
@@ -2286,7 +2300,10 @@ class _CountDialogState extends State<_CountDialog> {
                   key: const Key('stock.genuineNote'),
                   controller: _note,
                   enabled: !_saving,
-                  decoration: InputDecoration(labelText: copy('genuineNote')),
+                  decoration: tpFieldDecoration(
+                    context,
+                    labelText: copy('genuineNote'),
+                  ),
                 ),
               const SizedBox(height: TpSpace.md),
               // Optional: the brand on the shelf. A different one goes with

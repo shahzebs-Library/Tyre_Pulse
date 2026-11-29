@@ -316,11 +316,14 @@ export default function RfidScanner({ onClose, onResult }) {
         {mode === 'camera' && !result && !loading && (
           <div className="flex flex-col gap-3">
             <div
-              className="relative rounded-2xl overflow-hidden w-full bg-black"
+              className="relative rounded-2xl overflow-hidden w-full"
               style={{
                 aspectRatio: '4/3',
-                border: '1px solid rgba(22,163,74,0.2)',
-                boxShadow: '0 0 40px rgba(0,0,0,0.6)',
+                // A grey panel, not pure black, while the camera starts or when
+                // it cannot open (owner rule: dark is charcoal, never black).
+                background: 'var(--surface-2)',
+                border: '1px solid var(--border-dim)',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
               }}
             >
               <video

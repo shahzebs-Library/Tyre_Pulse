@@ -578,7 +578,7 @@ export default function ReportBuilder() {
               type="button"
               onClick={runReport}
               disabled={running}
-              className="btn-primary text-sm flex items-center gap-1.5 text-white disabled:opacity-50"
+              className="btn-primary text-sm flex items-center gap-1.5 disabled:opacity-50"
             >
               <Play size={15} /> {running ? 'Running…' : 'Run report'}
             </button>
@@ -1234,7 +1234,7 @@ export default function ReportBuilder() {
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="btn-primary text-sm text-white disabled:opacity-50 flex items-center gap-1.5"
+              className="btn-primary text-sm disabled:opacity-50 flex items-center gap-1.5"
             >
               <Save size={14} /> {saving ? 'Saving...' : 'Save report'}
             </button>

@@ -91,24 +91,28 @@ html.rtl .rtl-flip { transform: scaleX(-1); }
   --accent-on:         #ffffff; /* text on an accent fill */
 
   /* Surface */
-  --bg-base:        #020704;
-  --surface-0:      #030906;
-  --surface-1:      #060e08;
-  --surface-2:      #0a1510;
-  --surface-3:      #0e1c12;
-  --surface-raised: rgba(10,22,13,0.95);
+  /* Charcoal, not black (owner rule 2026-11-29): the canvas is a dark slate and
+     cards read as visibly grey panels on it. Same family as the Flutter dark
+     palette (TpPalette.dark): canvas #15181C, card #272B32, raised #30353D. */
+  --bg-base:        #15181c;
+  --surface-0:      #1b1e23;
+  --surface-1:      #272b32;
+  --surface-2:      #30353d;
+  --surface-3:      #383e47;
+  --surface-raised: rgba(48,53,61,0.97);
 
-  /* Text — tuned for legibility on the near-black base (AA-friendly contrast) */
-  --text-primary:   #f1f5f2;
+  /* Text — AA on the grey card (#272B32): primary 14:1, secondary 6.8:1,
+     muted 5.5:1, dim 4.6:1. */
+  --text-primary:   #f3f4f6;
   --text-secondary: #aab6ae;
-  --text-muted:     #7e8c84;
-  --text-dim:       #737f77; /* AA 4.68:1 on the panel; #5c6a62 measured 3.4 */
+  --text-muted:     #9aa39d;
+  --text-dim:       #8a958e;
 
   /* Borders */
-  --border-brand:   rgba(22,163,74,0.16);
-  --border-bright:  rgba(22,163,74,0.32);
-  --border-dim:     rgba(255,255,255,0.042);
-  --border-subtle:  rgba(255,255,255,0.024);
+  --border-brand:   rgba(34,197,94,0.22);
+  --border-bright:  rgba(34,197,94,0.40);
+  --border-dim:     rgba(255,255,255,0.08);
+  --border-subtle:  rgba(255,255,255,0.05);
 
   /* Unsuffixed aliases. `var(--surface)` was written in 11 places and
      `var(--border)` in 38, and NEITHER was ever defined - the numbered scale
@@ -230,11 +234,11 @@ html.rtl .rtl-flip { transform: scaleX(-1); }
   /* ── Inline-style panel tokens (theme-aware single source of truth) ──
      Used to retire hardcoded dark literals scattered across page inline
      styles so light mode never renders dark-on-light surfaces. */
-  --panel:         #111827;
-  --panel-2:       #1f2937;
-  --panel-3:       #1e1b4b;
-  --panel-overlay: rgba(17,24,39,0.92);
-  --panel-deep:    rgba(8,15,10,0.9);
+  --panel:         #272b32;
+  --panel-2:       #30353d;
+  --panel-3:       #383e47;
+  --panel-overlay: rgba(39,43,50,0.94);
+  --panel-deep:    rgba(27,30,35,0.94);
   --panel-ink:     #ffffff;
   /* Secondary/muted/dim text ON the inline panel surfaces above. Dark values are
      byte-identical to the literals they replace (gray-300/400/500) so dark output
@@ -243,10 +247,10 @@ html.rtl .rtl-flip { transform: scaleX(-1); }
      flips to white in light mode. */
   --panel-ink-2:   #d1d5db;
   --panel-ink-3:   #9ca3af;
-  --panel-ink-4:   #757d8b; /* AA 4.71:1 on the panel; #6b7280 measured 4.0 */
+  --panel-ink-4:   #8f97a3; /* AA on the grey panel #272B32 */
   --hairline:      #374151;
-  --hero-from:     rgba(9,18,11,0.98);
-  --hero-to:       rgba(5,12,7,0.99);
+  --hero-from:     rgba(39,43,50,0.98);
+  --hero-to:       rgba(33,37,43,0.99);
 }
 
 /* ─── Base ─────────────────────────────────────────────────────────────────── */
@@ -270,11 +274,8 @@ html.rtl .rtl-flip { transform: scaleX(-1); }
     background-color: var(--bg-base);
     /* Calm, professional ground: a single very-faint accent bloom instead of the
        former multi-glow "HUD" backdrop. The micro-grid + heavy blooms are gone. */
-    background-image:
-      radial-gradient(ellipse 80% 55% at 0% 0%, rgba(var(--accent-rgb),0.05) 0%, transparent 55%),
-      radial-gradient(ellipse 60% 50% at 100% 100%, rgba(var(--accent-rgb),0.025) 0%, transparent 55%);
-    background-size: 100% 100%, 100% 100%;
-    background-attachment: fixed;
+    /* A flat charcoal ground: no tinted bloom, so the canvas reads as grey,
+       not green-black. */
     color: var(--text-primary);
     min-height: 100vh;
     font-variant-numeric: tabular-nums;
@@ -508,19 +509,26 @@ html.tp-app-shell #root {
   /* ── Buttons ───────────────────────────────────────────────────────────── */
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2
-           font-semibold py-2 px-4 rounded-xl text-sm text-white
+           font-semibold py-2 px-4 rounded-xl text-sm
            transition-all duration-200
            focus-visible:outline-none
            disabled:opacity-40 disabled:cursor-not-allowed;
     letter-spacing: 0.012em;
-    /* Token-driven so it follows the tenant brand + the user's personal accent. */
-    background: linear-gradient(135deg, var(--brand-bright) 0%, var(--brand) 100%);
+    /* Token-driven so it follows the tenant brand + the user's personal accent.
+       Dark: the bright green fill with dark ink (8.3:1); white on the bright
+       green was 2.3:1. Light (below): the deep green with white ink (5:1). */
+    background: var(--brand-bright);
+    color: #04140a;
     box-shadow:
       0 1px 2px rgba(0,0,0,0.35),
       inset 0 1px 0 rgba(255,255,255,0.14);
     position: relative;
     overflow: hidden;
     isolation: isolate;
+  }
+  html.light .btn-primary {
+    background: var(--accent-deep, #15803d);
+    color: #ffffff;
   }
   .btn-primary::before {
     content: '';

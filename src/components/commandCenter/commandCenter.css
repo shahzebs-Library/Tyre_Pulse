@@ -2,14 +2,15 @@
    reference designs. Dark is the default; html.light re-points the tokens. */
 .cc {
   --cc-bg: transparent;
-  --cc-card: linear-gradient(180deg, rgba(14, 28, 20, 0.92), rgba(8, 17, 12, 0.96));
-  --cc-card-flat: #0b1610;
-  --cc-border: rgba(34, 197, 94, 0.14);
-  --cc-inner: rgba(255, 255, 255, 0.03);
-  --cc-inner-border: rgba(255, 255, 255, 0.07);
-  --cc-ink: #f1f5f2;
-  --cc-ink-2: #b7c3bb;
-  --cc-ink-3: #86958c;
+  /* A flat grey card on the charcoal canvas, no green gradient tint. */
+  --cc-card: var(--surface-1, #272b32);
+  --cc-card-flat: var(--surface-1, #272b32);
+  --cc-border: rgba(255, 255, 255, 0.08);
+  --cc-inner: rgba(255, 255, 255, 0.04);
+  --cc-inner-border: rgba(255, 255, 255, 0.08);
+  --cc-ink: #f3f4f6;
+  --cc-ink-2: #c3c9d1;
+  --cc-ink-3: #9aa39d;
   --cc-green: #22c55e;
   --cc-green-strong: #16a34a;
   --cc-green-tint: rgba(34, 197, 94, 0.14);
@@ -25,8 +26,8 @@
   --cc-track: rgba(255, 255, 255, 0.08);
   --cc-land: rgba(34, 197, 94, 0.16);
   --cc-land-stroke: rgba(34, 197, 94, 0.28);
-  --cc-map-bg: rgba(0, 0, 0, 0.18);
-  --cc-hero-fade: #050c08;
+  --cc-map-bg: rgba(0, 0, 0, 0.12);
+  --cc-hero-fade: #15181c;
   --cc-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
   color: var(--cc-ink);
   display: flex;

@@ -80,6 +80,18 @@ final class _FakeIntake implements WorkshopIntakeRepository {
     required String country,
     required String assetNo,
   }) async {
+    if (assetNo == 'TM514') {
+      return const IntakeVehicleLookup(
+        vehicle: IntakeFleetVehicle(
+          assetNo: 'TM514',
+          plate: '4217 HRA',
+          type: 'TR-MIXER',
+          make: 'Sany',
+          site: 'NHC',
+        ),
+        sites: <String>['NHC'],
+      );
+    }
     if (assetNo != 'TM701') {
       return const IntakeVehicleLookup(sites: <String>['NHC', 'DHAHBAN']);
     }
@@ -261,6 +273,30 @@ void main() {
     await tester.tap(find.text('Return').last);
     await tester.pumpAndSettle();
     expect(repo.returned, <String>['a:Wrong site entered']);
+  });
+
+  testWidgets('a plate keeps its own order inside an Arabic line',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2600);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await _pump(
+      tester,
+      _FakeIntake(perms: const WorkshopIntakePermissions(intake: true)),
+    );
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(WorkshopIntakeKeys.asset),
+        matching: find.byType(TextField),
+      ),
+      'TM514',
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    // U+2066 / U+2069 isolate the plate so "4217 HRA" is never drawn as
+    // "HRA 4217" in a right-to-left line.
+    expect(find.text('Plate: \u20664217 HRA\u2069'), findsOneWidget);
+    expect(find.text('Type: \u2066TR-MIXER\u2069'), findsOneWidget);
   });
 
   testWidgets('add vehicle sends from the phone with a normalised asset code',

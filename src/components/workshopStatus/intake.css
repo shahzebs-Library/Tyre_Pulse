@@ -9,7 +9,7 @@
 .wks-intake-err { display: block; color: var(--cc-red); font-size: 11px; margin-top: 2px; }
 
 .wks-intake-wrap { max-width: 100%; min-width: 0; overflow-x: auto; border: 1px solid var(--cc-border); border-radius: 10px; -webkit-overflow-scrolling: touch; }
-.wks-intake-grid { border-collapse: collapse; min-width: 1100px; width: 100%; font-size: 13px; }
+.wks-intake-grid { border-collapse: collapse; min-width: 1210px; width: 100%; font-size: 13px; }
 .wks-intake-grid th { position: sticky; top: 0; background: var(--cc-inner); color: var(--cc-ink-2);
   font-weight: 600; text-align: start; padding: 8px 6px; border-bottom: 1px solid var(--cc-border); white-space: nowrap; }
 .wks-intake-grid td { border-bottom: 1px solid var(--cc-border); padding: 4px 4px; vertical-align: top; }
@@ -97,3 +97,6 @@ button.wks-intake-chip { cursor: pointer; }
 .wks-sites-opt:hover { background: var(--cc-inner); }
 .wks-sites-opt input { width: 18px; height: 18px; }
 .wks-intake-roster-form:has(.wks-roster-sites) { align-items: flex-start; }
+/* Workshop site: wide enough for the longest register name (QIDDIYA-LOWER PLATEAU); full name in the tooltip. */
+.wks-intake-cell.wks-intake-site { min-width: 232px; text-align: left; }
+.wks-intake-grid td:has(> .wks-intake-site) { min-width: 240px; }

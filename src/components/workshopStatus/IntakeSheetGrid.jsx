@@ -321,7 +321,9 @@ export default function IntakeSheetGrid({ country, listed, onSent }) {
                       const inRegister = siteSet && reg ? siteSet.has(reg) : true
                       control = (
                         <>
-                          <select {...common} value={siteKey(row.site)}>
+                          {/* Site codes are Latin identifiers: keep them left to right so a long
+                              name such as QIDDIYA-LOWER PLATEAU shows its start, not "ER PLATEAU". */}
+                          <select {...common} className={`${common.className} wks-intake-site`} dir="ltr" title={row.site || undefined} value={siteKey(row.site)}>
                             <option value="">{''}</option>
                             {reg && !inRegister && <option value={reg}>{reg}</option>}
                             {sites.map((s) => <option key={s.id} value={siteKey(s.name)}>{s.name}</option>)}

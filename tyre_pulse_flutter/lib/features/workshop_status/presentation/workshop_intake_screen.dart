@@ -17,6 +17,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/app/localization/tp_direction.dart';
 import 'package:tyre_pulse/app/router/routes.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
@@ -281,10 +282,11 @@ class _WaitingTile extends StatelessWidget {
     final TextTheme text = Theme.of(context).textTheme;
     final TpPalette palette = TpPalette.of(context);
     final String meta = <String>[
-      if ((record.site ?? '').isNotEmpty) record.site!,
-      if ((record.regNo ?? '').isNotEmpty) record.regNo!,
+      if ((record.site ?? '').isNotEmpty) TpDirection.isolateLtr(record.site!),
+      if ((record.regNo ?? '').isNotEmpty)
+        TpDirection.isolateLtr(record.regNo!),
       if ((record.jobCardRef ?? '').isNotEmpty)
-        '${copy('jobCard')}: ${record.jobCardRef}',
+        '${copy('jobCard')}: ${TpDirection.isolateLtr(record.jobCardRef!)}',
     ].join(' · ');
     return TpCard(
       key: WorkshopIntakeKeys.row(record.id),
@@ -628,15 +630,18 @@ class _AddVehicleFormState extends ConsumerState<_AddVehicleForm> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  '${copy('plate')}: ${v.plate.isEmpty ? copy('plateMissing') : v.plate}',
+                  '${copy('plate')}: ${v.plate.isEmpty ? copy('plateMissing') : TpDirection.isolateLtr(v.plate)}',
                   style: text.bodyMedium,
                 ),
                 Text(
-                  '${copy('vehicleType')}: ${v.type.isEmpty ? copy('typeMissing') : v.type}',
+                  '${copy('vehicleType')}: ${v.type.isEmpty ? copy('typeMissing') : TpDirection.isolateLtr(v.type)}',
                   style: text.bodyMedium,
                 ),
                 if (v.make.isNotEmpty)
-                  Text('${copy('make')}: ${v.make}', style: text.bodyMedium),
+                  Text(
+                    '${copy('make')}: ${TpDirection.isolateLtr(v.make)}',
+                    style: text.bodyMedium,
+                  ),
               ],
             ),
           ),

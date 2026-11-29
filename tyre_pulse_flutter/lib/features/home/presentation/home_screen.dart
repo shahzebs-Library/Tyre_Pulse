@@ -2183,7 +2183,12 @@ class _WorkTimelineRow extends StatelessWidget {
                                   const SizedBox(height: TpSpace.xs),
                                   Text(
                                     data.secondary!,
-                                    maxLines: 1,
+                                    // Wraps at enlarged text, never cut.
+                                    maxLines: MediaQuery.textScalerOf(context)
+                                                .scale(1) >
+                                            1.3
+                                        ? 2
+                                        : 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: text.bodySmall?.copyWith(
                                       color: palette.textMuted,
@@ -2194,7 +2199,7 @@ class _WorkTimelineRow extends StatelessWidget {
                             ),
                           ),
                           if (data.onTap != null) ...<Widget>[
-                            const SizedBox(width: 6),
+                            const SizedBox(width: TpSpace.sm),
                             Icon(
                               // Mirrors itself under RTL (matchTextDirection).
                               Icons.chevron_right_rounded,
@@ -2460,33 +2465,92 @@ class _DashboardQuickActions extends StatelessWidget {
       ),
     ];
 
+    return _ActionGrid(
+      labels: <String>[for (final a in actions) a.label],
+      tile: (int i, int labelLines) => _DashboardActionCard(
+        key: HomeScreenKeys.action(actions[i].id),
+        label: actions[i].label,
+        gem: actions[i].gem,
+        labelLines: labelLines,
+        onTap: actions[i].onTap,
+      ),
+    );
+  }
+}
+
+/// The quick-action grid on every Home layout: each row is filled edge to
+/// edge (no empty slot) and every tile in a row is the same height, in any
+/// language and at large text (owner, 2026-11-29).
+class _ActionGrid extends StatelessWidget {
+  const _ActionGrid({required this.labels, required this.tile});
+
+  /// One label per tile, measured so every tile reserves the same number of
+  /// label lines: the longest label decides it, so nothing is cut and no row
+  /// is taller than another.
+  final List<String> labels;
+
+  /// Builds tile [index] with the shared number of label lines.
+  final Widget Function(int index, int labelLines) tile;
+
+  @override
+  Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final int perRow = constraints.maxWidth >= 280 ? 3 : 2;
-        // Every tile is the same width, a short last row included: one
-        // rhythm across the grid (owner, 2026-11-29), not a wider tail row.
-        final int columns = actions.length < perRow ? actions.length : perRow;
-        double widthFor(int index) =>
-            (constraints.maxWidth - (columns - 1) * TpSpace.sm) / columns;
-
-        return Wrap(
-          spacing: TpSpace.sm,
-          runSpacing: TpSpace.sm,
-          children: <Widget>[
-            for (int i = 0; i < actions.length; i++)
-              SizedBox(
-                width: widthFor(i),
-                child: _DashboardActionCard(
-                  key: HomeScreenKeys.action(actions[i].id),
-                  label: actions[i].label,
-                  gem: actions[i].gem,
-                  onTap: actions[i].onTap,
-                ),
+        final int maxColumns = constraints.maxWidth >= 280 ? 3 : 2;
+        final List<int> sizes = homeActionRowSizes(labels.length, maxColumns);
+        final int widest = sizes.isEmpty ? 1 : sizes.first;
+        final double tileWidth =
+            (constraints.maxWidth - (widest - 1) * TpSpace.sm) / widest;
+        final int lines =
+            _labelLines(context, tileWidth - 2 * TpSpace.md, labels);
+        int next = 0;
+        final List<Widget> rows = <Widget>[];
+        for (final int size in sizes) {
+          final int start = next;
+          next += size;
+          if (rows.isNotEmpty) rows.add(const SizedBox(height: TpSpace.sm));
+          rows.add(
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  for (int i = start; i < next; i++) ...<Widget>[
+                    if (i > start) const SizedBox(width: TpSpace.sm),
+                    Expanded(child: tile(i, lines)),
+                  ],
+                ],
               ),
-          ],
+            ),
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: rows,
         );
       },
     );
+  }
+
+  /// The most lines any label takes at [width] (at least two, at most four).
+  static int _labelLines(
+    BuildContext context,
+    double width,
+    List<String> labels,
+  ) {
+    final TextStyle? style = _DashboardActionCard.labelStyle(context);
+    int most = 2;
+    for (final String label in labels) {
+      final TextPainter painter = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.maybeLocaleOf(context),
+      )..layout(maxWidth: width < 1 ? 1 : width);
+      final int count = painter.computeLineMetrics().length;
+      painter.dispose();
+      if (count > most) most = count;
+    }
+    return most > 4 ? 4 : most;
   }
 }
 
@@ -2496,10 +2560,22 @@ class _DashboardActionCard extends StatelessWidget {
     required this.gem,
     required this.onTap,
     this.gemTone,
+    this.labelLines = 2,
     super.key,
   });
 
   final String label;
+
+  /// Label lines every tile in the grid reserves (see [_ActionGrid]).
+  final int labelLines;
+
+  /// The label style, shared with the grid that measures the labels.
+  static TextStyle? labelStyle(BuildContext context) =>
+      Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: TpPalette.of(context).text,
+            height: 1.15,
+            fontWeight: FontWeight.w800,
+          );
 
   /// The gem tile's glyph and meaning colour (see [TpGemSpec]).
   final TpGemSpec gem;
@@ -2512,6 +2588,7 @@ class _DashboardActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
+    final TextStyle? style = labelStyle(context);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(TpRadius.md),
@@ -2529,22 +2606,35 @@ class _DashboardActionCard extends StatelessWidget {
           highlightColor: gem.tone.start.withValues(alpha: 0.08),
           child: Container(
             constraints: const BoxConstraints(minHeight: 112),
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+            padding: const EdgeInsets.all(TpSpace.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 TpGem.spec(gem, tone: gemTone, size: TpGemSize.md),
-                const SizedBox(height: 12),
-                Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: palette.text,
-                        height: 1.15,
-                        fontWeight: FontWeight.w800,
+                const SizedBox(height: TpSpace.md),
+                // The same number of label lines is reserved on every tile,
+                // so a one-line label ("Scan") and a longer one ("Record
+                // meter reading") give tiles of the same height on every row.
+                Stack(
+                  children: <Widget>[
+                    ExcludeSemantics(
+                      child: Opacity(
+                        opacity: 0,
+                        child: Text(
+                          '\n' * (labelLines - 1),
+                          maxLines: labelLines,
+                          style: style,
+                        ),
                       ),
+                    ),
+                    Text(
+                      label,
+                      maxLines: labelLines,
+                      overflow: TextOverflow.ellipsis,
+                      style: style,
+                    ),
+                  ],
                 ),
               ],
             ),

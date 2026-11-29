@@ -791,12 +791,12 @@ class _RoleHomePanel extends ConsumerWidget {
     final List<Widget> children = <Widget>[];
     for (int i = 0; i < bigs.length; i++) {
       final _RoleBigData b = bigs[i];
-      if (i > 0) children.add(const SizedBox(height: 12));
+      if (i > 0) children.add(const SizedBox(height: TpSpace.md));
       if (b.onTap == null) {
         // A card of counts (Today's exceptions): a section header over rows.
         children
           ..add(_HomeSectionHeader(title: b.title))
-          ..add(const SizedBox(height: 10));
+          ..add(const SizedBox(height: TpSpace.md));
       } else if (i == 0) {
         children.add(_RolePrimaryAction(data: b));
       } else {
@@ -804,15 +804,15 @@ class _RoleHomePanel extends ConsumerWidget {
       }
       if (b.children.isNotEmpty) {
         children
-          ..add(const SizedBox(height: 10))
+          ..add(const SizedBox(height: TpSpace.md))
           ..add(_RoleRowCard(rows: b.children));
       }
     }
     if (rows.isNotEmpty) {
       children
-        ..add(const SizedBox(height: 26))
+        ..add(const SizedBox(height: TpSpace.xxl))
         ..add(_HomeSectionHeader(title: l10n.homeTodaysWork))
-        ..add(const SizedBox(height: 10))
+        ..add(const SizedBox(height: TpSpace.md))
         ..add(_RoleRowCard(rows: rows));
     }
     final List<
@@ -848,37 +848,22 @@ class _RoleHomePanel extends ConsumerWidget {
     ];
     if (actions.isNotEmpty) {
       children
-        ..add(const SizedBox(height: 26))
+        ..add(const SizedBox(height: TpSpace.xxl))
         ..add(_HomeSectionHeader(title: l10n.homeQuickActions))
-        ..add(const SizedBox(height: 12))
+        ..add(const SizedBox(height: TpSpace.md))
         ..add(
-          LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints constraints) {
-              // Three per row on a phone, two when narrow, like the original
-              // quick actions. The column width is fixed so a short list (a
-              // lone More) stays a tile instead of stretching edge to edge.
-              final int perRow = constraints.maxWidth >= 280 ? 3 : 2;
-              double widthFor(int index) =>
-                  (constraints.maxWidth - (perRow - 1) * 10) / perRow;
-
-              return Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: <Widget>[
-                  for (int i = 0; i < actions.length; i++)
-                    SizedBox(
-                      width: widthFor(i),
-                      child: _DashboardActionCard(
-                        key: HomeScreenKeys.roleChip(actions[i].id),
-                        label: actions[i].label,
-                        gem: actions[i].gem,
-                        gemTone: actions[i].tone,
-                        onTap: actions[i].onTap,
-                      ),
-                    ),
-                ],
-              );
-            },
+          // The same filled grid as the original Home: full rows, equal
+          // tile heights (owner, 2026-11-29).
+          _ActionGrid(
+            labels: <String>[for (final a in actions) a.label],
+            tile: (int i, int labelLines) => _DashboardActionCard(
+              key: HomeScreenKeys.roleChip(actions[i].id),
+              label: actions[i].label,
+              gem: actions[i].gem,
+              gemTone: actions[i].tone,
+              labelLines: labelLines,
+              onTap: actions[i].onTap,
+            ),
           ),
         );
     }

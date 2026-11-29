@@ -304,6 +304,8 @@ SyncQueueEntry _queued(String id, CommandType type, {String? error}) =>
       lastError: error,
     );
 
+double _scale = 1;
+
 String? _textFont() {
   final String? env = Platform.environment['TP_SCREENSHOT_FONT'];
   if (env != null && File(env).existsSync()) return env;
@@ -445,6 +447,11 @@ void main() {
                 _brightness == Brightness.dark ? TpTheme.dark : TpTheme.light,
             localizationsDelegates: TpLocalizations.delegates,
             supportedLocales: TpLocalizations.supportedLocales,
+            builder: (BuildContext context, Widget? child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(_scale)),
+              child: child!,
+            ),
             home: home,
           ),
         ),
@@ -462,12 +469,14 @@ void main() {
     await save(tester, shot, '${name}_2');
   }
 
-  for (final (String variant, Brightness b, Locale l)
-      in <(String, Brightness, Locale)>[
-    ('en_light', Brightness.light, const Locale('en')),
-    ('ar_dark', Brightness.dark, const Locale('ar')),
+  for (final (String variant, Brightness b, Locale l, double scale)
+      in <(String, Brightness, Locale, double)>[
+    ('en_light', Brightness.light, const Locale('en'), 1),
+    ('ar_dark', Brightness.dark, const Locale('ar'), 1),
+    ('en_light_2x', Brightness.light, const Locale('en'), 2),
   ]) {
     void use() {
+      _scale = scale;
       _variant = variant;
       _brightness = b;
       _locale = l;
@@ -532,6 +541,15 @@ void main() {
       );
       await settle(tester);
       await scrollShot(tester, shot, 'home');
+      // The "All services" menu the hamburger opens.
+      await tester.drag(
+        find.byType(Scrollable).first,
+        const Offset(0, 2000),
+      );
+      await settle(tester);
+      await tester.tap(find.byKey(HomeScreenKeys.action('menu')));
+      await settle(tester);
+      await scrollShot(tester, shot, 'services');
     });
 
     testWidgets('tasks $variant', skip: !enabled, (WidgetTester tester) async {

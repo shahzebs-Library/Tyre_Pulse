@@ -122,7 +122,12 @@ class _HomeServicesMenuScreenState extends State<HomeServicesMenuScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              padding: const EdgeInsets.fromLTRB(
+                TpSpace.lg,
+                TpSpace.md,
+                TpSpace.lg,
+                TpSpace.xs,
+              ),
               child: TextField(
                 key: HomeServicesMenuKeys.search,
                 controller: _query,
@@ -158,14 +163,36 @@ class _HomeServicesMenuScreenState extends State<HomeServicesMenuScreen> {
                     box.maxWidth,
                     MediaQuery.textScalerOf(context).scale(10) / 10,
                   );
+                  // The narrowest tile decides how many label lines every
+                  // tile reserves, so no label is cut and rows match.
+                  final double tileWidth = (box.maxWidth -
+                          2 * TpSpace.lg -
+                          (columns - 1) * TpSpace.sm) /
+                      columns;
+                  final int labelLines = _labelLines(
+                    context,
+                    tileWidth - 2 * TpSpace.sm,
+                    <String>[
+                      for (final (_, List<HomeTileSpec> tiles) in groups)
+                        for (final HomeTileSpec t in tiles)
+                          widget.metaFor(t.id).label,
+                    ],
+                  );
                   return ListView(
                     key: HomeServicesMenuKeys.list,
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                    padding: const EdgeInsets.fromLTRB(
+                      TpSpace.lg,
+                      TpSpace.sm,
+                      TpSpace.lg,
+                      TpSpace.xxxl,
+                    ),
                     children: <Widget>[
                       if (groups.isEmpty)
                         Padding(
                           key: HomeServicesMenuKeys.empty,
-                          padding: const EdgeInsets.symmetric(vertical: 48),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: TpSpace.xxxl,
+                          ),
                           child: Column(
                             children: <Widget>[
                               Icon(
@@ -173,7 +200,7 @@ class _HomeServicesMenuScreenState extends State<HomeServicesMenuScreen> {
                                 size: 40,
                                 color: palette.textMuted,
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: TpSpace.md),
                               Text(
                                 l10n.homeServicesEmpty,
                                 textAlign: TextAlign.center,
@@ -191,9 +218,8 @@ class _HomeServicesMenuScreenState extends State<HomeServicesMenuScreen> {
                         Padding(
                           key: HomeServicesMenuKeys.section(section.id),
                           padding: const EdgeInsetsDirectional.only(
-                            top: 16,
-                            bottom: 10,
-                            start: 4,
+                            top: TpSpace.lg,
+                            bottom: TpSpace.sm,
                           ),
                           child: Semantics(
                             header: true,
@@ -206,34 +232,50 @@ class _HomeServicesMenuScreenState extends State<HomeServicesMenuScreen> {
                             ),
                           ),
                         ),
-                        for (int start = 0;
-                            start < tiles.length;
-                            start += columns)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                for (int i = start; i < start + columns; i++)
-                                  Expanded(
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 5,
-                                      ),
-                                      child: i < tiles.length
-                                          ? _ServiceTile(
-                                              key: HomeServicesMenuKeys.tile(
-                                                tiles[i].id,
-                                              ),
-                                              meta: widget.metaFor(tiles[i].id),
-                                              onTap: () => _open(tiles[i].id),
-                                            )
-                                          : const SizedBox.shrink(),
-                                    ),
+                        // Every row filled edge to edge (5 tiles on three
+                        // columns is 3 + 2, never 3 + 2 + an empty slot),
+                        // and every tile in a row the same height.
+                        ...() {
+                          final List<Widget> rows = <Widget>[];
+                          int next = 0;
+                          for (final int size
+                              in homeActionRowSizes(tiles.length, columns)) {
+                            final int start = next;
+                            next += size;
+                            rows.add(
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: TpSpace.sm,
+                                ),
+                                child: IntrinsicHeight(
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: <Widget>[
+                                      for (int i = start;
+                                          i < next;
+                                          i++) ...<Widget>[
+                                        if (i > start)
+                                          const SizedBox(width: TpSpace.sm),
+                                        Expanded(
+                                          child: _ServiceTile(
+                                            key: HomeServicesMenuKeys.tile(
+                                              tiles[i].id,
+                                            ),
+                                            meta: widget.metaFor(tiles[i].id),
+                                            labelLines: labelLines,
+                                            onTap: () => _open(tiles[i].id),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
-                              ],
-                            ),
-                          ),
+                                ),
+                              ),
+                            );
+                          }
+                          return rows;
+                        }(),
                       ],
                     ],
                   );
@@ -248,15 +290,31 @@ class _HomeServicesMenuScreenState extends State<HomeServicesMenuScreen> {
 }
 
 class _ServiceTile extends StatelessWidget {
-  const _ServiceTile({required this.meta, required this.onTap, super.key});
+  const _ServiceTile({
+    required this.meta,
+    required this.onTap,
+    this.labelLines = 2,
+    super.key,
+  });
 
   final HomeServiceMeta meta;
+
+  /// Label lines every tile in the menu reserves.
+  final int labelLines;
+
+  /// The label style, shared with the menu that measures the labels.
+  static TextStyle? labelStyle(BuildContext context) =>
+      Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: TpPalette.of(context).text,
+            fontWeight: FontWeight.w700,
+            height: 1.2,
+          );
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
-    final TextTheme text = Theme.of(context).textTheme;
+    final TextStyle? style = labelStyle(context);
     return Semantics(
       button: true,
       label: meta.label,
@@ -275,7 +333,10 @@ class _ServiceTile extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 96),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
+              padding: const EdgeInsets.symmetric(
+                horizontal: TpSpace.sm,
+                vertical: TpSpace.md,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
@@ -289,17 +350,26 @@ class _ServiceTile extends StatelessWidget {
                     ),
                     child: TpIcon(meta.icon, size: 24, color: palette.primary),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    meta.label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: text.bodySmall?.copyWith(
-                      color: palette.text,
-                      fontWeight: FontWeight.w700,
-                      height: 1.2,
-                    ),
+                  const SizedBox(height: TpSpace.sm),
+                  Stack(
+                    alignment: Alignment.topCenter,
+                    children: <Widget>[
+                      Opacity(
+                        opacity: 0,
+                        child: Text(
+                          '\n' * (labelLines - 1),
+                          maxLines: labelLines,
+                          style: style,
+                        ),
+                      ),
+                      Text(
+                        meta.label,
+                        maxLines: labelLines,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: style,
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -309,4 +379,24 @@ class _ServiceTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The most lines any of [labels] takes at [width] (at least two, at most
+/// four), in the menu's tile label style.
+int _labelLines(BuildContext context, double width, List<String> labels) {
+  final TextStyle? style = _ServiceTile.labelStyle(context);
+  int most = 2;
+  for (final String label in labels) {
+    final TextPainter painter = TextPainter(
+      text: TextSpan(text: label, style: style),
+      textAlign: TextAlign.center,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+    )..layout(maxWidth: width < 1 ? 1 : width);
+    final int count = painter.computeLineMetrics().length;
+    painter.dispose();
+    if (count > most) most = count;
+  }
+  return most > 4 ? 4 : most;
 }

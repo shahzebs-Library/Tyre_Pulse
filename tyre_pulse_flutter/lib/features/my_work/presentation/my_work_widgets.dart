@@ -544,7 +544,11 @@ class MyWorkRow extends StatelessWidget {
                         children: <Widget>[
                           Text(
                             myWorkTitle(l10n, item),
-                            maxLines: 2,
+                            // Enlarged text gets more lines, not a cut title.
+                            maxLines:
+                                MediaQuery.textScalerOf(context).scale(1) > 1.3
+                                    ? 4
+                                    : 2,
                             overflow: TextOverflow.ellipsis,
                             style: text.bodyLarge?.copyWith(
                               color: palette.text,
@@ -583,39 +587,63 @@ class MyWorkRow extends StatelessWidget {
                 Padding(
                   // Lines up with the title, past the 40dp icon and its gap.
                   padding: const EdgeInsetsDirectional.only(start: 52),
-                  // The due text and the action share the line when they
-                  // fit; otherwise the button drops below. Neither is cut.
+                  // One footer row on every card: the status text centred
+                  // at the start, the action at the trailing edge, and the
+                  // same minimum height whether the text is one line or
+                  // two. When large text or a narrow card leaves too little
+                  // room, the button moves under the text, still at the end.
                   child: LayoutBuilder(
-                    builder: (BuildContext context, BoxConstraints box) => Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.end,
-                      spacing: TpSpace.sm,
-                      runSpacing: TpSpace.sm,
-                      children: <Widget>[
-                        // Bounded, so its own rows can flex inside a Wrap.
-                        ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: box.maxWidth),
-                          child: IntrinsicWidth(
-                            child: _DueColumn(
-                              item: item,
-                              now: now,
-                              langs: langs,
-                              stateInHeader: stateInHeader,
+                    builder: (BuildContext context, BoxConstraints box) {
+                      final Widget due = _DueColumn(
+                        item: item,
+                        now: now,
+                        langs: langs,
+                        stateInHeader: stateInHeader,
+                      );
+                      final Widget? button = action == null
+                          ? null
+                          : TpButton(
+                              key: MyWorkKeys.action(item.id),
+                              label: action.label,
+                              isCompact: true,
+                              variant: action.primary
+                                  ? TpButtonVariant.primary
+                                  : TpButtonVariant.secondary,
+                              onPressed: () => context.push(action.location),
+                            );
+                      final double scale =
+                          MediaQuery.textScalerOf(context).scale(1);
+                      final bool stacked =
+                          button != null && box.maxWidth / scale < 240;
+                      if (stacked) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            due,
+                            const SizedBox(height: TpSpace.sm),
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: button,
                             ),
-                          ),
+                          ],
+                        );
+                      }
+                      return ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight:
+                              button == null ? 0 : TpSizing.minTouchTarget,
                         ),
-                        if (action != null)
-                          TpButton(
-                            key: MyWorkKeys.action(item.id),
-                            label: action.label,
-                            isCompact: true,
-                            variant: action.primary
-                                ? TpButtonVariant.primary
-                                : TpButtonVariant.secondary,
-                            onPressed: () => context.push(action.location),
-                          ),
-                      ],
-                    ),
+                        child: Row(
+                          children: <Widget>[
+                            Expanded(child: due),
+                            if (button != null) ...<Widget>[
+                              const SizedBox(width: TpSpace.sm),
+                              button,
+                            ],
+                          ],
+                        ),
+                      );
+                    },
                   ),
                 ),
                 if (expandable && expanded) _Details(item: item),

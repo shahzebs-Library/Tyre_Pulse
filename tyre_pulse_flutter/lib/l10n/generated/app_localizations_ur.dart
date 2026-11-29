@@ -10612,4 +10612,27 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get stockBrandCopyCatalog =>
       'brandLabel=برانڈ~brandHint=شیلف پر موجود برانڈ تلاش کریں یا لکھیں~brandNew=نیا برانڈ~brandsFailed=معلوم برانڈ لوڈ نہیں ہو سکے۔ آپ پھر بھی ایک لکھ سکتے ہیں۔~brandNotSet=کوئی برانڈ نہیں~brandChange=برانڈ تبدیل کریں~brandDialogTitle=شیلف پر برانڈ~brandNote=مختلف برانڈ گنتی کے ساتھ منظوری کے لیے بھیجا جاتا ہے۔ منظوری تک کچھ نہیں بدلتا۔~brandSent=برانڈ کی تبدیلی منظوری کے لیے بھیج دی گئی۔~brandKeptWithCount=برانڈ گنتی کے ساتھ جائزہ لینے والے کے لیے محفوظ ہے۔~brandNotSent=برانڈ کی تبدیلی نہیں بھیجی جا سکی۔ آن لائن ہونے پر آئٹم کارڈ پر سیٹ کریں۔~brandReason=اسٹاک گنتی کے دوران شیلف پر دیکھا گیا برانڈ۔~genuineUnknown=نامعلوم~notSure=یقین نہیں~useBrand=یہ برانڈ استعمال کریں';
+
+  @override
+  String get storeBrandAddNew => 'نیا برانڈ شامل کریں';
+
+  @override
+  String get storeBrandAddTitle => 'نیا برانڈ شامل کریں';
+
+  @override
+  String get storeBrandAddHint => 'برانڈ کا نام جیسا پرزے پر لکھا ہے';
+
+  @override
+  String get storeBrandAddTooShort => 'کم از کم 2 حروف لکھیں۔';
+
+  @override
+  String get storeBrandAddTooLong => '60 حروف یا اس سے کم رکھیں۔';
+
+  @override
+  String storeBrandAddDuplicate(String name) {
+    return '$name پہلے سے فہرست میں ہے۔ اسی کو منتخب کریں۔';
+  }
+
+  @override
+  String get storeBrandAddConfirm => 'برانڈ شامل کریں';
 }

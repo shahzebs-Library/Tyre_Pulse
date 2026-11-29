@@ -6,9 +6,41 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
+import 'package:tyre_pulse/core/design_system/tp_button.dart';
 import 'package:tyre_pulse/features/stock_count/domain/store_item_card.dart';
 import 'package:tyre_pulse/features/stock_count/store_item_providers.dart';
+
+/// Why a brand typed into "Add new brand" cannot be used yet.
+enum NewBrandProblem { tooShort, tooLong, duplicate }
+
+/// The shortest and longest brand name the picker accepts.
+const int kNewBrandMinLength = 2;
+const int kNewBrandMaxLength = 60;
+
+/// Checks a new brand name: trimmed, 2 to 60 characters, and not already
+/// among [known] (ignoring case). `null` means it can be added.
+NewBrandProblem? validateNewBrand(String raw, Iterable<String> known) {
+  final String name = raw.trim();
+  if (name.length < kNewBrandMinLength) return NewBrandProblem.tooShort;
+  if (name.length > kNewBrandMaxLength) return NewBrandProblem.tooLong;
+  final String lower = name.toLowerCase();
+  if (known.any((String b) => b.trim().toLowerCase() == lower)) {
+    return NewBrandProblem.duplicate;
+  }
+  return null;
+}
+
+/// The known brand matching [raw] ignoring case, so the duplicate message
+/// names it as it is written in the list.
+String? knownBrandMatching(String raw, Iterable<String> known) {
+  final String lower = raw.trim().toLowerCase();
+  for (final String b in known) {
+    if (b.trim().toLowerCase() == lower) return b;
+  }
+  return null;
+}
 
 /// Words the picker shows, from whichever screen hosts it.
 @immutable
@@ -118,10 +150,122 @@ class StoreBrandField extends ConsumerWidget {
                     ),
                 ],
               ),
+              const SizedBox(height: TpSpace.xs),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TpButton.text(
+                  key: Key('$keyPrefix.addBrand'),
+                  label: AppLocalizations.of(context).storeBrandAddNew,
+                  icon: Icons.add_circle_outline_rounded,
+                  isCompact: true,
+                  onPressed: enabled ? () => _addBrand(context, all) : null,
+                ),
+              ),
             ],
           ),
         );
       },
+    );
+  }
+
+  Future<void> _addBrand(BuildContext context, List<String> known) async {
+    final String? added = await showDialog<String>(
+      context: context,
+      builder: (BuildContext _) => _AddBrandDialog(
+        known: known,
+        initial: controller.text.trim(),
+        keyPrefix: keyPrefix,
+      ),
+    );
+    if (added != null) controller.text = added;
+  }
+}
+
+/// Owns its controller, so nothing is disposed while the route animates out.
+class _AddBrandDialog extends StatefulWidget {
+  const _AddBrandDialog({
+    required this.known,
+    required this.initial,
+    required this.keyPrefix,
+  });
+
+  final List<String> known;
+  final String initial;
+  final String keyPrefix;
+
+  @override
+  State<_AddBrandDialog> createState() => _AddBrandDialogState();
+}
+
+class _AddBrandDialogState extends State<_AddBrandDialog> {
+  late final TextEditingController _name;
+  bool _tried = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final bool knownAlready =
+        knownBrandMatching(widget.initial, widget.known) != null;
+    _name = TextEditingController(text: knownAlready ? '' : widget.initial);
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  String? _error(AppLocalizations l10n) {
+    final String raw = _name.text;
+    return switch (validateNewBrand(raw, widget.known)) {
+      null => null,
+      NewBrandProblem.tooShort => l10n.storeBrandAddTooShort,
+      NewBrandProblem.tooLong => l10n.storeBrandAddTooLong,
+      NewBrandProblem.duplicate => l10n.storeBrandAddDuplicate(
+          knownBrandMatching(raw, widget.known) ?? raw.trim(),
+        ),
+    };
+  }
+
+  void _submit(AppLocalizations l10n) {
+    setState(() => _tried = true);
+    if (_error(l10n) != null) return;
+    Navigator.of(context).pop(_name.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.storeBrandAddTitle),
+      content: TextField(
+        key: Key('${widget.keyPrefix}.addBrand.field'),
+        controller: _name,
+        autofocus: true,
+        maxLength: kNewBrandMaxLength,
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.done,
+        onChanged: (_) {
+          if (_tried) setState(() {});
+        },
+        onSubmitted: (_) => _submit(l10n),
+        decoration: InputDecoration(
+          labelText: l10n.storeBrandAddHint,
+          errorText: _tried ? _error(l10n) : null,
+          errorMaxLines: 3,
+        ),
+      ),
+      actions: <Widget>[
+        TpButton.text(
+          label: l10n.actionCancel,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        TpButton.primary(
+          key: Key('${widget.keyPrefix}.addBrand.confirm'),
+          label: l10n.storeBrandAddConfirm,
+          onPressed: () => _submit(l10n),
+        ),
+      ],
     );
   }
 }

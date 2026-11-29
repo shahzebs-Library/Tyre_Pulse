@@ -10598,4 +10598,28 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get stockBrandCopyCatalog =>
       'brandLabel=العلامة التجارية~brandHint=ابحث عن العلامة التجارية الموجودة على الرف أو اكتبها~brandNew=علامة تجارية جديدة~brandsFailed=تعذر تحميل العلامات التجارية المعروفة. لا يزال بإمكانك كتابة واحدة.~brandNotSet=بدون علامة تجارية~brandChange=تغيير العلامة التجارية~brandDialogTitle=العلامة التجارية على الرف~brandNote=تُرسل العلامة التجارية المختلفة مع الجرد للموافقة. لا يتغير شيء حتى تتم الموافقة عليها.~brandSent=أُرسل تغيير العلامة التجارية للموافقة.~brandKeptWithCount=حُفظت العلامة التجارية مع الجرد للمراجع.~brandNotSent=تعذر إرسال تغيير العلامة التجارية. عيّنها من بطاقة الصنف عند الاتصال بالإنترنت.~brandReason=علامة تجارية شوهدت على الرف أثناء جرد المخزون.~genuineUnknown=غير معروف~notSure=غير متأكد~useBrand=استخدم هذه العلامة التجارية';
+
+  @override
+  String get storeBrandAddNew => 'إضافة علامة تجارية جديدة';
+
+  @override
+  String get storeBrandAddTitle => 'إضافة علامة تجارية جديدة';
+
+  @override
+  String get storeBrandAddHint =>
+      'اسم العلامة التجارية كما هو مكتوب على القطعة';
+
+  @override
+  String get storeBrandAddTooShort => 'اكتب حرفين على الأقل.';
+
+  @override
+  String get storeBrandAddTooLong => 'اجعلها 60 حرفًا أو أقل.';
+
+  @override
+  String storeBrandAddDuplicate(String name) {
+    return '$name موجودة في القائمة بالفعل. اخترها بدلًا من ذلك.';
+  }
+
+  @override
+  String get storeBrandAddConfirm => 'إضافة العلامة التجارية';
 }

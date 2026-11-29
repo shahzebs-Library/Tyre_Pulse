@@ -22,6 +22,7 @@ import 'package:tyre_pulse/features/stock_count/data/store_item_repository.dart'
 import 'package:tyre_pulse/features/stock_count/domain/stock_item.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_movement.dart';
 import 'package:tyre_pulse/features/stock_count/domain/store_item_card.dart';
+import 'package:tyre_pulse/features/stock_count/presentation/store_brand_field.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/store_item_screen.dart';
 import 'package:tyre_pulse/features/stock_count/stock_count_providers.dart';
 import 'package:tyre_pulse/features/stock_count/store_item_providers.dart';
@@ -410,6 +411,45 @@ void main() {
       'manufacturer': '',
     });
     expect(find.textContaining('sent for approval'), findsOneWidget);
+  });
+
+  test('validateNewBrand trims, bounds length and refuses duplicates', () {
+    const List<String> known = <String>['Mann', 'Bosch'];
+    expect(validateNewBrand(' x ', known), NewBrandProblem.tooShort);
+    expect(validateNewBrand('a' * 61, known), NewBrandProblem.tooLong);
+    expect(validateNewBrand(' MANN ', known), NewBrandProblem.duplicate);
+    expect(validateNewBrand('  Hengst ', known), isNull);
+    expect(knownBrandMatching('bosch', known), 'Bosch');
+  });
+
+  testWidgets('Add new brand validates, then selects the typed brand',
+      (WidgetTester tester) async {
+    final _Repo repo = _Repo(_linked);
+    await _tall(tester);
+    await tester.pumpWidget(_app(_overrides(repo)));
+    await tester.pumpAndSettle();
+
+    await _tapVisible(tester, find.byKey(const Key('storeItem.addPartNumber')));
+    await _tapVisible(tester, find.byKey(const Key('storeItem.addBrand')));
+    final Finder field = find.byKey(const Key('storeItem.addBrand.field'));
+    await tester.enterText(field, 'm');
+    await tester.tap(find.byKey(const Key('storeItem.addBrand.confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Type at least 2 characters.'), findsOneWidget);
+    await tester.enterText(field, ' mann ');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Mann is already in the list. Pick it instead.'),
+      findsOneWidget,
+    );
+    await tester.enterText(field, '  Hengst ');
+    await tester.tap(find.byKey(const Key('storeItem.addBrand.confirm')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('storeItem.addBrand.field')), findsNothing);
+    final TextField brand = tester.widget<TextField>(
+      find.byKey(const Key('storeItem.field.brand')),
+    );
+    expect(brand.controller!.text, 'Hengst');
   });
 
   testWidgets('a part number needs a value before it is sent',

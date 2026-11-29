@@ -18335,6 +18335,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'brandLabel=Brand~brandHint=Search or type the brand on the shelf~brandNew=New brand~brandsFailed=Known brands could not be loaded. You can still type one.~brandNotSet=No brand~brandChange=Change brand~brandDialogTitle=Brand on the shelf~brandNote=A different brand is sent with the count for approval. Nothing changes until it is approved.~brandSent=The brand change was sent for approval.~brandKeptWithCount=The brand is kept with the count for the reviewer.~brandNotSent=The brand change could not be sent. Set it on the item card when you are online.~brandReason=Brand seen on the shelf during a stock count.~genuineUnknown=Unknown~notSure=Not sure~useBrand=Use this brand'**
   String get stockBrandCopyCatalog;
+
+  /// No description provided for @storeBrandAddNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Add new brand'**
+  String get storeBrandAddNew;
+
+  /// No description provided for @storeBrandAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a new brand'**
+  String get storeBrandAddTitle;
+
+  /// No description provided for @storeBrandAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Brand name as written on the part'**
+  String get storeBrandAddHint;
+
+  /// No description provided for @storeBrandAddTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Type at least 2 characters.'**
+  String get storeBrandAddTooShort;
+
+  /// No description provided for @storeBrandAddTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it to 60 characters or fewer.'**
+  String get storeBrandAddTooLong;
+
+  /// No description provided for @storeBrandAddDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is already in the list. Pick it instead.'**
+  String storeBrandAddDuplicate(String name);
+
+  /// No description provided for @storeBrandAddConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Add brand'**
+  String get storeBrandAddConfirm;
 }
 
 class _AppLocalizationsDelegate

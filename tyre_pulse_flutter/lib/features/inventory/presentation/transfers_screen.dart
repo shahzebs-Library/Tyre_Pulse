@@ -10,6 +10,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
@@ -84,31 +85,48 @@ class TransfersScreen extends ConsumerWidget {
                   padding: const EdgeInsets.all(TpSpace.lg),
                   children: <Widget>[
                     for (final StockTransfer t in rows)
-                      Card(
+                      InventoryListCard(
                         key: Key('inventory.transfer.${t.id}'),
-                        child: ListTile(
-                          minTileHeight: inventoryTouchTarget,
-                          title: Text(t.reference ?? copy('transfer')),
-                          subtitle: Text(
-                            '${t.fromLabel ?? '-'} -> ${t.toLabel ?? '-'} · '
-                            '${copy.label('tstatus_', t.status ?? 'unknown')} · '
-                            '${copy.count('linesN', t.lines.length)}',
-                          ),
-                          trailing: t.awaitingReceipt
-                              ? const Icon(Icons.move_to_inbox_outlined)
-                              : null,
-                          onTap: t.awaitingReceipt
-                              ? () => unawaited(
-                                    Navigator.of(context)
-                                        .push(ReceiveScreen.route(t))
-                                        .then(
-                                          (_) => ref.invalidate(
-                                            stockTransfersProvider,
-                                          ),
+                        title: t.reference ?? copy('transfer'),
+                        details: <String>[
+                          // The route reads in the language's direction.
+                          '${t.fromLabel ?? '-'} → ${t.toLabel ?? '-'}',
+                          <String>[
+                            if (!t.awaitingReceipt)
+                              copy.label('tstatus_', t.status ?? 'unknown'),
+                            if (t.lines.isNotEmpty)
+                              copy.count('linesN', t.lines.length),
+                          ].join(' · '),
+                        ],
+                        // Only a transfer waiting to be received needs the
+                        // reader; it carries the status and the action.
+                        status: t.awaitingReceipt
+                            ? TpStatusChip(
+                                status: TpStatus.warning,
+                                label: copy.label(
+                                  'tstatus_',
+                                  t.status ?? 'unknown',
+                                ),
+                                isCompact: true,
+                              )
+                            : null,
+                        trailing: t.awaitingReceipt
+                            ? Icon(
+                                Icons.move_to_inbox_outlined,
+                                color: TpPalette.of(context).primary,
+                              )
+                            : null,
+                        onTap: t.awaitingReceipt
+                            ? () => unawaited(
+                                  Navigator.of(context)
+                                      .push(ReceiveScreen.route(t))
+                                      .then(
+                                        (_) => ref.invalidate(
+                                          stockTransfersProvider,
                                         ),
-                                  )
-                              : null,
-                        ),
+                                      ),
+                                )
+                            : null,
                       ),
                   ],
                 ),
@@ -262,7 +280,10 @@ class _DispatchScreenState extends ConsumerState<DispatchScreen> {
             ),
           TextField(
             controller: _remarks,
-            decoration: InputDecoration(labelText: copy('remarks')),
+            decoration: tpFieldDecoration(
+              context,
+              labelText: copy('remarks'),
+            ),
           ),
           if (_problem != null) ...<Widget>[
             const SizedBox(height: TpSpace.sm),

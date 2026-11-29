@@ -264,11 +264,8 @@ class PiMatchedItemCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: TpSpace.xs),
-                  PiClassificationBadge(
-                    classification: pick.classification ?? 'unknown',
-                    copy: copy,
-                  ),
+                  // No classification badge here: the Classification field
+                  // just below already shows it (said once).
                 ],
               ),
             ),
@@ -299,18 +296,22 @@ class PiFieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The same label as TpInput / TpDropdown on this screen: the label in
+    // labelMedium and the word "Required" (not a red star), so one form
+    // has one way of marking a required field.
     final TpPalette p = TpPalette.of(context);
+    final TextTheme t = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: TpSpace.sm),
+      padding: const EdgeInsets.only(bottom: TpSpace.xs),
       child: Text.rich(
         TextSpan(
           text: text,
-          style: TextStyle(color: p.textSecondary, fontWeight: FontWeight.w600),
+          style: t.labelMedium,
           children: <InlineSpan>[
             if (required)
               TextSpan(
-                text: ' *',
-                style: TextStyle(color: p.critical.base),
+                text: '  ${AppLocalizations.of(context).fieldRequired}',
+                style: t.labelSmall?.copyWith(color: p.critical.base),
               ),
           ],
         ),

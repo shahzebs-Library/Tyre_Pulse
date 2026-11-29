@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
-import 'package:tyre_pulse/core/design_system/tp_button.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/features/stock_count/domain/store_item_card.dart';
 import 'package:tyre_pulse/features/stock_count/store_item_providers.dart';
 
@@ -114,7 +114,8 @@ class StoreBrandField extends ConsumerWidget {
                 controller: controller,
                 enabled: enabled,
                 textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
+                decoration: tpFieldDecoration(
+                  context,
                   labelText: labels.label,
                   hintText: labels.hint,
                   prefixIcon: const Icon(Icons.search_rounded),
@@ -255,10 +256,10 @@ class _AddBrandDialogState extends State<_AddBrandDialog> {
           if (_tried) setState(() {});
         },
         onSubmitted: (_) => _submit(l10n),
-        decoration: InputDecoration(
+        decoration: tpFieldDecoration(
+          context,
           labelText: l10n.storeBrandAddHint,
           errorText: _tried ? _error(l10n) : null,
-          errorMaxLines: 3,
         ),
       ),
       actions: <Widget>[

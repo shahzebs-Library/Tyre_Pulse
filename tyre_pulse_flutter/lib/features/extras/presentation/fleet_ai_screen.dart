@@ -462,10 +462,11 @@ class _Composer extends StatelessWidget {
                     maxLength: kFleetAiMaxQuestionLength,
                     textInputAction: TextInputAction.send,
                     onSubmitted: (_) => onSend(),
-                    decoration: InputDecoration(
+                    // The same outlined field as every other input.
+                    decoration: tpFieldDecoration(
+                      context,
                       hintText: hint,
-                      counterText: '',
-                    ),
+                    ).copyWith(counterText: ''),
                   ),
                 ),
                 const SizedBox(width: TpSpace.sm),

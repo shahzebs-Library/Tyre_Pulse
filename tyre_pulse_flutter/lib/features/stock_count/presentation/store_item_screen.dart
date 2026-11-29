@@ -471,6 +471,8 @@ class _StoreItemScreenState extends ConsumerState<StoreItemScreen> {
         _Identity(
           card: card,
           copy: copy,
+          // The count panel above already names the item (said once).
+          showName: widget.countPanel == null,
           onSetBrand:
               linked && can ? () => unawaited(_setBrand(copy, card)) : null,
         ),
@@ -721,12 +723,16 @@ class _Photos extends ConsumerWidget {
             padEnds: photos.length <= 1,
             itemCount: photos.length,
             itemBuilder: (BuildContext context, int i) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: TpSpace.xs),
+              // Flush with the screen's side padding; a gap only between
+              // photos when there is more than one.
+              padding: EdgeInsetsDirectional.only(
+                end: photos.length > 1 ? TpSpace.sm : 0,
+              ),
               child: GestureDetector(
                 onTap: () =>
                     unawaited(showStorePhotoViewer(context, photos[i])),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(TpRadius.lg),
                   child: _SignedImage(reference: photos[i]),
                 ),
               ),
@@ -790,7 +796,9 @@ class _Identity extends StatelessWidget {
     required this.card,
     required this.copy,
     required this.onSetBrand,
+    this.showName = true,
   });
+  final bool showName;
   final StoreItemCard card;
   final StoreItemCopy copy;
   final VoidCallback? onSetBrand;
@@ -819,19 +827,21 @@ class _Identity extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            card.name.isEmpty ? copy('title') : card.name,
-            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-          ),
+          if (showName)
+            Text(
+              card.name.isEmpty ? copy('title') : card.name,
+              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
           if (cat != null && cat.pending) ...<Widget>[
-            const SizedBox(height: TpSpace.xs),
+            if (showName) const SizedBox(height: TpSpace.xs),
             TpStatusChip(
               status: TpStatus.warning,
               label: copy('pendingApproval'),
               isCompact: true,
             ),
           ],
-          const SizedBox(height: TpSpace.sm),
+          if (showName || (cat != null && cat.pending))
+            const SizedBox(height: TpSpace.sm),
           Wrap(
             spacing: TpSpace.md,
             runSpacing: TpSpace.sm,
@@ -887,84 +897,89 @@ class _Bins extends StatelessWidget {
     final InventoryCopy inv = InventoryCopy.of(context);
     final String locale = Localizations.localeOf(context).toLanguageTag();
     String day(DateTime d) => DateFormat.yMMMd(locale).format(d.toLocal());
-    return TpCard(
+    // One card per bin with a small gap between them, then the totals as
+    // one quiet line (owner rule: every list item its own card).
+    return Column(
       key: const Key('storeItem.bins'),
-      padding: const EdgeInsets.all(TpSpace.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          for (final StoreItemBin b in card.bins)
-            Padding(
-              key: Key('storeItem.bin.${b.stockId}'),
-              padding: const EdgeInsets.only(bottom: TpSpace.sm),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Icon(
-                        Icons.shelves,
-                        size: 20,
-                        color: palette.textSecondary,
-                      ),
-                      const SizedBox(width: TpSpace.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (final StoreItemBin b in card.bins)
+          TpCard(
+            key: Key('storeItem.bin.${b.stockId}'),
+            margin: const EdgeInsets.only(bottom: TpSpace.sm),
+            padding: const EdgeInsets.all(TpSpace.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(
+                      Icons.shelves,
+                      size: 20,
+                      color: palette.textSecondary,
+                    ),
+                    const SizedBox(width: TpSpace.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            b.locationCode ?? copy('noBin'),
+                            style: text.titleSmall,
+                          ),
+                          const SizedBox(height: TpSpace.xs),
+                          Text(
+                            <String?>[
+                              b.site,
+                              if ((b.storeName ?? '').isNotEmpty &&
+                                  b.storeName != b.locationCode)
+                                b.storeName,
+                              if (b.path.length > 1) b.pathLabel,
+                              if ((b.condition ?? '').isNotEmpty)
+                                inv.label('pi_cond_', b.condition!),
+                            ].whereType<String>().join(' · '),
+                            style: text.bodySmall
+                                ?.copyWith(color: palette.textSecondary),
+                          ),
+                          if (b.lastCounted != null || b.lastMoved != null)
                             Text(
-                              b.locationCode ?? copy('noBin'),
-                              style: text.titleSmall,
-                            ),
-                            Text(
-                              <String?>[
-                                b.site,
-                                if ((b.storeName ?? '').isNotEmpty &&
-                                    b.storeName != b.locationCode)
-                                  b.storeName,
-                                if (b.path.length > 1) b.pathLabel,
-                                if ((b.condition ?? '').isNotEmpty)
-                                  inv.label('pi_cond_', b.condition!),
-                              ].whereType<String>().join(' · '),
+                              <String>[
+                                if (b.lastCounted != null)
+                                  inv('corr_lastCounted')
+                                      .replaceAll('%d', day(b.lastCounted!)),
+                                if (b.lastMoved != null)
+                                  inv('corr_lastMoved')
+                                      .replaceAll('%d', day(b.lastMoved!)),
+                              ].join(' · '),
+                              key: Key('storeItem.bin.dates.${b.stockId}'),
                               style: text.bodySmall
-                                  ?.copyWith(color: palette.textSecondary),
+                                  ?.copyWith(color: palette.textMuted),
                             ),
-                            if (b.lastCounted != null || b.lastMoved != null)
-                              Text(
-                                <String>[
-                                  if (b.lastCounted != null)
-                                    inv('corr_lastCounted')
-                                        .replaceAll('%d', day(b.lastCounted!)),
-                                  if (b.lastMoved != null)
-                                    inv('corr_lastMoved')
-                                        .replaceAll('%d', day(b.lastMoved!)),
-                                ].join(' · '),
-                                key: Key('storeItem.bin.dates.${b.stockId}'),
-                                style: text.bodySmall
-                                    ?.copyWith(color: palette.textMuted),
-                              ),
-                          ],
-                        ),
-                      ),
-                      Text(formatQty(b.quantity), style: text.titleMedium),
-                    ],
-                  ),
-                  if (canCorrect && onCorrect != null)
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: TextButton.icon(
-                        key: Key('storeItem.bin.correct.${b.stockId}'),
-                        onPressed: () => onCorrect!(b),
-                        icon: const Icon(Icons.edit_note_rounded),
-                        label: Text(inv('corr_action')),
+                        ],
                       ),
                     ),
-                ],
-              ),
+                    Text(formatQty(b.quantity), style: text.titleMedium),
+                  ],
+                ),
+                if (canCorrect && onCorrect != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      key: Key('storeItem.bin.correct.${b.stockId}'),
+                      onPressed: () => onCorrect!(b),
+                      icon: const Icon(Icons.edit_note_rounded),
+                      label: Text(inv('corr_action')),
+                    ),
+                  ),
+              ],
             ),
-          const Divider(),
-          Wrap(
+          ),
+        // The number of locations is the number of cards above, so it is
+        // not repeated here.
+        Padding(
+          padding: const EdgeInsets.only(top: TpSpace.xs),
+          child: Wrap(
             spacing: TpSpace.lg,
             runSpacing: TpSpace.xs,
             children: <Widget>[
@@ -973,15 +988,18 @@ class _Bins extends StatelessWidget {
                 key: const Key('storeItem.total'),
                 style: text.titleSmall,
               ),
-              Text('${copy('reserved')}: ${formatQty(card.totalReserved)}'),
-              Text('${copy('available')}: ${formatQty(card.totalAvailable)}'),
               Text(
-                inv('corr_locationsN').replaceAll('%n', '${card.bins.length}'),
+                '${copy('reserved')}: ${formatQty(card.totalReserved)}',
+                style: text.bodyMedium?.copyWith(color: palette.textSecondary),
+              ),
+              Text(
+                '${copy('available')}: ${formatQty(card.totalAvailable)}',
+                style: text.bodyMedium?.copyWith(color: palette.textSecondary),
               ),
             ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -1173,29 +1191,38 @@ class _RefRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: TpSpace.sm),
+    final TextTheme text = Theme.of(context).textTheme;
+    // One card per number. Verified is the normal state, so only a number
+    // still waiting for approval carries a status (owner rule).
+    return TpCard(
+      margin: const EdgeInsets.only(bottom: TpSpace.sm),
+      padding: const EdgeInsets.all(TpSpace.md),
       child: Row(
         children: <Widget>[
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(title, style: Theme.of(context).textTheme.titleSmall),
-                if (subtitle != null && subtitle!.isNotEmpty)
+                Text(title, style: text.titleSmall),
+                if (subtitle != null && subtitle!.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: TpSpace.xs),
                   Text(
                     subtitle!,
-                    style: TextStyle(color: palette.textSecondary),
+                    style:
+                        text.bodySmall?.copyWith(color: palette.textSecondary),
                   ),
+                ],
               ],
             ),
           ),
-          const SizedBox(width: TpSpace.sm),
-          TpStatusChip(
-            status: verified ? TpStatus.ok : TpStatus.warning,
-            label: copy(verified ? 'verified' : 'pendingApproval'),
-            isCompact: true,
-          ),
+          if (!verified) ...<Widget>[
+            const SizedBox(width: TpSpace.sm),
+            TpStatusChip(
+              status: TpStatus.warning,
+              label: copy('pendingApproval'),
+              isCompact: true,
+            ),
+          ],
         ],
       ),
     );
@@ -1485,7 +1512,10 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
               TextField(
                 key: const Key('storeItem.field.description'),
                 controller: _description,
-                decoration: InputDecoration(labelText: copy('description')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('description'),
+                ),
               ),
             if (_has(_Field.brand) || _has(_Field.brandOptional)) _brandField(),
             if (_has(_Field.numberType))
@@ -1515,19 +1545,26 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
               TextField(
                 key: const Key('storeItem.field.partNumber'),
                 controller: _value,
-                decoration: InputDecoration(labelText: copy('partNumber')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('partNumber'),
+                ),
               ),
             if (_has(_Field.manufacturer))
               TextField(
                 key: const Key('storeItem.field.manufacturer'),
                 controller: _manufacturer,
-                decoration: InputDecoration(labelText: copy('manufacturer')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('manufacturer'),
+                ),
               ),
             if (_has(_Field.barcode) || _has(_Field.barcodeOptional))
               TextField(
                 key: const Key('storeItem.field.barcode'),
                 controller: _barcode,
-                decoration: InputDecoration(
+                decoration: tpFieldDecoration(
+                  context,
                   labelText: copy('barcode'),
                   suffixIcon: IconButton(
                     key: const Key('storeItem.scan'),
@@ -1541,7 +1578,10 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
               TextField(
                 key: const Key('storeItem.field.reason'),
                 controller: _reason,
-                decoration: InputDecoration(labelText: copy('reason')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('reason'),
+                ),
               ),
             if (_problem != null) ...<Widget>[
               const SizedBox(height: TpSpace.sm),

@@ -402,9 +402,14 @@ class _BlindCountScreenState extends ConsumerState<BlindCountScreen> {
         ],
         const SizedBox(height: TpSpace.xs),
         Text(
-          '${copy.count('linesDone', progress.linesComplete)} · '
-          '${copy.count('pendingN', progress.linesPending)} · '
-          '${copy.count('unexpectedN', progress.unexpected)}',
+          // A zero is not news: only counts that are above zero are named.
+          <String>[
+            copy.count('linesDone', progress.linesComplete),
+            if (progress.linesPending > 0)
+              copy.count('pendingN', progress.linesPending),
+            if (progress.unexpected > 0)
+              copy.count('unexpectedN', progress.unexpected),
+          ].join(' · '),
           style: theme.textTheme.bodySmall,
         ),
         const SizedBox(height: TpSpace.md),

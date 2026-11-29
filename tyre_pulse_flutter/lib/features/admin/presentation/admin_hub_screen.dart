@@ -141,7 +141,7 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
               icon: Icons.manage_accounts_outlined,
               title: l10n.adminHubUsersTitle,
               subtitle: l10n.adminHubUsersSubtitle,
-              badge: counts?.pendingSignups,
+              // The count is on the "Pending sign-ups" card above.
               onTap: () => open(const AdminUsersRoute()),
             ),
             if (access.isSuperAdmin) ...<Widget>[
@@ -160,7 +160,7 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
               icon: Icons.fact_check_outlined,
               title: l10n.adminHubApprovalsTitle,
               subtitle: l10n.adminHubApprovalsSubtitle,
-              badge: counts?.pendingApprovals,
+              // The count is on the "Pending approvals" card above.
               onTap: () => open(const AdminApprovalsRoute()),
             ),
             const SizedBox(height: TpSpace.sm),
@@ -213,7 +213,6 @@ class _AdminHubScreenState extends ConsumerState<AdminHubScreen> {
           key: Key('admin.hub.${entry.$1.wireKey}'),
           icon: entry.$2,
           title: adminModuleLabel(l10n, entry.$1),
-          subtitle: l10n.adminHubOpenModule,
           onTap: () => open(entry.$3),
         ),
         const SizedBox(height: TpSpace.sm),

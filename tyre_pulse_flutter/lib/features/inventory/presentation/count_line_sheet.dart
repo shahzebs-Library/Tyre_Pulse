@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/features/inventory/domain/count_models.dart';
 import 'package:tyre_pulse/features/inventory/domain/count_session.dart';
 import 'package:tyre_pulse/features/inventory/inventory_providers.dart';
@@ -188,7 +189,10 @@ class _CountLineSheetState extends ConsumerState<_CountLineSheet> {
                 inputFormatters: <TextInputFormatter>[
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                 ],
-                decoration: InputDecoration(labelText: copy('countedQty')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('countedQty'),
+                ),
                 onChanged: (String v) => setState(() {
                   _qty = num.tryParse(v.trim());
                   _zero = false;
@@ -216,7 +220,10 @@ class _CountLineSheetState extends ConsumerState<_CountLineSheet> {
             DropdownButtonFormField<CountCondition>(
               key: const Key('inventory.line.condition'),
               initialValue: _condition,
-              decoration: InputDecoration(labelText: copy('condition')),
+              decoration: tpFieldDecoration(
+                context,
+                labelText: copy('condition'),
+              ),
               items: <DropdownMenuItem<CountCondition>>[
                 for (final CountCondition c in CountCondition.values)
                   DropdownMenuItem<CountCondition>(
@@ -232,7 +239,10 @@ class _CountLineSheetState extends ConsumerState<_CountLineSheet> {
               key: const Key('inventory.line.remarks'),
               controller: _remarks,
               maxLines: 2,
-              decoration: InputDecoration(labelText: copy('remarks')),
+              decoration: tpFieldDecoration(
+                context,
+                labelText: copy('remarks'),
+              ),
             ),
             const SizedBox(height: TpSpace.sm),
             if (line.photoRefs.isNotEmpty) ...<Widget>[

@@ -727,7 +727,9 @@ class _PhysicalInventoryScreenState
               copy: copy,
               onScan: (String code) => unawaited(_onCaptureScan(code, copy)),
             ),
-            if (_scanned != null)
+            // The scanned code shows only while nothing matched it; once an
+            // item is picked its card carries the code.
+            if (_scanned != null && _pick == null)
               Padding(
                 padding: const EdgeInsets.only(top: TpSpace.sm),
                 child: Text('${copy('pi_scanned')}: $_scanned'),
@@ -742,19 +744,19 @@ class _PhysicalInventoryScreenState
               )
             else
               for (final MaterialPick p in _results)
-                Card(
-                  child: ListTile(
-                    minTileHeight: inventoryTouchTarget,
-                    leading: const Icon(Icons.inventory_2_outlined),
-                    title: Text(p.label),
-                    subtitle: Text(
-                      p.classification == null
-                          ? copy('pi_variantUnknown')
-                          : copy.label('pi_cls_', p.classification!),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => setState(() => _pick = p),
+                InventoryListCard(
+                  title: p.label,
+                  details: <String>[
+                    if (p.classification == null)
+                      copy('pi_variantUnknown')
+                    else
+                      copy.label('pi_cls_', p.classification!),
+                  ],
+                  trailing: Icon(
+                    Icons.chevron_right,
+                    color: TpPalette.of(context).textMuted,
                   ),
+                  onTap: () => setState(() => _pick = p),
                 ),
             const SizedBox(height: TpSpace.md),
             TpInput(

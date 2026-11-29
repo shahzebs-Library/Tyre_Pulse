@@ -358,44 +358,57 @@ class FleetDriverRow extends StatelessWidget {
                   style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
-              if (driver.hasVehicle)
-                TpStatusChip(
-                  status: TpStatus.info,
-                  icon: Icons.local_shipping_outlined,
-                  label: driver.assetNo,
-                  isCompact: true,
-                )
-              else
-                TpStatusChip(
-                  status: TpStatus.neutral,
-                  label: copy('noVehicle'),
-                  isCompact: true,
+              // The vehicle is a fact, not a status: plain text with its
+              // icon (it was a blue chip on every row). "No vehicle" stays,
+              // quiet, because it is something to fix.
+              if (driver.hasVehicle) ...<Widget>[
+                Icon(
+                  Icons.local_shipping_outlined,
+                  size: TpSizing.iconSm,
+                  color: palette.textSecondary,
                 ),
+                const SizedBox(width: TpSpace.xs),
+                Text(
+                  driver.assetNo ?? '',
+                  textDirection: TextDirection.ltr,
+                  style: text.labelLarge?.copyWith(
+                    color: palette.text,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ] else
+                Text(copy('noVehicle'), style: muted),
             ],
           ),
           const SizedBox(height: TpSpace.xs),
+          // The facts read as one line split by dots, not loose words.
           Wrap(
-            spacing: TpSpace.sm,
+            spacing: TpSpace.xs,
             runSpacing: TpSpace.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              TpIdentifierText(driver.employeeId, style: muted),
-              Text(driver.category ?? copy('typeNotSet'), style: muted),
-              if (driver.region != null) Text(driver.region!, style: muted),
-              if (driver.site != null) Text(driver.site!, style: muted),
-              if (driver.responsibleName != null)
-                Text(
-                  copy.fill(
-                    'responsible',
-                    <String, String>{'name': driver.responsibleName!},
+            children: _dotted(
+              <Widget>[
+                TpIdentifierText(driver.employeeId, style: muted),
+                // A missing type is left out rather than spelled out per row.
+                if (driver.category != null)
+                  Text(driver.category!, style: muted),
+                if (driver.region != null) Text(driver.region!, style: muted),
+                if (driver.site != null) Text(driver.site!, style: muted),
+                if (driver.responsibleName != null)
+                  Text(
+                    copy.fill(
+                      'responsible',
+                      <String, String>{'name': driver.responsibleName!},
+                    ),
+                    style: muted,
                   ),
-                  style: muted,
-                ),
-              if (driver.registrationNo != null)
-                TpIdentifierText(driver.registrationNo!, style: muted),
-              if (!driver.loginLinked)
-                Text(copy('loginNotLinked'), style: muted),
-            ],
+                if (driver.registrationNo != null)
+                  TpIdentifierText(driver.registrationNo!, style: muted),
+                if (!driver.loginLinked)
+                  Text(copy('loginNotLinked'), style: muted),
+              ],
+              muted,
+            ),
           ),
           const SizedBox(height: TpSpace.xs),
           Wrap(
@@ -422,7 +435,7 @@ class FleetDriverRow extends StatelessWidget {
                   ),
                   isCompact: true,
                 ),
-              if (driver.hasVehicle)
+              if (driver.hasVehicle && driver.lastKm != null)
                 Text(
                   driver.lastKm == null
                       ? copy('noKm')
@@ -441,3 +454,20 @@ class FleetDriverRow extends StatelessWidget {
     );
   }
 }
+
+/// Puts a quiet middle dot before every item but the first, kept with its
+/// item so a wrapped line never ends on a loose dot.
+List<Widget> _dotted(List<Widget> items, TextStyle? style) => <Widget>[
+      for (int i = 0; i < items.length; i++)
+        if (i == 0)
+          items[i]
+        else
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text('\u00b7', style: style),
+              const SizedBox(width: TpSpace.xs),
+              Flexible(child: items[i]),
+            ],
+          ),
+    ];

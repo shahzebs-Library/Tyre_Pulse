@@ -63,7 +63,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('AUD-7'), findsOneWidget);
-    expect(find.text('Cycle count'), findsOneWidget);
+    // Type, status and site now share one quiet line on the card (layout
+    // pass 2026-11-29: no grey chip per fact).
+    expect(find.textContaining('Cycle count'), findsOneWidget);
   });
 
   testWidgets('Transfers: not provisioned is stated honestly',

@@ -329,7 +329,7 @@ class _UserCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(name, style: text.titleSmall),
-                const SizedBox(height: 2),
+                const SizedBox(height: TpSpace.xs),
                 Text(
                   secondary,
                   style: text.bodySmall?.copyWith(
@@ -343,11 +343,14 @@ class _UserCard extends StatelessWidget {
             const Icon(Icons.verified_user_outlined, size: 18),
             const SizedBox(width: TpSpace.xs),
           ],
-          TpStatusChip(
-            status: adminStatusTone(user.status),
-            label: adminStatusLabel(l10n, user.status),
-            isCompact: true,
-          ),
+          // Active is the normal state; only pending / locked need the
+          // admin, so only they carry a chip (owner rule 2026-11-29).
+          if (user.status != AdminUserStatus.active)
+            TpStatusChip(
+              status: adminStatusTone(user.status),
+              label: adminStatusLabel(l10n, user.status),
+              isCompact: true,
+            ),
         ],
       ),
     );
@@ -534,7 +537,8 @@ class _ReasonDialogState extends State<_ReasonDialog> {
                 key: const Key('admin.users.roleField'),
                 initialValue: _role,
                 isExpanded: true,
-                decoration: InputDecoration(
+                decoration: tpFieldDecoration(
+                  context,
                   labelText: l10n.adminUsersFieldRole,
                   errorText: _showErrors && _role == null
                       ? l10n.adminUsersRoleRequired
@@ -556,7 +560,8 @@ class _ReasonDialogState extends State<_ReasonDialog> {
               controller: _reason,
               maxLines: 3,
               minLines: 1,
-              decoration: InputDecoration(
+              decoration: tpFieldDecoration(
+                context,
                 labelText: l10n.adminUsersReasonLabel,
                 errorText: _showErrors && _reason.text.trim().isEmpty
                     ? l10n.adminUsersReasonRequired

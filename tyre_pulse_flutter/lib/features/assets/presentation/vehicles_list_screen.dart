@@ -517,13 +517,12 @@ class _VehiclesListScreenState extends ConsumerState<VehiclesListScreen> {
                       fontWeight: FontWeight.w900,
                     ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: TpSpace.xs),
               Text(
-                // Active and total together, so the header and the "All (N)"
-                // chip below it can never read as two different fleet sizes.
+                // Only the active count: the fleet total is the "All (N)"
+                // chip just below (owner rule: each fact once per screen).
                 _hasAnyStatus(assets)
-                    ? '${l10n.fleetMockActiveAssets(_activeCount(assets))}'
-                        ' \u00b7 ${l10n.vehiclesCount(assets.length)}'
+                    ? l10n.fleetMockActiveAssets(_activeCount(assets))
                     : l10n.vehiclesCount(assets.length),
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: TpPalette.of(context).textSecondary,
@@ -1306,128 +1305,140 @@ class _FleetAssetCard extends StatelessWidget {
                 ),
                 const SizedBox(width: TpSpace.md),
                 Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      // Identity and status share the title row, as in
-                      // the fleet mock: the status belongs to the vehicle,
-                      // not to the chevron.
-                      // A Wrap, not a Row: a long identity takes its own line
-                      // and the status pill drops beneath it instead of
-                      // being overlapped.
-                      Wrap(
-                        spacing: TpSpace.sm,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: <Widget>[
-                          TpIdentifierText(
-                            identity,
-                            style: text.titleMedium?.copyWith(
-                              color: palette.text,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          if (displayStatus?.isNotEmpty == true) ...<Widget>[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: TpSpace.sm,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: statusColors.soft,
-                                borderRadius:
-                                    BorderRadius.circular(TpRadius.md),
-                                border: Border.all(color: statusColors.base),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  // The mock's status dot. Colour is never
-                                  // the only signal: the label is beside it.
-                                  ExcludeSemantics(
-                                    child: Container(
-                                      width: 8,
-                                      height: 8,
-                                      decoration: BoxDecoration(
-                                        color: statusColors.base,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      displayStatus!,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: text.labelSmall?.copyWith(
-                                        color: statusColors.onSoft,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      if (description != null) ...<Widget>[
-                        const SizedBox(height: 3),
-                        Text(
-                          description,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodySmall?.copyWith(
-                            color: palette.textSecondary,
-                          ),
-                        ),
-                      ],
-                      if (asset.site?.trim().isNotEmpty == true) ...<Widget>[
-                        const SizedBox(height: 5),
-                        Row(
+                  child: Padding(
+                    // Room above and below the text so a tall card (status
+                    // and signal lines) never touches its own border.
+                    padding: const EdgeInsets.symmetric(vertical: TpSpace.md),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        // Identity and status share the title row, as in
+                        // the fleet mock: the status belongs to the vehicle,
+                        // not to the chevron.
+                        // A Wrap, not a Row: a long identity takes its own line
+                        // and the status pill drops beneath it instead of
+                        // being overlapped.
+                        Wrap(
+                          spacing: TpSpace.sm,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: <Widget>[
-                            Icon(
-                              Icons.location_on_outlined,
-                              size: 16,
+                            TpIdentifierText(
+                              identity,
+                              style: text.titleMedium?.copyWith(
+                                color: palette.text,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            // Running normally is the default and needs no
+                            // badge; only a status that needs attention
+                            // (repair, idle, unknown...) shows one.
+                            if (displayStatus?.isNotEmpty == true &&
+                                vehicleStatusTone(displayStatus) !=
+                                    TpStatus.ok) ...<Widget>[
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: TpSpace.sm,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: statusColors.soft,
+                                  borderRadius:
+                                      BorderRadius.circular(TpRadius.md),
+                                  border: Border.all(color: statusColors.base),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    // The mock's status dot. Colour is never
+                                    // the only signal: the label is beside it.
+                                    ExcludeSemantics(
+                                      child: Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: BoxDecoration(
+                                          color: statusColors.base,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        displayStatus!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: text.labelSmall?.copyWith(
+                                          color: statusColors.onSoft,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (description != null) ...<Widget>[
+                          const SizedBox(height: 3),
+                          Text(
+                            description,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodySmall?.copyWith(
                               color: palette.textSecondary,
                             ),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                asset.site!.trim(),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                        if (asset.site?.trim().isNotEmpty == true) ...<Widget>[
+                          const SizedBox(height: 5),
+                          Row(
+                            children: <Widget>[
+                              Icon(
+                                Icons.location_on_outlined,
+                                size: 16,
+                                color: palette.textSecondary,
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  asset.site!.trim(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: text.labelSmall?.copyWith(
+                                    color: palette.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        if (asset.currentKm != null) ...<Widget>[
+                          const SizedBox(height: 5),
+                          Row(
+                            children: <Widget>[
+                              Icon(
+                                Icons.speed_rounded,
+                                size: 16,
+                                color: palette.textSecondary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${formatVehicleOdometer(asset.currentKm!)} km',
+                                // "68,420 km" keeps its order in Arabic.
+                                textDirection: TextDirection.ltr,
                                 style: text.labelSmall?.copyWith(
                                   color: palette.textSecondary,
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
+                        ],
+                        ..._signalLines(context, palette, text),
                       ],
-                      if (asset.currentKm != null) ...<Widget>[
-                        const SizedBox(height: 5),
-                        Row(
-                          children: <Widget>[
-                            Icon(
-                              Icons.speed_rounded,
-                              size: 16,
-                              color: palette.textSecondary,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${formatVehicleOdometer(asset.currentKm!)} km',
-                              style: text.labelSmall?.copyWith(
-                                color: palette.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                      ..._signalLines(context, palette, text),
-                    ],
+                    ),
                   ),
                 ),
                 const SizedBox(width: TpSpace.xs),

@@ -162,7 +162,8 @@ class _StoreHistoryScreenState extends ConsumerState<StoreHistoryScreen> {
                 key: const Key('stock.history.search'),
                 controller: _search,
                 onChanged: _onSearch,
-                decoration: InputDecoration(
+                decoration: tpFieldDecoration(
+                  context,
                   prefixIcon: const Icon(Icons.search_rounded),
                   hintText: copy('searchItem'),
                 ),

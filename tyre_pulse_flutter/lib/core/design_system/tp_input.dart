@@ -173,3 +173,49 @@ class TpInput extends StatelessWidget {
     return size > 18 ? 18 : size;
   }
 }
+
+/// The [TpInput] field look (filled surface, rounded outline that reaches
+/// 3:1, focus ring) for a raw [TextField] that cannot be a [TpInput]: a
+/// scan field, an autocomplete, a field inside a dialog. Use this rather
+/// than the theme's default underline, so every field on a screen looks the
+/// same (owner rule 2026-11-29: one field style).
+InputDecoration tpFieldDecoration(
+  BuildContext context, {
+  String? labelText,
+  String? hintText,
+  Widget? prefixIcon,
+  Widget? suffixIcon,
+  String? errorText,
+  String? helperText,
+  bool enabled = true,
+}) {
+  final TpPalette palette = TpPalette.of(context);
+  OutlineInputBorder borderWith(Color color, double width) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(TpRadius.md),
+        borderSide: BorderSide(color: color, width: width),
+      );
+  return InputDecoration(
+    labelText: labelText,
+    hintText: hintText,
+    hintMaxLines: 1,
+    hintStyle: TextStyle(color: palette.textMuted),
+    errorText: errorText,
+    helperText: helperText,
+    helperMaxLines: 3,
+    errorMaxLines: 3,
+    filled: true,
+    fillColor: enabled ? palette.surface : palette.surfaceAlt,
+    prefixIcon: prefixIcon,
+    suffixIcon: suffixIcon,
+    contentPadding: const EdgeInsets.symmetric(
+      horizontal: TpSpace.lg,
+      vertical: TpSpace.md,
+    ),
+    enabledBorder: borderWith(palette.controlBorder, TpBorderWidth.hairline),
+    focusedBorder: borderWith(palette.focus, TpBorderWidth.strong),
+    errorBorder: borderWith(palette.critical.base, TpBorderWidth.hairline),
+    focusedErrorBorder: borderWith(palette.critical.base, TpBorderWidth.strong),
+    disabledBorder: borderWith(palette.border, TpBorderWidth.hairline),
+  );
+}

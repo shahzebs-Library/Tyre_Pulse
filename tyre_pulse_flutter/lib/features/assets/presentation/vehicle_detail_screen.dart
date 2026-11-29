@@ -796,7 +796,11 @@ class _AssetHeroCard extends StatelessWidget {
                             ],
                           ),
                         ],
-                        if (status != null) ...<Widget>[
+                        // A running asset is the normal case; the chip
+                        // speaks only for a status that needs attention.
+                        if (status != null &&
+                            vehicleStatusTone(status) !=
+                                TpStatus.ok) ...<Widget>[
                           const SizedBox(height: TpSpace.sm),
                           TpStatusChip(
                             status: vehicleStatusTone(status),

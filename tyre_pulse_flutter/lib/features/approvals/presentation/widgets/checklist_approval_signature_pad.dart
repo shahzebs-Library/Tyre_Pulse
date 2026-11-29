@@ -181,7 +181,7 @@ class _ChecklistApprovalSignaturePadState
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(TpRadius.md),
-              border: Border.all(color: palette.border),
+              border: Border.all(color: palette.controlBorder),
             ),
             // Renders both stored shapes - a `data:` URL from a canvas pad
             // and `<svg>` markup from the checklist path - and falls back to
@@ -213,7 +213,7 @@ class _ChecklistApprovalSignaturePadState
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(TpRadius.md),
-            border: Border.all(color: palette.border),
+            border: Border.all(color: palette.controlBorder),
           ),
           child: Signature(
             controller: _controller,

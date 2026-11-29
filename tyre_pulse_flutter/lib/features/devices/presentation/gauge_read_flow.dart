@@ -189,7 +189,8 @@ Future<GaugeReading?> _captureKeyboardReading(
                   controller: controller,
                   autofocus: true,
                   textInputAction: TextInputAction.done,
-                  decoration: InputDecoration(
+                  decoration: tpFieldDecoration(
+                    context,
                     labelText: l10n.gaugeHidField,
                     errorText: error,
                   ),

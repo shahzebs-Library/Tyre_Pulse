@@ -3,7 +3,7 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
@@ -74,7 +74,8 @@ class StockMovementTile extends StatelessWidget {
     final List<String> meta = <String>[
       when,
       if (movement.site != null && showItem) movement.site!,
-      '${copy('by')}: ${movement.actorName ?? copy('unknownUser')}',
+      // An unknown actor is not news: "By: Not recorded" was filler.
+      if (movement.actorName != null) '${copy('by')}: ${movement.actorName}',
       if (movement.reference != null) '${copy('ref')}: ${movement.reference}',
     ];
     return TpCard(
@@ -128,16 +129,21 @@ class StockMovementTile extends StatelessWidget {
               Text(
                 signedQty(movement.change),
                 key: Key('stock.movement.change.${movement.id}'),
+                // The sign stays before the number in Arabic ("-2", not
+                // "2-").
+                textDirection: TextDirection.ltr,
                 style: text.titleMedium?.copyWith(
                   color: changeColor,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              Text(
-                '${copy('balanceAfter')} ${balance == null ? '-' : formatQty(balance!)}',
-                key: Key('stock.movement.balance.${movement.id}'),
-                style: text.bodySmall,
-              ),
+              // A balance that cannot be worked out is left off, not "-".
+              if (balance != null)
+                Text(
+                  '${copy('balanceAfter')} ${formatQty(balance!)}',
+                  key: Key('stock.movement.balance.${movement.id}'),
+                  style: text.bodySmall,
+                ),
             ],
           ),
         ],
@@ -375,19 +381,28 @@ class _ReceiveStockSheetState extends State<_ReceiveStockSheet> {
                       controller: _qty,
                       enabled: !_saving,
                       keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: copy('quantity')),
+                      decoration: tpFieldDecoration(
+                        context,
+                        labelText: copy('quantity'),
+                      ),
                     ),
                     TextField(
                       key: const Key('stock.receive.ref'),
                       controller: _ref,
                       enabled: !_saving,
-                      decoration: InputDecoration(labelText: copy('reference')),
+                      decoration: tpFieldDecoration(
+                        context,
+                        labelText: copy('reference'),
+                      ),
                     ),
                     TextField(
                       key: const Key('stock.receive.reason'),
                       controller: _reason,
                       enabled: !_saving,
-                      decoration: InputDecoration(labelText: copy('reason')),
+                      decoration: tpFieldDecoration(
+                        context,
+                        labelText: copy('reason'),
+                      ),
                     ),
                     if (_problem != null) ...<Widget>[
                       const SizedBox(height: TpSpace.sm),

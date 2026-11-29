@@ -21,6 +21,7 @@ import 'package:tyre_pulse/core/errors/app_error.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/storage/private_storage_reference_resolver.dart';
 import 'package:tyre_pulse/core/sync/command_registry.dart';
+import 'package:tyre_pulse/core/sync/not_null_defaults.dart';
 import 'package:tyre_pulse/core/sync/sync_engine.dart';
 
 final class AccidentEvidenceCommandPusher implements CommandPusher {
@@ -64,7 +65,10 @@ final class AccidentEvidenceCommandPusher implements CommandPusher {
       try {
         final List<Map<String, Object?>> rows = await _delegate.push(
           spec: spec,
-          payload: resolved.payload,
+          // Commands queued by older builds carry `null` for NOT NULL
+          // columns (injury_count, photos); drop those so the server
+          // default applies instead of a 23502 refusal.
+          payload: dropNullsForDefaultedColumns(spec.table, resolved.payload),
           matchValue: matchValue,
           expectedPriorStatus: expectedPriorStatus,
         );

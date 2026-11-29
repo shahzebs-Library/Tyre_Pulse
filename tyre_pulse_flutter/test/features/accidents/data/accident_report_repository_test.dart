@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tyre_pulse/core/database/app_database.dart';
 import 'package:tyre_pulse/core/permissions/access_resolver.dart';
 import 'package:tyre_pulse/core/permissions/roles.dart';
+import 'package:tyre_pulse/core/sync/not_null_defaults.dart';
 import 'package:tyre_pulse/core/sync/queued_command_repository.dart';
 import 'package:tyre_pulse/core/workspace/workspace_context.dart';
 import 'package:tyre_pulse/core/workspace/workspace_scope.dart';
@@ -150,5 +151,92 @@ void main() {
     expect(media, hasLength(1));
     expect(media.single.fileName, 'accident-1.jpg');
     expect(media.single.bucket, 'accident-photos');
+  });
+
+  // Live accidents NOT NULL columns (information_schema, 2026-11-29). The two
+  // with no default must always carry a value; the defaulted ones must never
+  // be sent as null, or PostgREST refuses the insert with 23502.
+  const Set<String> notNullNoDefault = <String>{'asset_no', 'incident_date'};
+
+  test(
+      'a minimal "Injuries = No", no-photo report never sends null for a '
+      'NOT NULL column', () async {
+    final AppDatabase db = newMemoryDatabase();
+    addTearDown(db.close);
+    await OfflineAccidentReportRepository(QueuedCommandRepository(db.queueDao))
+        .submit(
+      workspace: _workspace,
+      input: SubmitAccidentReportInput(
+        assetNo: 'QA-TM001',
+        site: 'QA-SITE',
+        description: 'qa collision',
+        severity: 'severe',
+        accidentType: 'collision',
+        injuries: false,
+        thirdPartyInvolved: true,
+        photoLocalPaths: const <String>[],
+        damageMap: AccidentDamageMap.fromMarks(const <AccidentDamageMark>[]),
+      ),
+    );
+    final List<PendingCommand> commands = await db.queueDao.outstandingCommands(
+      workspaceId: workspaceA,
+    );
+    final Map<String, dynamic> payload =
+        jsonDecode(commands.single.payloadJson) as Map<String, dynamic>;
+
+    final Set<String> notNull = <String>{
+      ...notNullNoDefault,
+      ...notNullDefaultedColumnsByTable['accidents']!,
+    };
+    for (final String column in notNull) {
+      if (payload.containsKey(column)) {
+        expect(payload[column], isNotNull, reason: '$column is NOT NULL');
+      }
+    }
+    for (final String column in notNullNoDefault) {
+      expect(payload[column], isNotNull, reason: '$column has no default');
+    }
+    expect(payload['injury_count'], 0);
+    expect(payload['photos'], isEmpty);
+    expect(payload['photos'], isA<List<dynamic>>());
+  });
+
+  test('Injuries = No sends 0 even when a stale count was typed', () async {
+    final AppDatabase db = newMemoryDatabase();
+    addTearDown(db.close);
+    await OfflineAccidentReportRepository(QueuedCommandRepository(db.queueDao))
+        .submit(
+      workspace: _workspace,
+      input: SubmitAccidentReportInput(
+        assetNo: 'QA-TM001',
+        site: 'QA-SITE',
+        description: 'qa',
+        severity: 'minor',
+        accidentType: 'collision',
+        injuries: false,
+        injuryCount: 3,
+        photoLocalPaths: const <String>[],
+        damageMap: AccidentDamageMap.fromMarks(const <AccidentDamageMark>[]),
+      ),
+    );
+    final List<PendingCommand> commands = await db.queueDao.outstandingCommands(
+      workspaceId: workspaceA,
+    );
+    final Map<String, dynamic> payload =
+        jsonDecode(commands.single.payloadJson) as Map<String, dynamic>;
+    expect(payload['injury_count'], 0);
+  });
+
+  test('dropNullsForDefaultedColumns only removes defaulted NOT NULL nulls',
+      () {
+    expect(
+      dropNullsForDefaultedColumns('accidents', <String, Object?>{
+        'injury_count': null,
+        'photos': null,
+        'notes': null,
+        'site': 'A',
+      }),
+      <String, Object?>{'notes': null, 'site': 'A'},
+    );
   });
 }

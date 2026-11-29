@@ -168,7 +168,8 @@
       "reassign": "Reassign",
       "escalate": "Escalate",
       "shareTv": "Share TV view",
-      "crumbAria": "Breadcrumb"
+      "crumbAria": "Breadcrumb",
+      "more": "More"
     },
     "banner": {
       "allFailed": "Daily operations data could not be loaded. No operational conclusion is shown.",

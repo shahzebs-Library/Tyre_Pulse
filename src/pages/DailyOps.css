@@ -3,7 +3,7 @@
 
 /* Header with photo art */
 .do-head { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; padding: 14px 4px; border-radius: 14px; overflow: hidden; min-height: 132px; }
-.do-head-art { position: absolute; inset: 0 0 0 36%; background-size: cover; background-position: 55% 60%; opacity: 1; border-radius: 14px; }
+.do-head-art { position: absolute; inset: 0 0 auto 36%; height: 128px; background-size: cover; background-position: 55% 60%; opacity: 1; border-radius: 14px; }
 .do-head-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--cc-hero-fade) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 88%, var(--cc-hero-fade) 100%); }
 .do-art-light { display: none; }
 html.light .do-art-dark { display: none; }
@@ -13,7 +13,8 @@ html.light .do-art-light { display: block; }
 .do-crumb span { color: var(--cc-ink-2); font-weight: 600; }
 .do-head h1 { margin: 6px 0 4px; font-size: clamp(22px, 2.4vw, 30px); font-weight: 800; letter-spacing: -0.02em; color: var(--cc-ink); }
 .do-head p { margin: 0; color: var(--cc-ink-2); font-size: 13.5px; max-width: 64ch; }
-.do-head-actions { position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.do-head-actions { position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-basis: 100%; }
+/* The photo is a band above the toolbar, never behind the buttons. */
 .do-datebar, .do-btnrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .do-date { padding-right: 10px; background-image: none; min-width: 140px; }
 
@@ -62,6 +63,13 @@ html.light .do-art-light { display: block; }
 .do-ops-cell h3 { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--cc-ink); }
 .do-ops-cell .cc-donut-wrap { gap: 8px 12px; }
 .do-ops-cell .cc-donut { width: 110px; height: 110px; }
+/* In the narrow ops cell the legend sits under the ring at full width, so a
+   label ("Completed") never breaks mid-word. */
+.do-ops-cell .cc-donut-wrap { flex-direction: column; align-items: stretch; }
+.do-ops-cell .cc-donut { align-self: center; }
+.do-ops-cell .cc-legend-table { flex: 0 0 auto; width: 100%; }
+.do-ops-cell .cc-lt-label { overflow-wrap: normal; word-break: keep-all; hyphens: none; min-width: 4.5em; }
+.do-ops-cell .cc-legend-table button { grid-template-columns: 12px minmax(0, 1fr) auto 34px; }
 .do-big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; color: var(--cc-ink-3); }
 .do-big svg { align-self: center; color: var(--cc-green); }
 .do-big b { font-size: 24px; font-weight: 800; color: var(--cc-ink); line-height: 1.1; }

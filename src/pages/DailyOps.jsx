@@ -14,7 +14,8 @@
  * src/lib/dailyOpsAnalytics.js.
  */
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import ActionMenu from '../components/ui/ActionMenu'
 import {
   ChevronLeft, ChevronRight, RefreshCw, AlertTriangle, CheckCircle2, ClipboardList,
   Clock, Wrench, Truck, FileText, Printer, Download, Bell, User, Timer, Ban, Siren,
@@ -113,6 +114,7 @@ function WeekTile({ curr, prev, label, prefix = '' }) {
 }
 
 export default function DailyOps() {
+  const routerNavigate = useNavigate()
   const { t, language } = useLanguage()
   const { activeCurrency, activeCountry, appSettings } = useSettings()
   const { branding } = useTenant()
@@ -524,10 +526,27 @@ export default function DailyOps() {
             </button>
             <Link className="cc-btn-ghost" to="/dispatch"><Navigation size={14} aria-hidden="true" /> {t('dailyops.live.head.dispatch')}</Link>
             <Link className="cc-btn-ghost" to="/workshop-live"><ArrowLeftRight size={14} aria-hidden="true" /> {t('dailyops.live.head.reassign')}</Link>
-            <Link className="cc-btn-ghost" to="/action-center"><Siren size={14} aria-hidden="true" /> {t('dailyops.live.head.escalate')}</Link>
-            <Link className="cc-btn-ghost" to="/report-sharing"><MonitorPlay size={14} aria-hidden="true" /> {t('dailyops.live.head.shareTv')}</Link>
-            <button type="button" className="cc-btn-ghost" onClick={generatePDF} disabled={loading}><FileText size={14} aria-hidden="true" /> {t('dailyops.header.pdf')}</button>
-            <button type="button" className="cc-btn-ghost" onClick={printBriefing} disabled={loading}><Printer size={14} aria-hidden="true" /> {t('dailyops.header.printBriefing')}</button>
+            {/* One primary, two secondary; the rest live in two menus. */}
+            <ActionMenu
+              label={t('dailyops.live.head.more')}
+              className="cc-btn-ghost"
+              bare
+              items={[
+                { label: t('dailyops.live.head.escalate'), icon: Siren, onClick: () => routerNavigate('/action-center') },
+                { label: t('dailyops.live.head.shareTv'), icon: MonitorPlay, onClick: () => routerNavigate('/report-sharing') },
+              ]}
+            />
+            <ActionMenu
+              label={t('common.export')}
+              icon={Download}
+              className="cc-btn-ghost"
+              bare
+              disabled={loading}
+              items={[
+                { label: t('dailyops.header.pdf'), icon: FileText, onClick: generatePDF },
+                { label: t('dailyops.header.printBriefing'), icon: Printer, onClick: printBriefing },
+              ]}
+            />
           </div>
         </div>
       </header>

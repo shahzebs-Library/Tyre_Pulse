@@ -27,6 +27,7 @@
  *    carries no acknowledged_at. It is NOT approximated from updated_at, which
  *    any later edit would move.
  */
+import ActionMenu from '../components/ui/ActionMenu'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, LineElement,
@@ -157,9 +158,14 @@ function Tile({ label, value, sub, icon: Icon, tone, active, onClick }) {
         <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{label}</span>
         {Icon && <Icon aria-hidden="true" className={`w-4 h-4 ${tone || ''}`} style={tone ? undefined : { color: 'var(--text-dim)' }} />}
       </div>
-      <div className={`text-2xl font-semibold tabular-nums ${tone || ''}`} style={tone ? undefined : { color: 'var(--text-primary)' }}>
-        {value === null || value === undefined ? t('repairrequests.common.na') : value}
-      </div>
+      {(() => {
+        const shown = value === null || value === undefined ? t('repairrequests.common.na') : value
+        // A word state (N/A, "Not recorded") is small and muted, not a big
+        // coloured number.
+        return typeof shown === 'string' && !/\d/.test(shown)
+          ? <div className="text-sm font-semibold" style={{ color: 'var(--text-muted)' }}>{shown}</div>
+          : <div className={`text-2xl font-semibold tabular-nums ${tone || ''}`} style={tone ? undefined : { color: 'var(--text-primary)' }}>{shown}</div>
+      })()}
       {sub && <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-dim)' }}>{sub}</div>}
     </Card>
   )
@@ -749,12 +755,15 @@ export default function RepairRequests() {
                 {activeFilterCount ? t('repairrequests.header.filtersCount', { count: activeFilterCount }) : t('repairrequests.header.filters')}
               </button>
             )}
-            <button onClick={() => exportForTab('excel')} disabled={exportDisabled} className="btn-secondary text-sm inline-flex items-center gap-1.5">
-              <Download className="w-4 h-4" /> {t('repairrequests.header.excel')}
-            </button>
-            <button onClick={() => exportForTab('pdf')} disabled={exportDisabled} className="btn-secondary text-sm inline-flex items-center gap-1.5">
-              <FileText className="w-4 h-4" /> {t('repairrequests.header.pdf')}
-            </button>
+            <ActionMenu
+              label={t('common.export')}
+              icon={Download}
+              disabled={exportDisabled}
+              items={[
+                { label: t('repairrequests.header.excel'), icon: Download, onClick: () => exportForTab('excel') },
+                { label: t('repairrequests.header.pdf'), icon: FileText, onClick: () => exportForTab('pdf') },
+              ]}
+            />
             {canWrite && !notProvisioned && (
               <button onClick={openForm} className="btn-primary text-sm inline-flex items-center gap-1.5">
                 <Plus className="w-4 h-4" /> {t('repairrequests.header.raise')}

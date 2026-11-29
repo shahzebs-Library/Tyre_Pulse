@@ -112,11 +112,10 @@ class QueueStatusTag extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Container(
-        padding: const EdgeInsetsDirectional.fromSTEB(7, 3, 9, 3),
+        padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 10, 4),
         decoration: BoxDecoration(
           color: tone.soft,
-          borderRadius: BorderRadius.circular(TpRadius.sm),
-          border: Border.all(color: tone.base.withValues(alpha: 0.22)),
+          borderRadius: BorderRadius.circular(TpRadius.pill),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -132,13 +131,12 @@ class QueueStatusTag extends StatelessWidget {
             const SizedBox(width: 5),
             Flexible(
               child: Text(
-                label.toUpperCase(),
+                label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: tone.onSoft,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.3,
+                      fontWeight: FontWeight.w700,
                     ),
               ),
             ),

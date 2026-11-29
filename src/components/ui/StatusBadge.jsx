@@ -30,6 +30,22 @@ const RULES = [
   [/(offline|inactive|disabled|archived|retired|cancelled|canceled|unknown|n\/a|idle)/i, 'offline'],
 ]
 
+/**
+ * Sentence case for a raw status token ("in_progress" -> "In progress",
+ * "AWAITING SIGNATURE" -> "Awaiting signature"). Text that already mixes
+ * case (a translated label, a code such as "GCKR/JC") is left as written.
+ */
+export function sentenceCase(text) {
+  const s = String(text ?? '').replace(/_/g, ' ').trim()
+  if (!s) return s
+  const lettersOnly = s.replace(/[^A-Za-z]/g, '')
+  const allLower = lettersOnly && lettersOnly === lettersOnly.toLowerCase()
+  const allUpper = lettersOnly.length > 3 && lettersOnly === lettersOnly.toUpperCase() && /\s/.test(s)
+  if (!allLower && !allUpper) return s
+  const lower = s.toLowerCase()
+  return lower.charAt(0).toUpperCase() + lower.slice(1)
+}
+
 export function statusState(status) {
   const s = String(status ?? '').trim()
   if (!s) return 'offline'
@@ -47,14 +63,14 @@ export default function StatusBadge({
 }) {
   const state = forced && STATES[forced] ? forced : statusState(status)
   const meta = STATES[state] || STATES.offline
-  const text = label ?? (status ? String(status) : state)
+  const text = sentenceCase(label ?? (status ? String(status) : state))
 
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
       <Illustration name={meta.art} size={size} title={`${text} status`} />
       {showLabel && (
         <span
-          className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize"
+          className="inline-flex items-center h-6 px-2.5 rounded-full text-[12px] font-semibold leading-none whitespace-nowrap"
           style={{ color: meta.color, background: `color-mix(in srgb, ${meta.color} 14%, transparent)`, border: `1px solid color-mix(in srgb, ${meta.color} 32%, transparent)` }}
         >
           {text}

@@ -2224,21 +2224,22 @@ class _StatusTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The app's one status-badge shape (as TpStatusChip): sentence case, a
+    // soft fill, a pill. Upper-case tags read as shouting and ran long enough
+    // to be cut on a phone ("AWAITING SI...").
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: tone.soft,
-        borderRadius: BorderRadius.circular(TpRadius.sm),
-        border: Border.all(color: tone.base.withValues(alpha: 0.18)),
+        borderRadius: BorderRadius.circular(TpRadius.pill),
       ),
       child: Text(
-        label.toUpperCase(),
+        label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: tone.onSoft,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.6,
+              fontWeight: FontWeight.w700,
             ),
       ),
     );

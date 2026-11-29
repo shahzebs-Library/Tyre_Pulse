@@ -275,7 +275,7 @@ void main() {
       expect(find.byKey(HomeScreenKeys.workRow('empty')), findsNothing);
 
       expect(
-        find.descendant(of: draftRow, matching: find.text('DRAFT')),
+        find.descendant(of: draftRow, matching: find.text('Draft')),
         findsOneWidget,
       );
       expect(find.text('Resume inspection'), findsOneWidget);
@@ -295,7 +295,7 @@ void main() {
       expect(
         find.descendant(
           of: approvalsRow,
-          matching: find.text('AWAITING SIGNATURE'),
+          matching: find.text('Awaiting signature'),
         ),
         findsOneWidget,
       );

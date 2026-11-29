@@ -62,41 +62,15 @@
 /// back into the row's `photos` column is affected, and only until that
 /// later integration pass lands.
 ///
-/// # A second, separate confirmed gap: [CommandType.checklistAssignmentStatus]
-/// # can never actually reach the server today
+/// # Assignment completion
 ///
-/// `CommandSpec.requiresOptimisticStatusMatch` (true for
-/// [CommandType.checklistAssignmentStatus]) makes `SyncEngine._pushOne`
-/// require `sync_engine.dart`'s own `expectedPriorStatusPayloadKey`
-/// (`'_expectedPriorStatus'`) to be present in the CLAIMED command's decoded
-/// payload. But `CommandRegistry.specFor(CommandType.checklistAssignmentStatus)
-/// .fieldAllowList` is `{'id','status','submission_id','completed_at'}` -
-/// it does NOT include that key, unlike [CommandSpec.matchColumn] (`'id'`),
-/// which `queued_command_repository.dart`'s own doc comment confirms is
-/// DELIBERATELY kept in the allow-list for exactly this reason ("the
-/// repository that enqueues a command keeps the full allow-listed
-/// payload... only the sync engine, at push time, excludes [it]").
-/// `QueuedCommandRepository.enqueue` therefore silently DROPS
-/// `_expectedPriorStatus` before the row is ever stored, and every attempt
-/// to push it afterwards fails permanently with "This update is missing
-/// the information needed to avoid overwriting a change made elsewhere" -
-/// the exact same failure for [CommandType.workOrderStatus] and
-/// [CommandType.correctiveActionStatus] too, since neither of THEIR
-/// allow-lists carries the key either. This is confirmed by reading
-/// `command_registry.dart` and `sync_engine.dart` side by side, not
-/// assumed. The one-line fix (adding `'_expectedPriorStatus'` to those
-/// three `fieldAllowList`s) is outside this phase's boundary
-/// (`command_registry.dart` may not be edited here).
-///
-/// Given that, [submit] still ATTEMPTS the assignment-completion command
-/// when it has enough information to - the moment that one-line fix lands
-/// elsewhere, this starts working with no change on this feature's side -
-/// but treats it as best-effort exactly as `mobile/lib/checklists.ts`'s
-/// `submitChecklist` does its own linked `CHECKLIST_ASSIGNMENT_STATUS` call
-/// ("Best-effort — a failure here still leaves the submission recorded"):
-/// any failure, including this permanent one, never prevents or reports as
-/// a failure of the checklist submission itself, which is this file's one
-/// essential deliverable.
+/// [CommandType.checklistAssignmentStatus] is
+/// `requiresOptimisticStatusMatch`, so [submit] sends
+/// `expectedPriorStatusPayloadKey` with the assignment's prior status; the
+/// queue keeps that key and the sync engine filters the update on it. The
+/// command is still best-effort, exactly as `mobile/lib/checklists.ts`'s
+/// `submitChecklist` treats its own linked call: a failure here never
+/// prevents or reports as a failure of the checklist submission itself.
 library;
 
 import 'package:tyre_pulse/core/database/dao/queue_dao.dart'

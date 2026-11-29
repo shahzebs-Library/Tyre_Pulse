@@ -203,6 +203,40 @@ describe('costSummary.loadCostSplit - falls through to legacy when the RPC is un
     expect(h.state.calls.some((c) => c.table === 'tyre_records')).toBe(true)
   })
 
+  it('RPC times out -> retried once, then reported; never pulls the whole tables', async () => {
+    h.state.rpc.get_maint_tyre_split = { data: null, error: { message: 'canceling statement due to statement timeout', code: '57014' } }
+    h.state.tables.tyre_records = { data: [{ cost_per_tyre: 40, qty: 1, issue_date: '2026-06-10' }], error: null }
+
+    await expect(loadCostSplit({ now: NOW, site: 'NHC' })).rejects.toThrow()
+    expect(h.state.rpcCalls.filter((c) => c.name === 'get_maint_tyre_split')).toHaveLength(2)
+    expect(h.state.calls.some((c) => ['tyre_records', 'work_orders', 'pm_service_records'].includes(c.table))).toBe(false)
+  })
+
+  it('RPC fails once then answers -> the retry result is used', async () => {
+    let n = 0
+    const ok = { data: { ok: true, monthly: [{ m: '2026-07', tyre: 7, maintenance: 3 }] }, error: null }
+    h.state.rpc.get_maint_tyre_split = undefined
+    const orig = h.supabase.rpc
+    h.supabase.rpc = (name, args) => {
+      if (name !== 'get_maint_tyre_split') return orig(name, args)
+      n += 1
+      return Promise.resolve(n === 1 ? { data: null, error: { message: 'boom', code: '57014' } } : ok)
+    }
+    try {
+      const out = await loadCostSplit({ now: NOW, site: 'NHC' })
+      expect(out.source).toBe('server_rpc')
+      expect(out.tyre).toBe(7)
+      expect(n).toBe(2)
+    } finally { h.supabase.rpc = orig }
+  })
+
+  it('two identical calls at once share one request', async () => {
+    h.state.rpc.get_maint_tyre_split = { data: { ok: true, monthly: [{ m: '2026-07', tyre: 1, maintenance: 2 }] }, error: null }
+    const [a, b] = await Promise.all([loadCostSplit({ now: NOW, site: 'NHC' }), loadCostSplit({ now: NOW, site: 'NHC' })])
+    expect(a).toBe(b)
+    expect(h.state.rpcCalls.filter((c) => c.name === 'get_maint_tyre_split')).toHaveLength(1)
+  })
+
   it('RPC returns ok:false -> falls through to legacy (does not trust a non-ok payload)', async () => {
     h.state.rpc.get_maint_tyre_split = { data: { ok: false, reason: 'unavailable' }, error: null }
     h.state.tables.tyre_records = { data: [{ cost_per_tyre: 10, qty: 3, issue_date: '2026-07-05' }], error: null }

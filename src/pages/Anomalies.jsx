@@ -109,34 +109,41 @@ export default function Anomalies() {
         if (toDate) q = q.lte('issue_date', toDate)
         return q
       }
-      const { data, error: err, truncated: tyreTruncated } = await fetchAllPages(buildTyres, { max: TYRE_SCAN_CAP })
-      if (err) throw err
-      const rows = data || []
+      // Started now and awaited below, so the tyre and workshop reads run side
+      // by side instead of one after the other (each is many pages long).
+      const tyresP = fetchAllPages(buildTyres, { max: TYRE_SCAN_CAP })
 
       // Workshop visits are unioned from tyre-change events + work_orders (when
       // present). The work_orders read is best-effort so an empty/blocked table
       // never breaks the page.
       let workOrders = []
-      let partial = !!tyreTruncated
-      try {
-        const buildWo = (from, to) => {
-          let wq = supabase
-            .from('work_orders')
-            .select('id, asset_no, tyre_serial, work_type, site, country, opened_at, total_cost')
-            .not('opened_at', 'is', null)
-            .order('opened_at', { ascending: false })
-            .order('id')
-            .range(from, to)
-          if (activeCountry !== 'All' && activeCountry) wq = wq.eq('country', activeCountry)
-          if (fromDate) wq = wq.gte('opened_at', fromDate)
-          if (toDate) wq = wq.lte('opened_at', `${toDate}T23:59:59`)
-          return wq
-        }
-        const { data: wo, error: woError, truncated: woTruncated } = await fetchAllPages(buildWo, { max: WORK_ORDER_SCAN_CAP })
-        if (woError) throw woError
-        workOrders = wo || []
-        partial = partial || !!woTruncated
-      } catch { if (!stale()) setSourceWarning('Workshop records could not be loaded. Visit counts and anomaly results are incomplete; retry the scan.') }
+      let woPartial = false
+      const woP = (async () => {
+        try {
+          const buildWo = (from, to) => {
+            let wq = supabase
+              .from('work_orders')
+              .select('id, asset_no, tyre_serial, work_type, site, country, opened_at, total_cost')
+              .not('opened_at', 'is', null)
+              .order('opened_at', { ascending: false })
+              .order('id')
+              .range(from, to)
+            if (activeCountry !== 'All' && activeCountry) wq = wq.eq('country', activeCountry)
+            if (fromDate) wq = wq.gte('opened_at', fromDate)
+            if (toDate) wq = wq.lte('opened_at', `${toDate}T23:59:59`)
+            return wq
+          }
+          const { data: wo, error: woError, truncated: woTruncated } = await fetchAllPages(buildWo, { max: WORK_ORDER_SCAN_CAP })
+          if (woError) throw woError
+          workOrders = wo || []
+          woPartial = !!woTruncated
+        } catch { if (!stale()) setSourceWarning('Workshop records could not be loaded. Visit counts and anomaly results are incomplete; retry the scan.') }
+      })()
+
+      const [{ data, error: err, truncated: tyreTruncated }] = await Promise.all([tyresP, woP])
+      if (err) throw err
+      const rows = data || []
+      const partial = !!tyreTruncated || woPartial
 
       const engine = detectAnomalies(rows)
       const dq = detectDataQuality(rows)

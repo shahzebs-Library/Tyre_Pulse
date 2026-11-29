@@ -31,6 +31,7 @@ library;
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
+import 'package:tyre_pulse/core/network/settle_all.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/network/supabase_gateway.dart';
 import 'package:tyre_pulse/core/network/supabase_tables.dart';
@@ -304,34 +305,20 @@ final class AssetInsightsRepository {
     final String toIso = AssetCostPeriod.isoDay(period.to);
     final String periodFrom = AssetCostPeriod.isoDay(period.from);
 
-    final PagedRows<Map<String, dynamic>> linePage;
-    try {
-      linePage = await _source.costLines(
-        scope,
-        fromIso: fromIso,
-        toIso: toIso,
-      );
-    } on SupabaseFailure catch (failure) {
-      throw failure.error;
-    }
-    final List<Map<String, dynamic>> lineRows = linePage.rows;
-    bool truncated = linePage.truncated;
-
-    List<Map<String, dynamic>> cardRows = const <Map<String, dynamic>>[];
     bool labourIncluded = scope.country != null;
-    if (labourIncluded) {
-      try {
-        final PagedRows<Map<String, dynamic>> cardPage = await _source.jobCards(
-          scope,
-          fromIso: fromIso,
-          toIso: toIso,
-        );
-        cardRows = cardPage.rows;
-        truncated = truncated || cardPage.truncated;
-      } on Object {
-        labourIncluded = false;
-      }
-    }
+
+    // The four reads are independent, so they go out together: one round
+    // trip instead of four. Each is still judged exactly as before - the
+    // expense grid's failure is the one that reaches the screen.
+    final Future<PagedRows<Map<String, dynamic>>> linesRead =
+        Future<PagedRows<Map<String, dynamic>>>.sync(
+      () => _source.costLines(scope, fromIso: fromIso, toIso: toIso),
+    );
+    final Future<PagedRows<Map<String, dynamic>>>? cardsRead = labourIncluded
+        ? Future<PagedRows<Map<String, dynamic>>>.sync(
+            () => _source.jobCards(scope, fromIso: fromIso, toIso: toIso),
+          )
+        : null;
 
     Future<List<AssetMeterReading>> meters({required bool hours}) async {
       try {
@@ -355,8 +342,35 @@ final class AssetInsightsRepository {
       }
     }
 
-    final List<AssetMeterReading> odometer = await meters(hours: false);
-    final List<AssetMeterReading> hours = await meters(hours: true);
+    final Future<List<AssetMeterReading>> odometerRead = meters(hours: false);
+    final Future<List<AssetMeterReading>> hoursRead = meters(hours: true);
+    await settleAll(<Future<Object?>>[
+      linesRead,
+      if (cardsRead != null) cardsRead,
+    ]);
+
+    final PagedRows<Map<String, dynamic>> linePage;
+    try {
+      linePage = await linesRead;
+    } on SupabaseFailure catch (failure) {
+      throw failure.error;
+    }
+    final List<Map<String, dynamic>> lineRows = linePage.rows;
+    bool truncated = linePage.truncated;
+
+    List<Map<String, dynamic>> cardRows = const <Map<String, dynamic>>[];
+    if (cardsRead != null) {
+      try {
+        final PagedRows<Map<String, dynamic>> cardPage = await cardsRead;
+        cardRows = cardPage.rows;
+        truncated = truncated || cardPage.truncated;
+      } on Object {
+        labourIncluded = false;
+      }
+    }
+
+    final List<AssetMeterReading> odometer = await odometerRead;
+    final List<AssetMeterReading> hours = await hoursRead;
 
     return AssetFinancialData(
       labourIncluded: labourIncluded,
@@ -400,10 +414,20 @@ final class AssetInsightsRepository {
         if (sources.contains(s)) s,
     ];
     AppError? firstError;
-    for (final AssetTimelineFilter source in requested) {
+    // Every source is read at once - one round trip, not one per source -
+    // then folded in the same order as before.
+    final List<Future<List<Map<String, dynamic>>>> reads =
+        <Future<List<Map<String, dynamic>>>>[
+      for (final AssetTimelineFilter source in requested)
+        Future<List<Map<String, dynamic>>>.sync(
+          () => _source.timelineRows(scope, source, fromIso: fromIso),
+        ),
+    ];
+    await settleAll(reads);
+    for (int i = 0; i < requested.length; i++) {
+      final AssetTimelineFilter source = requested[i];
       try {
-        final List<Map<String, dynamic>> rows =
-            await _source.timelineRows(scope, source, fromIso: fromIso);
+        final List<Map<String, dynamic>> rows = await reads[i];
         for (final Map<String, dynamic> row in rows) {
           switch (source) {
             case AssetTimelineFilter.workOrders:

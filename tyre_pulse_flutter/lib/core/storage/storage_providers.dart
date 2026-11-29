@@ -7,7 +7,10 @@
 /// be reasoned about on their own. This file only assembles them.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:tyre_pulse/core/network/supabase_client_provider.dart';
 import 'package:tyre_pulse/core/storage/private_storage_reference_resolver.dart';
 import 'package:tyre_pulse/core/storage/secure_key_value_store.dart';
@@ -42,9 +45,29 @@ final Provider<PrivateStorageReferenceResolver>
   ),
 );
 
+/// How long a minted photo link is reused after the last screen showing it
+/// closes: one minute short of the link's own lifetime, so a reused link is
+/// never handed out after it has expired.
+const Duration privateStorageImageUrlReuse =
+    Duration(seconds: privateStorageSignedUrlTtlSeconds - 60);
+
+/// A signed link for one private photo.
+///
+/// The link is kept for [privateStorageImageUrlReuse] once minted. Without
+/// that, every reopen of a list - or a thumbnail scrolled away and back -
+/// asked the server for a NEW link, and a new link is a new image to the
+/// app's image cache, so the same photo was signed and downloaded again
+/// each time. A failed signing is not kept: the next view asks again.
 final privateStorageImageUrlProvider =
     FutureProvider.autoDispose.family<String, String>(
-  (ref, reference) =>
-      ref.watch(privateStorageReferenceResolverProvider).resolve(reference),
+  (ref, reference) async {
+    final PrivateStorageReferenceResolver resolver =
+        ref.watch(privateStorageReferenceResolverProvider);
+    final String url = await resolver.resolve(reference);
+    final KeepAliveLink link = ref.keepAlive();
+    final Timer expiry = Timer(privateStorageImageUrlReuse, link.close);
+    ref.onDispose(expiry.cancel);
+    return url;
+  },
   retry: (int retryCount, Object error) => null,
 );

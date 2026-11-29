@@ -720,32 +720,33 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
                   _ListBannerView(banner: banner, copy: copy),
                   const SizedBox(height: TpSpace.sm),
                 ],
-                // Equal-height tiles: a label that wraps (e.g. "Need reorder") must
-                // not push its tile out of line with the others.
-                // Summary tiles hold a number and a short label: text is capped at
-                // 1.5x here so "Need reorder" is not cut to "Need reo..." at 2x;
-                // the list below follows the full setting.
-                MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.5,
-                  child: IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        Expanded(
-                          child:
-                              _Metric(value: rows.length, label: copy('items')),
-                        ),
-                        const SizedBox(width: TpSpace.sm),
-                        Expanded(
-                          child: _Metric(value: low, label: copy('reorder')),
-                        ),
-                        const SizedBox(width: TpSpace.sm),
-                        Expanded(
-                          child: _Metric(value: stale, label: copy('notToday')),
-                        ),
-                      ],
+                // One compact strip (owner, 2026-11-29): number and label on
+                // one line each, so "Need reorder" never wraps into a tall
+                // tile. A tap on a count opens that filter.
+                _SummaryStrip(
+                  segments: <_Segment>[
+                    _Segment(
+                      key: 'items',
+                      value: rows.length,
+                      label: copy('items'),
+                      filter: StockCountFilter.all,
                     ),
-                  ),
+                    _Segment(
+                      key: 'reorder',
+                      value: low,
+                      label: copy('reorder'),
+                      filter: StockCountFilter.low,
+                      tone: low > 0 ? TpStatus.warning : null,
+                    ),
+                    _Segment(
+                      key: 'notToday',
+                      value: stale,
+                      label: copy('notToday'),
+                      filter: StockCountFilter.stale,
+                    ),
+                  ],
+                  selected: _filter,
+                  onSelect: (StockCountFilter f) => setState(() => _filter = f),
                 ),
                 const SizedBox(height: TpSpace.md),
                 TextField(
@@ -805,26 +806,32 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
                   ),
                 ],
                 const SizedBox(height: TpSpace.sm),
-                // Chips, not a segmented bar: at large text each label wraps
-                // inside its own chip instead of being clipped by the bar.
-                Wrap(
+                // One row of chips that scrolls sideways: never a second row,
+                // and at large text a chip grows instead of being clipped.
+                SingleChildScrollView(
                   key: const Key('stock.filters'),
-                  spacing: TpSpace.xs,
-                  runSpacing: TpSpace.xs,
-                  children: <Widget>[
-                    for (final (StockCountFilter f, String label)
-                        in <(StockCountFilter, String)>[
-                      (StockCountFilter.all, copy('all')),
-                      (StockCountFilter.low, copy('low')),
-                      (StockCountFilter.stale, copy('stale')),
-                    ])
-                      ChoiceChip(
-                        key: Key('stock.filter.${f.name}'),
-                        label: Text(label),
-                        selected: _filter == f,
-                        onSelected: (_) => setState(() => _filter = f),
-                      ),
-                  ],
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: <Widget>[
+                      for (final (StockCountFilter f, String label)
+                          in <(StockCountFilter, String)>[
+                        (StockCountFilter.all, copy('all')),
+                        (StockCountFilter.low, copy('low')),
+                        (StockCountFilter.stale, copy('stale')),
+                      ])
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            end: TpSpace.xs,
+                          ),
+                          child: ChoiceChip(
+                            key: Key('stock.filter.${f.name}'),
+                            label: Text(label),
+                            selected: _filter == f,
+                            onSelected: (_) => setState(() => _filter = f),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: TpSpace.md),
               ],
@@ -1266,34 +1273,118 @@ final class _AddOutcome {
   final String message;
 }
 
-class _Metric extends StatelessWidget {
-  const _Metric({required this.value, required this.label});
+/// One count in the summary strip.
+@immutable
+class _Segment {
+  const _Segment({
+    required this.key,
+    required this.value,
+    required this.label,
+    required this.filter,
+    this.tone,
+  });
+  final String key;
   final int value;
   final String label;
+  final StockCountFilter filter;
 
-  @override
-  Widget build(BuildContext context) => TpCard(
-        padding: const EdgeInsets.all(TpSpace.md),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Text('$value', style: Theme.of(context).textTheme.headlineSmall),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      );
+  /// Colours the number when it needs attention (`null` = normal ink).
+  final TpStatus? tone;
 }
 
-/// One stock line in the list, three short lines so the part is clear at a
+/// The list's summary as one short strip: three counts, each a number and
+/// a one-line label, divided by hairlines. A tap filters the list.
+class _SummaryStrip extends StatelessWidget {
+  const _SummaryStrip({
+    required this.segments,
+    required this.selected,
+    required this.onSelect,
+  });
+  final List<_Segment> segments;
+  final StockCountFilter selected;
+  final ValueChanged<StockCountFilter> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    return TpCard(
+      key: const Key('stock.summary'),
+      padding: EdgeInsets.zero,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int i = 0; i < segments.length; i++) ...<Widget>[
+              if (i > 0)
+                VerticalDivider(
+                  width: TpBorderWidth.hairline,
+                  thickness: TpBorderWidth.hairline,
+                  color: palette.border,
+                ),
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: selected == segments[i].filter,
+                  label: '${segments[i].value} ${segments[i].label}',
+                  excludeSemantics: true,
+                  child: InkWell(
+                    key: Key('stock.summary.${segments[i].key}'),
+                    onTap: () => onSelect(segments[i].filter),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: TpSpace.xs,
+                        vertical: TpSpace.sm,
+                      ),
+                      // Scales down rather than wrapping or clipping when a
+                      // label is long or the text is very large.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text.rich(
+                          TextSpan(
+                            children: <InlineSpan>[
+                              TextSpan(
+                                text: '${segments[i].value}',
+                                style: text.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: segments[i].tone == null
+                                      ? palette.text
+                                      : palette
+                                          .forStatus(segments[i].tone!)
+                                          .base,
+                                  fontFeatures: const <FontFeature>[
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                              TextSpan(
+                                text: ' ${segments[i].label}',
+                                style: text.bodySmall?.copyWith(
+                                  color: palette.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          maxLines: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One stock line in the list, four short lines so the part is clear at a
 /// glance: the name (at most two lines), part number and brand (else SKU /
-/// ERP code), and bin and site with the genuine status. A 60dp thumbnail on
-/// the left (tap = full screen photo) and the quantity with its unit and a
-/// status dot on the right. About 88-104dp tall at normal text; at large
+/// ERP code), bin and site, then the genuine status beside the count status
+/// (a dot and its word). A 60dp thumbnail on the left (tap = full screen
+/// photo) and the quantity with its unit on the right. About 88-104dp tall at normal text; at large
 /// text it grows and the part number and bin lines wrap instead of clipping.
 /// Long-press records "Matches" (see _StockCountScreenState._quickMatches).
 class _StockRow extends ConsumerWidget {
@@ -1364,7 +1455,7 @@ class _StockRow extends ConsumerWidget {
     final (Color dot, bool hollow, String dotLabel) = switch (status) {
       'Critical' => (palette.critical.base, false, copy('Critical')),
       'Low' => (palette.warning.base, false, copy('Low')),
-      _ when !countedToday => (palette.textSecondary, true, copy('stale')),
+      _ when !countedToday => (palette.textSecondary, true, copy('notToday')),
       _ => (palette.ok.base, false, copy('countedToday')),
     };
     final TextStyle? muted =
@@ -1444,26 +1535,42 @@ class _StockRow extends ConsumerWidget {
                         maxLines: large ? null : 1,
                         overflow: large ? null : TextOverflow.ellipsis,
                       ),
-                    const SizedBox(height: 2),
-                    // Place and genuine chip share a line when they fit;
-                    // otherwise the chip moves under the place (never
-                    // clipped, never overflowing).
-                    LayoutBuilder(
-                      builder: (BuildContext context, BoxConstraints box) =>
-                          Wrap(
-                        spacing: TpSpace.xs,
-                        runSpacing: 2,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: <Widget>[
-                          if (whereText != null)
-                            ConstrainedBox(
-                              constraints:
-                                  BoxConstraints(maxWidth: box.maxWidth),
-                              child: whereText,
+                    if (whereText != null) whereText,
+                    const SizedBox(height: TpSpace.xs),
+                    // Last line: genuine and count status side by side, the
+                    // status moving under the chip when they do not fit.
+                    Wrap(
+                      spacing: TpSpace.sm,
+                      runSpacing: TpSpace.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        chip,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Container(
+                              key: Key('stock.dot.${item.id}'),
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: hollow ? null : dot,
+                                border: hollow
+                                    ? Border.all(color: dot, width: 2)
+                                    : null,
+                              ),
                             ),
-                          chip,
-                        ],
-                      ),
+                            const SizedBox(width: TpSpace.xs),
+                            Flexible(
+                              child: Text(
+                                dotLabel,
+                                key: Key('stock.statusText.${item.id}'),
+                                style: muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -1489,17 +1596,6 @@ class _StockRow extends ConsumerWidget {
                       ],
                     ),
                     key: Key('stock.qty.${item.id}'),
-                  ),
-                  const SizedBox(height: TpSpace.xs),
-                  Container(
-                    key: Key('stock.dot.${item.id}'),
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: hollow ? null : dot,
-                      border: hollow ? Border.all(color: dot, width: 2) : null,
-                    ),
                   ),
                 ],
               ),

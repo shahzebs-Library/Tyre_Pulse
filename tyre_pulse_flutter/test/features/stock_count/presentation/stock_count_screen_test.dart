@@ -153,9 +153,24 @@ final class _StoreRepo implements StoreItemRepository {
 
 /// Opens a line's item card, where the count actions are.
 Future<void> _openLine(WidgetTester tester, String id) async {
-  await tester.ensureVisible(find.byKey(Key('stock.item.$id')));
+  // The list is lazy: a line below the fold is built only once scrolled to.
+  if (find.byKey(Key('stock.item.$id')).evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      find.byKey(Key('stock.item.$id')),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+  }
+  // Tap the name: at very large text a whole line can be taller than the
+  // screen, so its centre may sit off screen.
+  await tester.ensureVisible(find.byKey(Key('stock.name.$id')));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(Key('stock.item.$id')));
+  await tester.tap(find.byKey(Key('stock.name.$id')));
   await tester.pumpAndSettle();
 }
 
@@ -474,7 +489,9 @@ void main() {
       if (scale == 1) {
         // The test font draws every glyph full-width, so a name wraps sooner
         // than with real fonts (the 360dp screenshots measure ~96dp).
-        expect(h, inInclusiveRange(76, 112), reason: 'compact, not tall');
+        // Four short lines (owner, 2026-11-29): name, part · brand, where,
+        // then genuine + count status.
+        expect(h, inInclusiveRange(76, 160), reason: 'compact, not tall');
       }
       // Part line falls back to the ERP code and says when no brand is
       // known (never a guess); where = bin and site.

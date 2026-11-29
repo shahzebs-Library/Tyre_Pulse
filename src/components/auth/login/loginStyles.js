@@ -1,7 +1,7 @@
 /**
- * Sign-in page styles, in the marketing site's system: asphalt #161616,
- * signal yellow #FFC629 used as a FILL behind dark text only (never as text on
- * white), Archivo for the headline, Inter for everything else. The photo panel
+ * Sign-in page styles: charcoal #15181c (never black) with the brand green
+ * #16a34a as the one accent (white text on the fill), Archivo for the
+ * headline, Inter for everything else. The photo panel
  * is fixed in both themes; the form side flips with `html.light`. The card
  * re-points the shared --login-* tokens so the forgot / sign-up / pending
  * markup inherits the palette. Every text token is >= 4.5:1 on its surface.
@@ -9,23 +9,23 @@
 export const LOGIN_PAGE_CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&display=swap');
 .tpl-shell {
-  --tpl-accent: #ffc629;
-  --tpl-accent-hover: #ffd451;
-  --tpl-on-accent: #161616;
-  --tpl-accent-soft: rgba(255,198,41,0.14);
-  --tpl-ring: rgba(255,198,41,0.38);
+  --tpl-accent: #16a34a;
+  --tpl-accent-hover: #15803d;
+  --tpl-on-accent: #ffffff;
+  --tpl-accent-soft: rgba(22,163,74,0.14);
+  --tpl-ring: rgba(34,197,94,0.38);
   --tpl-ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --tpl-panel-bg: #161616;
-  --tpl-card-border: #34342f;
-  --tpl-text: #f4f4f0;
-  --tpl-dim: #c9c9c2;
-  --tpl-faint: #a3a39b;
-  --tpl-input: #1f1f1d;
-  --tpl-input-border: #3d3d38;
-  --tpl-input-focus: #ffc629;
-  --tpl-link: #ffc629;
+  --tpl-panel-bg: #15181c;
+  --tpl-card-border: #333a42;
+  --tpl-text: #f4f5f6;
+  --tpl-dim: #c3c8cf;
+  --tpl-faint: #a0a7b0;
+  --tpl-input: #1e2227;
+  --tpl-input-border: #3a4048;
+  --tpl-input-focus: #22c55e;
+  --tpl-link: #4ade80;
   --tpl-danger: #f97066;
-  --tpl-seg: #1f1f1d;
+  --tpl-seg: #1e2227;
   min-height: 100vh; display: grid; grid-template-columns: 1fr;
   background: var(--tpl-panel-bg);
   font-family: 'Inter', system-ui, sans-serif;
@@ -33,13 +33,13 @@ export const LOGIN_PAGE_CSS = `
 html.light .tpl-shell {
   --tpl-panel-bg: #ffffff;
   --tpl-card-border: #e4e4de;
-  --tpl-text: #161616;
+  --tpl-text: #15181c;
   --tpl-dim: #56564f;
   --tpl-faint: #6b6b63;
   --tpl-input: #ffffff;
   --tpl-input-border: #d3d3cb;
-  --tpl-input-focus: #161616;
-  --tpl-link: #8a5a00;
+  --tpl-input-focus: #15803d;
+  --tpl-link: #15803d;
   --tpl-danger: #b42318;
   --tpl-seg: #f4f4f1;
 }
@@ -62,7 +62,7 @@ html.light .tpl-shell {
 /* ── Photo panel (fixed in both themes) ─────────────────── */
 .tpl-hero {
   position: relative; overflow: hidden; isolation: isolate; color: #fff;
-  background: #0d1117; padding: 18px 16px 26px; min-height: 260px;
+  background: #15181c; padding: 18px 16px 26px; min-height: 260px;
   display: flex; flex-direction: column;
 }
 .tpl-hero-bg {
@@ -82,7 +82,7 @@ html.light .tpl-shell {
 .tpl-wordmark { font-family: 'Archivo', 'Inter', system-ui, sans-serif; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; color: #fff; direction: ltr; unicode-bidi: isolate; }
 .tpl-lang { display: inline-flex; margin-inline-start: auto; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(0,0,0,0.35); backdrop-filter: blur(6px); }
 .tpl-lang button { min-width: 44px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: rgba(255,255,255,0.8); font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 160ms ease, color 160ms ease; }
-.tpl-lang button[aria-pressed="true"] { background: #ffc629; color: #161616; }
+.tpl-lang button[aria-pressed="true"] { background: #16a34a; color: #ffffff; }
 .tpl-hero-body { margin-top: auto; padding-top: 48px; }
 .tpl-title {
   margin: 0; max-width: 15ch; color: #fff; text-wrap: balance;
@@ -90,7 +90,7 @@ html.light .tpl-shell {
   font-size: clamp(1.7rem, 7vw, 2.2rem); line-height: 1; font-weight: 800; letter-spacing: -0.035em;
   animation: tpl-rise 700ms var(--tpl-ease) 200ms both;
 }
-.tpl-bar { display: block; width: 56px; height: 5px; margin-top: 18px; background: #ffc629; transform-origin: left center; animation: tpl-grow 600ms var(--tpl-ease) 650ms both; }
+.tpl-bar { display: block; width: 56px; height: 5px; margin-top: 18px; background: #16a34a; transform-origin: left center; animation: tpl-grow 600ms var(--tpl-ease) 650ms both; }
 [dir="rtl"] .tpl-bar { transform-origin: right center; }
 .tpl-lead { display: none; margin: 16px 0 0; max-width: 40ch; font-size: 16px; line-height: 1.55; color: rgba(255,255,255,0.86); animation: tpl-rise 700ms var(--tpl-ease) 380ms both; }
 @keyframes tpl-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -119,8 +119,8 @@ html.light .tpl-shell {
 
 .tpl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .tpl-check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; color: var(--tpl-dim); cursor: pointer; }
-.tpl-check input { width: 18px; height: 18px; accent-color: #161616; }
-html:not(.light) .tpl-check input { accent-color: #ffc629; }
+.tpl-check input { width: 18px; height: 18px; accent-color: #15803d; }
+html:not(.light) .tpl-check input { accent-color: #22c55e; }
 .tpl-link-btn { min-height: 44px; background: none; border: 0; padding: 0; color: var(--tpl-link); font-size: 13px; font-weight: 700; cursor: pointer; }
 .tpl-link-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
 .tpl-primary { width: 100%; min-height: 50px; margin-top: 4px; border: 0; border-radius: 8px; background: var(--tpl-accent); color: var(--tpl-on-accent); font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: background-color 160ms ease, transform 140ms var(--tpl-ease); }
@@ -157,8 +157,8 @@ html:not(.light) .tpl-check input { accent-color: #ffc629; }
 .tpl-banner.danger { color: var(--tpl-danger); background: rgba(240,68,56,0.08); border: 1px solid rgba(240,68,56,0.28); }
 .tpl-net { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: var(--tpl-danger); margin-inline-end: auto; }
 
-.tpl-shell button:focus-visible, .tpl-shell a:focus-visible, .tpl-shell input:focus-visible { outline: 3px solid #161616; outline-offset: 2px; box-shadow: 0 0 0 5px #ffc629; }
-html:not(.light) .tpl-side button:focus-visible, html:not(.light) .tpl-side a:focus-visible, .tpl-hero button:focus-visible { outline-color: #ffc629; box-shadow: none; }
+.tpl-shell button:focus-visible, .tpl-shell a:focus-visible, .tpl-shell input:focus-visible { outline: 3px solid #15803d; outline-offset: 2px; box-shadow: 0 0 0 5px rgba(34,197,94,0.35); }
+html:not(.light) .tpl-side button:focus-visible, html:not(.light) .tpl-side a:focus-visible, .tpl-hero button:focus-visible { outline-color: #22c55e; box-shadow: none; }
 .tpl-shell input:focus-visible { outline: none; }
 [dir="rtl"] .tpl-shell .tp-dir-icon { transform: scaleX(-1); }
 

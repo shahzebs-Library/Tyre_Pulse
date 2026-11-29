@@ -11,6 +11,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
@@ -145,7 +146,7 @@ class _Banner extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: TpSpace.sm),
       child: Material(
-        color: Theme.of(context).colorScheme.secondaryContainer,
+        color: TpPalette.of(context).surfaceAlt,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),

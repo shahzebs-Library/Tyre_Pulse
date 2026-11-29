@@ -211,11 +211,10 @@ class WashStepCard extends StatelessWidget {
       WashStepState.todo => palette.primary,
     };
     return TpCard(
-      borderColor: state == WashStepState.attention
-          ? palette.warning.base
-          : (state == WashStepState.done
-              ? palette.ok.base.withValues(alpha: 0.45)
-              : null),
+      // A finished step keeps the normal card border; its tick says done
+      // (owner, 2026-11-29: no tinted cards). Only attention is outlined.
+      borderColor:
+          state == WashStepState.attention ? palette.warning.base : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

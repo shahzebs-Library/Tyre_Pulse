@@ -104,5 +104,11 @@
   "days": {
     "one": "{n} day",
     "other": "{n} days"
+  },
+  "page": {
+    "subtitle": "Case workflow board across every workstream. {scope}",
+    "empty": "There are no case records for {scope}. New cases appear here as incidents are filed.",
+    "title": "Accident Cases",
+    "emptyTitle": "No accident cases in scope"
   }
 }

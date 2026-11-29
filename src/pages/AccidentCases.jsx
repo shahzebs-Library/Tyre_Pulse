@@ -351,8 +351,8 @@ export default function AccidentCases() {
   // ── tri-state chrome ────────────────────────────────────────────────────────
   const header = (
     <PageHeader
-      title="Accident Cases"
-      subtitle={`Case workflow board across every workstream. ${scope}`}
+      title={t('accidentCases.page.title')}
+      subtitle={t('accidentCases.page.subtitle', { scope })}
       icon={FolderKanban}
       onRefresh={load}
       refreshing={loading}
@@ -417,9 +417,9 @@ export default function AccidentCases() {
         {header}
         <div className="card p-8 space-y-2 text-center">
           <CheckCircle2 size={22} className="mx-auto text-emerald-400" />
-          <p className="text-sm font-semibold text-[var(--text-primary)]">No accident cases in scope</p>
+          <p className="text-sm font-semibold text-[var(--text-primary)]">{t('accidentCases.page.emptyTitle')}</p>
           <p className="text-xs text-[var(--text-muted)]">
-            There are no case records for {scope}. New cases appear here as incidents are filed.
+            {t('accidentCases.page.empty', { scope })}
           </p>
         </div>
       </div>

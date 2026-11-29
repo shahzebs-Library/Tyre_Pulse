@@ -117,7 +117,7 @@ function Tile({ label, value, sub }) {
   )
 }
 
-const inputCls = 'w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs font-mono text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+const inputCls = 'w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs font-mono text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
 
 export function RaiseDialog({ open, onClose, min, latest, adoption, onSaved, logAction }) {
   const [value, setValue] = useState(min || latest || '')

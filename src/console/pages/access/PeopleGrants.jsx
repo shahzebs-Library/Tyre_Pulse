@@ -39,7 +39,7 @@ function toIsoEnd(dateStr) {
   return Number.isFinite(d.getTime()) ? d.toISOString() : null
 }
 
-const inputCls = 'px-2 py-1 rounded-md bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+const inputCls = 'px-2 py-1 rounded-md bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
 
 export default function PeopleGrants({ grants, profiles, loading, error, onRetry, onChanged, focusUserId = '' }) {
   const [search, setSearch] = useState('')
@@ -179,7 +179,7 @@ export default function PeopleGrants({ grants, profiles, loading, error, onRetry
       {err && <div className="mb-2"><Note tone="danger">{err}</Note></div>}
 
       {ticked.length > 0 && (
-        <div className="mb-3 rounded-lg border border-orange-700/40 bg-orange-500/5 p-2 flex flex-wrap items-center gap-2 text-xs">
+        <div className="mb-3 rounded-lg border border-green-700/40 bg-green-500/5 p-2 flex flex-wrap items-center gap-2 text-xs">
           <span className="text-gray-300">{ticked.length} selected ({peopleTicked} {peopleTicked === 1 ? 'person' : 'people'})</span>
           <label className="inline-flex items-center gap-1 text-gray-400">
             <CalendarClock size={12} aria-hidden="true" /> End date
@@ -241,7 +241,7 @@ export default function PeopleGrants({ grants, profiles, loading, error, onRetry
                     <>
                       <Td><Badge tone={r.d.surface === 'phone' ? 'info' : 'default'}>{r.d.surface === 'phone' ? 'Phone' : 'Web'}</Badge></Td>
                       <Td nowrap><Badge tone={r.effect === 'revoke' ? 'danger' : 'good'}>{r.d.effectLabel}</Badge> <span className="text-gray-500">{r.capability || 'view'}</span></Td>
-                      <Td nowrap>{r.d.ends ? <span className={r.d.expired ? 'text-gray-500 line-through' : ''}>{r.d.ends}</span> : <span className="text-orange-300">No end date</span>}</Td>
+                      <Td nowrap>{r.d.ends ? <span className={r.d.expired ? 'text-gray-500 line-through' : ''}>{r.d.ends}</span> : <span className="text-green-300">No end date</span>}</Td>
                       <Td><span className="text-gray-500">{r.note || 'N/A'}</span></Td>
                       <Td align="right" nowrap>
                         {confirmId === r.id ? (
@@ -304,7 +304,7 @@ function AddException({ profiles, onCancel, onSave, busy }) {
         <Select ariaLabel="Where" value={phoneOnly ? 'mobile' : scope} onChange={setScope} options={SCOPE_OPTIONS} disabled={phoneOnly} />
         <span className="flex items-center gap-1.5">
           <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className={`${inputCls} flex-1`} aria-label="End date (optional)" />
-          {end && <button type="button" onClick={() => setEnd('')} className="text-[11px] text-gray-500 hover:text-gray-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">No end date</button>}
+          {end && <button type="button" onClick={() => setEnd('')} className="text-[11px] text-gray-500 hover:text-gray-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">No end date</button>}
         </span>
       </div>
       <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Reason (required)" aria-label="Reason"

@@ -44,7 +44,7 @@ export default function FeedFileHelp({ src, country }) {
   return (
     <div className="space-y-2 text-[11px]">
       <div className="flex items-start gap-2">
-        <FileSpreadsheet size={13} className="text-orange-400 mt-0.5 shrink-0" />
+        <FileSpreadsheet size={13} className="text-green-400 mt-0.5 shrink-0" />
         <div className="min-w-0">
           <p className="text-gray-300">
             Upload the <span className="text-gray-100">{help.sourceFile}</span>
@@ -110,7 +110,7 @@ export default function FeedFileHelp({ src, country }) {
 
       {help.notes && (
         <details className="text-gray-500">
-          <summary className="cursor-pointer hover:text-gray-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">What else to watch for</summary>
+          <summary className="cursor-pointer hover:text-gray-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">What else to watch for</summary>
           <p className="mt-1 leading-relaxed text-gray-400">{help.notes}</p>
         </details>
       )}

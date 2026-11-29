@@ -40,7 +40,7 @@ import { navChanges, moveItemTo, moveGroupTo, describeLayout } from './navigatio
 
 // Small square icon button in the console gray family (slate stays dark in
 // light mode, so it is not used here).
-const ICON_BTN = 'w-7 h-7 flex items-center justify-center rounded-md border border-gray-800 text-gray-400 hover:bg-gray-800 hover:text-gray-200 transition-colors disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+const ICON_BTN = 'w-7 h-7 flex items-center justify-center rounded-md border border-gray-800 text-gray-400 hover:bg-gray-800 hover:text-gray-200 transition-colors disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
 const TABS = ['editor', 'changes', 'versions']
 const EMPTY_LAYOUT = { version: 1, groups: [], items: [] }
 const SHOW_OPTS = [
@@ -449,11 +449,11 @@ export default function ConsoleNavigation({ tabParam = 'tab' } = {}) {
                               aria-label={`Rename ${g.defaultLabel}`}
                               onBlur={(e) => { renameGroup(gIdx, e.target.value); setRenaming(null) }}
                               onKeyDown={(e) => { if (e.key === 'Enter') { renameGroup(gIdx, e.target.value); setRenaming(null) } if (e.key === 'Escape') setRenaming(null) }}
-                              className="flex-1 min-w-0 bg-gray-900 border border-gray-700 rounded px-2 py-1 text-sm text-gray-100 focus:border-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                              className="flex-1 min-w-0 bg-gray-900 border border-gray-700 rounded px-2 py-1 text-sm text-gray-100 focus:border-green-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
                             />
                           ) : (
                             <button type="button" onClick={() => setRenaming(g.key)} title="Rename group"
-                              className="flex-1 min-w-0 text-left inline-flex items-center gap-1.5 group rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                              className="flex-1 min-w-0 text-left inline-flex items-center gap-1.5 group rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                               <span className="sr-only">Rename group </span>
                               <span className="text-sm font-semibold text-gray-100 truncate">{g.label}</span>
                               {g.label !== g.defaultLabel && <Badge tone="accent">was {g.defaultLabel}</Badge>}
@@ -508,7 +508,7 @@ export default function ConsoleNavigation({ tabParam = 'tab' } = {}) {
                                         onChange={(e) => moveItemToGroup(gIdx, iIdx, e.target.value)}
                                         title="Move to group"
                                         aria-label={`Move ${it.label} to group`}
-                                        className="appearance-none h-7 pl-6 pr-2 rounded-md border border-gray-800 bg-gray-900 text-[11px] text-gray-300 hover:text-gray-100 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 max-w-[130px]"
+                                        className="appearance-none h-7 pl-6 pr-2 rounded-md border border-gray-800 bg-gray-900 text-[11px] text-gray-300 hover:text-gray-100 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 max-w-[130px]"
                                       >
                                         {groupOptions.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
                                       </select>

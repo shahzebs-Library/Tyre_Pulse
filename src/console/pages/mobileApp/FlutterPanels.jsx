@@ -4,7 +4,7 @@
  *   VersionHistoryPanel  - who changed the Flutter gate or release, and why
  *   RetiredAppPanel      - the retired Expo app's keys, read-only
  *
- * Kept in gray/orange/red/amber families so the console light theme applies.
+ * Kept in gray/green/red/amber families so the console light theme applies.
  */
 import { useMemo, useState } from 'react'
 import { GitBranch, History, Archive, ExternalLink } from 'lucide-react'
@@ -51,7 +51,7 @@ export function ReleasePipelinePanel({ latestVersion }) {
           <p className="text-[11px] text-gray-500">Release workflow</p>
           <p className="mt-0.5"><Code>{FLUTTER_APP.workflow}</Code></p>
           <a href={FLUTTER_APP.workflowUrl} target="_blank" rel="noopener noreferrer"
-            className="mt-2 inline-flex items-center gap-1 text-orange-400 hover:text-orange-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded">
+            className="mt-2 inline-flex items-center gap-1 text-green-400 hover:text-green-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded">
             Open the workflow on GitHub <ExternalLink size={12} aria-hidden="true" />
           </a>
           <p className="text-[11px] text-gray-500 mt-2">Production promotion is the owner&apos;s decision in Play Console only.</p>

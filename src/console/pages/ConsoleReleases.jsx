@@ -515,7 +515,7 @@ function RollbackDialog({ open, onClose, onDone, logAction, recorded }) {
         <span className="block text-[11px] font-semibold text-gray-400 mb-1">Roll back to (build or commit)</span>
         <input value={to} onChange={(e) => setTo(e.target.value)} list="rollback-previous" autoComplete="off" spellCheck={false}
           placeholder="e.g. 3bcfd28"
-          className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs font-mono text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+          className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs font-mono text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
         <datalist id="rollback-previous">{previous.map((v) => <option key={v} value={v} />)}</datalist>
       </label>
       <div className="rounded-xl border border-red-900/60 bg-red-950/20 p-3">

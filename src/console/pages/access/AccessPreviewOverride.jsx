@@ -348,7 +348,7 @@ export default function AccessPreviewOverride() {
                   <div className="w-11 h-11 rounded-full bg-gray-800 flex items-center justify-center shrink-0 text-sm font-semibold text-gray-300" aria-hidden="true">
                     {mode === 'user'
                       ? displayName(selectedUser).slice(0, 2).toUpperCase()
-                      : <KeyRound size={18} className="text-orange-400" />}
+                      : <KeyRound size={18} className="text-green-400" />}
                   </div>
                   <div className="min-w-0 flex-1">
                     <h3 className="text-base font-semibold text-gray-100 flex items-center gap-1.5">
@@ -486,18 +486,18 @@ function RolePicker({ permMap, error, refreshing, onRefresh, roleOptions, select
                     type="button"
                     onClick={() => onSelect(r)}
                     aria-pressed={on}
-                    className={`w-full text-left px-3 py-2.5 flex items-center gap-2.5 border-b border-gray-800/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 ${
-                      on ? 'bg-orange-950/30' : 'hover:bg-gray-900/60'
+                    className={`w-full text-left px-3 py-2.5 flex items-center gap-2.5 border-b border-gray-800/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-500 ${
+                      on ? 'bg-green-950/30' : 'hover:bg-gray-900/60'
                     }`}
                   >
                     <div className="w-8 h-8 rounded-lg bg-gray-800 flex items-center justify-center shrink-0" aria-hidden="true">
-                      <KeyRound size={14} className="text-orange-400" />
+                      <KeyRound size={14} className="text-green-400" />
                     </div>
                     <p className="min-w-0 flex-1 text-sm font-medium text-gray-100 truncate flex items-center gap-1.5">
                       {r}
                       {isFull && <Crown size={12} className="text-amber-400 shrink-0" aria-label="Full access" />}
                     </p>
-                    <ChevronRight size={14} className={`shrink-0 ${on ? 'text-orange-400' : 'text-gray-500'}`} aria-hidden="true" />
+                    <ChevronRight size={14} className={`shrink-0 ${on ? 'text-green-400' : 'text-gray-500'}`} aria-hidden="true" />
                   </button>
                 </li>
               )

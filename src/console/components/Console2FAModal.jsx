@@ -135,7 +135,7 @@ export default function Console2FAModal({ onClose }) {
               <p className="text-[10px] text-gray-500">TOTP via Google Authenticator or Authy</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" title="Close" className="rounded text-gray-500 hover:text-gray-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+          <button type="button" onClick={onClose} aria-label="Close" title="Close" className="rounded text-gray-500 hover:text-gray-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
             <X size={16} aria-hidden="true" />
           </button>
         </div>
@@ -154,7 +154,7 @@ export default function Console2FAModal({ onClose }) {
                   <p className="text-xs text-red-300 flex-1 min-w-0 break-words">{error}</p>
                   {loadFailed && (
                     <button type="button" onClick={() => { setError(null); load() }}
-                      className={`text-[11px] px-2 py-0.5 rounded border border-red-700/50 text-red-200 hover:bg-red-900/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500`}>
+                      className={`text-[11px] px-2 py-0.5 rounded border border-red-700/50 text-red-200 hover:bg-red-900/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500`}>
                       Retry
                     </button>
                   )}
@@ -193,7 +193,7 @@ export default function Console2FAModal({ onClose }) {
                             </div>
                             <button type="button" onClick={() => { setRemoveId(f.id); setStep('unenroll_confirm'); setError(null); setSuccess(null) }}
                               aria-label={`Remove ${f.friendly_name || 'Authenticator App'}`}
-                              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 text-[10px] px-2.5 py-1 rounded-lg bg-red-900/30 text-red-400 hover:bg-red-900/50 border border-red-700/40 transition-colors">
+                              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 text-[10px] px-2.5 py-1 rounded-lg bg-red-900/30 text-red-400 hover:bg-red-900/50 border border-red-700/40 transition-colors">
                               Remove
                             </button>
                           </div>
@@ -236,12 +236,12 @@ export default function Console2FAModal({ onClose }) {
                       </code>
                       <button type="button" onClick={() => setShowSecret(s => !s)}
                         aria-label={showSecret ? 'Hide key' : 'Show key'} title={showSecret ? 'Hide key' : 'Show key'}
-                        className={`rounded text-gray-500 hover:text-gray-300 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500`}>
+                        className={`rounded text-gray-500 hover:text-gray-300 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500`}>
                         {showSecret ? <EyeOff size={13} /> : <Eye size={13} />}
                       </button>
                       <button type="button" onClick={copySecret}
                         aria-label={copied ? 'Key copied' : 'Copy key'} title={copied ? 'Copied' : 'Copy key'}
-                        className={`rounded text-gray-500 hover:text-gray-300 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500`}>
+                        className={`rounded text-gray-500 hover:text-gray-300 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500`}>
                         {copied ? <CheckCircle size={13} className="text-green-400" /> : <Copy size={13} />}
                       </button>
                     </div>
@@ -268,7 +268,7 @@ export default function Console2FAModal({ onClose }) {
                           onChange={e => handleCodeInput(i, e.target.value)}
                           onKeyDown={e => handleCodeKey(i, e)}
                           onPaste={e => { e.preventDefault(); handleCodeInput(i, e.clipboardData.getData('text')) }}
-                          className={`w-9 sm:w-10 h-12 text-center text-lg font-bold rounded-xl border transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+                          className={`w-9 sm:w-10 h-12 text-center text-lg font-bold rounded-xl border transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
                             digit ? 'bg-gray-700 border-blue-500 text-white' : 'bg-gray-800/80 border-gray-700 text-white focus:border-blue-500'
                           }`}
                           style={{ caretColor: 'transparent' }}
@@ -302,11 +302,11 @@ export default function Console2FAModal({ onClose }) {
           {step === 'status' && !has2FA && !loadFailed && (
             <>
               <button type="button" onClick={onClose}
-                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 flex-1 py-2 rounded-lg text-xs text-gray-400 bg-gray-800 hover:bg-gray-700 transition-colors">
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 flex-1 py-2 rounded-lg text-xs text-gray-400 bg-gray-800 hover:bg-gray-700 transition-colors">
                 Close
               </button>
               <button type="button" onClick={startEnroll} disabled={loading}
-                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 flex-1 py-2 rounded-lg text-xs font-semibold text-white disabled:opacity-40 transition-colors"
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 flex-1 py-2 rounded-lg text-xs font-semibold text-white disabled:opacity-40 transition-colors"
                 style={{ background: 'linear-gradient(135deg,#1d4ed8,#3b82f6)' }}>
                 {loading ? 'Loading...' : 'Enable 2FA'}
               </button>
@@ -314,18 +314,18 @@ export default function Console2FAModal({ onClose }) {
           )}
           {step === 'status' && (has2FA || loadFailed) && (
             <button type="button" onClick={onClose}
-              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 flex-1 py-2 rounded-lg text-xs text-gray-400 bg-gray-800 hover:bg-gray-700 transition-colors">
+              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 flex-1 py-2 rounded-lg text-xs text-gray-400 bg-gray-800 hover:bg-gray-700 transition-colors">
               Close
             </button>
           )}
           {step === 'enroll_qr' && (
             <>
               <button type="button" onClick={() => { setStep('status'); setEnrollData(null); setError(null) }}
-                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 flex-1 py-2 rounded-lg text-xs text-gray-400 bg-gray-800 hover:bg-gray-700 transition-colors">
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 flex-1 py-2 rounded-lg text-xs text-gray-400 bg-gray-800 hover:bg-gray-700 transition-colors">
                 Cancel
               </button>
               <button type="button" onClick={() => { setStep('enroll_verify'); setError(null); setCode(['','','','','','']) }}
-                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 flex-1 py-2 rounded-lg text-xs font-semibold text-white"
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 flex-1 py-2 rounded-lg text-xs font-semibold text-white"
                 style={{ background: 'linear-gradient(135deg,#1d4ed8,#3b82f6)' }}>
                 I've scanned it - Next
               </button>
@@ -334,11 +334,11 @@ export default function Console2FAModal({ onClose }) {
           {step === 'enroll_verify' && (
             <>
               <button type="button" onClick={() => { setStep('enroll_qr'); setError(null) }}
-                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 flex-1 py-2 rounded-lg text-xs text-gray-400 bg-gray-800 hover:bg-gray-700 transition-colors">
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 flex-1 py-2 rounded-lg text-xs text-gray-400 bg-gray-800 hover:bg-gray-700 transition-colors">
                 Back
               </button>
               <button type="button" onClick={handleVerify} disabled={loading || code.join('').length !== 6}
-                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 flex-1 py-2 rounded-lg text-xs font-semibold text-white disabled:opacity-40"
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 flex-1 py-2 rounded-lg text-xs font-semibold text-white disabled:opacity-40"
                 style={{ background: 'linear-gradient(135deg,#1d4ed8,#3b82f6)' }}>
                 {loading ? 'Verifying...' : 'Confirm & Activate'}
               </button>
@@ -347,11 +347,11 @@ export default function Console2FAModal({ onClose }) {
           {step === 'unenroll_confirm' && (
             <>
               <button type="button" onClick={() => { setStep('status'); setError(null) }}
-                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 flex-1 py-2 rounded-lg text-xs text-gray-400 bg-gray-800 hover:bg-gray-700 transition-colors">
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 flex-1 py-2 rounded-lg text-xs text-gray-400 bg-gray-800 hover:bg-gray-700 transition-colors">
                 Cancel
               </button>
               <button type="button" onClick={() => handleUnenroll(removeId || verifiedFactors[0]?.id)} disabled={loading}
-                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 flex-1 py-2 rounded-lg text-xs font-semibold text-white bg-red-700 hover:bg-red-600 disabled:opacity-40 transition-colors">
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 flex-1 py-2 rounded-lg text-xs font-semibold text-white bg-red-700 hover:bg-red-600 disabled:opacity-40 transition-colors">
                 {loading ? 'Removing...' : 'Yes, Remove 2FA'}
               </button>
             </>

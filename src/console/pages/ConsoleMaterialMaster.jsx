@@ -474,7 +474,7 @@ export default function ConsoleMaterialMaster({ tabParam = 'tab' } = {}) {
                 <Th className="w-8">
                   <input type="checkbox" checked={allSelected} onChange={toggleAll}
                     disabled={selectableIds.length === 0} aria-label="Select all unreviewed items in this list"
-                    className="accent-orange-500 disabled:opacity-30" title="Select all unreviewed items in this list, across every page" />
+                    className="accent-green-500 disabled:opacity-30" title="Select all unreviewed items in this list, across every page" />
                 </Th>
                 <Th sortKey="item_code" sort={sort} onSort={onSort}>Item</Th>
                 <Th sortKey="category" sort={sort} onSort={onSort}>Counted as</Th>
@@ -489,11 +489,11 @@ export default function ConsoleMaterialMaster({ tabParam = 'tab' } = {}) {
                   const isSel = selected.has(r.id)
                   return (
                     <Tr key={r.id} tone={!isSel && r.conflicting ? 'warning' : undefined}
-                      className={isSel ? 'bg-orange-950/20' : ''}>
+                      className={isSel ? 'bg-green-950/20' : ''}>
                       <Td>
                         {!r.reviewed && (
                           <input type="checkbox" checked={isSel} onChange={() => toggleRow(r.id)}
-                            aria-label={`Select ${r.item_code}`} className="accent-orange-500" />
+                            aria-label={`Select ${r.item_code}`} className="accent-green-500" />
                         )}
                       </Td>
                       <Td>
@@ -546,9 +546,9 @@ export default function ConsoleMaterialMaster({ tabParam = 'tab' } = {}) {
       {/* Multi-confirm action bar, shown only when something is selected. */}
       {selectedRows.length > 0 && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[min(92vw,640px)]">
-          <div className="rounded-xl bg-gray-950 border border-orange-800/60 shadow-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3" role="region" aria-label="Selected items">
+          <div className="rounded-xl bg-gray-950 border border-green-800/60 shadow-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3" role="region" aria-label="Selected items">
             <div className="flex items-center gap-2 min-w-0">
-              <CheckCheck size={16} className="text-orange-400 flex-shrink-0" />
+              <CheckCheck size={16} className="text-green-400 flex-shrink-0" />
               <p className="text-xs text-gray-200">
                 <span className="font-semibold">{fmtNum(selectedRows.length)}</span> selected.
                 Confirm each as the category it already has.
@@ -624,8 +624,8 @@ export default function ConsoleMaterialMaster({ tabParam = 'tab' } = {}) {
                     <button key={c.key} aria-pressed={on}
                       onClick={() => setDraft((d) => ({ ...d, category: c.key, subcategory: '' }))}
                       className={`px-2 py-1.5 rounded-lg text-[11px] border text-left transition-colors ${
-                        on ? 'bg-orange-500/20 border-orange-600/60 text-orange-200'
-                          : 'bg-gray-900 border-gray-800 text-gray-300 hover:bg-gray-800/60'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500`}>
+                        on ? 'bg-green-500/20 border-green-600/60 text-green-200'
+                          : 'bg-gray-900 border-gray-800 text-gray-300 hover:bg-gray-800/60'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500`}>
                       {c.label}
                       <span className="block text-[9px] opacity-70">counts as {c.costBucket}</span>
                     </button>
@@ -642,8 +642,8 @@ export default function ConsoleMaterialMaster({ tabParam = 'tab' } = {}) {
                     <button key={s} aria-pressed={draft.subcategory === s}
                       onClick={() => setDraft((d) => ({ ...d, subcategory: d.subcategory === s ? '' : s }))}
                       className={`px-2 py-1 rounded-lg text-[10px] border transition-colors ${
-                        draft.subcategory === s ? 'bg-orange-500/20 border-orange-600/60 text-orange-200'
-                          : 'bg-gray-900 border-gray-800 text-gray-400 hover:bg-gray-800/60'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500`}>
+                        draft.subcategory === s ? 'bg-green-500/20 border-green-600/60 text-green-200'
+                          : 'bg-gray-900 border-gray-800 text-gray-400 hover:bg-gray-800/60'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500`}>
                       {s}
                     </button>
                   ))}
@@ -656,13 +656,13 @@ export default function ConsoleMaterialMaster({ tabParam = 'tab' } = {}) {
                 <span className="block text-[11px] font-semibold text-gray-400 mb-1.5">Unit</span>
                 <input value={draft.uom} onChange={(e) => setDraft((d) => ({ ...d, uom: e.target.value }))}
                   placeholder="litre, piece, set"
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-600 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-600 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
               </label>
               <label className="block">
                 <span className="block text-[11px] font-semibold text-gray-400 mb-1.5">Note</span>
                 <input value={draft.notes} onChange={(e) => setDraft((d) => ({ ...d, notes: e.target.value }))}
                   placeholder="Why this classification"
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-600 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-600 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
               </label>
             </div>
 

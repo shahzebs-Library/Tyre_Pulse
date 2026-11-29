@@ -7,7 +7,7 @@
  * Cell legend:
  *   solid green  = on (saved rule)          dashed green = on by built-in default
  *   solid gray   = off (saved rule)         dashed gray  = off by built-in default
- *   orange ring  = unsaved change           no phone box = web only area
+ *   green ring   = unsaved change           no phone box = web only area
  * Admin is always on and cannot be switched off (the database forces it too).
  */
 import { useMemo, useState } from 'react'
@@ -27,14 +27,14 @@ function Switch({ kind, state, staged, role, label, onToggle }) {
     ? 'text-emerald-400 border-emerald-600/70 bg-emerald-500/10'
     : 'text-gray-500 border-gray-700 bg-transparent'
   const style = state.saved || staged !== undefined ? 'border-solid' : 'border-dashed'
-  const ring = staged !== undefined ? 'ring-2 ring-orange-500 ring-offset-0' : ''
+  const ring = staged !== undefined ? 'ring-2 ring-green-500 ring-offset-0' : ''
   const title = state.locked
     ? `${role} always has ${label} on the ${surface}`
     : `${role}: ${label} on the ${surface} is ${on ? 'on' : 'off'}${state.saved ? '' : ' (built-in default)'}${staged !== undefined ? ', unsaved' : ''}. Click to switch ${on ? 'off' : 'on'}.`
   return (
     <button type="button" disabled={state.locked} onClick={() => onToggle(!on)} title={title} aria-label={title}
       aria-pressed={on}
-      className={`w-6 h-6 inline-flex items-center justify-center rounded-md border ${style} ${base} ${ring} disabled:cursor-not-allowed disabled:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500`}>
+      className={`w-6 h-6 inline-flex items-center justify-center rounded-md border ${style} ${base} ${ring} disabled:cursor-not-allowed disabled:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500`}>
       <Icon size={12} aria-hidden="true" />
     </button>
   )
@@ -92,7 +92,7 @@ export default function RoleMatrix({ permMap, columns, peopleCounts, staged, onT
             <span><span className="inline-block w-2.5 h-2.5 rounded-sm border border-emerald-600 bg-emerald-500/20 mr-1" />On</span>
             <span><span className="inline-block w-2.5 h-2.5 rounded-sm border border-gray-600 mr-1" />Off</span>
             <span><span className="inline-block w-2.5 h-2.5 rounded-sm border border-dashed border-gray-500 mr-1" />Built-in default</span>
-            <span><span className="inline-block w-2.5 h-2.5 rounded-sm ring-2 ring-orange-500 mr-1" />Unsaved change</span>
+            <span><span className="inline-block w-2.5 h-2.5 rounded-sm ring-2 ring-green-500 mr-1" />Unsaved change</span>
           </span>
         </Toolbar>
       </div>

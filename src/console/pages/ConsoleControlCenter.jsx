@@ -55,7 +55,7 @@ const COUNTRIES = ['All', 'KSA', 'UAE', 'Egypt']
 
 // dataTrust band tone (good|warn|bad|muted) -> console Badge tone.
 const BAND_BADGE_TONE = { good: 'good', warn: 'warning', bad: 'danger', muted: 'quiet' }
-// dataTrust band tone -> big score text colour (gray/orange families + status hues).
+// dataTrust band tone -> big score text colour (gray/green families + status hues).
 const BAND_TEXT = {
   good: 'text-emerald-300', warn: 'text-amber-300', bad: 'text-red-300', muted: 'text-gray-400',
 }
@@ -604,7 +604,7 @@ function pctTone(v) {
 }
 const METER_BAR = { good: 'bg-emerald-500', warning: 'bg-amber-500', danger: 'bg-red-500', muted: 'bg-gray-700' }
 const METER_TEXT = { good: 'text-emerald-300', warning: 'text-amber-300', danger: 'text-red-300', muted: 'text-gray-500' }
-const BAR_HUE = ['bg-orange-400', 'bg-blue-400', 'bg-emerald-400', 'bg-teal-400', 'bg-amber-400', 'bg-gray-500']
+const BAR_HUE = ['bg-green-400', 'bg-blue-400', 'bg-emerald-400', 'bg-teal-400', 'bg-amber-400', 'bg-gray-500']
 
 /**
  * A small labelled trust meter for a 0-100 provenance figure (idempotency,

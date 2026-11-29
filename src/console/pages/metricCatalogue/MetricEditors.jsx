@@ -16,7 +16,7 @@ import {
 import { upsertMetric, saveMetricVersion } from '../../../lib/api/metricRegistry'
 import { toUserMessage } from '../../../lib/safeError'
 
-const inputCls = 'w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+const inputCls = 'w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
 
 function Field({ label, children }) {
   return (

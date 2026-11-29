@@ -102,7 +102,7 @@ export default function RetentionPanel({ onPurged }) {
                 type="number" min={RETENTION_MIN} max={RETENTION_MAX} value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 aria-label="Retention in days"
-                className="w-28 bg-gray-900 border border-gray-800 rounded-lg px-2 py-1.5 text-sm text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                className="w-28 bg-gray-900 border border-gray-800 rounded-lg px-2 py-1.5 text-sm text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
               />
             </label>
             <Btn variant="primary" icon={Save} busy={saving} disabled={!changed || !!draftError} onClick={() => setConfirmSave(true)}>Save</Btn>

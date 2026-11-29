@@ -41,7 +41,7 @@ export default function StagedChanges({ changes, peopleCounts, onUndo, onDiscard
               const Icon = surfaceOf(c.storedKey) === 'phone' ? Smartphone : Monitor
               return (
                 <li key={`${c.role}|${c.storedKey}`} className="flex items-start gap-2 rounded-lg border border-gray-800 p-2">
-                  <Icon size={14} className={c.enabled ? 'text-emerald-400 mt-0.5' : 'text-orange-400 mt-0.5'} aria-hidden="true" />
+                  <Icon size={14} className={c.enabled ? 'text-emerald-400 mt-0.5' : 'text-green-400 mt-0.5'} aria-hidden="true" />
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-gray-200 font-medium">{d.title}</p>
                     <p className="text-[11px] text-gray-500">{d.detail}</p>
@@ -62,7 +62,7 @@ export default function StagedChanges({ changes, peopleCounts, onUndo, onDiscard
             Reason (required)
             <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300}
               placeholder="For example: monthly review with site managers"
-              className="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+              className="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
           </label>
           {error && <Note tone="danger">{error}</Note>}
           <div className="flex justify-end">

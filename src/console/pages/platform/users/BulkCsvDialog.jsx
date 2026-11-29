@@ -110,7 +110,7 @@ export default function BulkCsvDialog({ open, onClose, people = [], roles = [], 
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
           <Btn icon={Download} onClick={downloadTemplate}>Download current list as template</Btn>
-          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-800 text-xs text-gray-300 cursor-pointer hover:bg-gray-800/60 focus-within:ring-2 focus-within:ring-orange-500">
+          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-800 text-xs text-gray-300 cursor-pointer hover:bg-gray-800/60 focus-within:ring-2 focus-within:ring-green-500">
             <Upload size={13} aria-hidden="true" /> Upload filled file
             <input type="file" accept=".csv,.xlsx,.xls" className="sr-only" onChange={onFile} />
           </label>

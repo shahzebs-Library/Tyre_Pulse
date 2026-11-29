@@ -22,7 +22,7 @@
  *   ageText / whenText / fmtRelative / fmtDateTime / pageSlice / clampPage
  *
  * Sorting, search and export stay in src/lib/consoleTable.js and
- * ./ExportButtons.jsx. Colours stay inside the gray-* / orange-* families so
+ * ./ExportButtons.jsx. Colours stay inside the gray-* / green-* families so
  * the console light theme applies. Nothing here shows a failed read as zero.
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -36,7 +36,7 @@ import { Btn, Segmented, Select } from '../../components/ui'
 import useDialogBehavior from '../../../components/ui/useDialogBehavior'
 import { isConsoleRoute } from '../../lib/openRoute'
 
-const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
 
 /* ── pure time + paging helpers ───────────────────────────────────────────── */
 
@@ -160,7 +160,7 @@ export function PageHeader({
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <h1 className="flex items-center gap-2">
-          {Icon && <Icon size={18} className="text-orange-400 shrink-0" aria-hidden="true" />} {title}
+          {Icon && <Icon size={18} className="text-green-400 shrink-0" aria-hidden="true" />} {title}
         </h1>
         {purpose && <p className="text-xs text-gray-400 mt-1 max-w-3xl">{purpose}</p>}
         {meta && <div className="text-[11px] text-gray-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">{meta}</div>}
@@ -317,7 +317,7 @@ export function Collapsible({
     if (openProp === undefined) setOpenState((v) => !v)
   }
   const ring = tone === 'warning' ? 'border-amber-800/40' : tone === 'danger' ? 'border-red-800/40' : 'border-gray-800'
-  const iconCls = tone === 'warning' ? 'text-amber-400' : tone === 'danger' ? 'text-red-400' : 'text-orange-400'
+  const iconCls = tone === 'warning' ? 'text-amber-400' : tone === 'danger' ? 'text-red-400' : 'text-green-400'
   return (
     <section className={`bg-gray-900/50 border ${ring} rounded-xl`}>
       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
@@ -527,11 +527,11 @@ export function Pager(props) {
 /* ── links ────────────────────────────────────────────────────────────────── */
 
 const CHIP = `inline-flex items-center gap-1.5 rounded-lg border border-gray-800 px-2 py-1 text-[11px] text-gray-400 hover:text-gray-200 hover:bg-gray-800/60 ${FOCUS}`
-const PLAIN = `inline-flex items-center gap-1 text-orange-300 hover:text-orange-200 hover:underline underline-offset-2 rounded ${FOCUS}`
+const PLAIN = `inline-flex items-center gap-1 text-green-300 hover:text-green-200 hover:underline underline-offset-2 rounded ${FOCUS}`
 
 /**
  * A drill-down link to another console page: a small chip by default, an
- * inline orange text link with `plain`. Uses the router when there is one (no
+ * inline green text link with `plain`. Uses the router when there is one (no
  * reload, console session untouched) and a plain anchor otherwise.
  *
  * A target OUTSIDE /console (a main-app page) always opens in a new tab. The

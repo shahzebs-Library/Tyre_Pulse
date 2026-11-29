@@ -418,7 +418,7 @@ export default function ConsoleReportAppearance({ sectionParam = 'section' } = {
                     const weakHere = auditPalette(PRESETS[key]).weak.length
                     return (
                       <button type="button" key={key} onClick={() => { setSel(key); setSaved(false) }} aria-pressed={active}
-                        className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded-xl border p-3 text-left transition-colors ${active ? 'border-orange-600/60 bg-orange-950/20' : 'border-gray-800 hover:border-gray-700 bg-gray-900/50'}`}>
+                        className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded-xl border p-3 text-left transition-colors ${active ? 'border-green-600/60 bg-green-950/20' : 'border-gray-800 hover:border-gray-700 bg-gray-900/50'}`}>
                         <div className="flex items-center justify-between mb-2 gap-2">
                           <span className="text-sm font-semibold text-gray-100">{PRESET_LABELS[key] || key}</span>
                           <span className="flex items-center gap-1">
@@ -432,9 +432,9 @@ export default function ConsoleReportAppearance({ sectionParam = 'section' } = {
                   })}
                   {/* Custom */}
                   <button type="button" onClick={chooseCustom} aria-pressed={isCustom}
-                    className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded-xl border p-3 text-left transition-colors ${isCustom ? 'border-orange-600/60 bg-orange-950/20' : 'border-gray-800 hover:border-gray-700 bg-gray-900/50'}`}>
+                    className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded-xl border p-3 text-left transition-colors ${isCustom ? 'border-green-600/60 bg-green-950/20' : 'border-gray-800 hover:border-gray-700 bg-gray-900/50'}`}>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-semibold text-gray-100 inline-flex items-center gap-1.5"><Sparkles size={14} className="text-orange-400" aria-hidden="true" /> Custom</span>
+                      <span className="text-sm font-semibold text-gray-100 inline-flex items-center gap-1.5"><Sparkles size={14} className="text-green-400" aria-hidden="true" /> Custom</span>
                       {isCustom && <Badge tone="accent" icon={CheckCircle2}>Selected</Badge>}
                     </div>
                     <Swatches colors={custom} />
@@ -451,7 +451,7 @@ export default function ConsoleReportAppearance({ sectionParam = 'section' } = {
                         return (
                           <div key={i} className="space-y-0.5">
                             <input type="color" value={c} onChange={(e) => editCustom(i, e.target.value)}
-                              className={`h-9 w-full rounded cursor-pointer bg-transparent border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${pale ? 'border-amber-600' : 'border-gray-800'}`} aria-label={`Colour ${i + 1}`} />
+                              className={`h-9 w-full rounded cursor-pointer bg-transparent border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${pale ? 'border-amber-600' : 'border-gray-800'}`} aria-label={`Colour ${i + 1}`} />
                             <p className={`text-[10px] tabular-nums text-center ${pale ? 'text-amber-300' : 'text-gray-500'}`}>{ratio == null ? 'N/A' : `${ratio.toFixed(1)}:1`}</p>
                           </div>
                         )
@@ -532,7 +532,7 @@ export default function ConsoleReportAppearance({ sectionParam = 'section' } = {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
               <div className="lg:col-span-2 space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-800 text-xs text-gray-200 cursor-pointer hover:bg-gray-800/60 focus-within:ring-2 focus-within:ring-orange-500 ${uploading ? 'opacity-60' : ''}`}>
+                  <label className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-800 text-xs text-gray-200 cursor-pointer hover:bg-gray-800/60 focus-within:ring-2 focus-within:ring-green-500 ${uploading ? 'opacity-60' : ''}`}>
                     <Upload size={13} aria-hidden="true" />
                     {uploading ? 'Preparing image...' : 'Upload a logo'}
                     <input type="file" accept={LOGO_TYPES.join(',')} onChange={onLogoFile} disabled={uploading || logoSaving}
@@ -544,7 +544,7 @@ export default function ConsoleReportAppearance({ sectionParam = 'section' } = {
                   <Note icon={ImageIcon} tone={logoInfo?.tooLight ? 'warning' : 'default'}>
                     Uploaded image{logoInfo ? `, ${logoInfo.width} by ${logoInfo.height}, ${Math.round(logoInfo.bytes / 1024)} KB` : ''}.
                     {logoInfo?.tooLight ? ' It is very light and may disappear on a white report page.' : ''}
-                    {' '}<button type="button" className="underline text-orange-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                    {' '}<button type="button" className="underline text-green-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
                       onClick={() => { setLogoInput(''); setLogoInfo(null) }}>Paste a URL instead</button>
                   </Note>
                 )}
@@ -554,7 +554,7 @@ export default function ConsoleReportAppearance({ sectionParam = 'section' } = {
                   value={logoInput} onChange={(e) => { setLogoInput(e.target.value); setLogoSaved(false); setLogoError('') }}
                   placeholder="https://your-company.com/logo.png"
                   aria-describedby="company-logo-help"
-                  className="w-full rounded-lg bg-gray-900 border border-gray-800 text-gray-200 text-sm px-3 py-2 placeholder-gray-500 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                  className="w-full rounded-lg bg-gray-900 border border-gray-800 text-gray-200 text-sm px-3 py-2 placeholder-gray-500 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
                 <p id="company-logo-help" className="text-[11px] text-gray-500 mt-1.5">
                   Paste a public image URL (http or https) or a data:image URI. Use a wide, high-contrast mark so it reads on a wall board.
                   {logoInput.trim() && !logoPreview ? ' This address is not a usable image, so it cannot be saved.' : ''}
@@ -606,7 +606,7 @@ export default function ConsoleReportAppearance({ sectionParam = 'section' } = {
               Colour
               <input type="color" value={diagBg}
                 onChange={(e) => { setDiagBg(e.target.value); setDiagBgSaved(false); setDiagBgError('') }}
-                className="h-9 w-14 rounded border border-gray-800 bg-gray-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                className="h-9 w-14 rounded border border-gray-800 bg-gray-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
               <Code>{diagBg}</Code>
             </label>
             <div className="rounded-xl border border-gray-800 px-6 py-3 text-xs font-semibold"

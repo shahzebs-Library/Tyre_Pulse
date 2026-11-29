@@ -143,7 +143,7 @@ function StatusToggle({ current, disabled, onPick, name }) {
             aria-pressed={active}
             disabled={disabled || active}
             onClick={() => onPick(t.status)}
-            className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500
+            className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500
               ${active ? t.on : `bg-gray-900/40 ${t.off}`} ${disabled && !active ? 'opacity-50 cursor-not-allowed' : ''}`}
           >
             <Icon size={11} aria-hidden="true" /> {t.label}
@@ -483,7 +483,7 @@ export default function ConsoleModuleControl({ tabParam = 'tab' } = {}) {
             <div className="col-span-2">
               <Note icon={Clock} tone="warning">
                 {overdueWindows} maintenance window{overdueWindows === 1 ? ' is' : 's are'} past the expected return time.{' '}
-                <button type="button" onClick={() => setTab('service')} className="underline hover:text-amber-100 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Review</button>
+                <button type="button" onClick={() => setTab('service')} className="underline hover:text-amber-100 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">Review</button>
               </Note>
             </div>
           )}
@@ -551,12 +551,12 @@ export default function ConsoleModuleControl({ tabParam = 'tab' } = {}) {
       {/* Bulk action bar */}
       {!loading && filtered.length > 0 && (
         <div className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 ${
-          selectedIds.length > 0 ? 'border-orange-800/40 bg-orange-950/20' : 'border-gray-800 bg-gray-900/50'}`}>
+          selectedIds.length > 0 ? 'border-green-800/40 bg-green-950/20' : 'border-gray-800 bg-gray-900/50'}`}>
           <label className="flex items-center gap-2 text-xs text-gray-400 cursor-pointer">
             <input type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAllVisible}
-              className="h-3.5 w-3.5 rounded border-gray-600 bg-gray-800 accent-orange-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+              className="h-3.5 w-3.5 rounded border-gray-600 bg-gray-800 accent-green-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
             {selectedIds.length > 0
-              ? <span className="text-orange-200 font-semibold">{selectedIds.length} selected</span>
+              ? <span className="text-green-200 font-semibold">{selectedIds.length} selected</span>
               : `Select all ${filtered.length} matching`}
           </label>
           {selectedIds.length > 0 && (
@@ -616,7 +616,7 @@ export default function ConsoleModuleControl({ tabParam = 'tab' } = {}) {
                   <Tr key={m.module_id}>
                     <Td>
                       <input type="checkbox" checked={selected.has(m.module_id)} onChange={() => toggleSelected(m.module_id)}
-                        aria-label={`Select ${m.name || m.module_id}`} className="accent-orange-500" />
+                        aria-label={`Select ${m.name || m.module_id}`} className="accent-green-500" />
                     </Td>
                     <Td className="min-w-[11rem]">
                       <p className="text-gray-100">{m.name || m.module_id}</p>
@@ -854,13 +854,13 @@ export default function ConsoleModuleControl({ tabParam = 'tab' } = {}) {
 function ModuleCard({ module: m, busy, checked, onToggleSelect, onPick, onOpen }) {
   const name = m.name || m.module_id
   return (
-    <div className={`rounded-xl border p-3.5 transition-colors ${checked ? 'border-orange-800/50 bg-orange-950/20' : 'border-gray-800 bg-gray-900/50'}`}>
+    <div className={`rounded-xl border p-3.5 transition-colors ${checked ? 'border-green-800/50 bg-green-950/20' : 'border-gray-800 bg-gray-900/50'}`}>
       <div className="flex items-start gap-2.5 min-w-0">
         <input
           type="checkbox"
           checked={checked}
           onChange={onToggleSelect}
-          className="mt-1 h-3.5 w-3.5 rounded border-gray-600 bg-gray-800 accent-orange-500 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+          className="mt-1 h-3.5 w-3.5 rounded border-gray-600 bg-gray-800 accent-green-500 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
           aria-label={`Select ${name}`}
         />
         <div className="min-w-0 flex-1">
@@ -902,7 +902,7 @@ function ModuleCard({ module: m, busy, checked, onToggleSelect, onPick, onOpen }
 }
 
 const FIELD_LABEL = 'block text-[11px] font-semibold text-gray-400 mb-1'
-const FIELD_INPUT = 'w-full h-9 bg-gray-900 border border-gray-800 rounded-lg px-3 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-gray-700 focus-visible:ring-2 focus-visible:ring-orange-500'
+const FIELD_INPUT = 'w-full h-9 bg-gray-900 border border-gray-800 rounded-lg px-3 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-gray-700 focus-visible:ring-2 focus-visible:ring-green-500'
 
 function MaintenanceModal({ open, count, until, note, warnings, busy, onUntil, onNote, onCancel, onConfirm, reason = '', onReason, error }) {
   return (

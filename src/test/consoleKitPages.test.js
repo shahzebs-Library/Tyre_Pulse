@@ -2,7 +2,7 @@
  * Console kit conversion guard for the configuration pages.
  *
  * These pages were hand-rolled in slate and indigo, which the console light
- * theme does not re-colour (it keys on the gray and orange families), so they
+ * theme does not re-colour (it keys on the gray and green families), so they
  * stayed dark for light-mode users. They now sit on the shared console UI kit.
  * This scan keeps them there: a revert to slate/indigo, or a return of the
  * hard-coded white frame around hosted main-app pages, fails here.

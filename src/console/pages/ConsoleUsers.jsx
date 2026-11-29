@@ -893,7 +893,7 @@ export default function ConsoleUsers({ tabParam = 'tab' } = {}) {
           </p>
 
           {selected.size > 0 && (
-            <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 rounded-lg bg-orange-950/20 border border-orange-800/40">
+            <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 rounded-lg bg-green-950/20 border border-green-800/40">
               <Badge tone="accent">{selected.size} selected</Badge>
               <Btn size="xs" icon={UserCog} onClick={() => openBulk('role')}>Set role</Btn>
               <Btn size="xs" icon={ShieldCheck} onClick={() => openBulk('grant')}>Grant or revoke module</Btn>
@@ -915,9 +915,9 @@ export default function ConsoleUsers({ tabParam = 'tab' } = {}) {
             <Table className="border-0 rounded-none">
               <THead>
                 <Th className="w-10">
-                  <button type="button" onClick={toggleSelectAll} className="rounded text-gray-400 hover:text-orange-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                  <button type="button" onClick={toggleSelectAll} className="rounded text-gray-400 hover:text-green-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
                     title={allOnPageSelected ? 'Clear page' : 'Select page'} aria-label={allOnPageSelected ? 'Clear page' : 'Select page'}>
-                    {allOnPageSelected ? <CheckSquare size={15} className="text-orange-400" /> : <Square size={15} />}
+                    {allOnPageSelected ? <CheckSquare size={15} className="text-green-400" /> : <Square size={15} />}
                   </button>
                 </Th>
                 <Th sortKey="full_name" sort={sort} onSort={onSort}>User</Th>
@@ -937,13 +937,13 @@ export default function ConsoleUsers({ tabParam = 'tab' } = {}) {
                   const st = userStatus(user)
                   return (
                     <Tr key={user.id} tone={!isSel && st === 'pending' ? 'warning' : undefined}
-                      className={isSel ? 'bg-orange-950/20' : ''}
+                      className={isSel ? 'bg-green-950/20' : ''}
                       onClick={() => setDetailUser(user)} ariaLabel={`Open ${user.full_name || user.email || 'user'}`}>
                       <Td>
                         <button type="button" onClick={(e) => { e.stopPropagation(); toggleSelect(user.id) }} aria-label={`${isSel ? 'Deselect' : 'Select'} ${user.full_name || user.email || 'user'}`}
                           aria-pressed={isSel}
-                          className="rounded text-gray-400 hover:text-orange-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
-                          {isSel ? <CheckSquare size={15} className="text-orange-400" /> : <Square size={15} />}
+                          className="rounded text-gray-400 hover:text-green-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
+                          {isSel ? <CheckSquare size={15} className="text-green-400" /> : <Square size={15} />}
                         </button>
                       </Td>
                       <Td>
@@ -974,7 +974,7 @@ export default function ConsoleUsers({ tabParam = 'tab' } = {}) {
                       <Td>
                         <button type="button" onClick={e => { e.stopPropagation(); openEdit(user) }}
                           title="Edit site access" aria-label={`Edit site access for ${user.full_name || user.email || 'user'}`}
-                          className="text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                          className="text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                           {userSites.length === 0
                             ? <Badge tone="danger" icon={MapPin}>No access</Badge>
                             : isOrgWideSites(userSites)
@@ -1005,7 +1005,7 @@ export default function ConsoleUsers({ tabParam = 'tab' } = {}) {
                           )}
                           <button type="button" onClick={e => openMenu(e, user.id)} aria-label={`More actions for ${user.full_name || user.email || 'user'}`} aria-haspopup="menu"
                             aria-expanded={actionMenu === user.id}
-                            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-gray-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-gray-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                             <MoreVertical size={14} />
                           </button>
                         </div>
@@ -1122,7 +1122,7 @@ export default function ConsoleUsers({ tabParam = 'tab' } = {}) {
                   return (
                     <button key={c} type="button" onClick={() => toggleEditCountry(c)} aria-pressed={on}
                       className={`text-[11px] px-2.5 py-1 rounded-full border transition-colors ${
-                        on ? 'bg-orange-500/20 border-orange-600/50 text-orange-200'
+                        on ? 'bg-green-500/20 border-green-600/50 text-green-200'
                            : 'bg-gray-900 border-gray-800 text-gray-400 hover:text-gray-200'
                       }`}>
                       {c}
@@ -1164,8 +1164,8 @@ export default function ConsoleUsers({ tabParam = 'tab' } = {}) {
                     return (
                       <label key={s} className="flex items-center gap-2 px-2.5 py-1.5 text-[11px] text-gray-300 hover:bg-gray-800/60 cursor-pointer">
                         <input type="checkbox" checked={!!on} onChange={() => toggleEditSite(s)}
-                          className="accent-orange-500 w-3 h-3" />
-                        <span className={on ? 'text-orange-200' : ''}>{s}</span>
+                          className="accent-green-500 w-3 h-3" />
+                        <span className={on ? 'text-green-200' : ''}>{s}</span>
                       </label>
                     )
                   })}
@@ -1394,7 +1394,7 @@ export default function ConsoleUsers({ tabParam = 'tab' } = {}) {
   )
 }
 
-const INPUT = 'w-full h-9 bg-gray-900 border border-gray-800 rounded-lg px-3 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-gray-700 focus-visible:ring-2 focus-visible:ring-orange-500'
+const INPUT = 'w-full h-9 bg-gray-900 border border-gray-800 rounded-lg px-3 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-gray-700 focus-visible:ring-2 focus-visible:ring-green-500'
 
 function MenuItem({ icon: Icon, label, onClick, danger }) {
   return (

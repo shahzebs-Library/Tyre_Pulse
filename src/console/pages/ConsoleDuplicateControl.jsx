@@ -366,8 +366,8 @@ export default function ConsoleDuplicateControl({ tabParam = 'tab' } = {}) {
                           {shownTargets.map((t) => {
                             const active = selected?.key === t.key
                             return (
-                              <Tr key={t.key} onClick={() => selectTarget(t)} className={active ? 'bg-orange-950/20' : ''}>
-                                <Td><button type="button" aria-pressed={active} onClick={(e) => { e.stopPropagation(); selectTarget(t) }} className={`text-left break-words ${active ? 'text-orange-200 font-medium' : 'text-gray-200 hover:text-orange-300'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded`}>{t.label}</button></Td>
+                              <Tr key={t.key} onClick={() => selectTarget(t)} className={active ? 'bg-green-950/20' : ''}>
+                                <Td><button type="button" aria-pressed={active} onClick={(e) => { e.stopPropagation(); selectTarget(t) }} className={`text-left break-words ${active ? 'text-green-200 font-medium' : 'text-gray-200 hover:text-green-300'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded`}>{t.label}</button></Td>
                                 <Td><Code>{t.tbl}</Code></Td>
                                 <Td>
                                   <span className="inline-flex flex-wrap gap-1">
@@ -693,7 +693,7 @@ function ImportReference() {
       {shown.length === 0 && <EmptyState title="No import table matches that search" reason="Try a file name such as expenses or job cards." />}
       <div className="space-y-2">
         {shown.map((t) => (
-          <Section key={t.table} icon={Database} title={<span className="font-mono text-orange-300">{t.table}</span>} subtitle={t.label}
+          <Section key={t.table} icon={Database} title={<span className="font-mono text-green-300">{t.table}</span>} subtitle={t.label}
             badge={t.reimportSafe === 'safe'
               ? <Badge tone="good">Safe to upload twice</Badge>
               : <Badge tone="danger">Needs line numbers to re-upload</Badge>}>

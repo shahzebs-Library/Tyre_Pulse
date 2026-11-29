@@ -21,7 +21,7 @@ function barcodeDetectorSupported() {
 
 const STATUS_STYLES = {
   available:   { bg: 'rgba(59,130,246,0.12)', border: 'rgba(59,130,246,0.35)', text: '#60a5fa', label: 'Available' },
-  assigned:    { bg: 'rgba(234,179,8,0.12)',   border: 'rgba(234,179,8,0.35)',  text: '#facc15', label: 'Assigned' },
+  assigned:    { bg: 'rgba(13,148,136,0.12)',  border: 'rgba(13,148,136,0.35)',  text: '#14b8a6', label: 'Assigned' },
   attached:    { bg: 'rgba(22,163,74,0.12)',   border: 'rgba(22,163,74,0.35)',   text: '#16a34a', label: 'Attached' },
   removed:     { bg: 'rgba(156,163,175,0.12)', border: 'rgba(156,163,175,0.35)',  text: '#9ca3af', label: 'Removed' },
   lost:        { bg: 'rgba(239,68,68,0.12)',   border: 'rgba(239,68,68,0.35)',  text: '#f87171', label: 'Lost' },

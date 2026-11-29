@@ -136,7 +136,7 @@ function ConditionBuilder({ open, initial, onApply, onClose }) {
                 options={QUERY_OPS.map((o) => ({ value: o.key, label: o.label }))} />
               <input value={r.value} onChange={(e) => setRow(r.id, { value: e.target.value })} aria-label={`Condition ${i + 1} value`}
                 placeholder="Value"
-                className="w-full px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                className="w-full px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
               <Btn size="xs" icon={Trash2} ariaLabel={`Remove condition ${i + 1}`} disabled={draft.rows.length === 1} onClick={() => removeRow(r.id)} />
             </li>
           ))}
@@ -285,7 +285,7 @@ export default function ConsoleAuditTrail() {
 
       <Panel>
         <div className="flex flex-wrap items-start gap-3">
-          <MessageSquare size={16} className="text-orange-400 mt-0.5" aria-hidden="true" />
+          <MessageSquare size={16} className="text-green-400 mt-0.5" aria-hidden="true" />
           <div className="flex-1 min-w-0">
             <p className="text-[11px] text-gray-500">Access changes with a written reason, last {reasons.days} days</p>
             <p className="text-lg font-semibold text-gray-100 tabular-nums">{reasons.loading ? 'Loading' : reasonCoverageText(reasons)}</p>
@@ -427,8 +427,8 @@ function SegmentedView({ value, onChange }) {
     <div role="group" aria-label="Audit view" className="inline-flex gap-1 p-1 rounded-lg bg-gray-900/70 border border-gray-800">
       {[['entries', 'Entries'], ['insights', 'Insights']].map(([k, label]) => (
         <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}
-          className={`rounded-md px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
-            value === k ? 'bg-orange-500/20 text-orange-200 border border-orange-600/50' : 'border border-transparent text-gray-500 hover:text-gray-300 hover:bg-gray-800/60'}`}>
+          className={`rounded-md px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
+            value === k ? 'bg-green-500/20 text-green-200 border border-green-600/50' : 'border border-transparent text-gray-500 hover:text-gray-300 hover:bg-gray-800/60'}`}>
           {label}
         </button>
       ))}

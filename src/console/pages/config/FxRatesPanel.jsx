@@ -94,7 +94,7 @@ export default function FxRatesPanel() {
           </p>
         </div>
         <button type="button" onClick={load} disabled={busy}
-          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 h-8 px-3 rounded-lg bg-gray-800 border border-gray-700 text-xs text-gray-300 hover:text-gray-100 inline-flex items-center gap-1.5 disabled:opacity-50">
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 h-8 px-3 rounded-lg bg-gray-800 border border-gray-700 text-xs text-gray-300 hover:text-gray-100 inline-flex items-center gap-1.5 disabled:opacity-50">
           <RefreshCw size={12} aria-hidden="true" /> Refresh
         </button>
       </div>
@@ -103,7 +103,7 @@ export default function FxRatesPanel() {
         <div role="alert" className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/30 text-xs text-red-300">
           <span className="flex-1 min-w-0 break-words">{error}</span>
           {loadFailed && (
-            <button type="button" onClick={load} className={`px-2 py-0.5 rounded border border-red-500/40 hover:bg-red-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500`}>Retry</button>
+            <button type="button" onClick={load} className={`px-2 py-0.5 rounded border border-red-500/40 hover:bg-red-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500`}>Retry</button>
           )}
         </div>
       ) : null}
@@ -137,11 +137,11 @@ export default function FxRatesPanel() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
           {FX_POLICIES.map((p) => (
             <button type="button" key={p.key} onClick={() => savePolicy(p.key)} aria-pressed={policy === p.key}
-              className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 text-left p-3 rounded-lg border transition-colors ${
+              className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 text-left p-3 rounded-lg border transition-colors ${
                 policy === p.key
-                  ? 'border-orange-500/60 bg-orange-500/10'
+                  ? 'border-green-500/60 bg-green-500/10'
                   : 'border-gray-800 bg-gray-900/60 hover:border-gray-700'}`}>
-              <p className={`text-xs font-semibold ${policy === p.key ? 'text-orange-300' : 'text-gray-200'}`}>
+              <p className={`text-xs font-semibold ${policy === p.key ? 'text-green-300' : 'text-gray-200'}`}>
                 {p.label}
               </p>
               <p className="text-[11px] text-gray-500 mt-1 leading-snug">{p.detail}</p>
@@ -156,23 +156,23 @@ export default function FxRatesPanel() {
           <label key={k} className="text-[11px] text-gray-400">
             {label}
             <input value={form[k]} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value.toUpperCase() }))}
-              className="block w-20 mt-1 h-8 px-2 rounded-lg bg-gray-950 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+              className="block w-20 mt-1 h-8 px-2 rounded-lg bg-gray-950 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
           </label>
         ))}
         <label className="text-[11px] text-gray-400">
           Rate
           <input value={form.rate} onChange={(e) => setForm((f) => ({ ...f, rate: e.target.value }))}
             placeholder="1.0211" inputMode="decimal"
-            className="block w-28 mt-1 h-8 px-2 rounded-lg bg-gray-950 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+            className="block w-28 mt-1 h-8 px-2 rounded-lg bg-gray-950 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
         </label>
         <label className="text-[11px] text-gray-400">
           Effective from
           <input type="date" value={form.rateDate}
             onChange={(e) => setForm((f) => ({ ...f, rateDate: e.target.value }))}
-            className="block mt-1 h-8 px-2 rounded-lg bg-gray-950 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+            className="block mt-1 h-8 px-2 rounded-lg bg-gray-950 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
         </label>
         <button type="button" onClick={add} disabled={busy || !form.rate}
-          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 h-8 px-3 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs text-gray-100 font-medium inline-flex items-center gap-1.5 disabled:opacity-50">
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 h-8 px-3 rounded-lg bg-green-600 hover:bg-green-500 text-xs text-gray-100 font-medium inline-flex items-center gap-1.5 disabled:opacity-50">
           {busy ? 'Saving...' : <><Plus size={12} aria-hidden="true" /> Add rate</>}
         </button>
       </div>
@@ -218,13 +218,13 @@ export default function FxRatesPanel() {
                   </td>
                   <td className="py-2 pl-3 text-right whitespace-nowrap">
                     <button type="button" onClick={() => act(setRateApproval, r.id, !r.approved)} disabled={busy}
-                      className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 h-7 px-2 rounded bg-gray-800 border border-gray-700 text-gray-300 hover:text-gray-100 inline-flex items-center gap-1 disabled:opacity-50">
+                      className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 h-7 px-2 rounded bg-gray-800 border border-gray-700 text-gray-300 hover:text-gray-100 inline-flex items-center gap-1 disabled:opacity-50">
                       {r.approved ? <><X size={11} /> Withdraw</> : <><Check size={11} /> Approve</>}
                     </button>
                     <button type="button" onClick={() => setConfirmDelete(r)} disabled={busy}
                       aria-label={`Delete rate ${r.base_currency} to ${r.quote_currency} from ${String(r.rate_date).slice(0, 10)}`}
                       title="Delete rate"
-                      className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 h-7 px-2 ml-1.5 rounded bg-gray-800 border border-gray-700 text-red-300 hover:text-red-200 inline-flex items-center gap-1 disabled:opacity-50">
+                      className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 h-7 px-2 ml-1.5 rounded bg-gray-800 border border-gray-700 text-red-300 hover:text-red-200 inline-flex items-center gap-1 disabled:opacity-50">
                       <Trash2 size={11} aria-hidden="true" />
                     </button>
                   </td>

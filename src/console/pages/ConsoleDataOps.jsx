@@ -270,12 +270,12 @@ export default function ConsoleDataOps({ tabParam = 'tab' } = {}) {
           <span className="font-semibold text-gray-400">Recently opened:</span>
           {recentCards.map((c) => (
             <button key={c.route} type="button" onClick={() => openTool(c.route)}
-              className="px-1.5 py-0.5 rounded border border-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+              className="px-1.5 py-0.5 rounded border border-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
               {c.title}
             </button>
           ))}
           <button type="button" onClick={() => { setRecents([]); writeRecents([]) }}
-            className="text-gray-500 hover:text-gray-300 underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Clear</button>
+            className="text-gray-500 hover:text-gray-300 underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">Clear</button>
         </div>
       )}
 
@@ -428,11 +428,11 @@ function LinkCard({ card, onOpen }) {
     <button
       type="button"
       onClick={onOpen}
-      className="text-left bg-gray-900/50 border border-gray-800 rounded-xl p-4 transition-colors hover:border-orange-700/50 hover:bg-gray-900 flex flex-col gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+      className="text-left bg-gray-900/50 border border-gray-800 rounded-xl p-4 transition-colors hover:border-green-700/50 hover:bg-gray-900 flex flex-col gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
     >
       <div className="flex items-start gap-2.5">
-        <span className="w-8 h-8 rounded-lg bg-orange-500/10 border border-orange-800/40 flex items-center justify-center shrink-0">
-          <Icon size={16} className="text-orange-400" aria-hidden="true" />
+        <span className="w-8 h-8 rounded-lg bg-green-500/10 border border-green-800/40 flex items-center justify-center shrink-0">
+          <Icon size={16} className="text-green-400" aria-hidden="true" />
         </span>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-gray-200 truncate">{title}</p>
@@ -444,7 +444,7 @@ function LinkCard({ card, onOpen }) {
         {card.effect === 'change' ? <PencilLine size={10} aria-hidden="true" /> : <Eye size={10} aria-hidden="true" />}
         {card.effect === 'change' ? 'Can change data. Each change there asks first and is audited.' : 'Reads only. Opening it changes nothing.'}
       </span>
-      <span className="text-xs text-orange-400 font-medium mt-1">{isConsoleRoute(route) ? 'Open' : 'Open in new tab'}</span>
+      <span className="text-xs text-green-400 font-medium mt-1">{isConsoleRoute(route) ? 'Open' : 'Open in new tab'}</span>
     </button>
   )
 }

@@ -424,8 +424,8 @@ export default function ConsoleDataCleanup({ tabParam = 'tab' } = {}) {
                     {pager.pageRows.map((t) => {
                       const active = selected?.key === t.key
                       return (
-                        <Tr key={t.key} onClick={() => selectTarget(t)} className={active ? 'bg-orange-950/20' : ''}>
-                          <Td><button type="button" aria-pressed={active} onClick={(e) => { e.stopPropagation(); selectTarget(t) }} className={`text-left break-words ${active ? 'text-orange-200 font-medium' : 'text-gray-200 hover:text-orange-300'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded`}>{t.label}</button></Td>
+                        <Tr key={t.key} onClick={() => selectTarget(t)} className={active ? 'bg-green-950/20' : ''}>
+                          <Td><button type="button" aria-pressed={active} onClick={(e) => { e.stopPropagation(); selectTarget(t) }} className={`text-left break-words ${active ? 'text-green-200 font-medium' : 'text-gray-200 hover:text-green-300'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded`}>{t.label}</button></Td>
                           <Td><Badge tone={t.kind === 'business' ? 'danger' : 'default'}>{t.kind === 'business' ? 'Business data' : 'Logs'}</Badge></Td>
                           <Td align="right" nowrap><span className="tabular-nums text-gray-300">{fmtNum(t.total)}</span></Td>
                           <Td nowrap><span className="text-gray-400">{fmtDate(t.oldest)} to {fmtDate(t.newest)}</span></Td>
@@ -460,7 +460,7 @@ export default function ConsoleDataCleanup({ tabParam = 'tab' } = {}) {
                     </div>
                     <input type="date" value={before} max={new Date().toISOString().slice(0, 10)}
                       onChange={(e) => changeCutoff(e.target.value)} aria-label="Cutoff date"
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
                     <p className="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
                       <Info size={10} aria-hidden="true" /> Cutoff {fmtDate(before)}. Records dated before this are removed; newer records are kept.
                     </p>

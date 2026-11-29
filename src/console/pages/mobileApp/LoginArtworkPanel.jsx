@@ -99,7 +99,7 @@ export default function LoginArtworkPanel({ onSaved }) {
                   return (
                     <label
                       key={a.key}
-                      className={`cursor-pointer rounded-lg border overflow-hidden transition focus-within:ring-2 focus-within:ring-orange-500 ${on ? 'border-orange-500 ring-1 ring-orange-500' : 'border-gray-700 hover:border-gray-500'}`}
+                      className={`cursor-pointer rounded-lg border overflow-hidden transition focus-within:ring-2 focus-within:ring-green-500 ${on ? 'border-green-500 ring-1 ring-green-500' : 'border-gray-700 hover:border-gray-500'}`}
                     >
                       <input
                         type="radio"

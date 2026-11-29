@@ -26,7 +26,7 @@ import { exportConsoleRows } from '../../../lib/consoleTable'
 import { toUserMessage } from '../../../lib/safeError'
 import { useConsoleAuth } from '../../ConsoleAuthContext'
 
-const FIELD = 'w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+const FIELD = 'w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
 
 /** Open one file through a 60 second signed link. */
 export async function openFile(bucket, name, onError) {
@@ -407,7 +407,7 @@ export function DuplicatesDrawer({ open, onClose }) {
                         <Td className="max-w-[18rem]">
                           <span className="block text-[10px] text-gray-500">{g.bucket}</span>
                           <button type="button" onClick={() => openFile(g.bucket, g.kept, setLinkErr)} title={g.kept}
-                            className="block max-w-full truncate text-left font-mono text-[11px] text-gray-200 hover:text-orange-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded">{g.kept}</button>
+                            className="block max-w-full truncate text-left font-mono text-[11px] text-gray-200 hover:text-green-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded">{g.kept}</button>
                           {(g.extras || []).slice(0, 3).map((x) => <span key={x} className="block truncate font-mono text-[10px] text-gray-500" title={x}>copy: {x}</span>)}
                           {(g.extras || []).length > 3 && <span className="block text-[10px] text-gray-500">and {g.extras.length - 3} more</span>}
                         </Td>

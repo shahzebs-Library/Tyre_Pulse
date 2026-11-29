@@ -32,7 +32,7 @@ import { toUserMessage } from '../../../lib/safeError'
 
 const SEV_TONE = { critical: 'danger', error: 'danger', warning: 'warning', info: 'quiet' }
 const SEV_LABEL = { critical: 'Critical', error: 'Error', warning: 'Warning', info: 'Info' }
-const INPUT = 'w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+const INPUT = 'w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
 
 const EXPORT_COLUMNS = [
   { key: 'severity', header: 'Severity' },
@@ -196,7 +196,7 @@ export default function ErrorOverview({ onOpenTab }) {
         </Toolbar>
 
         {selected.size > 0 && (
-          <div className="flex flex-wrap items-center gap-2 mb-3 p-2 rounded-lg border border-orange-700/40 bg-orange-950/20 text-xs text-gray-300">
+          <div className="flex flex-wrap items-center gap-2 mb-3 p-2 rounded-lg border border-green-700/40 bg-green-950/20 text-xs text-gray-300">
             <span>{selected.size} selected.</span>
             <Btn variant="danger" icon={CheckCircle2} onClick={() => setBulk({ keys: [...selected], label: 'selected groups' })}>Resolve selected</Btn>
             <Btn variant="quiet" onClick={() => setSelected(new Set())}>Clear</Btn>
@@ -222,7 +222,7 @@ export default function ErrorOverview({ onOpenTab }) {
                     <Tr key={g.key} onClick={() => setOpen(g)} ariaLabel={`Open ${groupTitle(g)}`}>
                       <Td>
                         <input type="checkbox" aria-label={`Select ${groupTitle(g)}`} checked={selected.has(g.key)}
-                          onClick={(e) => e.stopPropagation()} onChange={() => toggle(g.key)} className="accent-orange-500" />
+                          onClick={(e) => e.stopPropagation()} onChange={() => toggle(g.key)} className="accent-green-500" />
                       </Td>
                       <Td><Badge tone={SEV_TONE[g.severity]}>{SEV_LABEL[g.severity] || g.severity}</Badge></Td>
                       <Td className="max-w-[26rem]"><span className="text-gray-200 line-clamp-2 break-words">{groupTitle(g)}</span></Td>
@@ -307,7 +307,7 @@ export default function ErrorOverview({ onOpenTab }) {
               <ul className="space-y-2 text-xs">
                 {fixedInCode.map((g) => (
                   <li key={g.key} className="flex items-start justify-between gap-2">
-                    <button type="button" className="text-left text-gray-300 hover:text-orange-300" onClick={() => setOpen(g)}>{groupTitle(g)}</button>
+                    <button type="button" className="text-left text-gray-300 hover:text-green-300" onClick={() => setOpen(g)}>{groupTitle(g)}</button>
                     <span className="text-gray-500 whitespace-nowrap">{g.state?.resolved_in_version ? `in ${g.state.resolved_in_version}` : 'version not set'}</span>
                   </li>
                 ))}
@@ -401,7 +401,7 @@ function GroupDrawer({ group, owners, onClose, onSaved }) {
             <textarea className={INPUT} rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What was found or changed" />
           </Field>
           <label className="flex items-start gap-2 text-xs text-gray-300">
-            <input type="checkbox" className="accent-orange-500 mt-0.5" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+            <input type="checkbox" className="accent-green-500 mt-0.5" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
             <span>Tell affected people when fixed. When this group is resolved, each account that hit it gets one in-app message. {pl.value == null ? 'Nobody can be told: no row carries a user id.' : `Reaches ${pl.note}.`}</span>
           </label>
           {err && <p role="alert" className="text-xs text-red-300">{err}</p>}

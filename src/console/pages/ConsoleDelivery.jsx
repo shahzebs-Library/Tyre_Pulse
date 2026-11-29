@@ -326,7 +326,7 @@ export default function ConsoleDelivery({ tabParam = 'tab' } = {}) {
               <PanelHeader icon={XCircle} title="Latest failures" tone={failures.length ? 'danger' : 'default'}
                 subtitle="The five newest failed deliveries in this range."
                 actions={failures.length > 5 ? <button type="button" onClick={() => openFailures('all')}
-                  className="text-xs text-orange-300 hover:text-orange-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                  className="text-xs text-green-300 hover:text-green-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                   See all {failures.length}</button> : null} />
               {loading ? <LoadingState label="Loading failures" rows={3} /> : both ? (
                 <EmptyState icon={XCircle} title="Failures are unknown" reason="Neither email nor push deliveries could be read." />
@@ -340,7 +340,7 @@ export default function ConsoleDelivery({ tabParam = 'tab' } = {}) {
                   {failures.slice(0, 5).map((f) => (
                     <li key={`${f.channel}-${f.id}`}>
                       <button type="button" onClick={() => setOpenFailure(f)}
-                        className="w-full flex items-start gap-2.5 rounded-lg border border-gray-800 bg-gray-900/40 px-3 py-2 text-left hover:bg-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                        className="w-full flex items-start gap-2.5 rounded-lg border border-gray-800 bg-gray-900/40 px-3 py-2 text-left hover:bg-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                         <Badge tone={f.channel === 'email' ? 'info' : 'accent'} icon={f.channel === 'email' ? Mail : Bell}>
                           <span className="capitalize">{f.channel}</span>
                         </Badge>
@@ -370,7 +370,7 @@ export default function ConsoleDelivery({ tabParam = 'tab' } = {}) {
                       <span className="flex-1 min-w-0 truncate text-gray-200" title={o.name}>{o.name}</span>
                       <span className="tabular-nums text-red-300">{o.count} failed</span>
                       <button type="button" onClick={() => { setChannel(o.channel); setSearch(o.name); setTab('failures') }}
-                        className="text-orange-300 hover:text-orange-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                        className="text-green-300 hover:text-green-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                         View</button>
                     </li>
                   ))}
@@ -434,7 +434,7 @@ export default function ConsoleDelivery({ tabParam = 'tab' } = {}) {
             </Panel>
           </div>
           <p className="text-[11px] text-gray-500">
-            Schedules that keep failing are listed on <a href="/console/automation?tab=schedules" className="text-orange-300 hover:text-orange-200 inline-flex items-center gap-0.5">Automation Health <ExternalLink size={11} aria-hidden="true" /></a>.
+            Schedules that keep failing are listed on <a href="/console/automation?tab=schedules" className="text-green-300 hover:text-green-200 inline-flex items-center gap-0.5">Automation Health <ExternalLink size={11} aria-hidden="true" /></a>.
           </p>
         </div>
       )}
@@ -495,7 +495,7 @@ export default function ConsoleDelivery({ tabParam = 'tab' } = {}) {
                     <Tr key={`${r.channel}-${r.id}`} onClick={() => setOpenFailure(r)} ariaLabel={`Open failure ${r.name}`}>
                       <Td>
                         {r.channel === 'push' ? (
-                          <input type="checkbox" className="accent-orange-500" checked={selected.has(r.id)}
+                          <input type="checkbox" className="accent-green-500" checked={selected.has(r.id)}
                             onClick={(e) => e.stopPropagation()} onChange={() => toggleSel(r.id)}
                             aria-label={`Select failed push ${r.name} for retry`} />
                         ) : null}
@@ -610,7 +610,7 @@ function DateInput({ label, value, onChange }) {
         type="date"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+        className="px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
       />
     </label>
   )

@@ -390,7 +390,7 @@ export default function ConsoleSessions({ tabParam = 'tab' } = {}) {
           <Note icon={ShieldAlert} tone="accent">
             Locking an account blocks future sign-in. Stopping push ends server-sent notifications to that
             person&apos;s phones (Flutter app, and any retired-app token still on record). Neither ends an already-open browser session: to sign someone out everywhere, use
-            {' '}<Link to="/console/users" className="text-orange-300 underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Users</Link>, Sign out everywhere.
+            {' '}<Link to="/console/users" className="text-green-300 underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">Users</Link>, Sign out everywhere.
           </Note>
           <Panel flush>
             <div className="p-4 pb-3 space-y-3">
@@ -671,7 +671,7 @@ export default function ConsoleSessions({ tabParam = 'tab' } = {}) {
               ['Retired app phones', phoneOf(detail) ? String(phoneOf(detail).retired) : 'N/A'],
               ['Retired app token on profile', detail.has_device ? `Yes, updated ${fmtDateTime(detail.push_token_updated_at)}` : 'No'],
             ]} />
-            <Link to="/console/users" className="inline-flex items-center gap-1 text-xs text-orange-300 hover:text-orange-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+            <Link to="/console/users" className="inline-flex items-center gap-1 text-xs text-green-300 hover:text-green-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
               Manage role, scope or sign out everywhere in Users <ArrowUpRight size={11} aria-hidden="true" />
             </Link>
           </>

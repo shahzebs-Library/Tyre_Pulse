@@ -29,7 +29,7 @@ export function SectionTop({ embedded, icon: Icon, title, purpose, actions, prim
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-100">
-          {Icon && <Icon size={15} className="text-orange-400 shrink-0" aria-hidden="true" />} {title}
+          {Icon && <Icon size={15} className="text-green-400 shrink-0" aria-hidden="true" />} {title}
         </h2>
         {purpose && <p className="text-xs text-gray-400 mt-0.5 max-w-3xl">{purpose}</p>}
         {children}

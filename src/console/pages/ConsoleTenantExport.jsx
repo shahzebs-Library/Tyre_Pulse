@@ -408,8 +408,8 @@ export default function ConsoleTenantExport({ tabParam = 'tab' } = {}) {
                             <span className="inline-flex items-center gap-2">
                               <button type="button" role="checkbox" aria-checked={on} aria-label={`Include ${t.label}`} disabled={running}
                                 onClick={(e) => { e.stopPropagation(); if (!running) toggle(t.table) }}
-                                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded disabled:opacity-50">
-                                {on ? <CheckSquare size={14} className="text-orange-400" aria-hidden="true" /> : <Square size={14} className="text-gray-500" aria-hidden="true" />}
+                                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded disabled:opacity-50">
+                                {on ? <CheckSquare size={14} className="text-green-400" aria-hidden="true" /> : <Square size={14} className="text-gray-500" aria-hidden="true" />}
                               </button>
                               <span className="text-gray-200">{t.label}</span>
                               <span className="text-[10px] text-gray-400 font-mono">{t.table}</span>
@@ -475,7 +475,7 @@ export default function ConsoleTenantExport({ tabParam = 'tab' } = {}) {
                 {srvJob.pct != null && (
                   <div className="h-1.5 w-full rounded bg-gray-800 overflow-hidden" role="progressbar" aria-label="Server export progress"
                     aria-valuenow={srvJob.pct} aria-valuemin={0} aria-valuemax={100}>
-                    <div className="h-full bg-orange-500" style={{ width: `${srvJob.pct}%` }} />
+                    <div className="h-full bg-green-500" style={{ width: `${srvJob.pct}%` }} />
                   </div>
                 )}
                 {srvJob.stalled && (
@@ -620,7 +620,7 @@ export default function ConsoleTenantExport({ tabParam = 'tab' } = {}) {
             <span className="text-xs text-gray-400">Reason (required, at least {MIN_REASON} characters)</span>
             <textarea value={reason} onChange={(e) => setReason(e.target.value)} disabled={running} rows={3}
               placeholder="For example: customer offboarding request, ticket 1234"
-              className="mt-1 w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 p-2 placeholder-gray-600 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+              className="mt-1 w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 p-2 placeholder-gray-600 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
           </label>
           {reason && reasonError && <p className="text-[11px] text-amber-300">{reasonError}</p>}
           {running && (
@@ -652,14 +652,14 @@ export default function ConsoleTenantExport({ tabParam = 'tab' } = {}) {
             <span className="text-xs text-gray-400">Reason (required, at least {MIN_REASON} characters)</span>
             <textarea value={srvReason} onChange={(e) => setSrvReason(e.target.value)} disabled={srvBusy} rows={3}
               placeholder="For example: legal hold request, ticket 1234"
-              className="mt-1 w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 p-2 placeholder-gray-600 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+              className="mt-1 w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 p-2 placeholder-gray-600 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
           </label>
           {srvReason && validateReason(srvReason) && <p className="text-[11px] text-amber-300">{validateReason(srvReason)}</p>}
           <label className="block">
             <span className="text-xs text-gray-400">Type <span className="font-mono text-gray-200">EXPORT</span> to confirm</span>
             <input value={srvTyped} onChange={(e) => setSrvTyped(e.target.value)} disabled={srvBusy} autoComplete="off" spellCheck={false}
               aria-label="Type EXPORT to confirm"
-              className="mt-1 w-full rounded-lg bg-gray-900 border border-gray-800 text-xs font-mono text-gray-200 p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+              className="mt-1 w-full rounded-lg bg-gray-900 border border-gray-800 text-xs font-mono text-gray-200 p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
           </label>
           <ErrorState message={srvErr} />
         </div>
@@ -690,7 +690,7 @@ export default function ConsoleTenantExport({ tabParam = 'tab' } = {}) {
                     <Td align="right" nowrap>{formatBytes(f.bytes)}</Td>
                     <Td align="right" nowrap>
                       {f.url
-                        ? <a href={f.url} download={serverFileName(f)} rel="noopener noreferrer" aria-label={`Download ${serverFileName(f)}`} className="inline-flex items-center gap-1 text-xs text-orange-300 hover:text-orange-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"><Link2 size={12} /> Download</a>
+                        ? <a href={f.url} download={serverFileName(f)} rel="noopener noreferrer" aria-label={`Download ${serverFileName(f)}`} className="inline-flex items-center gap-1 text-xs text-green-300 hover:text-green-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"><Link2 size={12} /> Download</a>
                         : <Badge tone="danger">No link</Badge>}
                     </Td>
                   </Tr>

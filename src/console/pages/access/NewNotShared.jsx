@@ -242,7 +242,7 @@ function ShareDialog({ item, columns, peopleCounts, onClose, onDone, logAction }
         <label className="block text-gray-400">
           Reason (required)
           <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300}
-            className="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+            className="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
         </label>
         {err && <Note tone="danger">{err}</Note>}
       </div>

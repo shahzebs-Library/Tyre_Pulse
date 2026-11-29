@@ -175,14 +175,14 @@ function FeedCard({ src, today, country }) {
 
       <div className="flex items-center gap-4 flex-wrap">
         <button onClick={() => setOpen((v) => !v)} aria-expanded={open}
-          className="flex items-center gap-1 text-[11px] text-gray-500 hover:text-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+          className="flex items-center gap-1 text-[11px] text-gray-500 hover:text-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
           <ChevronRight size={11} className={`transition-transform ${open ? 'rotate-90' : ''}`} />
           {open ? 'Hide areas' : `Areas (${(src.sites || []).length})`}
           {gaps > 0 && !open && <span className="text-amber-400">· {gaps} with gaps</span>}
         </button>
         {/* The gap is only half an answer; this is the other half. */}
         <button onClick={() => setHelp((v) => !v)} aria-expanded={help}
-          className="flex items-center gap-1 text-[11px] text-gray-500 hover:text-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+          className="flex items-center gap-1 text-[11px] text-gray-500 hover:text-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
           <ChevronRight size={11} className={`transition-transform ${help ? 'rotate-90' : ''}`} />
           {help ? 'Hide the file' : 'What fills this?'}
         </button>
@@ -288,7 +288,7 @@ export default function UploadCoveragePanel() {
             value={fromDate}
             max={cov?.today || undefined}
             onChange={(e) => pickFrom(e.target.value)}
-            className="bg-gray-900 border border-gray-800 rounded px-2 py-1 text-[11px] text-gray-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+            className="bg-gray-900 border border-gray-800 rounded px-2 py-1 text-[11px] text-gray-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
           />
         </label>
         {tooFarBack && (
@@ -337,7 +337,7 @@ export default function UploadCoveragePanel() {
       ) : shown.map((c) => (
         <div key={c.country} className="space-y-3">
           <div className="flex items-center gap-2 pt-1 flex-wrap">
-            <Globe size={14} className="text-orange-400" />
+            <Globe size={14} className="text-green-400" />
             <h3 className="text-sm font-semibold text-gray-200">{c.country}</h3>
             <span className="text-[11px] text-gray-500">
               {num(c.total_rows)} rows · {c.watched_sources} daily feed{c.watched_sources === 1 ? '' : 's'}

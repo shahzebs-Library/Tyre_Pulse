@@ -67,8 +67,8 @@ export default function UserDirectory({ users, error, onRetry, refreshing, selec
                     type="button"
                     onClick={() => onSelect(u.id)}
                     aria-pressed={on}
-                    className={`w-full text-left px-3 py-2.5 flex items-center gap-2.5 border-b border-gray-800/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 ${
-                      on ? 'bg-orange-950/30' : 'hover:bg-gray-900/60'
+                    className={`w-full text-left px-3 py-2.5 flex items-center gap-2.5 border-b border-gray-800/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-500 ${
+                      on ? 'bg-green-950/30' : 'hover:bg-gray-900/60'
                     }`}
                   >
                     <div className="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center shrink-0 text-xs font-semibold text-gray-300" aria-hidden="true">
@@ -82,7 +82,7 @@ export default function UserDirectory({ users, error, onRetry, refreshing, selec
                       <p className="text-xs text-gray-400 truncate">{describe ? describe(u) : (u.email || u.username || 'No email')}</p>
                     </div>
                     <Badge tone={u.role === 'Admin' ? 'accent' : 'default'}>{u.role || 'No role'}</Badge>
-                    <ChevronRight size={14} className={`shrink-0 ${on ? 'text-orange-400' : 'text-gray-500'}`} aria-hidden="true" />
+                    <ChevronRight size={14} className={`shrink-0 ${on ? 'text-green-400' : 'text-gray-500'}`} aria-hidden="true" />
                   </button>
                 </li>
               )

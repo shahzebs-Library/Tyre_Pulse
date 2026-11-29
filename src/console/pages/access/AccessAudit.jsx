@@ -299,7 +299,7 @@ export default function AccessAudit() {
                           ))}
                           {!open && fields.length > 2 && (
                             <button type="button" onClick={() => toggleRow(r.id)}
-                              className="text-[11px] text-orange-300 hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                              className="text-[11px] text-green-300 hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                               +{fields.length - 2} more
                             </button>
                           )}

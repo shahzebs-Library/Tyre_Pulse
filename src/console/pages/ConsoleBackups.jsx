@@ -483,7 +483,7 @@ export default function ConsoleBackups() {
                   const key = `${detail.id}:${t.table_name}`
                   const active = previewKey === key
                   return (
-                    <Tr key={key} className={active ? 'bg-orange-950/20' : ''}>
+                    <Tr key={key} className={active ? 'bg-green-950/20' : ''}>
                       <Td><span className="inline-flex items-center gap-2"><Database size={11} className="text-gray-600" aria-hidden="true" /><Code>{t.table_name}</Code></span></Td>
                       <Td align="right"><span className="tabular-nums text-gray-400">{fmtNum(t.row_count)}</span></Td>
                       <Td align="right">

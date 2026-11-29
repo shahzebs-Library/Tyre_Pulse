@@ -381,9 +381,9 @@ export default function ConsoleSystemConfig({ tabParam = 'tab' } = {}) {
       <ErrorState message={saveError} onRetry={openReview} />
 
       {dirty && (
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-950/30 border border-orange-700/40">
-          <AlertTriangle size={13} className="text-orange-400 flex-shrink-0" aria-hidden="true" />
-          <p className="text-xs text-orange-300 flex-1 min-w-0">You have {changes.length} unsaved {changes.length === 1 ? 'change' : 'changes'}. Review and save to apply globally.</p>
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 rounded-xl bg-green-950/30 border border-green-700/40">
+          <AlertTriangle size={13} className="text-green-400 flex-shrink-0" aria-hidden="true" />
+          <p className="text-xs text-green-300 flex-1 min-w-0">You have {changes.length} unsaved {changes.length === 1 ? 'change' : 'changes'}. Review and save to apply globally.</p>
           <Btn size="xs" icon={RotateCcw} onClick={() => setConfigs(original)}>Discard all</Btn>
           <Btn size="xs" variant="primary" onClick={openReview}>Review</Btn>
         </div>
@@ -484,7 +484,7 @@ export default function ConsoleSystemConfig({ tabParam = 'tab' } = {}) {
         <TabPanel label={crossGroup ? 'Search results' : (CONFIG_GROUPS.find((g) => g.key === tab)?.label || 'Settings')}>
           {crossGroup && (
             <Note icon={Search}>
-              Showing matches from every group. <button type="button" onClick={() => { setSearch(''); setFilter('all') }} className="underline text-orange-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Back to the {CONFIG_GROUPS.find((g) => g.key === tab)?.label || 'group'} tab</button>
+              Showing matches from every group. <button type="button" onClick={() => { setSearch(''); setFilter('all') }} className="underline text-green-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">Back to the {CONFIG_GROUPS.find((g) => g.key === tab)?.label || 'group'} tab</button>
             </Note>
           )}
           {visibleConfigs.length === 0 ? (
@@ -540,7 +540,7 @@ export default function ConsoleSystemConfig({ tabParam = 'tab' } = {}) {
                   <span className="font-medium text-gray-200 flex-1 min-w-[10rem]">{c.cfg.label}</span>
                   <span className="text-gray-500 line-through break-all">{displayValue(c.from, c.cfg.type)}</span>
                   <span className="text-gray-500" aria-hidden="true">to</span>
-                  <span className="text-orange-300 font-semibold break-all">{displayValue(c.to, c.cfg.type)}</span>
+                  <span className="text-green-300 font-semibold break-all">{displayValue(c.to, c.cfg.type)}</span>
                   <Badge tone={enf.active ? 'good' : 'quiet'}>{enf.active ? 'Takes effect' : 'Stored only'}</Badge>
                   {c.risk && <Badge tone={c.risk.tone}>Risky</Badge>}
                 </li>
@@ -560,7 +560,7 @@ export default function ConsoleSystemConfig({ tabParam = 'tab' } = {}) {
             </span>
             <input value={reason} onChange={(e) => setReason(e.target.value)} autoComplete="off" maxLength={500}
               aria-label="Reason for this change"
-              className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
               placeholder="Why are you changing this?" />
           </label>
           {typedWord && (
@@ -568,7 +568,7 @@ export default function ConsoleSystemConfig({ tabParam = 'tab' } = {}) {
               <span className="block text-[11px] font-semibold text-gray-400 mb-1">Type <span className="font-mono text-gray-200">{typedWord}</span> to confirm</span>
               <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false}
                 aria-label={`Type ${typedWord} to confirm`}
-                className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs font-mono text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs font-mono text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
             </label>
           )}
         </div>
@@ -604,7 +604,7 @@ function HistoryDrawer({ histKey, cfg, history, onClose, onUse }) {
                 <span className="text-gray-500 inline-flex items-center gap-1"><Users size={11} aria-hidden="true" />{history.names[r.changed_by] || (r.changed_by ? 'Unknown person' : 'System or scheduled job')}</span>
               </div>
               <p className="mt-1 text-gray-400 break-all">
-                <span className="line-through text-gray-500">{displayValue(r.old_value, cfg?.type)}</span> to <span className="text-orange-300">{displayValue(r.new_value, cfg?.type)}</span>
+                <span className="line-through text-gray-500">{displayValue(r.old_value, cfg?.type)}</span> to <span className="text-green-300">{displayValue(r.new_value, cfg?.type)}</span>
               </p>
               <p className="mt-0.5 text-gray-500">{r.reason ? `Reason: ${maskEmails(r.reason)}` : 'No reason recorded'}</p>
               {r.old_value != null && (
@@ -628,9 +628,9 @@ function ConfigRow({ cfg, value, set, changed, original, error, showGroup, onCha
   const hint = rangeHint(cfg.key)
   const enf = enforcementOf(cfg.key)
   const labelId = `cfg-${cfg.key}`
-  const inputCls = `w-full h-8 bg-gray-800/80 border rounded-lg px-3 text-xs text-gray-100 focus:outline-none focus:border-orange-500 focus-visible:ring-2 focus-visible:ring-orange-500 ${error ? 'border-red-600' : 'border-gray-700'}`
+  const inputCls = `w-full h-8 bg-gray-800/80 border rounded-lg px-3 text-xs text-gray-100 focus:outline-none focus:border-green-500 focus-visible:ring-2 focus-visible:ring-green-500 ${error ? 'border-red-600' : 'border-gray-700'}`
   return (
-    <div className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 px-4 sm:px-5 py-3.5 ${changed ? 'bg-orange-950/15' : ''}`}>
+    <div className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 px-4 sm:px-5 py-3.5 ${changed ? 'bg-green-950/15' : ''}`}>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
           <p id={labelId} className="text-xs font-semibold text-gray-200">{cfg.label}</p>
@@ -659,7 +659,7 @@ function ConfigRow({ cfg, value, set, changed, original, error, showGroup, onCha
           </span>
           {onHistory && historyState === 'ok' && (
             <button type="button" onClick={onHistory} aria-label={`History of ${cfg.label}`}
-              className="underline text-orange-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">History</button>
+              className="underline text-green-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">History</button>
           )}
         </p>
         {enf.where && (
@@ -672,8 +672,8 @@ function ConfigRow({ cfg, value, set, changed, original, error, showGroup, onCha
           <button
             type="button" role="switch" aria-checked={value} aria-labelledby={labelId}
             onClick={() => onChange(!value)}
-            className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 w-12 h-6 rounded-full relative transition-all shrink-0 ${
-              value ? 'bg-orange-500' : 'bg-gray-700'
+            className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 w-12 h-6 rounded-full relative transition-all shrink-0 ${
+              value ? 'bg-green-500' : 'bg-gray-700'
             }`}>
             <span className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-all ${value ? 'left-7' : 'left-1'}`} />
           </button>
@@ -691,7 +691,7 @@ function ConfigRow({ cfg, value, set, changed, original, error, showGroup, onCha
         )}
         {changed && (
           <button type="button" onClick={onRevert} title="Undo this change" aria-label={`Undo change to ${cfg.label}`}
-            className="p-1 rounded text-gray-500 hover:text-gray-200 hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 shrink-0">
+            className="p-1 rounded text-gray-500 hover:text-gray-200 hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 shrink-0">
             <RotateCcw size={13} aria-hidden="true" />
           </button>
         )}

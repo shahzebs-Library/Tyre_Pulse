@@ -47,10 +47,10 @@ export default function ConsoleCommandPalette({ open, onClose, groups }) {
   return (
     <div className="fixed inset-0 z-[100] flex items-start justify-center bg-black/70 px-4 pt-[10vh] backdrop-blur-sm"
       role="dialog" aria-modal="true" aria-label="Super Admin command palette" onMouseDown={onClose}>
-      <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-orange-500/30 bg-gray-950 shadow-2xl"
+      <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-green-500/30 bg-gray-950 shadow-2xl"
         onMouseDown={(event) => event.stopPropagation()}>
         <div className="flex items-center gap-3 border-b border-gray-800 px-4">
-          <Search size={17} className="text-orange-400" aria-hidden="true" />
+          <Search size={17} className="text-green-400" aria-hidden="true" />
           <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && visible[0]) run(visible[0].to)
@@ -58,7 +58,7 @@ export default function ConsoleCommandPalette({ open, onClose, groups }) {
             aria-label="Search console capabilities"
             className="h-14 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-gray-500"
             placeholder={`Search ${commands.length} console capabilities...`} />
-          <button type="button" onClick={onClose} className="rounded p-1 text-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" aria-label="Close command palette" title="Close">
+          <button type="button" onClick={onClose} className="rounded p-1 text-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" aria-label="Close command palette" title="Close">
             <X size={16} aria-hidden="true" />
           </button>
         </div>
@@ -69,8 +69,8 @@ export default function ConsoleCommandPalette({ open, onClose, groups }) {
             const Icon = item.icon || Command
             return (
               <button key={item.to} type="button" onClick={() => run(item.to)}
-                className="group flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left hover:bg-orange-950/30 focus:bg-orange-950/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
-                <span className="mt-0.5 rounded-lg border border-gray-800 bg-gray-900 p-2 text-orange-400" aria-hidden="true"><Icon size={15} /></span>
+                className="group flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left hover:bg-green-950/30 focus:bg-green-950/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
+                <span className="mt-0.5 rounded-lg border border-gray-800 bg-gray-900 p-2 text-green-400" aria-hidden="true"><Icon size={15} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-2">
                     <span className="text-sm font-semibold text-gray-100">{item.label}</span>
@@ -78,7 +78,7 @@ export default function ConsoleCommandPalette({ open, onClose, groups }) {
                   </span>
                   <span className="mt-0.5 block line-clamp-2 text-xs text-gray-500">{item.description}</span>
                 </span>
-                <span className="mt-2 text-[10px] text-gray-500 group-hover:text-orange-400" aria-hidden="true">Open</span>
+                <span className="mt-2 text-[10px] text-gray-500 group-hover:text-green-400" aria-hidden="true">Open</span>
               </button>
             )
           })}

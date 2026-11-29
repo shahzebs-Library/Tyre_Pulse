@@ -139,7 +139,7 @@ export default function ConsoleBilling() {
           <p className="text-xs text-gray-400 max-w-[80ch]">Plans are defined, but {subCount === 0 ? 'no organization has a subscription' : subCount == null ? 'subscriptions could not be read' : `${subCount} organizations have a subscription`} and {counts?.invoices === 0 ? 'no invoice has ever been issued' : counts?.invoices == null ? 'invoices could not be read' : `${counts.invoices} invoices exist`}. Nobody is charged. Revenue is shown as N/A rather than 0 because nothing is being measured yet.</p>
         </div>
         <div className="text-xs text-gray-300 shrink-0">Setup: <span className="font-semibold">{doneSteps} of {steps.length}</span> steps done
-          <div className="mt-1 h-1.5 w-40 rounded bg-gray-800"><div className="h-1.5 rounded bg-orange-500" style={{ width: `${(doneSteps / steps.length) * 100}%` }} /></div>
+          <div className="mt-1 h-1.5 w-40 rounded bg-gray-800"><div className="h-1.5 rounded bg-green-500" style={{ width: `${(doneSteps / steps.length) * 100}%` }} /></div>
         </div>
       </section>
 
@@ -269,7 +269,7 @@ export default function ConsoleBilling() {
                 const on = assign.planCode === p.code
                 return (
                   <button key={p.code} type="button" role="radio" aria-checked={on} onClick={() => setAssign((a) => ({ ...a, planCode: p.code }))}
-                    className={`text-left rounded-lg border p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${on ? 'border-orange-600/60 bg-orange-950/20' : 'border-gray-800 hover:border-gray-700'}`}>
+                    className={`text-left rounded-lg border p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${on ? 'border-green-600/60 bg-green-950/20' : 'border-gray-800 hover:border-gray-700'}`}>
                     <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-gray-100">{p.name}</span><Pill tone={f.fits ? 'good' : 'danger'}>{f.fits ? 'Fits' : 'Would block'}</Pill></div>
                     <p className="text-[11px] text-gray-500 mt-1">{isCustomPlan(p) ? 'Unlimited, custom contract price' : `${limitLabel(p.max_vehicles)} vehicles, ${limitLabel(p.max_users)} users, ${planPriceLabel(p)} a month`}</p>
                     {!f.fits && <p className="text-[11px] text-red-300 mt-1">Would block new {f.blocks.join(', ')}.</p>}

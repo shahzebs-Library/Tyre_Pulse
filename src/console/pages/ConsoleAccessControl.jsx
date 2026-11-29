@@ -109,12 +109,12 @@ function LinkPanel({ icon: Icon, title, body, to, cta, children }) {
   return (
     <Panel>
       <div className="flex items-start gap-3">
-        <Icon size={18} className="text-orange-400 mt-0.5" aria-hidden="true" />
+        <Icon size={18} className="text-green-400 mt-0.5" aria-hidden="true" />
         <div className="flex-1 min-w-0 space-y-2">
           <h2 className="text-sm font-semibold text-gray-200">{title}</h2>
           <p className="text-xs text-gray-400 max-w-3xl">{body}</p>
           {children}
-          <Link to={to} className="inline-flex items-center gap-1 text-xs text-orange-400 hover:text-orange-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded">
+          <Link to={to} className="inline-flex items-center gap-1 text-xs text-green-400 hover:text-green-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded">
             {cta} <ArrowUpRight size={12} aria-hidden="true" />
           </Link>
         </div>
@@ -126,13 +126,13 @@ function LinkPanel({ icon: Icon, title, body, to, cta, children }) {
 function StartTile({ icon: Icon, title, body, cta, onClick }) {
   return (
     <button type="button" onClick={onClick}
-      className="text-left bg-gray-900/50 border border-gray-800 rounded-xl p-3 hover:border-gray-700 hover:bg-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+      className="text-left bg-gray-900/50 border border-gray-800 rounded-xl p-3 hover:border-gray-700 hover:bg-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
       <div className="flex items-start gap-2">
-        <span className="p-1.5 rounded-lg bg-orange-500/10 text-orange-400"><Icon size={14} aria-hidden="true" /></span>
+        <span className="p-1.5 rounded-lg bg-green-500/10 text-green-400"><Icon size={14} aria-hidden="true" /></span>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-gray-200">{title}</p>
           <p className="text-[11px] text-gray-500 mt-0.5">{body}</p>
-          <p className="text-xs text-orange-400 mt-1.5 inline-flex items-center gap-1">{cta} <ArrowUpRight size={11} aria-hidden="true" /></p>
+          <p className="text-xs text-green-400 mt-1.5 inline-flex items-center gap-1">{cta} <ArrowUpRight size={11} aria-hidden="true" /></p>
         </div>
       </div>
     </button>
@@ -329,7 +329,7 @@ export default function ConsoleAccessControl() {
     <div className="space-y-5 max-w-[1400px]">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1><ShieldCheck size={18} className="text-orange-400" /> Access Control</h1>
+          <h1><ShieldCheck size={18} className="text-green-400" /> Access Control</h1>
           <p className="text-xs text-gray-400 mt-1 max-w-3xl">
             The one place that decides who can see and do what, on the web app and the phone app. Every change is
             previewed first, needs a reason, and can be undone.
@@ -363,10 +363,10 @@ export default function ConsoleAccessControl() {
         <StartTile icon={UserPlus} title="Give one person more, or less" body="An exception for one person, with an end date." cta="Add exception" onClick={() => selectTab('people')} />
         <StartTile icon={Wand2} title="Change what a whole role can do" body="Edit the matrix, preview, then save." cta="Edit roles" onClick={() => selectTab('roles')} />
         <button type="button" onClick={() => selectTab('newareas')}
-          className="text-left rounded-xl p-3 border border-orange-600/50 bg-orange-500/5 hover:bg-orange-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
-          <p className="text-sm font-semibold text-gray-200 flex items-center gap-1.5"><Lock size={14} className="text-orange-400" aria-hidden="true" />New features: Admin and Super Admin only</p>
+          className="text-left rounded-xl p-3 border border-green-600/50 bg-green-500/5 hover:bg-green-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
+          <p className="text-sm font-semibold text-gray-200 flex items-center gap-1.5"><Lock size={14} className="text-green-400" aria-hidden="true" />New features: Admin and Super Admin only</p>
           <p className="text-[11px] text-gray-500 mt-0.5">Any area with no saved role rule can be kept hidden from every other role until it is shared here.</p>
-          <p className="text-xs text-orange-400 mt-1.5 inline-flex items-center gap-1">
+          <p className="text-xs text-green-400 mt-1.5 inline-flex items-center gap-1">
             <Sparkles size={11} aria-hidden="true" /> Review {permsQ.data ? newAreas.length : ''} waiting <ArrowUpRight size={11} aria-hidden="true" />
           </p>
         </button>
@@ -380,8 +380,8 @@ export default function ConsoleAccessControl() {
             const count = tabCounts[t.key]
             return (
               <button key={t.key} type="button" role="tab" aria-selected={on} onClick={() => selectTab(t.key)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs border-b-2 -mb-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
-                  on ? 'border-orange-500 text-orange-300 font-medium' : 'border-transparent text-gray-500 hover:text-gray-300'}`}>
+                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs border-b-2 -mb-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
+                  on ? 'border-green-500 text-green-300 font-medium' : 'border-transparent text-gray-500 hover:text-gray-300'}`}>
                 <Icon size={13} aria-hidden="true" />{t.label}
                 {count != null && <span className="tabular-nums text-[10px] px-1 rounded bg-gray-800 text-gray-400">{count}</span>}
               </button>
@@ -395,8 +395,8 @@ export default function ConsoleAccessControl() {
             const on = t.key === active
             return (
               <button key={t.key} type="button" onClick={() => selectTab(t.key)} aria-pressed={on}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
-                  on ? 'border-orange-600/50 bg-orange-500/15 text-orange-200' : 'border-gray-800 text-gray-400 hover:text-gray-200'}`}>
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
+                  on ? 'border-green-600/50 bg-green-500/15 text-green-200' : 'border-gray-800 text-gray-400 hover:text-gray-200'}`}>
                 <Icon size={12} aria-hidden="true" />{t.label}
               </button>
             )

@@ -267,7 +267,7 @@ export default function MobileAccessPanel({ mode, role, user, canWriteRole, canW
                 const roleDef = roleDefaults[m.key] === true
                 const overridesRole = isUser && on !== roleDef
                 return (
-                  <div key={m.key} className={`flex items-center gap-3 px-4 py-2 ${changed ? 'bg-orange-950/20' : ''}`}>
+                  <div key={m.key} className={`flex items-center gap-3 px-4 py-2 ${changed ? 'bg-green-950/20' : ''}`}>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm text-gray-100 truncate flex items-center gap-2">
                         {m.label}
@@ -283,8 +283,8 @@ export default function MobileAccessPanel({ mode, role, user, canWriteRole, canW
                       aria-label={`${m.label} mobile access`}
                       disabled={readOnly || saving}
                       onClick={() => toggle(m.key)}
-                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
-                        on ? 'bg-orange-500' : 'bg-gray-700'
+                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
+                        on ? 'bg-green-500' : 'bg-gray-700'
                       }`}
                     >
                       <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${on ? 'translate-x-6' : 'translate-x-1'}`} />

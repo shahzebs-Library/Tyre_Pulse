@@ -25,7 +25,7 @@ export function MovedFrom({ items = [], onPick }) {
       <span>Moved here from</span>
       {items.map((it) => (
         <button key={it.key} type="button" onClick={() => onPick?.(it.key)}
-          className="rounded border border-gray-800 px-1.5 py-0.5 text-gray-400 hover:text-gray-200 hover:bg-gray-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+          className="rounded border border-gray-800 px-1.5 py-0.5 text-gray-400 hover:text-gray-200 hover:bg-gray-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
           {it.label}
         </button>
       ))}

@@ -7,7 +7,7 @@
  * about "cost per km". This page is the read-only window onto that registry:
  * find a metric, see its full definition, and read its formula history.
  *
- * Navy/orange console kit only (gray-* / orange-* class families) so it stays
+ * Charcoal/green console kit only (gray-* / green-* class families) so it stays
  * dark for light-mode users. ASCII only. Honest empty/error states - a metric
  * with no versions is not the same as a registry we could not read.
  *
@@ -352,8 +352,8 @@ export default function ConsoleMetricCatalogue({ tabParam = 'tab' } = {}) {
                         const id = field(r, 'metric_id', 'id')
                         const on = id === selected
                         return (
-                          <Tr key={id || field(r, 'name')} onClick={() => openDetail(id)} className={on ? 'bg-orange-950/20' : ''}>
-                            <Td><button type="button" aria-pressed={on} onClick={(e) => { e.stopPropagation(); openDetail(id) }} className="text-left font-medium text-gray-100 hover:text-orange-300 break-words focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded">{na(field(r, 'name'))}</button></Td>
+                          <Tr key={id || field(r, 'name')} onClick={() => openDetail(id)} className={on ? 'bg-green-950/20' : ''}>
+                            <Td><button type="button" aria-pressed={on} onClick={(e) => { e.stopPropagation(); openDetail(id) }} className="text-left font-medium text-gray-100 hover:text-green-300 break-words focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded">{na(field(r, 'name'))}</button></Td>
                             <Td nowrap><span className="font-mono text-[11px] text-gray-400">{na(id)}</span></Td>
                             <Td>{na(field(r, 'business_owner', 'owner'))}</Td>
                             <Td>{na(field(r, 'unit'))}</Td>
@@ -407,7 +407,7 @@ export default function ConsoleMetricCatalogue({ tabParam = 'tab' } = {}) {
         footer={<>
           {detailId && (
             <Link to={`/console/lineage?asset=${encodeURIComponent(`metric:${detailId}`)}`}
-              className="px-3 py-1.5 text-xs rounded-lg border border-gray-800 text-gray-300 hover:bg-gray-800/60 inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+              className="px-3 py-1.5 text-xs rounded-lg border border-gray-800 text-gray-300 hover:bg-gray-800/60 inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
               <GitBranch size={13} aria-hidden="true" /> Trace lineage
             </Link>
           )}
@@ -475,7 +475,7 @@ export default function ConsoleMetricCatalogue({ tabParam = 'tab' } = {}) {
 
               <div>
                 <h4 className="flex items-center gap-1.5 text-xs font-semibold text-gray-300 mb-2">
-                  <GitBranch size={13} className="text-orange-400" aria-hidden="true" />
+                  <GitBranch size={13} className="text-green-400" aria-hidden="true" />
                   Formula history
                 </h4>
                 {versions.length === 0 ? (

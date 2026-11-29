@@ -383,7 +383,7 @@ function UtilizationCard({ util }) {
 /* ── fleet spend ──────────────────────────────────────────────────────── */
 const SPEND_KEYS = [
   { key: 'tyre', color: '#22c55e' },
-  { key: 'spare', color: '#facc15' },
+  { key: 'spare', color: '#0d9488' },
   { key: 'oil', color: '#3b82f6' },
 ]
 

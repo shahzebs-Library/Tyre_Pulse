@@ -50,7 +50,7 @@ import { ReleasePipelinePanel, VersionHistoryPanel, RetiredAppPanel } from './mo
 
 const nf = new Intl.NumberFormat('en-US')
 const TABS = ['overview', 'gate', 'releases', 'pipeline', 'history', 'login', 'retired']
-const INPUT = 'w-56 max-w-full rounded-lg bg-gray-900 border border-gray-700 px-3 py-2 text-sm text-gray-100 placeholder-gray-500 focus:border-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:opacity-50'
+const INPUT = 'w-56 max-w-full rounded-lg bg-gray-900 border border-gray-700 px-3 py-2 text-sm text-gray-100 placeholder-gray-500 focus:border-green-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 disabled:opacity-50'
 const VERSION_EXPORT = [
   { key: 'app_version', header: 'App version', value: (r) => r.app_version || 'Not reported by device' },
   { key: 'platform', header: 'Platform', value: (r) => r.platform || 'Not reported by device' },

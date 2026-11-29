@@ -109,7 +109,7 @@ function HardeningTasks({ tasks }) {
               <p className="text-sm font-semibold text-gray-200">{t.title}</p>
               <p className="text-[11px] text-gray-500 leading-relaxed">{t.detail}</p>
               {t.state !== 'done' && (
-                <Link to={t.to} className="inline-flex items-center gap-1 text-[11px] text-orange-400 hover:text-orange-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                <Link to={t.to} className="inline-flex items-center gap-1 text-[11px] text-green-400 hover:text-green-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                   Open the switch <ArrowUpRight size={10} aria-hidden="true" />
                 </Link>
               )}
@@ -261,7 +261,7 @@ export default function ConsoleSecurityAudit() {
   if (state.error && !posture) {
     return (
       <div className="space-y-5 max-w-7xl">
-        <h1><ShieldCheck size={18} className="text-orange-400" /> Security Audit</h1>
+        <h1><ShieldCheck size={18} className="text-green-400" /> Security Audit</h1>
         <ErrorState message={state.error} onRetry={load} />
       </div>
     )
@@ -415,7 +415,7 @@ export default function ConsoleSecurityAudit() {
               return (
                 <div key={a.label} className="space-y-1">
                   <StatTile label={a.label} value={a.value ?? 'N/A'} icon={a.icon} tone={tone} />
-                  <Link to={a.to} className="inline-flex items-center gap-1 text-[11px] text-gray-500 hover:text-orange-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                  <Link to={a.to} className="inline-flex items-center gap-1 text-[11px] text-gray-500 hover:text-green-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                     {a.link} <ArrowUpRight size={10} aria-hidden="true" />
                   </Link>
                 </div>

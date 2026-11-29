@@ -168,7 +168,7 @@ export default function ConsoleFeatureFlags() {
 
       <Panel>
         <div className="p-4 flex flex-wrap items-start gap-3">
-          <Lock size={16} className="text-orange-300 mt-0.5 shrink-0" aria-hidden="true" />
+          <Lock size={16} className="text-green-300 mt-0.5 shrink-0" aria-hidden="true" />
           <div className="flex-1 min-w-[16rem]">
             <p className="text-sm font-semibold text-gray-100">New things start visible only to Admin and Super Admin</p>
             <p className="text-xs text-gray-400 mt-0.5">
@@ -215,7 +215,7 @@ export default function ConsoleFeatureFlags() {
                       {Object.entries(counts[f.from === 'state' ? 'state' : f.from] || {}).map(([value, n]) => (
                         <label key={value} className="flex items-center gap-2 py-0.5 text-xs text-gray-300 cursor-pointer">
                           <input type="checkbox" checked={facets[f.key].includes(value)} onChange={() => toggleFacet(f.key, value)}
-                            className="accent-orange-500" />
+                            className="accent-green-500" />
                           <span className="flex-1">{f.labels[value] || value}</span>
                           <span className="tabular-nums text-gray-500">{n}</span>
                         </label>
@@ -264,7 +264,7 @@ export default function ConsoleFeatureFlags() {
                           <Tr key={r.id} onClick={() => setDetail(r)} ariaLabel={`Open ${r.name}`}>
                             <Td>
                               {r.type === 'module' && (
-                                <input type="checkbox" aria-label={`Select ${r.name}`} className="accent-orange-500"
+                                <input type="checkbox" aria-label={`Select ${r.name}`} className="accent-green-500"
                                   checked={selected.has(r.id)} onClick={(e) => e.stopPropagation()}
                                   onChange={() => setSelected((s) => { const n = new Set(s); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n })} />
                               )}
@@ -616,7 +616,7 @@ function ShareDialog({ row, usage, onClose, onDone, logAction }) {
       <div className="max-h-48 overflow-auto rounded-lg border border-gray-800 p-2 space-y-1">
         {list.length === 0 ? <p className="text-xs text-gray-500">Roles could not be read.</p> : list.map((r) => (
           <label key={r.role} className="flex items-center gap-2 text-xs text-gray-300">
-            <input type="checkbox" className="accent-orange-500" checked={roles.includes(r.role)}
+            <input type="checkbox" className="accent-green-500" checked={roles.includes(r.role)}
               onChange={() => setRoles((s) => (s.includes(r.role) ? s.filter((x) => x !== r.role) : [...s, r.role]))} />
             <span className="flex-1">{r.role}</span><span className="tabular-nums text-gray-500">{fmtInt(r.people)}</span>
           </label>

@@ -56,7 +56,7 @@ const PAINT = {
   bus: { light: '#67e8f9', mid: '#0891b2', dark: '#155e75', line: '#083344' },
   pickup: { light: '#93c5fd', mid: '#2563eb', dark: '#1e3a8a', line: '#172554' },
   trailer: { light: '#d4d4d8', mid: '#71717a', dark: '#3f3f46', line: '#18181b' },
-  loader: { light: '#fcd34d', mid: '#f59e0b', dark: '#b45309', line: '#78350f' },
+  loader: { light: '#86efac', mid: '#16a34a', dark: '#166534', line: '#14532d' },
   van: { light: '#cbd5e1', mid: '#64748b', dark: '#334155', line: '#0f172a' },
 }
 
@@ -204,9 +204,9 @@ function LiftMarkers({ markers }) {
       {markers.map((m, i) => (
         <g key={i} opacity="0.92">
           <rect x="87" y={m.y - 4.5} width="26" height="9" rx="3.5"
-            fill="#0f172a" stroke="#f97316" strokeWidth="0.6" />
+            fill="#0f172a" stroke="#64748b" strokeWidth="0.6" />
           <text x="100" y={m.y + 1.7} textAnchor="middle" fontSize="4.6"
-            fontWeight="800" fill="#fdba74" letterSpacing="0.6">LIFT</text>
+            fontWeight="800" fill="#cbd5e1" letterSpacing="0.6">LIFT</text>
         </g>
       ))}
     </g>
@@ -419,11 +419,11 @@ function PumpHull({ hull, uid }) {
           <stop offset="100%" stopColor="#1f2937" />
         </linearGradient>
         <linearGradient id={`${uid}-boom`} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#b45309" />
-          <stop offset="35%" stopColor="#f59e0b" />
-          <stop offset="50%" stopColor="#fcd34d" />
-          <stop offset="65%" stopColor="#f59e0b" />
-          <stop offset="100%" stopColor="#b45309" />
+          <stop offset="0%" stopColor="#334155" />
+          <stop offset="35%" stopColor="#64748b" />
+          <stop offset="50%" stopColor="#cbd5e1" />
+          <stop offset="65%" stopColor="#64748b" />
+          <stop offset="100%" stopColor="#334155" />
         </linearGradient>
       </defs>
       {/* Working deck */}
@@ -582,9 +582,9 @@ function TrailerHull({ hull, uid }) {
       {[[x + 4, y + 3], [x + w - 9, y + 3], [x + 4, y + h - 8], [x + w - 9, y + h - 8]].map(([tx, ty], i) => (
         <g key={i}>
           <rect x={tx} y={ty} width="5" height="5" rx="1.2"
-            fill="#facc15" stroke="#a16207" strokeWidth="0.5" />
+            fill="#94a3b8" stroke="#475569" strokeWidth="0.5" />
           <line x1={tx + 1} y1={ty + 2.5} x2={tx + 4} y2={ty + 2.5}
-            stroke="#713f12" strokeWidth="0.8" />
+            stroke="#334155" strokeWidth="0.8" />
         </g>
       ))}
       {/* Side marker lamps */}
@@ -613,9 +613,9 @@ function LoaderHull({ cab, hull, uid }) {
           <stop offset="100%" stopColor="#475569" />
         </linearGradient>
         <radialGradient id={`${uid}-ldr`} cx="48%" cy="35%" r="62%">
-          <stop offset="0%" stopColor="#fcd34d" />
-          <stop offset="55%" stopColor="#f59e0b" />
-          <stop offset="100%" stopColor="#b45309" />
+          <stop offset="0%" stopColor="#86efac" />
+          <stop offset="55%" stopColor="#16a34a" />
+          <stop offset="100%" stopColor="#166534" />
         </radialGradient>
       </defs>
       {/* Bucket ahead of the cab, with cutting-edge teeth */}

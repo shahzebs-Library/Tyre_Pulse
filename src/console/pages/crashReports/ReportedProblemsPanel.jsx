@@ -26,7 +26,7 @@ import {
   listUserIssues, listIssueEvents, getIssueLogs, setIssueStatus, assignIssue, commentIssue, listIssueOwners,
 } from '../../../lib/api/userIssues'
 
-const INPUT = 'w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+const INPUT = 'w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
 
 const SEVERITY_TONE = { critical: 'danger', high: 'warning', medium: 'accent', low: 'default' }
 const STATUS_TONE = { new: 'accent', triaged: 'default', in_progress: 'warning', waiting_user: 'default', fixed: 'good', closed: 'default', wont_fix: 'default' }

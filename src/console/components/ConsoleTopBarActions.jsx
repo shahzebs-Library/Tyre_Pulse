@@ -27,7 +27,7 @@ import { runSecurityScan } from '../../lib/api/securityAudit'
 import { createBackupSnapshot } from '../../lib/api/backups'
 import { saveSystemConfigValues, loadSystemConfig, configBool } from '../../lib/api/systemConfig'
 
-const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
 const nf = new Intl.NumberFormat('en-US')
 
 function usePopover() {
@@ -184,7 +184,7 @@ export default function ConsoleTopBarActions() {
 
       <div className="relative" ref={qa.ref}>
         <button type="button" onClick={() => qa.setOpen((o) => !o)} aria-expanded={qa.open} aria-haspopup="menu"
-          className={`${FOCUS} inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-400 text-black`}>
+          className={`${FOCUS} inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-green-500 hover:bg-green-400 text-black`}>
           <Zap size={13} aria-hidden="true" />
           <span className="hidden sm:inline">Quick actions</span>
           <ChevronDown size={12} aria-hidden="true" />

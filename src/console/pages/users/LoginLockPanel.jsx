@@ -10,7 +10,7 @@ import { Note, Btn } from '../../components/ui'
 import { adminLoginLockStatus, adminClearLoginLock } from '../../../lib/api/adminAccess'
 import { toUserMessage } from '../../../lib/safeError'
 
-const INPUT = 'w-full h-9 bg-gray-900 border border-gray-800 rounded-lg px-3 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-gray-700 focus-visible:ring-2 focus-visible:ring-orange-500'
+const INPUT = 'w-full h-9 bg-gray-900 border border-gray-800 rounded-lg px-3 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-gray-700 focus-visible:ring-2 focus-visible:ring-green-500'
 
 export default function LoginLockPanel({ userId, onCleared }) {
   const [state, setState] = useState(null)

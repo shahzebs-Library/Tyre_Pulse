@@ -1,6 +1,6 @@
 /**
  * Small shared pieces for the Control Center DATA screens. Built on the console
- * kit so the light theme and the gray / orange rules apply.
+ * kit so the light theme and the gray / green rules apply.
  */
 import { Link, useInRouterContext } from 'react-router-dom'
 import { ArrowUpRight, Info } from 'lucide-react'
@@ -46,7 +46,7 @@ export function ActivityList({ items = [], empty = 'Nothing has been changed yet
           <div className="shrink-0 text-right">
             <p className="text-[11px] text-gray-500 tabular-nums whitespace-nowrap">{fmtTime ? fmtTime(it.at) : it.at}</p>
             {it.route && inRouter && (
-              <Link to={it.route} className="inline-flex items-center gap-0.5 text-[11px] text-orange-400 hover:text-orange-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+              <Link to={it.route} className="inline-flex items-center gap-0.5 text-[11px] text-green-400 hover:text-green-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                 Open <ArrowUpRight size={10} aria-hidden="true" />
               </Link>
             )}

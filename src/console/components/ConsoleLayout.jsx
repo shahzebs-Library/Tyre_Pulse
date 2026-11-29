@@ -165,9 +165,9 @@ function NavItem({ item, sidebarOpen, compact = false, active = false, onNavigat
       aria-label={sidebarOpen ? undefined : item.label}
       aria-current={active ? 'page' : undefined}
       className={
-        `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 flex items-center gap-2.5 px-2.5 ${compact ? 'py-1.5' : 'py-2'} rounded-lg transition-all text-xs font-medium group ${
+        `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 flex items-center gap-2.5 px-2.5 ${compact ? 'py-1.5' : 'py-2'} rounded-lg transition-all text-xs font-medium group ${
           active
-            ? 'bg-orange-950/60 text-orange-300 border border-orange-800/40'
+            ? 'bg-green-950/60 text-green-300 border border-green-800/40'
             : 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/60'
         }`
       }>
@@ -296,7 +296,7 @@ export default function ConsoleLayout() {
     <div className="console-root flex h-screen min-h-0 bg-[#0a0a0f] text-white overflow-hidden" style={{ height: '100dvh' }}>
       <a href="#console-main"
         onClick={(e) => { e.preventDefault(); document.getElementById('console-main')?.focus() }}
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-3 focus:py-2 focus:rounded-lg focus:bg-orange-500 focus:text-black focus:text-xs focus:font-semibold">
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-3 focus:py-2 focus:rounded-lg focus:bg-green-500 focus:text-black focus:text-xs focus:font-semibold">
         Skip to content
       </a>
       {/* ── Sidebar ─────────────────────────────────────────────────────────── */}
@@ -315,20 +315,20 @@ export default function ConsoleLayout() {
         <div className={`h-14 flex-shrink-0 flex items-center border-b border-gray-800/80 gap-3 ${sidebarOpen ? 'px-3' : 'justify-center'}`}>
           {sidebarOpen && (
           <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-            style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.3)' }}>
-            <Shield size={16} className="text-orange-400" />
+            style={{ background: 'rgba(22,163,74,0.15)', border: '1px solid rgba(22,163,74,0.3)' }}>
+            <Shield size={16} className="text-green-400" />
           </div>
           )}
           {sidebarOpen && (
             <div className="min-w-0">
               <p className="text-xs font-bold text-white truncate">Tyre Pulse</p>
-              <p className="text-[10px] text-orange-400 font-semibold">CONTROL CENTER</p>
+              <p className="text-[10px] text-green-400 font-semibold">CONTROL CENTER</p>
             </div>
           )}
           <button type="button" onClick={() => setSidebarOpen(s => !s)}
             aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'} aria-expanded={sidebarOpen}
             title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-            className={`${sidebarOpen ? 'ml-auto w-7 h-7' : 'w-9 h-9 border border-gray-800'} inline-flex items-center justify-center rounded-lg text-gray-500 hover:text-gray-300 hover:bg-gray-800/60 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500`}>
+            className={`${sidebarOpen ? 'ml-auto w-7 h-7' : 'w-9 h-9 border border-gray-800'} inline-flex items-center justify-center rounded-lg text-gray-500 hover:text-gray-300 hover:bg-gray-800/60 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500`}>
             {sidebarOpen ? <X size={14} aria-hidden="true" /> : <Menu size={16} aria-hidden="true" />}
           </button>
         </div>
@@ -339,20 +339,20 @@ export default function ConsoleLayout() {
             <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-1">Viewing</p>
             <button type="button" onClick={() => setOrgOpen(o => !o)} aria-expanded={orgOpen} aria-haspopup="listbox"
               aria-label={`Viewing organisation: ${activeOrg?.name ?? 'All Organisations'}`}
-              className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg bg-gray-800/60 hover:bg-gray-800 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
-              <Globe size={12} className="text-orange-400 flex-shrink-0" />
+              className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg bg-gray-800/60 hover:bg-gray-800 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
+              <Globe size={12} className="text-green-400 flex-shrink-0" />
               <span className="text-xs text-gray-200 flex-1 truncate">{activeOrg?.name ?? 'All Organisations'}</span>
               <ChevronDown size={11} className={`text-gray-500 transition-transform ${orgOpen ? 'rotate-180' : ''}`} />
             </button>
             {orgOpen && (
               <div className="mt-1 rounded-lg bg-gray-800 border border-gray-700 overflow-hidden shadow-xl">
                 <button type="button" onClick={() => { setActiveOrg(null); setOrgOpen(false) }} aria-pressed={!activeOrg}
-                  className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 w-full text-left px-3 py-2 text-xs hover:bg-gray-700 transition-colors ${!activeOrg ? 'text-orange-300 font-semibold' : 'text-gray-300'}`}>
+                  className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 w-full text-left px-3 py-2 text-xs hover:bg-gray-700 transition-colors ${!activeOrg ? 'text-green-300 font-semibold' : 'text-gray-300'}`}>
                   All Organisations
                 </button>
                 {orgs.map(o => (
                   <button type="button" key={o.id} onClick={() => { setActiveOrg(o); setOrgOpen(false) }} aria-pressed={activeOrg?.id === o.id} title={o.name}
-                    className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 w-full text-left px-3 py-2 text-xs hover:bg-gray-700 transition-colors truncate ${activeOrg?.id === o.id ? 'text-orange-300 font-semibold' : 'text-gray-300'}`}>
+                    className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 w-full text-left px-3 py-2 text-xs hover:bg-gray-700 transition-colors truncate ${activeOrg?.id === o.id ? 'text-green-300 font-semibold' : 'text-gray-300'}`}>
                     {o.name}
                   </button>
                 ))}
@@ -372,11 +372,11 @@ export default function ConsoleLayout() {
                 onChange={(e) => setNavFilter(e.target.value)}
                 placeholder="Find a page"
                 aria-label="Find a console page"
-                className="w-full pl-7 pr-6 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-[11px] text-gray-200 placeholder-gray-500 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                className="w-full pl-7 pr-6 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-[11px] text-gray-200 placeholder-gray-500 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
               />
               {navFilter && (
                 <button type="button" onClick={() => setNavFilter('')} title="Clear" aria-label="Clear page filter"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded text-gray-500 hover:text-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded text-gray-500 hover:text-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                   <X size={11} />
                 </button>
               )}
@@ -393,7 +393,7 @@ export default function ConsoleLayout() {
               <div key={group.label} className="mb-2 last:mb-0">
                 {sidebarOpen && (
                   <button type="button" onClick={() => toggleArea(group.label)} aria-expanded={areaOpen}
-                    className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 w-full flex items-center gap-1 px-2.5 pb-1 pt-1 rounded text-[10px] uppercase tracking-wider text-gray-500 font-semibold hover:text-gray-300">
+                    className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 w-full flex items-center gap-1 px-2.5 pb-1 pt-1 rounded text-[10px] uppercase tracking-wider text-gray-500 font-semibold hover:text-gray-300">
                     <span className="flex-1 text-left">{group.label}</span>
                     <ChevronDown size={11} className={`transition-transform ${areaOpen ? '' : '-rotate-90'}`} aria-hidden="true" />
                   </button>
@@ -410,7 +410,7 @@ export default function ConsoleLayout() {
                       return (
                         <div key={secKey}>
                           <button type="button" onClick={() => toggleSection(secKey, secOpen)} aria-expanded={secOpen}
-                            className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium transition-all ${hasActive ? 'text-gray-200' : 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/60'}`}>
+                            className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium transition-all ${hasActive ? 'text-gray-200' : 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/60'}`}>
                             <SecIcon size={15} className="flex-shrink-0" aria-hidden="true" />
                             <span className="flex-1 text-left truncate">{sec.name}</span>
                             <span className="text-[10px] text-gray-600 tabular-nums">{sec.items.length}</span>
@@ -439,21 +439,21 @@ export default function ConsoleLayout() {
                 <p className="text-xs text-gray-300 font-medium truncate">{admin?.full_name ?? 'Super Admin'}</p>
                 <p className="text-[10px] text-gray-500 truncate" title={admin?.email ?? ''}>{admin?.email ?? ''}</p>
               </div>
-              <ThemeToggle size={15} className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-gray-500 hover:text-orange-400 hover:bg-orange-400/10 transition-colors flex-shrink-0" />
+              <ThemeToggle size={15} className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-gray-500 hover:text-green-400 hover:bg-green-400/10 transition-colors flex-shrink-0" />
             </div>
           ) : (
             <div className="mb-1 flex justify-center">
-              <ThemeToggle size={15} className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-gray-500 hover:text-orange-400 hover:bg-orange-400/10 transition-colors" />
+              <ThemeToggle size={15} className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-gray-500 hover:text-green-400 hover:bg-green-400/10 transition-colors" />
             </div>
           )}
           <button type="button" onClick={() => setShow2FA(true)} aria-label={sidebarOpen ? undefined : "Two-Factor Authentication"}
-            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-gray-500 hover:text-blue-400 hover:bg-blue-950/20 transition-colors mb-0.5"
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-gray-500 hover:text-blue-400 hover:bg-blue-950/20 transition-colors mb-0.5"
             title="Two-Factor Authentication">
             <Smartphone size={14} className="flex-shrink-0" />
             {sidebarOpen && '2FA Security'}
           </button>
           <button type="button" onClick={handleSignOut} aria-label={sidebarOpen ? undefined : "Sign Out"} title="Sign Out"
-            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-gray-500 hover:text-red-400 hover:bg-red-950/20 transition-colors">
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-gray-500 hover:text-red-400 hover:bg-red-950/20 transition-colors">
             <LogOut size={14} className="flex-shrink-0" />
             {sidebarOpen && 'Sign Out'}
           </button>
@@ -467,7 +467,7 @@ export default function ConsoleLayout() {
         {/* Top bar */}
         <header className="h-14 flex-shrink-0 border-b border-gray-800/80 flex items-center px-3 sm:px-6 gap-2 sm:gap-4 bg-gray-950/50">
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-500/30 tracking-wider">CONSOLE</span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-green-500/20 text-green-300 border border-green-500/30 tracking-wider">CONSOLE</span>
             {activeOrg && (
               <>
                 <span className="text-gray-700">/</span>
@@ -477,9 +477,9 @@ export default function ConsoleLayout() {
             )}
           </div>
           <button type="button" onClick={() => setCommandOpen(true)}
-            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ml-auto flex min-w-0 sm:min-w-52 items-center gap-2 rounded-lg border border-gray-800 bg-gray-900/70 px-3 py-1.5 text-xs text-gray-500 hover:border-orange-700/50 hover:text-gray-200"
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ml-auto flex min-w-0 sm:min-w-52 items-center gap-2 rounded-lg border border-gray-800 bg-gray-900/70 px-3 py-1.5 text-xs text-gray-500 hover:border-green-700/50 hover:text-gray-200"
             aria-label="Open Super Admin command palette">
-            <Command size={13} className="text-orange-400" />
+            <Command size={13} className="text-green-400" />
             <span className="flex-1 text-left truncate hidden sm:inline">Search all capabilities</span>
             <kbd className="hidden sm:inline rounded border border-gray-700 px-1.5 py-0.5 text-[9px] text-gray-500 whitespace-nowrap">Ctrl K</kbd>
           </button>
@@ -488,19 +488,19 @@ export default function ConsoleLayout() {
 
         {/* Active support-session banner (always visible while a session is open) */}
         {support && (
-          <div className="flex-shrink-0 flex flex-wrap items-center gap-x-2 gap-y-1 px-6 py-2 bg-orange-600/15 border-b border-orange-700/40 text-xs">
-            <Eye size={13} className="text-orange-400 flex-shrink-0" />
-            <span className="text-orange-200 font-semibold">Support session active</span>
-            <span className="text-orange-300/70">inspecting</span>
+          <div className="flex-shrink-0 flex flex-wrap items-center gap-x-2 gap-y-1 px-6 py-2 bg-green-600/15 border-b border-green-700/40 text-xs">
+            <Eye size={13} className="text-green-400 flex-shrink-0" />
+            <span className="text-green-200 font-semibold">Support session active</span>
+            <span className="text-green-300/70">inspecting</span>
             <span className="text-white font-medium">{supportOrgName}</span>
-            <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold border border-orange-700/50 text-orange-200 bg-orange-900/30">
+            <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold border border-green-700/50 text-green-200 bg-green-900/30">
               {support.mode === 'edit' ? 'EDIT' : 'READ ONLY'}
             </span>
             {supportMinsLeft != null && (
-              <span className="text-orange-300/70">{supportMinsLeft === 0 ? 'expired' : `ends in ${supportMinsLeft}m`}</span>
+              <span className="text-green-300/70">{supportMinsLeft === 0 ? 'expired' : `ends in ${supportMinsLeft}m`}</span>
             )}
             <button type="button" onClick={handleEndSupport} disabled={endingSupport} aria-label="End support session"
-              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ml-auto px-2 py-0.5 rounded-md text-[11px] font-semibold text-white bg-red-600/80 hover:bg-red-600 disabled:opacity-40">
+              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ml-auto px-2 py-0.5 rounded-md text-[11px] font-semibold text-white bg-red-600/80 hover:bg-red-600 disabled:opacity-40">
               {endingSupport ? 'Ending...' : 'End'}
             </button>
           </div>

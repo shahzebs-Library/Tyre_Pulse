@@ -321,7 +321,7 @@ export default function ConsoleCorrectionCenter() {
               <PanelHeader icon={ClipboardList} title="Open cases by metric" subtitle="A metric with several open cases deserves a look at its definition in the Metric Catalogue." />
               <BarsChart bars={byMetric} emptyText="No open case names a metric." />
               <p className="text-[11px] text-gray-500 mt-2">
-                <a href="/console/metric-catalogue" className="text-orange-300 hover:text-orange-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Open the Metric Catalogue</a>
+                <a href="/console/metric-catalogue" className="text-green-300 hover:text-green-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">Open the Metric Catalogue</a>
               </p>
             </Panel>
           </div>
@@ -371,7 +371,7 @@ export default function ConsoleCorrectionCenter() {
             <tbody>
               {paged.pageRows.map((r) => (
                 <Tr key={r.id} onClick={() => { setFlash(null); openDetail(r) }}>
-                  <Td nowrap><button type="button" onClick={(e) => { e.stopPropagation(); setFlash(null); openDetail(r) }} aria-label={`Open case ${r.case_no || r.title || ''}`} className="font-mono text-gray-300 hover:text-orange-300 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded">{r.case_no || 'N/A'}</button></Td>
+                  <Td nowrap><button type="button" onClick={(e) => { e.stopPropagation(); setFlash(null); openDetail(r) }} aria-label={`Open case ${r.case_no || r.title || ''}`} className="font-mono text-gray-300 hover:text-green-300 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded">{r.case_no || 'N/A'}</button></Td>
                   <Td><span className="text-gray-100">{r.title || 'Untitled'}</span></Td>
                   <Td>{show(r.metric_id)}</Td>
                   <Td><Badge tone={caseStatusTone(r.status)}>{CASE_STATUS_LABEL[r.status] || r.status || 'N/A'}</Badge></Td>
@@ -611,7 +611,7 @@ export default function ConsoleCorrectionCenter() {
   )
 }
 
-const INPUT = 'w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-600 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+const INPUT = 'w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-600 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
 
 function Field({ label, children }) {
   return (

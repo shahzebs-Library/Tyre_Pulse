@@ -7,7 +7,7 @@
  * Putting that in one component is what keeps the answers from drifting into
  * a different shape on every screen.
  *
- * Colours stay in the gray / orange / red / amber families so the console
+ * Colours stay in the gray / green / red / amber families so the console
  * light theme applies (see the kit rules in ./index.jsx).
  */
 import { useEffect, useState } from 'react'
@@ -15,7 +15,7 @@ import { AlertTriangle, Info, ShieldAlert } from 'lucide-react'
 import { Modal, Btn } from './index'
 
 const TONES = {
-  info: { wrap: 'bg-gray-900/50 border-gray-800', icon: Info, iconClass: 'text-orange-400' },
+  info: { wrap: 'bg-gray-900/50 border-gray-800', icon: Info, iconClass: 'text-green-400' },
   warning: { wrap: 'bg-amber-950/25 border-amber-800/40', icon: AlertTriangle, iconClass: 'text-amber-400' },
   danger: { wrap: 'bg-red-950/25 border-red-800/40', icon: ShieldAlert, iconClass: 'text-red-400' },
 }
@@ -94,7 +94,7 @@ export function ConfirmImpactDialog({
           <label className="block">
             <span className="block text-[11px] font-semibold text-gray-400 mb-1">Reason (goes to the audit log)</span>
             <input value={reason} onChange={(e) => setReason(e.target.value)} autoComplete="off"
-              className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
               placeholder="Why are you doing this?" />
           </label>
         )}
@@ -102,7 +102,7 @@ export function ConfirmImpactDialog({
           <label className="block">
             <span className="block text-[11px] font-semibold text-gray-400 mb-1">Type <span className="font-mono text-gray-200">{typedWord}</span> to confirm</span>
             <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false}
-              className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs font-mono text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs font-mono text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
               aria-label={`Type ${typedWord} to confirm`} />
           </label>
         )}

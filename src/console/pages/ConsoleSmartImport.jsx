@@ -349,7 +349,7 @@ export default function ConsoleSmartImport() {
           return (
             <li key={w.key} aria-current={state === 'current' ? 'step' : undefined}
               className={`inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full border ${
-                state === 'current' ? 'border-orange-600/60 bg-orange-950/30 text-orange-200'
+                state === 'current' ? 'border-green-600/60 bg-green-950/30 text-green-200'
                   : state === 'done' ? 'border-gray-800 text-gray-300' : 'border-gray-800 text-gray-500'}`}>
               <span className="tabular-nums">{state === 'done' ? <CheckCircle2 size={11} aria-hidden="true" /> : i + 1}</span>
               {w.label}
@@ -372,10 +372,10 @@ export default function ConsoleSmartImport() {
             const file = e.dataTransfer?.files?.[0]
             if (file) onFile({ target: { files: [file] } })
           }}
-          className={`block cursor-pointer rounded-xl border-2 border-dashed ${dragOver ? 'border-orange-500 bg-orange-950/20' : 'border-gray-800 bg-gray-900/50'} hover:border-orange-600/60 p-6 sm:p-12 text-center transition-colors focus-within:ring-2 focus-within:ring-orange-500`}>
+          className={`block cursor-pointer rounded-xl border-2 border-dashed ${dragOver ? 'border-green-500 bg-green-950/20' : 'border-gray-800 bg-gray-900/50'} hover:border-green-600/60 p-6 sm:p-12 text-center transition-colors focus-within:ring-2 focus-within:ring-green-500`}>
           <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv,.tsv,.txt" className="sr-only" onChange={onFile}
             aria-label="Choose a file to import" />
-          <UploadCloud className="mx-auto text-orange-400" size={36} />
+          <UploadCloud className="mx-auto text-green-400" size={36} />
           <p className="mt-3 text-sm font-semibold text-gray-200">Choose a file or drag it here</p>
           <p className="text-xs text-gray-400 mt-1">Excel (.xlsx, .xls) or CSV. Vehicles, tyres, stock, accidents, inspections, work orders, warranty, gate passes, suppliers, drivers.</p>
         </label>
@@ -547,7 +547,7 @@ export default function ConsoleSmartImport() {
                 subtitle={`The same file content was loaded${fingerprint.first_seen_at ? ` on ${String(fingerprint.first_seen_at).slice(0, 10)}` : ' previously'}${fingerprint.filename ? ` as "${fingerprint.filename}"` : ''}. Committing it again adds those rows a second time.`} />
               <label className="flex items-center gap-2 text-xs text-amber-200 cursor-pointer">
                 <input type="checkbox" checked={repeatAck} onChange={(e) => setRepeatAck(e.target.checked)} disabled={phase !== 'ready'}
-                  className="accent-orange-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                  className="accent-green-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
                 I know this is a repeat and I want to import it anyway
               </label>
             </Panel>

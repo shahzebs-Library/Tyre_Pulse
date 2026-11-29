@@ -208,28 +208,39 @@ describe('Workshop Status daily upload', () => {
     expect(screen.queryByText('Upload confirmed')).toBeNull()
   })
 
-  it('flags vehicles updated in TyrePulse after the file, keeps them by default, and sends each choice', async () => {
+  it('shows the server rule for vehicles updated in TyrePulse after the file, with no choice to make', async () => {
     api.listActiveRecords.mockResolvedValue(RECORDS.map((r) => (r.id === 'r2' || r.id === 'r5'
-      ? { ...r, last_manual_update_at: '2026-10-07T08:00:00Z', last_updated_by_name: 'Super Visor', current_stage: 'Testing' }
+      ? { ...r, last_manual_update_at: '2026-10-08T08:00:00Z', last_updated_by_name: 'Super Visor', current_stage: 'Testing' }
       : r)))
     await uploadFile()
     expect(screen.getByTestId('wks-conflict-banner')).toBeTruthy()
-    expect(screen.getByText(/2 vehicles were updated in TyrePulse on or after this file's report date/)).toBeTruthy()
+    expect(screen.getByText(/2 vehicles were updated in TyrePulse after this file's report date/)).toBeTruthy()
+    expect(screen.getByText('1 will be kept, 1 will take the file values.')).toBeTruthy()
+    // The released tab no longer lists the kept vehicle.
     fireEvent.click(tab(/^Conflicts\s*2$/))
     const panel = screen.getByTestId('wks-review-conflict')
     expect(within(panel).getAllByText('Complaint: Old complaint -> Engine').length).toBeGreaterThan(0)
     expect(within(panel).getAllByText(/Updated by Super Visor on/).length).toBeGreaterThan(0)
     expect(within(panel).getAllByText('Stage: Testing').length).toBeGreaterThan(0)
-    const groups = within(panel).getAllByRole('radiogroup', { name: /TM500/ })
-    expect(within(groups[0]).getByRole('radio', { name: 'Keep TyrePulse' }).getAttribute('aria-checked')).toBe('true')
-    fireEvent.click(within(groups[0]).getByRole('radio', { name: 'Take the file' }))
-    expect(screen.getByText('1 will keep the TyrePulse values, 1 will take the file.')).toBeTruthy()
+    expect(within(panel).getAllByText('Kept: updated in TyrePulse after this file').length).toBeGreaterThan(0)
+    expect(within(panel).getAllByText('Will take the file values').length).toBeGreaterThan(0)
+    expect(within(panel).queryAllByRole('radiogroup')).toHaveLength(0)
+    expect(screen.queryByRole('radio')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: /Confirm upload/ }))
-    expect(await screen.findByText(/2 conflicts with a newer TyrePulse update: keep TyrePulse for 1, take the file for 1/)).toBeTruthy()
+    expect(await screen.findByText(/Updated in TyrePulse after this file: 1 kept on the report, 1 take the file values/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Yes, confirm upload' }))
     await screen.findByText('Upload confirmed')
-    expect(api.buildStagedRows).toHaveBeenCalledWith(expect.anything(), expect.anything(), { resolutions: { TM500: 'take_file' } })
+    expect(api.buildStagedRows).toHaveBeenCalledWith(expect.anything(), expect.anything())
+    expect(api.buildStagedRows.mock.calls[0]).toHaveLength(2)
+  })
+
+  it('a TyrePulse update on the same day as the file is not kept (the server needs a later day)', async () => {
+    api.listActiveRecords.mockResolvedValue(RECORDS.map((r) => (r.id === 'r5'
+      ? { ...r, last_manual_update_at: '2026-10-07T08:00:00Z', last_updated_by_name: 'Super Visor' }
+      : r)))
+    await uploadFile()
+    expect(screen.queryByTestId('wks-conflict-banner')).toBeNull()
   })
 
   it('lists past uploads with who and when, and opens one read-only', async () => {

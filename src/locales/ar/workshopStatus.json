@@ -81,8 +81,8 @@
       "notes": "ملاحظات",
       "errors": "المشكلات",
       "fileSays": "ما سيفعله الملف",
-      "manualSays": "تحديث أحدث في TyrePulse",
-      "choice": "ماذا نحتفظ؟"
+      "manualSays": "تحديث TyrePulse بعد هذا الملف",
+      "outcome": "ما الذي سيحدث"
     },
     "reason": {
       "missing_from_upload": "مُفرج عنها (غير موجودة في ملف اليوم)",
@@ -117,32 +117,28 @@
       "duplicate": "مكررة",
       "previous_active": "النشطة قبل الرفع",
       "active_after": "النشطة الآن",
-      "conflicts": "تعارضات",
-      "kept_manual": "تم الاحتفاظ بـ TyrePulse"
+      "kept": "باقية (تحديث أحدث في TyrePulse)"
     },
     "uploadAnother": "رفع ملف آخر",
     "staleNotice": "تم تأكيد رفع آخر أثناء مراجعتك. أُعيدت المقارنة مع أحدث قائمة. راجع التغييرات وأكّد مرة أخرى.",
     "failureTitle": "لم يتم تطبيق الرفع",
     "failureKept": "لم يتغير شيء على الخادم. تم الاحتفاظ بالمعاينة لتتمكن من المحاولة مرة أخرى.",
     "fallbackError": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
-    "choice": {
-      "keep_manual": "الاحتفاظ بـ TyrePulse",
-      "take_file": "اعتماد الملف"
-    },
-    "choiceLabel": "اختر ما تحتفظ به للمركبة {asset}",
     "manualUpdated": "حدّثها {name} في {when}",
     "manualField": {
       "current_stage": "المرحلة",
       "delay_reason": "سبب التأخير",
       "remarks": "ملاحظات"
     },
-    "conflictTitle": "تم تحديث {count} مركبة في TyrePulse في تاريخ تقرير هذا الملف أو بعده",
-    "conflictBody": "هذا الملف أقدم من تلك التحديثات (أو من اليوم نفسه). افتراضياً تبقى المركبات كما هي في TyrePulse: لا تُستبدل بياناتها ولا يُفرج عن أي منها. اختر \"اعتماد الملف\" لأي مركبة يكون فيها الملف صحيحاً.",
-    "conflictChoices": "{keep} ستحتفظ بقيم TyrePulse و{take} ستعتمد الملف.",
+    "conflictTitle": "تم تحديث {count} مركبات في TyrePulse بعد تاريخ تقرير هذا الملف",
+    "conflictBody": "يطبق الرفع قاعدة ثابتة على هذه المركبات. المركبة غير الموجودة في هذا الملف تبقى في التقرير لأنها حُدّثت في TyrePulse بعد هذا الملف. المركبة الموجودة في الملف تأخذ قيم الملف لأعمدة Excel، ولا تتغير مرحلتها وسبب التأخير والملاحظات في TyrePulse.",
     "conflictReview": "مراجعة التعارضات",
-    "conflictKeepAll": "الاحتفاظ بـ TyrePulse للكل",
-    "conflictTakeAll": "اعتماد الملف للكل",
-    "dialogConflicts": "{count} تعارضات مع تحديث أحدث في TyrePulse: الاحتفاظ بـ TyrePulse لـ {keep} واعتماد الملف لـ {take}"
+    "dialogConflicts": "حُدّثت في TyrePulse بعد هذا الملف: {kept} تبقى في التقرير، {take} تأخذ قيم الملف",
+    "conflictCounts": "ستبقى {kept}، وستأخذ {take} قيم الملف.",
+    "rule": {
+      "kept": "تبقى: حُدّثت في TyrePulse بعد هذا الملف",
+      "takeFile": "ستأخذ قيم الملف"
+    }
   },
   "active": {
     "loadingPerms": "جار التحقق من صلاحيات الورشة...",

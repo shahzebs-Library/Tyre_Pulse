@@ -32,6 +32,7 @@ import { useLanguage } from '../../contexts/LanguageContext'
 import { useSettings } from '../../contexts/SettingsContext'
 import { toUserMessage } from '../../lib/safeError'
 import { loadActiveVehicles, loadPeopleNames } from '../../lib/api/workshopStatusActive'
+import { logWorkshopExport } from '../../lib/api/workshopStatus'
 import { loadRemovedRecords } from '../../lib/api/workshopStatusRemoved'
 import { buildManagementSummary, summaryRows } from '../../lib/workshopStatus/managementSummary'
 import { makeEnglishT, toAscii } from '../../lib/workshopStatus/pdfText'
@@ -398,6 +399,7 @@ export default function ActiveVehiclesPanel({ permissions, permState = 'ready', 
           exportFileName(xu.reportFileName, 'Workshop Status Summary'), 'portrait', '',
           { subtitleNote: [isAll ? 'All countries' : country, truncated ? enA('summaryTruncated') : null].filter(Boolean).join(' | '),
             emptyHint: enA('summaryEmpty') })
+        logWorkshopExport({ report: 'report', country, format: 'pdf', rows: rows.length })
         return
       }
       if (kind === 'pdf') {
@@ -424,12 +426,14 @@ export default function ActiveVehiclesPanel({ permissions, permState = 'ready', 
         await xu.exportToPdf(rowsOut, keys.map((k) => ({ key: k, header: enA(`col.${PDF_HEADER[k]}`) })),
           enA('exportTitle'), exportFileName(xu.reportFileName, 'Workshop Active Vehicles'), 'landscape', '',
           { subtitleNote: truncated ? enA('summaryTruncated') : undefined })
+        logWorkshopExport({ report: 'active', country, format: 'pdf', rows: rowsOut.length })
         return
       }
       const { keys, headers, data } = await buildExport()
       await xu.exportToExcel(data, keys, headers,
         exportFileName(xu.reportFileName, 'Workshop Active Vehicles'),
         'Active vehicles', { title: a('exportTitle') })
+      logWorkshopExport({ report: 'active', country, format: 'xlsx', rows: data.length })
     } catch (err) {
       setExportError(toUserMessage(err, a('exportError')))
     } finally {

@@ -19,12 +19,13 @@ import { useLanguage } from '../../contexts/LanguageContext'
 import { useSettings } from '../../contexts/SettingsContext'
 import { toUserMessage } from '../../lib/safeError'
 import { loadRemovedRecords, runRecordAction } from '../../lib/api/workshopStatusRemoved'
+import { logWorkshopExport } from '../../lib/api/workshopStatus'
 import { fmtDateTime, localDay } from '../../lib/workshopStatus/activeView'
 import { makeEnglishT, toAscii } from '../../lib/workshopStatus/pdfText'
 import {
   DISPOSITIONS, DISPOSITION_OTHER, REMOVED_STATUS, STATUS_ORDER, MIN_REASON,
   activeRemovedFilterCount, availableActions, emptyRemovedFilters, filterRemoved, needsReason,
-  reasonValid, removedSites, removedStatus, sortRemoved, summarizeRemoved,
+  reasonValid, removalReasonLabel, removedSites, removedStatus, sortRemoved, summarizeRemoved,
 } from '../../lib/workshopStatus/removedView'
 import './workshopStatus.css'
 import './activeVehicles.css'
@@ -92,7 +93,7 @@ export default function RemovedRecordsPanel({ permissions, permState = 'ready', 
   const setFilter = (k, v) => setFilters((f) => ({ ...f, [k]: v }))
 
   const dispLabel = (v) => (v ? m(`disposition.${v}`) : m('noDisposition'))
-  const reasonLabel = (v) => (v ? m(`removedReason.${v}`) : m('na'))
+  const reasonLabel = (v) => removalReasonLabel(m, v, m('na'))
   const uploadLabel = (u) => (u ? (u.upload_no ? `#${u.upload_no}` : m('upload')) : m('na'))
 
   const onDone = (action) => {
@@ -122,7 +123,7 @@ export default function RemovedRecordsPanel({ permissions, permState = 'ready', 
         status: tr(`status.${removedStatus(r)}`),
         removed_at: r.removed_at ? fmtDateTime(r.removed_at) : na,
         removed_by_upload: r.removed_by_upload ? (r.removed_by_upload.upload_no ? `#${r.removed_by_upload.upload_no}` : tr('upload')) : na,
-        removed_reason: r.removed_reason ? tr(`removedReason.${r.removed_reason}`) : na,
+        removed_reason: removalReasonLabel(tr, r.removed_reason, na),
         previous_stage: fix(r.previous_current_stage) || na,
         previous_reason: fix(r.previous_delay_reason) || na,
         previous_responsible: fix(r.previous_responsible_name) || na,
@@ -138,6 +139,7 @@ export default function RemovedRecordsPanel({ permissions, permState = 'ready', 
       } else {
         await exportToExcel(out, keys, headers, name, 'Released', { title: m('exportTitle') })
       }
+      logWorkshopExport({ report: 'released', country, format: kind === 'pdf' ? 'pdf' : 'xlsx', rows: out.length, filters: { filtered: filterCount > 0 } })
     } catch (err) {
       setExportError(toUserMessage(err, m('exportError')))
     } finally {

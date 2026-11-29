@@ -9,6 +9,7 @@
  * boundary, the permission flag only decides whether the card is offered.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { logWorkshopExport } from '../../lib/api/workshopStatus'
 import { Loader2, AlertTriangle, RotateCcw, Download, Search, X } from 'lucide-react'
 import { Card, Tabs, KitTable, Pager, fmtInt } from '../commandCenter/kit'
 import Modal from '../ui/Modal'
@@ -85,6 +86,7 @@ export default function UploadHistoryPanel({ countries = [], defaultCountry = ''
       await exportToExcel(out, [...HISTORY_EXPORT_KEYS], headers,
         reportFileName('Workshop Upload History', filters.country || 'All countries', from || null, to || null),
         'Uploads', { title: h('exportTitle') })
+      logWorkshopExport({ report: 'uploads', country: filters.country, format: 'xlsx', rows: out.length, filters: { scope: 'register', from: from || null, to: to || null, state } })
     } catch (err) {
       setExportError(toUserMessage(err, h('exportError')))
     } finally {
@@ -252,6 +254,7 @@ function UploadDetailModal({ upload, onClose, h, outcomeLabel, stateLabel }) {
       await exportToExcel(detailExportRows(views, outcomeLabel), [...DETAIL_EXPORT_KEYS], headers,
         reportFileName('Workshop Upload', upload?.uploadNo ? `No ${upload.uploadNo}` : '', upload?.country || '', upload?.reportDate || ''),
         'Rows', { title: h('detailExportTitle') })
+      logWorkshopExport({ report: 'uploads', country: upload?.country, format: 'xlsx', rows: views.length, filters: { scope: 'upload_rows', upload_no: upload?.uploadNo ?? null } })
     } catch (err) {
       setExportError(toUserMessage(err, h('exportError')))
     }

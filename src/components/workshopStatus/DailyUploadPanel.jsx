@@ -26,7 +26,7 @@ import { useSettings, COUNTRIES } from '../../contexts/SettingsContext'
 import { toUserMessage } from '../../lib/safeError'
 import { parseWorkshopFile } from '../../lib/workshopStatus/excelParser'
 import {
-  compareWorkshopUpload, describeChange, normaliseResolution, resolutionSummary,
+  compareWorkshopUpload, describeChange,
 } from '../../lib/workshopStatus/compareUpload'
 import UploadHistoryPanel from './UploadHistoryPanel'
 import {
@@ -46,8 +46,8 @@ const KPI_META = {
   duplicate: { icon: Copy, tone: 't-amber' },
 }
 const SUMMARY_KEYS = ['new', 'updated', 'unchanged', 'removed', 'closed', 'invalid', 'duplicate', 'previous_active', 'active_after']
-/** Shown only when the server reports them (migration 20261011140000). */
-const CONFLICT_SUMMARY_KEYS = ['conflicts', 'kept_manual']
+/** Shown only when the server reports it (vehicles kept by the newer-update rule). */
+const CONFLICT_SUMMARY_KEYS = ['kept']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** yyyy-mm-dd (or an ISO timestamp) -> "07 Oct 2026"; anything else as given. */
@@ -87,7 +87,7 @@ const errCode = (err) => (err && typeof err === 'object' && typeof err.code === 
 const MANUAL_FIELDS = ['current_stage', 'delay_reason', 'remarks']
 
 /** Display rows for one review tab, from the comparison. */
-function itemsFor(tab, cmp, choices) {
+function itemsFor(tab, cmp) {
   if (!cmp) return []
   const warn = (row) => (row?.warnings?.length ? row.warnings.join('; ') : null)
   switch (tab) {
@@ -97,11 +97,10 @@ function itemsFor(tab, cmp, choices) {
         changes: r.kind === 'changed'
           ? Object.entries(r.changes || {}).map(([f, c]) => describeChange(f, c.from, c.to))
           : [],
-        reason: r.reason || null,
+        rule: r.rule,
         manualAt: r.record?.last_manual_update_at || null,
         manualBy: r.record?.last_updated_by_name || null,
         manual: MANUAL_FIELDS.map((f) => [f, r.record?.[f]]).filter(([, v]) => v != null && String(v).trim() !== ''),
-        choice: normaliseResolution(choices?.[r.asset_no]),
       }))
     case 'new':
       return cmp.newRecords.map((r) => ({
@@ -168,10 +167,9 @@ export default function DailyUploadPanel({ permissions, permState = 'ready', onR
   const [reviewTab, setReviewTab] = useState('new')
   const [search, setSearch] = useState('')
   const [dragOver, setDragOver] = useState(false)
-  const [choices, setChoices] = useState({}) // asset -> 'keep_manual' | 'take_file'
   const [historyKey, setHistoryKey] = useState(0)
 
-  const stagedRef = useRef(null) // { uploadId, uploadNo, choicesKey } once staged on the server
+  const stagedRef = useRef(null) // { uploadId, uploadNo } once staged on the server
   const runRef = useRef(0) // guards against a slow earlier file finishing after a newer one
   const inputRef = useRef(null)
 
@@ -193,7 +191,7 @@ export default function DailyUploadPanel({ permissions, permState = 'ready', onR
     setPhase('idle'); setFileMeta(null); setPreview(null); setComparison(null)
     setDuplicateOf(null); setAckDuplicate(false); setParseError(''); setRecordsError('')
     setSubmitError(''); setStaleNotice(false); setConfirmOpen(false); setResult(null)
-    setReviewTab('new'); setSearch(''); setChoices({})
+    setReviewTab('new'); setSearch('')
     if (inputRef.current) inputRef.current.value = ''
   }, [discardStaged])
 
@@ -215,7 +213,6 @@ export default function DailyUploadPanel({ permissions, permState = 'ready', onR
       if (run !== runRef.current) return
       const cmp = compareWorkshopUpload(pv, records || [], { country: forCountry, siteAliases })
       setComparison(cmp)
-      setChoices({})
       setDuplicateOf(previous || null)
       const first = REVIEW_TABS.find((k) => cmp.summary[k] > 0) || 'new'
       setReviewTab((cur) => (cmp.summary[cur] > 0 ? cur : first))
@@ -277,13 +274,7 @@ export default function DailyUploadPanel({ permissions, permState = 'ready', onR
     if (!comparison || !preview || submitting) return
     setSubmitting(true); setSubmitError(''); setStaleNotice(false)
     try {
-      const choicesKey = JSON.stringify(Object.keys(choices).sort().map((k) => [k, normaliseResolution(choices[k])]))
       let staged = stagedRef.current
-      if (staged && staged.choicesKey !== choicesKey) {
-        // The conflict choices travel with the staged rows: re-stage when they changed.
-        discardStaged()
-        staged = null
-      }
       if (!staged) {
         const res = await stageUpload({
           country,
@@ -294,9 +285,9 @@ export default function DailyUploadPanel({ permissions, permState = 'ready', onR
           reportDate: preview.reportDate,
           headerMap: preview.headerMap,
           unmappedHeaders: preview.unmappedHeaders,
-          rows: buildStagedRows(comparison, preview, { resolutions: choices }),
+          rows: buildStagedRows(comparison, preview),
         })
-        staged = { uploadId: res?.uploadId, uploadNo: res?.uploadNo ?? null, choicesKey }
+        staged = { uploadId: res?.uploadId, uploadNo: res?.uploadNo ?? null }
         stagedRef.current = staged
         if (res?.duplicateOf && !ackDuplicate) {
           // The server saw this file before the preview did. Ask first.
@@ -331,18 +322,11 @@ export default function DailyUploadPanel({ permissions, permState = 'ready', onR
   }
 
   const items = useMemo(() => {
-    const all = itemsFor(reviewTab, comparison, choices)
+    const all = itemsFor(reviewTab, comparison)
     const q = search.trim().toUpperCase().replace(/\s+/g, '')
     return q ? all.filter((it) => String(it.asset || '').toUpperCase().includes(q)) : all
-  }, [reviewTab, comparison, search, choices])
+  }, [reviewTab, comparison, search])
 
-  const setChoice = useCallback((asset, value) => {
-    setChoices((cur) => ({ ...cur, [asset]: normaliseResolution(value) }))
-  }, [])
-  const setAllChoices = useCallback((value) => {
-    setChoices(() => Object.fromEntries((comparison?.conflictRecords || []).map((c) => [c.asset_no, normaliseResolution(value)])))
-  }, [comparison])
-  const resolved = useMemo(() => resolutionSummary(comparison, choices), [comparison, choices])
   const canViewHistory = permissions?.view_uploads === true
   const history = canViewHistory ? (
     <UploadHistoryPanel
@@ -421,7 +405,7 @@ export default function DailyUploadPanel({ permissions, permState = 'ready', onR
   const blockedByDuplicate = Boolean(duplicateOf) && !ackDuplicate
   const confirmDisabled = !comparison || submitting || busy || !canConfirm || blockedByDuplicate || Boolean(recordsError)
 
-  const columns = columnsFor(reviewTab, w, setChoice)
+  const columns = columnsFor(reviewTab, w)
   const visibleTabs = REVIEW_TABS.filter((k) => k !== 'conflict' || summary?.conflict > 0)
 
   return (
@@ -535,16 +519,10 @@ export default function DailyUploadPanel({ permissions, permState = 'ready', onR
               <div>
                 <strong>{w('conflictTitle', { count: summary.conflict })}</strong>
                 <p>{w('conflictBody')}</p>
-                <p className="wks-muted">{w('conflictChoices', { keep: resolved.keep, take: resolved.take })}</p>
+                <p className="wks-muted">{w('conflictCounts', { kept: summary.kept, take: summary.conflict - summary.kept })}</p>
                 <div className="wks-actions wks-actions-start">
                   <button type="button" className="cc-btn-ghost wks-tap" onClick={() => { setReviewTab('conflict') }}>
                     {w('conflictReview')}
-                  </button>
-                  <button type="button" className="cc-btn-ghost wks-tap" onClick={() => setAllChoices('keep_manual')} disabled={submitting}>
-                    {w('conflictKeepAll')}
-                  </button>
-                  <button type="button" className="cc-btn-ghost wks-tap" onClick={() => setAllChoices('take_file')} disabled={submitting}>
-                    {w('conflictTakeAll')}
                   </button>
                 </div>
               </div>
@@ -697,7 +675,7 @@ export default function DailyUploadPanel({ permissions, permState = 'ready', onR
                 <li>{w('dialogUnchanged', { count: summary.unchanged })}</li>
                 <li>{w('dialogRemoved', { count: summary.removed })}</li>
                 <li>{w('dialogSkipped', { count: summary.invalid + summary.duplicate })}</li>
-                {summary.conflict > 0 && <li>{w('dialogConflicts', { count: summary.conflict, keep: resolved.keep, take: resolved.take })}</li>}
+                {summary.conflict > 0 && <li>{w('dialogConflicts', { kept: summary.kept, take: summary.conflict - summary.kept })}</li>}
               </ul>
               <p className="wks-muted">{w('dialogRemovedNote')}</p>
               <p className="wks-muted">{w('dialogOwnedNote')}</p>
@@ -711,7 +689,7 @@ export default function DailyUploadPanel({ permissions, permState = 'ready', onR
   )
 }
 
-function columnsFor(tab, w, setChoice) {
+function columnsFor(tab, w) {
   const asset = { key: 'asset', header: w('col.asset'), cell: (r) => <span className="wks-mono">{r.asset || '-'}</span> }
   const row = { key: 'rowNumber', header: w('col.row'), numeric: true }
   const site = { key: 'site', header: w('col.site') }
@@ -723,7 +701,7 @@ function columnsFor(tab, w, setChoice) {
         key: 'file', header: w('col.fileSays'), sortable: false,
         cell: (r) => (r.kind === 'changed'
           ? <ul className="wks-changes">{r.changes.map((c) => <li key={c}>{c}</li>)}</ul>
-          : <span className="cc-pill warn">{w(`reason.${r.reason || 'missing_from_upload'}`)}</span>),
+          : <span className="cc-pill warn">{w('reason.missing_from_upload')}</span>),
       }, {
         key: 'manual', header: w('col.manualSays'), sortable: false,
         cell: (r) => (
@@ -735,22 +713,11 @@ function columnsFor(tab, w, setChoice) {
           </div>
         ),
       }, {
-        key: 'choice', header: w('col.choice'), sortable: false,
+        key: 'rule', header: w('col.outcome'), sortable: false,
         cell: (r) => (
-          <div className="wks-seg" role="radiogroup" aria-label={w('choiceLabel', { asset: r.asset })}>
-            {['keep_manual', 'take_file'].map((opt) => (
-              <button
-                key={opt}
-                type="button"
-                role="radio"
-                aria-checked={r.choice === opt}
-                className={`wks-seg-btn wks-tap ${r.choice === opt ? 'is-on' : ''}`}
-                onClick={() => setChoice && setChoice(r.asset, opt)}
-              >
-                {w(`choice.${opt}`)}
-              </button>
-            ))}
-          </div>
+          <span className={`cc-pill ${r.kind === 'kept' ? 'info' : 'warn'}`} data-testid={`wks-rule-${r.asset}`}>
+            {w(`rule.${r.kind === 'kept' ? 'kept' : 'takeFile'}`)}
+          </span>
         ),
       }]
     case 'new':

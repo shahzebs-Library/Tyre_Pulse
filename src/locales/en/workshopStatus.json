@@ -81,8 +81,8 @@
       "notes": "Notes",
       "errors": "Problems",
       "fileSays": "What the file would do",
-      "manualSays": "Newer TyrePulse update",
-      "choice": "Keep which?"
+      "manualSays": "TyrePulse update after this file",
+      "outcome": "What will happen"
     },
     "reason": {
       "missing_from_upload": "Released (not in today's file)",
@@ -117,32 +117,28 @@
       "duplicate": "Duplicate",
       "previous_active": "Active before",
       "active_after": "Active now",
-      "conflicts": "Conflicts",
-      "kept_manual": "Kept TyrePulse"
+      "kept": "Kept (newer TyrePulse update)"
     },
     "uploadAnother": "Upload another file",
     "staleNotice": "Another upload was confirmed while you were reviewing. The comparison has been run again against the latest list. Check the changes and confirm again.",
     "failureTitle": "The upload was not applied",
     "failureKept": "Nothing was changed on the server. Your preview is kept, so you can try again.",
     "fallbackError": "Something went wrong. Please try again.",
-    "choice": {
-      "keep_manual": "Keep TyrePulse",
-      "take_file": "Take the file"
-    },
-    "choiceLabel": "Choose what to keep for {asset}",
     "manualUpdated": "Updated by {name} on {when}",
     "manualField": {
       "current_stage": "Stage",
       "delay_reason": "Delay reason",
       "remarks": "Remarks"
     },
-    "conflictTitle": "{count} vehicles were updated in TyrePulse on or after this file's report date",
-    "conflictBody": "This file is older than (or from the same day as) those updates. By default the vehicles stay exactly as they are in TyrePulse: their details are not overwritten and none of them is released. Choose \"Take the file\" for any vehicle where the file is right.",
-    "conflictChoices": "{keep} will keep the TyrePulse values, {take} will take the file.",
+    "conflictTitle": "{count} vehicles were updated in TyrePulse after this file's report date",
+    "conflictBody": "The upload applies a fixed rule to these vehicles. A vehicle that is missing from this file is kept on the report because it was updated in TyrePulse after this file. A vehicle that is in the file takes the file values for the Excel columns; its TyrePulse stage, delay reason and remarks are not changed.",
     "conflictReview": "Review conflicts",
-    "conflictKeepAll": "Keep TyrePulse for all",
-    "conflictTakeAll": "Take the file for all",
-    "dialogConflicts": "{count} conflicts with a newer TyrePulse update: keep TyrePulse for {keep}, take the file for {take}"
+    "dialogConflicts": "Updated in TyrePulse after this file: {kept} kept on the report, {take} take the file values",
+    "conflictCounts": "{kept} will be kept, {take} will take the file values.",
+    "rule": {
+      "kept": "Kept: updated in TyrePulse after this file",
+      "takeFile": "Will take the file values"
+    }
   },
   "active": {
     "loadingPerms": "Checking your workshop permissions...",

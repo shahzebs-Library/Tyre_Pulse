@@ -16,12 +16,20 @@
  *     evidence only (reason 'listed_as_closed'); the final disposition is always
  *     entered by a person.
  *   - Output is sorted by asset number so the preview and the server agree.
- *   - Stale file vs newer manual update (Loop 16): a 'changed' or 'removed'
- *     vehicle whose record carries a manual update (last_manual_update_at) on or
- *     after the file's report date, in the country's local calendar day, is a
- *     conflict ('manual_newer'). Default resolution keeps the record as it is.
- *     Mirror of workshop_status_manual_newer() in migration 20261011140000 -
- *     CHANGE BOTH TOGETHER.
+ *   - Stale file vs newer manual update: MIRROR of the live
+ *     workshop_status_confirm_upload rule. CHANGE BOTH TOGETHER. The server
+ *     takes no per-vehicle choice:
+ *       * A vehicle MISSING from today's active rows is KEPT on the report
+ *         (not released) when the file has a report date, the record carries a
+ *         manual update (last_manual_update_at) whose local calendar day in the
+ *         record's country is strictly AFTER that report date, and the vehicle
+ *         is NOT listed under the file's closed details. Otherwise it is
+ *         released.
+ *       * A CHANGED vehicle always takes the file values for the Excel-owned
+ *         fields, however recent its manual update. TyrePulse-owned fields are
+ *         never touched. Such vehicles are listed only so the person sees it.
+ *       * A record that did not come from the daily Excel (intake_source other
+ *         than 'excel_upload') is never released by an upload.
  */
 
 import { normaliseAssetNo, parseWorkshopDate } from './excelParser.js'
@@ -57,12 +65,11 @@ export const FIELD_LABELS = Object.freeze({
 
 const DATE_FIELDS = new Set(['ooc_since'])
 
-/** Conflict kinds and the two choices a person can make (DB tokens). */
-export const CONFLICT_MANUAL_NEWER = 'manual_newer'
-export const RESOLUTIONS = Object.freeze(['keep_manual', 'take_file'])
-export const DEFAULT_RESOLUTION = 'keep_manual'
+/** Plain-words rule tokens for vehicles whose TyrePulse update is newer than the file. */
+export const RULE_KEPT = 'kept_newer_manual_update'
+export const RULE_TAKE_FILE = 'take_file'
 
-/** Country -> IANA time zone (mirror of workshop_status_local_date). */
+/** Country -> IANA time zone (mirror of workshop_status_local_day). */
 const COUNTRY_TZ = Object.freeze({ KSA: 'Asia/Riyadh', 'SAUDI ARABIA': 'Asia/Riyadh', UAE: 'Asia/Dubai', EGYPT: 'Africa/Cairo' })
 
 /** Time zone used to read a timestamp's calendar day for a country. */
@@ -90,19 +97,21 @@ export function localDay(ts, country) {
 }
 
 /**
- * True when a manual update is on or after the file's report date (local day).
- * No report date or no manual update -> false (cannot be judged / nothing newer).
+ * True when a manual update's local day is strictly AFTER the file's report
+ * date (server: workshop_status_local_day(last_manual_update_at, country) >
+ * report_date). No report date or no manual update -> false.
  */
-export function isManualNewer(manualAt, reportDate, country) {
+export function isManualAfterFile(manualAt, reportDate, country) {
   const report = parseWorkshopDate(reportDate).value
   if (!report) return false
   const day = localDay(manualAt, country)
-  return Boolean(day) && day >= report
+  return Boolean(day) && day > report
 }
 
-/** A valid resolution token, else the default (keep the manual values). */
-export function normaliseResolution(v) {
-  return RESOLUTIONS.includes(v) ? v : DEFAULT_RESOLUTION
+/** True when an upload may release this record (server: coalesce(intake_source,'excel_upload') = 'excel_upload'). */
+export function releasableByUpload(record) {
+  const src = record?.intake_source
+  return src == null || src === 'excel_upload'
 }
 const NUMBER_FIELDS = new Set(['excel_down_days'])
 
@@ -197,26 +206,8 @@ function snapshot(record) {
     remarks: record.remarks ?? null,
     last_manual_update_at: record.last_manual_update_at ?? null,
     last_updated_by_name: record.last_updated_by_name ?? null,
+    intake_source: record.intake_source ?? null,
   }
-}
-
-/**
- * Apply per-asset conflict choices to a comparison: how many conflicting
- * vehicles keep the TyrePulse values and how many take the file. A missing
- * choice counts as keep (the server default).
- * @param {object} comparison  compareWorkshopUpload result
- * @param {Record<string, string>|Map<string,string>} [choices]  asset -> resolution
- */
-export function resolutionSummary(comparison, choices) {
-  const list = comparison?.conflictRecords || []
-  const get = (a) => (choices && typeof choices.get === 'function' ? choices.get(a) : choices?.[a])
-  let keep = 0
-  let take = 0
-  for (const c of list) {
-    if (normaliseResolution(get(c.asset_no)) === 'take_file') take += 1
-    else keep += 1
-  }
-  return { total: list.length, keep, take }
 }
 
 /**
@@ -227,7 +218,7 @@ export function resolutionSummary(comparison, choices) {
  *   ignoreFields: Excel-owned fields to leave out of the comparison (e.g. a
  *   caller may choose to ignore excel_down_days, which grows by one every day).
  *   reportDate: the file's report date (defaults to preview.reportDate); used to
- *   flag a newer manual update as a conflict.
+ *   apply the server's keep rule for a newer manual update.
  */
 export function compareWorkshopUpload(preview, currentActiveRecords, options = {}) {
   const p = preview || {}
@@ -240,8 +231,8 @@ export function compareWorkshopUpload(preview, currentActiveRecords, options = {
   const fields = EXCEL_OWNED_FIELDS.filter((f) => !ignore.has(f))
   const country = options.country ? String(options.country).trim().toUpperCase() : null
   const reportDate = options.reportDate !== undefined ? options.reportDate : p.reportDate
-  const conflictFor = (record) => (isManualNewer(record?.last_manual_update_at, reportDate, record?.country ?? options.country)
-    ? CONFLICT_MANUAL_NEWER : null)
+  const manualAfter = (record) => isManualAfterFile(
+    record?.last_manual_update_at, reportDate, record?.country ?? options.country)
 
   // Current active records, keyed by canonical asset. The DB allows one active
   // record per org + country + asset; if two arrive anyway the first id wins.
@@ -279,8 +270,8 @@ export function compareWorkshopUpload(preview, currentActiveRecords, options = {
     }
     if (Object.keys(changes).length) {
       const item = { asset_no: asset, recordId: record.id ?? null, row, changes }
-      const conflict = conflictFor(record)
-      if (conflict) Object.assign(item, { conflict, record: snapshot(record) })
+      // The server always takes the file here; flag it so the person sees it.
+      if (manualAfter(record)) Object.assign(item, { rule: RULE_TAKE_FILE, record: snapshot(record) })
       changedRecords.push(item)
     }
     else unchangedRecords.push({ asset_no: asset, recordId: record.id ?? null, row })
@@ -293,9 +284,15 @@ export function compareWorkshopUpload(preview, currentActiveRecords, options = {
   }
 
   const removedRecords = []
+  const keptRecords = []
   for (const [asset, record] of current) {
     if (activeAssets.has(asset)) continue
+    if (!releasableByUpload(record)) continue // not from the daily Excel: an upload never releases it
     const closedRow = closedByAsset.get(asset)
+    if (!closedRow && manualAfter(record)) {
+      keptRecords.push({ asset_no: asset, recordId: record.id ?? null, record: snapshot(record), rule: RULE_KEPT })
+      continue
+    }
     const item = {
       asset_no: asset,
       recordId: record.id ?? null,
@@ -303,8 +300,6 @@ export function compareWorkshopUpload(preview, currentActiveRecords, options = {
       reason: closedRow ? 'listed_as_closed' : 'missing_from_upload',
     }
     if (closedRow) item.closedRow = closedRow
-    const conflict = conflictFor(record)
-    if (conflict) item.conflict = conflict
     removedRecords.push(item)
   }
 
@@ -316,12 +311,15 @@ export function compareWorkshopUpload(preview, currentActiveRecords, options = {
   changedRecords.sort(byAsset)
   unchangedRecords.sort(byAsset)
   removedRecords.sort(byAsset)
+  keptRecords.sort(byAsset)
   closedRecords.sort((a, b) => byAsset(a, b) || (a.row.rowNumber ?? 0) - (b.row.rowNumber ?? 0))
 
   const removedAlsoListedClosed = removedRecords.filter((r) => r.reason === 'listed_as_closed')
+  // Vehicles updated in TyrePulse after the file's date, with what the server
+  // WILL do to each (no choice: the confirm applies its own rule).
   const conflictRecords = [
-    ...changedRecords.filter((r) => r.conflict).map((r) => ({ kind: 'changed', ...r })),
-    ...removedRecords.filter((r) => r.conflict).map((r) => ({ kind: 'removed', ...r })),
+    ...changedRecords.filter((r) => r.rule).map((r) => ({ kind: 'changed', ...r })),
+    ...keptRecords.map((r) => ({ kind: 'kept', ...r })),
   ].sort(byAsset)
 
   return {
@@ -329,6 +327,7 @@ export function compareWorkshopUpload(preview, currentActiveRecords, options = {
     changedRecords,
     unchangedRecords,
     removedRecords,
+    keptRecords,
     closedRecords,
     invalidRecords,
     duplicateRecords,
@@ -336,6 +335,7 @@ export function compareWorkshopUpload(preview, currentActiveRecords, options = {
     conflictRecords,
     summary: {
       conflict: conflictRecords.length,
+      kept: keptRecords.length,
       previousActive: current.size,
       rowsInFile: active.length + invalidRecords.length + duplicateRecords.length + closedRows.length,
       new: newRecords.length,

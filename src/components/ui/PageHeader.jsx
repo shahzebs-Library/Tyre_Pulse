@@ -55,7 +55,10 @@ export default function PageHeader({
   // Only offer "back" when there is somewhere to go (deep link / first page has no history).
   const canGoBack =
     typeof window !== 'undefined' && window.history && window.history.length > 1
-  const renderBack = showBack && (canGoBack || typeof onBack === 'function')
+  // The shell renders the one global Back (phones) and the breadcrumb
+  // (desktop), so a page only adds its own control when it overrides what
+  // Back does; otherwise a second Back would sit next to the shell's.
+  const renderBack = showBack && typeof onBack === 'function' && Boolean(canGoBack || onBack)
   const handleBack = () => {
     if (typeof onBack === 'function') onBack()
     else navigate(-1)
@@ -73,12 +76,12 @@ export default function PageHeader({
           <button
             type="button"
             onClick={handleBack}
-            aria-label="Back to previous page"
-            title="Back to previous page"
+            aria-label={t('common.back')}
+            title={t('common.back')}
             className="btn-secondary text-xs px-2.5 sm:px-3 py-1.5 flex items-center gap-1.5 shrink-0 tp-touch-target"
           >
             <ArrowLeft aria-hidden="true" className="w-4 h-4 rtl:rotate-180" />
-            <span className="hidden sm:inline">Back</span>
+            <span className="hidden sm:inline">{t('common.back')}</span>
           </button>
         )}
         {Icon && (

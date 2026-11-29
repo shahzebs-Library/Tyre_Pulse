@@ -1616,9 +1616,11 @@ export default function Layout({ children }) {
                 {typeof window !== 'undefined' && window.history.length > 1 && (
                   <button
                     onClick={() => navigate(-1)}
-                    title="Back to previous page"
-                    aria-label="Back to previous page"
-                    className="flex-shrink-0 inline-flex items-center gap-1.5 h-7 px-2 rounded-lg text-[12px] font-medium transition-colors hover:text-[var(--brand-electric)]"
+                    title={t('common.back')}
+                    aria-label={t('common.back')}
+                    // One back control on desktop: the breadcrumb. The Back
+                    // pill is the phone affordance only (below 768px).
+                    className="md:hidden flex-shrink-0 inline-flex items-center gap-1.5 h-7 px-2 rounded-lg text-[12px] font-medium transition-colors hover:text-[var(--brand-electric)]"
                     style={{
                       color: 'var(--text-muted)',
                       background: 'rgba(var(--accent-rgb),0.05)',
@@ -1626,7 +1628,7 @@ export default function Layout({ children }) {
                     }}
                   >
                     <ArrowLeft size={13} aria-hidden="true" className="flex-shrink-0 rtl:rotate-180" />
-                    <span className="hidden sm:inline">Back</span>
+                    <span className="hidden sm:inline">{t('common.back')}</span>
                   </button>
                 )}
                 <Breadcrumbs navGroups={NAV_GROUPS} t={t} className="tp-shell-crumb min-w-0 flex-1" />

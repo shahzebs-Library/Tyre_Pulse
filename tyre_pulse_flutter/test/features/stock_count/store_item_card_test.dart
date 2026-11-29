@@ -148,4 +148,55 @@ void main() {
       'tp-storage://tyre-photos/physical_inventory/org-1/material/p1.jpg',
     );
   });
+
+  group('stock row brand', () {
+    const StockItemFace face = StockItemFace(
+      brand: 'Mann',
+      partBrand: 'Bosch',
+      countedBrandByStock: <String, String>{'line-a': 'Sakura'},
+    );
+
+    test('a brand stated this session wins, then the part, approved, line', () {
+      expect(
+        stockBrandFor(stockId: 'line-a', face: face, local: ' Donaldson '),
+        'Donaldson',
+      );
+      expect(stockBrandFor(stockId: 'line-a', face: face), 'Bosch');
+      expect(
+        stockBrandFor(
+          stockId: 'line-a',
+          face: const StockItemFace(brand: 'Mann'),
+          lineBrand: 'Triangle',
+        ),
+        'Mann',
+      );
+      expect(
+        stockBrandFor(stockId: 'line-a', lineBrand: 'Triangle'),
+        'Triangle',
+      );
+    });
+
+    test('a counted brand shows only while nothing approved names one', () {
+      const StockItemFace onlyCounted = StockItemFace(
+        countedBrandByStock: <String, String>{'line-a': 'Sakura'},
+      );
+      expect(stockBrandFor(stockId: 'line-a', face: onlyCounted), 'Sakura');
+      expect(stockBrandFor(stockId: 'line-b', face: onlyCounted), isNull);
+      expect(stockBrandFor(stockId: 'line-x'), isNull);
+    });
+
+    test('current brand is the approved one, else the line', () {
+      expect(stockCurrentBrand(face: face, lineBrand: 'X'), 'Mann');
+      expect(stockCurrentBrand(lineBrand: ' X '), 'X');
+      expect(stockCurrentBrand(), isNull);
+    });
+
+    test('only a different brand is a change', () {
+      expect(stockBrandChange('mann ', 'Mann'), isNull);
+      expect(stockBrandChange('  ', 'Mann'), isNull);
+      expect(stockBrandChange(null, null), isNull);
+      expect(stockBrandChange(' Bosch', 'Mann'), 'Bosch');
+      expect(stockBrandChange('Bosch', null), 'Bosch');
+    });
+  });
 }

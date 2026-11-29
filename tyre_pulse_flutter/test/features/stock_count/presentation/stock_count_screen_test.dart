@@ -124,6 +124,33 @@ final class _NoHistory implements StockHistoryRepository {
       StockPostResult(after: item.quantity);
 }
 
+/// The item card repository: known brands and the brand corrections sent.
+final class _StoreRepo implements StoreItemRepository {
+  final List<Map<String, String>> corrections = <Map<String, String>>[];
+
+  @override
+  Future<List<String>> brands() async =>
+      <String>['Donaldson', 'Fleetguard', 'Mann'];
+
+  @override
+  Future<void> correctBrand({
+    required String targetKind,
+    required String targetId,
+    required String brand,
+    required String reason,
+    required String idempotencyKey,
+  }) async =>
+      corrections.add(<String, String>{
+        'kind': targetKind,
+        'id': targetId,
+        'brand': brand,
+        'reason': reason,
+      });
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
 /// Opens a line's item card, where the count actions are.
 Future<void> _openLine(WidgetTester tester, String id) async {
   await tester.ensureVisible(find.byKey(Key('stock.item.$id')));
@@ -177,6 +204,7 @@ List<Override> _overrides(
   RoleId role = RoleId.storeKeeper,
   Override? items,
   Map<String, StockItemFace> faces = const <String, StockItemFace>{},
+  StoreItemRepository? storeRepo,
 }) {
   final _Store store = _Store();
   int n = 0;
@@ -205,6 +233,8 @@ List<Override> _overrides(
       (Ref ref, String key) async => faces,
     ),
     stockHistoryRepositoryProvider.overrideWithValue(_NoHistory()),
+    if (storeRepo != null)
+      storeItemRepositoryProvider.overrideWithValue(storeRepo),
     stockCountRecorderProvider.overrideWithValue(
       StockCountRecorder(
         repository: repo,
@@ -446,10 +476,11 @@ void main() {
         // than with real fonts (the 360dp screenshots measure ~96dp).
         expect(h, inInclusiveRange(76, 112), reason: 'compact, not tall');
       }
-      // Part line falls back to the ERP code; where = bin and site.
+      // Part line falls back to the ERP code and says when no brand is
+      // known (never a guess); where = bin and site.
       expect(
         tester.widget<Text>(find.byKey(const Key('stock.part.line-a'))).data,
-        'DEMO-Q-001',
+        'DEMO-Q-001 · No brand',
       );
       expect(
         tester.widget<Text>(find.byKey(const Key('stock.where.line-a'))).data,
@@ -536,7 +567,8 @@ void main() {
     final _Repo repo = _Repo();
     await tester.pumpWidget(_app(_overrides(repo)));
     await tester.pumpAndSettle();
-    expect(find.text('Unchecked'), findsNWidgets(2));
+    // Not stated reads Unknown, never Genuine.
+    expect(find.text('Unknown'), findsNWidgets(2));
     await tester.longPress(find.byKey(const Key('stock.item.line-a')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('stock.matches.line-a')), findsOneWidget);
@@ -676,5 +708,221 @@ void main() {
       isNull,
       reason: 'the request is applied once, then cleared',
     );
+  });
+
+  group('brand and genuine on Stock Count', () {
+    const Map<String, StockItemFace> faces = <String, StockItemFace>{
+      'item-1': StockItemFace(
+        brand: 'Donaldson',
+        canonicalId: 'can-1',
+        genuineByStock: <String, bool>{'line-a': true},
+      ),
+    };
+
+    testWidgets(
+        'each line shows its brand and a genuine mark; not stated '
+        'reads Unknown', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _app(_overrides(_Repo(), faces: faces, storeRepo: _StoreRepo())),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('stock.part.line-a'))).data,
+        'DEMO-Q-001 · Donaldson',
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const Key('stock.part.line-b'))).data,
+        'DEMO-Q-001 · Donaldson',
+      );
+      Finder chip(String id) => find.descendant(
+            of: find.byKey(Key('stock.genuineChip.$id')),
+            matching: find.byType(Text),
+          );
+      expect(tester.widget<Text>(chip('line-a')).data, 'Genuine');
+      expect(tester.widget<Text>(chip('line-b')).data, 'Unknown');
+    });
+
+    testWidgets(
+        'the count dialog prefills the brand; a different one is saved with '
+        'the count and sent as a brand correction',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final _Repo repo = _Repo();
+      final _StoreRepo store = _StoreRepo();
+      await tester.pumpWidget(
+        _app(_overrides(repo, faces: faces, storeRepo: store)),
+      );
+      await tester.pumpAndSettle();
+      await _openLine(tester, 'line-a');
+      await tester.tap(find.byKey(const Key('stock.notMatch.line-a')));
+      await tester.pumpAndSettle();
+
+      final TextField brand = tester
+          .widget<TextField>(find.byKey(const Key('stock.dialog.field.brand')));
+      expect(brand.controller!.text, 'Donaldson');
+      expect(find.byKey(const Key('stock.dialog.brandNote')), findsNothing);
+      expect(find.byKey(const Key('stock.dialog.genuine.unknown')), findsOne);
+
+      await tester.enterText(find.byKey(const Key('stock.quantity')), '16');
+      await tester.ensureVisible(
+        find.byKey(const Key('stock.dialog.brand.Fleetguard')),
+      );
+      await tester.tap(find.byKey(const Key('stock.dialog.brand.Fleetguard')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('stock.dialog.brandNote')), findsOne);
+      await tester.tap(find.byKey(const Key('stock.save')));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(repo.captures, hasLength(1));
+      expect((repo.captures.single['refs']! as Map)['brand'], 'Fleetguard');
+      expect(store.corrections, hasLength(1));
+      expect(store.corrections.single['kind'], 'canonical');
+      expect(store.corrections.single['id'], 'can-1');
+      expect(store.corrections.single['brand'], 'Fleetguard');
+      expect(
+        find.textContaining('The brand change was sent for approval.'),
+        findsOneWidget,
+      );
+      // Back on the list, the line shows the brand seen on the shelf.
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('stock.part.line-a'))).data,
+        'DEMO-Q-001 · Fleetguard',
+      );
+    });
+
+    for (final (Size size, double scale, Locale locale)
+        in <(Size, double, Locale)>[
+      (const Size(320, 568), 1, const Locale('en')),
+      (const Size(360, 640), 2, const Locale('en')),
+      (const Size(390, 844), 1.3, const Locale('ar')),
+      (const Size(412, 915), 2, const Locale('ur')),
+    ]) {
+      testWidgets(
+          'card brand row and count dialog fit ${size.width.toInt()}x'
+          '${size.height.toInt()} at ${scale}x (${locale.languageCode})',
+          (WidgetTester tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides:
+                _overrides(_Repo(), faces: faces, storeRepo: _StoreRepo()),
+            child: MediaQuery(
+              data: MediaQueryData(
+                size: size,
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: MaterialApp(
+                locale: locale,
+                localizationsDelegates: TpLocalizations.delegates,
+                supportedLocales: TpLocalizations.supportedLocales,
+                home: const StockCountScreen(route: StockCountRoute()),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await _openLine(tester, 'line-a');
+        expect(tester.takeException(), isNull);
+        await tester.ensureVisible(
+          find.byKey(const Key('stock.panel.changeBrand.line-a')),
+        );
+        await tester.pumpAndSettle();
+        await tester
+            .tap(find.byKey(const Key('stock.panel.changeBrand.line-a')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(
+          find.byKey(const Key('stock.brandDialog.field.brand')),
+          findsOne,
+        );
+        await tester.tap(find.byKey(const Key('stock.brandDialog.use')));
+        await tester.pumpAndSettle();
+        await tester
+            .ensureVisible(find.byKey(const Key('stock.notMatch.line-a')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('stock.notMatch.line-a')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('stock.dialog.field.brand')), findsOne);
+      });
+    }
+
+    testWidgets('an unchanged brand sends nothing extra',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final _Repo repo = _Repo();
+      final _StoreRepo store = _StoreRepo();
+      await tester.pumpWidget(
+        _app(_overrides(repo, faces: faces, storeRepo: store)),
+      );
+      await tester.pumpAndSettle();
+      await _openLine(tester, 'line-a');
+      await tester.tap(find.byKey(const Key('stock.notMatch.line-a')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('stock.quantity')), '17');
+      await tester.tap(find.byKey(const Key('stock.save')));
+      await tester.pumpAndSettle();
+      expect(repo.captures, hasLength(1));
+      expect(
+        (repo.captures.single['refs']! as Map).containsKey('brand'),
+        isFalse,
+      );
+      expect(store.corrections, isEmpty);
+    });
+
+    testWidgets(
+        'Change brand on the card goes with Matches; a line not in the '
+        'catalogue keeps it with the count only', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final _Repo repo = _Repo();
+      final _StoreRepo store = _StoreRepo();
+      await tester.pumpWidget(
+        _app(_overrides(repo, storeRepo: store)),
+      );
+      await tester.pumpAndSettle();
+      await _openLine(tester, 'line-b');
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('stock.panel.brand.line-b')))
+            .textSpan!
+            .toPlainText(),
+        endsWith('Brand: No brand'),
+      );
+      await tester.tap(find.byKey(const Key('stock.panel.changeBrand.line-b')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('stock.brandDialog.field.brand')),
+        'Sakura',
+      );
+      await tester.pump();
+      expect(find.byKey(const Key('stock.brandDialog.newBrand')), findsOne);
+      await tester.tap(find.byKey(const Key('stock.brandDialog.use')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('stock.panel.brandNote.line-b')), findsOne);
+      await tester.ensureVisible(find.byKey(const Key('stock.matches.line-b')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('stock.matches.line-b')));
+      await tester.pumpAndSettle();
+
+      expect(repo.captures, hasLength(1));
+      expect((repo.captures.single['refs']! as Map)['brand'], 'Sakura');
+      expect(store.corrections, isEmpty);
+      expect(
+        find.textContaining('kept with the count for the reviewer'),
+        findsOneWidget,
+      );
+    });
   });
 }

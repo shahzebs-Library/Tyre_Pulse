@@ -48,6 +48,7 @@ import 'package:tyre_pulse/features/stock_count/presentation/stock_item_detail_s
     show StockItemDetailScreen, stockHistoryAppError;
 import 'package:tyre_pulse/features/stock_count/presentation/stock_movement_pager.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/stock_movement_widgets.dart';
+import 'package:tyre_pulse/features/stock_count/presentation/store_brand_field.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/store_history_copy.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/store_item_copy.dart';
 import 'package:tyre_pulse/features/stock_count/stock_count_providers.dart';
@@ -1574,57 +1575,13 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
 
   Widget _brandField() {
     final StoreItemCopy copy = widget.copy;
-    final AsyncValue<List<String>> brands = ref.watch(storeBrandsProvider);
-    final List<String> all = brands.asData?.value ?? const <String>[];
-    final String typed = _brand.text.trim();
-    final bool isNew = typed.isNotEmpty &&
-        !all.any((String b) => b.toLowerCase() == typed.toLowerCase());
-    // A brand already picked (or prefilled) shows the whole list again, so
-    // the person can switch to another one without clearing the field.
-    final List<String> matches =
-        filterBrands(all, isNew ? typed : '').take(12).toList();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: TpSpace.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          TextField(
-            key: const Key('storeItem.field.brand'),
-            controller: _brand,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              labelText: copy('brand'),
-              hintText: copy('searchBrand'),
-              prefixIcon: const Icon(Icons.search_rounded),
-            ),
-          ),
-          if (brands.hasError)
-            Text(
-              copy('brandsFailed'),
-              key: const Key('storeItem.brandsFailed'),
-            ),
-          const SizedBox(height: TpSpace.xs),
-          Wrap(
-            spacing: TpSpace.xs,
-            runSpacing: TpSpace.xs,
-            children: <Widget>[
-              for (final String b in matches)
-                ChoiceChip(
-                  key: Key('storeItem.brand.$b'),
-                  label: Text(b),
-                  selected: b.toLowerCase() == typed.toLowerCase(),
-                  onSelected: (_) => setState(() => _brand.text = b),
-                ),
-              if (isNew)
-                ActionChip(
-                  key: const Key('storeItem.newBrand'),
-                  avatar: const Icon(Icons.add_rounded, size: 18),
-                  label: Text('${copy('newBrand')}: $typed'),
-                  onPressed: () => setState(() {}),
-                ),
-            ],
-          ),
-        ],
+    return StoreBrandField(
+      controller: _brand,
+      labels: StoreBrandFieldLabels(
+        label: copy('brand'),
+        hint: copy('searchBrand'),
+        newBrand: copy('newBrand'),
+        failed: copy('brandsFailed'),
       ),
     );
   }

@@ -648,5 +648,68 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 5));
     });
+
+    testWidgets('stock brand $tag', skip: !enabled,
+        (WidgetTester tester) async {
+      phone(tester);
+      final String base = await serve(tester);
+      // A line with no ERP item has no brand on record: the row says so.
+      const StockItem seal = StockItem(
+        id: 'line-e',
+        site: 'DEMO YARD',
+        description: 'Hub seal kit',
+        quantity: 3,
+        minimum: 1,
+        country: 'KSA',
+        locationCode: 'C-04',
+        itemCode: 'GC-SK-5',
+        uom: 'EA',
+      );
+      final ProviderContainer c = ProviderContainer(
+        overrides: <Override>[
+          ...common(base),
+          stockItemsProvider.overrideWith(
+            (Ref ref) async => <StockItem>[..._rows, seal],
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+      final GlobalKey shot = GlobalKey();
+      await tester.pumpWidget(
+        wrap(shot, c, b, l, const StockCountScreen(route: StockCountRoute())),
+      );
+      await settle(tester);
+      await save(tester, shot, '10_stock_list_brand_genuine_$tag');
+      // The card: brand on the shelf with Change brand, then the picker.
+      await tester.tap(find.byKey(const Key('stock.item.line-c')));
+      await settle(tester);
+      await save(tester, shot, '11_card_brand_row_$tag');
+      await tester.tap(find.byKey(const Key('stock.panel.changeBrand.line-c')));
+      await settle(tester);
+      await save(tester, shot, '12_brand_picker_$tag');
+      await tester.tap(find.byKey(const Key('stock.brandDialog.brand.Mann')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('stock.brandDialog.use')));
+      await settle(tester);
+      await save(tester, shot, '13_card_brand_stated_$tag');
+      // Doesn't match: the count dialog with genuine yes / no / not sure and
+      // the brand prefilled.
+      await tester
+          .ensureVisible(find.byKey(const Key('stock.notMatch.line-c')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('stock.notMatch.line-c')));
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('stock.quantity')), '13');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await settle(tester);
+      await save(tester, shot, '14_count_dialog_top_$tag');
+      await tester.ensureVisible(
+        find.byKey(const Key('stock.dialog.field.brand')),
+      );
+      await settle(tester);
+      await save(tester, shot, '15_count_dialog_brand_$tag');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    });
   }
 }

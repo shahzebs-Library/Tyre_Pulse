@@ -112,7 +112,7 @@ class _AnalyticsViewState extends ConsumerState<_AnalyticsView> {
       backFallback: fallback,
       appBar: TpAppBar(
         title: copy(widget.titleKey),
-        subtitle: '${copy('last')} $_period ${copy('days')}',
+        // No period subtitle: the selected period segment already says it.
         backFallback: fallback,
       ),
       body: _body(copy),
@@ -251,9 +251,13 @@ class _AnalyticsViewState extends ConsumerState<_AnalyticsView> {
           values: <MapEntry<String, num>>[
             MapEntry<String, num>(copy('tyres'), data.tyresTotal),
             MapEntry<String, num>(copy('vehicles'), data.vehiclesTotal),
-            MapEntry<String, num>(copy('critical'), data.tyresCritical),
+            // Critical / high counts are in the risk distribution below;
+            // they get tiles only when that distribution is empty.
+            if (data.byRisk.isEmpty)
+              MapEntry<String, num>(copy('critical'), data.tyresCritical),
             MapEntry<String, num>(copy('openActions'), data.openActions),
-            MapEntry<String, num>(copy('highRisk'), data.tyresHigh),
+            if (data.byRisk.isEmpty)
+              MapEntry<String, num>(copy('highRisk'), data.tyresHigh),
             MapEntry<String, num>(copy('inspections30'), data.inspections30d),
           ],
         ),
@@ -261,7 +265,7 @@ class _AnalyticsViewState extends ConsumerState<_AnalyticsView> {
           const SizedBox(height: TpSpace.sm),
           _ValueCard(label: copy('tyreSpend'), value: data.tyreSpend!),
         ],
-        _Distribution(title: copy('risk'), rows: data.byRisk),
+        _Distribution(title: copy('risk'), rows: data.byRisk, riskTones: true),
         _Distribution(title: copy('sites'), rows: data.bySite),
         _Distribution(title: copy('brands'), rows: data.byBrand),
       ];
@@ -649,7 +653,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
       backFallback: fallback,
       appBar: TpAppBar(
         title: copy('teamTitle'),
-        subtitle: '${_members.length} ${copy('members')}',
+        // No member-count subtitle: the Active / Pending tiles say it.
         backFallback: fallback,
       ),
       body: _body(copy),
@@ -711,14 +715,11 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
             ],
           ),
           const SizedBox(height: TpSpace.md),
-          TextField(
+          TpSearchField(
             key: const Key('team.search'),
             controller: _search,
+            hint: copy('teamSearch'),
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search_rounded),
-              hintText: copy('teamSearch'),
-            ),
           ),
           const SizedBox(height: TpSpace.md),
           if (shown.isEmpty)
@@ -822,15 +823,8 @@ class _FinancialReportHeader extends StatelessWidget {
               ],
             ),
           ),
-          TpStatusChip(
-            status: currency == null || currency!.trim().isEmpty
-                ? TpStatus.unknown
-                : TpStatus.info,
-            label: currency == null || currency!.trim().isEmpty
-                ? '-'
-                : currency!.trim().toUpperCase(),
-            isCompact: true,
-          ),
+          // No currency chip: every amount on the report already carries
+          // its currency (said once per value, not again in the header).
         ],
       ),
     );
@@ -1014,9 +1008,27 @@ class _ValueCard extends StatelessWidget {
 }
 
 class _Distribution extends StatelessWidget {
-  const _Distribution({required this.title, required this.rows});
+  const _Distribution({
+    required this.title,
+    required this.rows,
+    this.riskTones = false,
+  });
   final String title;
   final List<MetricSlice> rows;
+
+  /// Colours each bar by its risk level (critical red, high amber, healthy
+  /// green) instead of painting "Critical" in the brand green.
+  final bool riskTones;
+
+  static TpStatus? _riskTone(String label) {
+    final String l = label.trim().toLowerCase();
+    if (l.contains('critical')) return TpStatus.critical;
+    if (l.contains('high') || l.contains('medium')) return TpStatus.warning;
+    if (l.contains('healthy') || l.contains('low') || l.contains('good')) {
+      return TpStatus.ok;
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1051,7 +1063,9 @@ class _Distribution extends StatelessWidget {
                       Expanded(
                         child: LinearProgressIndicator(
                           value: max == 0 ? 0 : row.count / max,
-                          color: palette.primary,
+                          color: riskTones && _riskTone(row.label) != null
+                              ? palette.forStatus(_riskTone(row.label)!).base
+                              : palette.primary,
                           backgroundColor: palette.surfaceAlt,
                           minHeight: 8,
                           borderRadius: BorderRadius.circular(TpRadius.pill),

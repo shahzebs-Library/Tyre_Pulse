@@ -329,7 +329,7 @@ class _UserCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(name, style: text.titleSmall),
-                const SizedBox(height: 2),
+                const SizedBox(height: TpSpace.xs),
                 Text(
                   secondary,
                   style: text.bodySmall?.copyWith(
@@ -343,11 +343,14 @@ class _UserCard extends StatelessWidget {
             const Icon(Icons.verified_user_outlined, size: 18),
             const SizedBox(width: TpSpace.xs),
           ],
-          TpStatusChip(
-            status: adminStatusTone(user.status),
-            label: adminStatusLabel(l10n, user.status),
-            isCompact: true,
-          ),
+          // Active is the normal state; only pending / locked need the
+          // admin, so only they carry a chip (owner rule 2026-11-29).
+          if (user.status != AdminUserStatus.active)
+            TpStatusChip(
+              status: adminStatusTone(user.status),
+              label: adminStatusLabel(l10n, user.status),
+              isCompact: true,
+            ),
         ],
       ),
     );

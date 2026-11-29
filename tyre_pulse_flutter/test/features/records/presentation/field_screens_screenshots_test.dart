@@ -405,7 +405,8 @@ void main() {
   ];
 
   // (file name, screen, scroll after first shot)
-  final List<(String, Widget Function())> screens = <(String, Widget Function())>[
+  final List<(String, Widget Function())> screens =
+      <(String, Widget Function())>[
     ('records', () => const TyreRecordsListScreen(backFallback: '/home')),
     ('inspection_history', () => const InspectionHistoryScreen()),
     ('my_plans', () => const MyPlansScreen()),

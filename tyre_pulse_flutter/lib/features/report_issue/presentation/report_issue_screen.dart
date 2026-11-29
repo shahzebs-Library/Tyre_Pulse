@@ -150,7 +150,8 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
                 // The asset and site the route locked are said once, in
                 // this card; their read-only fields are not repeated below
                 // (owner, 2026-11-29: each fact once per screen).
-                if (lockedAsset.isNotEmpty || lockedSite.isNotEmpty) ...<Widget>[
+                if (lockedAsset.isNotEmpty ||
+                    lockedSite.isNotEmpty) ...<Widget>[
                   _SelectedAssetSummary(
                     key: const Key('reportIssue.lockedContext'),
                     label: copy('asset'),
@@ -194,8 +195,7 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
                   TextField(
                     key: const Key('reportIssue.restriction'),
                     controller: _restriction,
-                    decoration:
-                        InputDecoration(hintText: copy('restriction')),
+                    decoration: InputDecoration(hintText: copy('restriction')),
                   ),
                 ],
                 if (widget.route.siteName == null) ...<Widget>[

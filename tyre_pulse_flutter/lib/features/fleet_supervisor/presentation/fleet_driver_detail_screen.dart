@@ -500,8 +500,7 @@ class _FleetVehiclePickerState extends ConsumerState<FleetVehiclePicker> {
                             itemBuilder: (BuildContext c, int i) {
                               final FleetVehicleOption v = rows[i];
                               final String detail = <String>[
-                                if (v.registrationNo != null)
-                                  v.registrationNo!,
+                                if (v.registrationNo != null) v.registrationNo!,
                                 if (v.vehicleType != null) v.vehicleType!,
                                 if (v.site != null) v.site!,
                               ].join(' · ');

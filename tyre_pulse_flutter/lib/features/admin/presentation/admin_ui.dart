@@ -96,6 +96,7 @@ class AdminNavTile extends StatelessWidget {
 
   final IconData icon;
   final String title;
+
   /// What the destination is for. Null when it would only say "open".
   final String? subtitle;
   final VoidCallback onTap;

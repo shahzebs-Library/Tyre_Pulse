@@ -138,8 +138,7 @@ final class _Remote implements HandoverRemoteRepository {
   Future<HandoverRecord?> byId(String id) async => _detail;
 
   @override
-  Future<String?> currentUserDisplayName(String userId) async =>
-      'Demo Manager';
+  Future<String?> currentUserDisplayName(String userId) async => 'Demo Manager';
 
   @override
   Future<String?> myLinkedDriverId(String userId) async => null;

@@ -414,7 +414,6 @@ class _DetailBody extends StatelessWidget {
                 icon: Icons.event_outlined,
                 text: _formatDate(view.inspectionDate),
               ),
-
             ],
           ),
         ),

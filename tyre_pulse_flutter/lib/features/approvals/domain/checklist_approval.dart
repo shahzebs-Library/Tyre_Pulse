@@ -341,6 +341,21 @@ bool canDecide(
       closesInOneSign(template, submission, role, isSuperAdmin: isSuperAdmin);
 }
 
+/// Can [role] send [submission] back (reject) right now?
+///
+/// Narrower than [canDecide]: the server's `guard_checklist_approval_stages`
+/// trigger admits a rejection only from `checklist_is_supervisor()` roles,
+/// on EITHER rung. So an area manager who is not also a supervisor role
+/// (Director) may approve the closing rung but may not return it.
+bool canReturn(
+  ApprovalTemplateLike? template,
+  ApprovalSubmissionLike? submission,
+  Object? role, {
+  bool isSuperAdmin = false,
+}) =>
+    stageFor(template, submission) != null &&
+    canActOnStage(ApprovalStage.supervisor, role, isSuperAdmin: isSuperAdmin);
+
 /// An area manager signing a two-stage sheet that is still at the supervisor
 /// step closes it in ONE signature, recorded on both steps. Mirrors the SQL
 /// `decide_checklist_approval` (20261108100000). #mirror: `closesInOneSign`.

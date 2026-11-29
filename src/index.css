@@ -224,7 +224,7 @@ html.rtl .rtl-flip { transform: scaleX(-1); }
   --login-notice-border: rgba(255,255,255,0.07);
   --login-danger-text:  #fca5a5;
   --login-warn-text:    #fcd34d;
-  --login-warn-icon:    #4ade80;
+  --login-warn-icon:    #facc15;
   --login-hero-accent-1: #4ade80;
   --login-hero-accent-2: #22c55e;
   --login-glow-a:       rgba(var(--accent-rgb),0.14);
@@ -1096,7 +1096,7 @@ html.light {
   --login-notice-border: rgba(15,23,42,0.08);
   --login-danger-text:  #b42318;
   --login-warn-text:    #92400e;
-  --login-warn-icon:    #15803d;
+  --login-warn-icon:    #b45309;
   --login-hero-accent-1: #16a34a;
   --login-hero-accent-2: #15803d;
   --login-glow-a:       rgba(var(--accent-rgb),0.09);

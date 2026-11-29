@@ -1115,7 +1115,7 @@ export async function exportToPdf(rows, columns, title, filename = 'report', ori
   // its own page above the data table. Purely additive: callers that omit
   // opts.leadImage are unaffected.
   if (opts.leadImage) {
-    _pageHeader(doc, title, `${xt('common.visualization')} | ${nowFor(doc)}`, company, hdrOpts)
+    _pageHeader(doc, title, `${xt('common.visualization')}${scopeNote} | ${nowFor(doc)}`, company, hdrOpts)
     try {
       const props = doc.getImageProperties(opts.leadImage)
       const maxW = PW - 28
@@ -1155,7 +1155,7 @@ export async function exportToPdf(rows, columns, title, filename = 'report', ori
       })),
       didParseCell: arabicCellHook,
       didDrawPage: () => {
-        _pageHeader(doc, title, `${et.title ? xp(et.title) : xt('common.summary')} | ${nowFor(doc)}`, company, hdrOpts)
+        _pageHeader(doc, title, `${et.title ? xp(et.title) : xt('common.summary')}${scopeNote} | ${nowFor(doc)}`, company, hdrOpts)
         _pageFooter(doc, doc.internal.getNumberOfPages(), null, company, ftrOpts)
       },
     })

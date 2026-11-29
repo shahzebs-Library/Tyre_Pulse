@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { createElement as el } from 'react'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { JOB_CARD_PRIORITIES } from '../lib/jobCard'
 import {
@@ -528,10 +528,16 @@ describe('findings', () => {
 const stub = {
   queue: { ok: true, reason: null, rows: [], truncated: false },
   cards: { ok: true, reason: null, rows: [], truncated: false },
+  excel: [],
+  pdf: [],
+  coverageArgs: [],
+  country: 'KSA',
 }
 
 vi.mock('react-chartjs-2', () => ({ Bar: () => null, Line: () => null, Doughnut: () => null }))
-vi.mock('../contexts/SettingsContext', () => ({ useSettings: () => ({ activeCountry: 'KSA' }) }))
+vi.mock('../contexts/SettingsContext', () => ({
+  useSettings: () => ({ activeCountry: stub.country }),
+}))
 vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({ profile: { role: 'Manager' }, isSuperAdmin: false }),
 }))
@@ -549,14 +555,22 @@ vi.mock('../contexts/LanguageContext', async () => {
   return { useLanguage: () => ({ t, language: 'en', dir: 'ltr' }) }
 })
 vi.mock('../lib/exportUtils', () => ({
-  exportToExcel: () => {}, exportToPdf: () => {}, reportFileName: (...p) => p.join(' '),
+  exportToExcel: (...a) => { stub.excel.push(a) },
+  exportToPdf: (...a) => { stub.pdf.push(a) },
+  reportFileName: (...p) => p.join(' '),
 }))
 vi.mock('../lib/api/repairRequests', () => ({
-  listRepairRequests: () => (stub.queueFails ? Promise.reject(new Error('boom')) : Promise.resolve(stub.queue)),
+  listRepairRequests: (args) => {
+    if (stub.queueFn) return stub.queueFn(args)
+    return stub.queueFails ? Promise.reject(new Error('boom')) : Promise.resolve(stub.queue)
+  },
   listRfrJobCards: () => Promise.resolve(stub.cards),
-  countRfrCoverage: () => Promise.resolve({ withRfr: 2, allCards: 4, pct: 50 }),
-  createRepairRequest: () => Promise.resolve({}),
-  setRepairRequestStatus: () => Promise.resolve({}),
+  countRfrCoverage: (args) => {
+    stub.coverageArgs.push(args)
+    return Promise.resolve({ withRfr: 2, allCards: 4, pct: 50 })
+  },
+  createRepairRequest: (values) => (stub.createFn ? stub.createFn(values) : Promise.resolve({})),
+  setRepairRequestStatus: () => (stub.statusFn ? stub.statusFn() : Promise.resolve({})),
   convertToJobCard: () => Promise.resolve({ ok: true, row: {} }),
 }))
 
@@ -570,6 +584,299 @@ describe('page renders', () => {
     stub.queue = { ok: true, reason: null, rows: [], truncated: false }
     stub.cards = { ok: true, reason: null, rows: [], truncated: false }
     stub.queueFails = false
+    stub.queueFn = null
+    stub.excel = []
+    stub.pdf = []
+    stub.coverageArgs = []
+    stub.country = 'KSA'
+    stub.statusFn = null
+    stub.createFn = null
+  })
+
+  const ok = (rows, truncated = false) => ({ ok: true, reason: null, truncated, rows })
+
+  it('a slower answer for an earlier period changes nothing', async () => {
+    const waiting = []
+    stub.queueFn = (args) => new Promise((resolve) => waiting.push({ args, resolve }))
+    mount()
+    await waitFor(() => expect(waiting.length).toBe(1))
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+    await waitFor(() => expect(waiting.length).toBe(2))
+    await act(async () => { waiting[1].resolve(ok([req({ id: 'new', rfr_no: 'NEW-TODAY' })])) })
+    expect(await screen.findByText('NEW-TODAY')).toBeTruthy()
+    await act(async () => { waiting[0].resolve(ok([req({ id: 'old', rfr_no: 'OLD-MONTH' })])) })
+    expect(screen.queryByText('OLD-MONTH')).toBeNull()
+    expect(screen.getByText('NEW-TODAY')).toBeTruthy()
+  })
+
+  it('a slower answer for an earlier country changes nothing', async () => {
+    const waiting = []
+    stub.queueFn = (args) => new Promise((resolve) => waiting.push({ args, resolve }))
+    const view = mount()
+    await waitFor(() => expect(waiting.length).toBe(1))
+    stub.country = 'UAE'
+    view.rerender(el(MemoryRouter, null, el(RepairRequests)))
+    await waitFor(() => expect(waiting.length).toBe(2))
+    expect(waiting[1].args.country).toBe('UAE')
+    await act(async () => { waiting[1].resolve(ok([req({ id: 'u', rfr_no: 'UAE-ROW' })])) })
+    expect(await screen.findByText('UAE-ROW')).toBeTruthy()
+    await act(async () => { waiting[0].resolve(ok([req({ id: 'k', rfr_no: 'KSA-ROW' })])) })
+    expect(screen.queryByText('KSA-ROW')).toBeNull()
+    expect(screen.getByText('UAE-ROW')).toBeTruthy()
+  })
+
+  const card = (over = {}) => ({
+    id: 1, work_order_no: 'GCKR/JC/0948/0826', rfr_no: 'GC/RFR/0948/1225',
+    asset_no: 'TM514', site: 'NHC', country: 'KSA', status: 'closed',
+    priority: 'High', work_type: 'Repair', opened_at: '2026-08-10T06:00:00.000Z',
+    custom_data: {}, ...over,
+  })
+  const openCardsTab = async () => {
+    mount()
+    await screen.findByText('Open requests')
+    fireEvent.click(screen.getByText('RFR on job cards'))
+    await screen.findByText('Job cards with an RFR')
+  }
+
+  it('shows the period coverage beside a complete, unfiltered count', async () => {
+    stub.cards = ok([card()])
+    await openCardsTab()
+    expect(screen.getByText('50% of job cards in this period')).toBeTruthy()
+  })
+
+  it('hides coverage when the job-card read was capped', async () => {
+    stub.cards = ok([card()], true)
+    await openCardsTab()
+    expect(screen.queryByText(/of job cards in this period/)).toBeNull()
+  })
+
+  it('hides coverage under a filter even when every loaded card still matches', async () => {
+    stub.cards = ok([card()])
+    await openCardsTab()
+    fireEvent.click(screen.getByRole('button', { name: /^filters/i }))
+    const site = screen.getAllByRole('combobox')
+      .find((x) => [...x.options].some((o) => o.value === 'NHC'))
+    fireEvent.change(site, { target: { value: 'NHC' } })
+    expect(screen.getByText('GC/RFR/0948/1225')).toBeTruthy()
+    expect(screen.queryByText(/of job cards in this period/)).toBeNull()
+  })
+
+  it('writes the partial scope into the Excel summary too', async () => {
+    stub.queue = ok([req({ id: 'a' })], true)
+    mount()
+    await screen.findByText('Open requests')
+    fireEvent.click(screen.getByRole('button', { name: /export/i }))
+    fireEvent.click(await screen.findByText('Excel'))
+    await waitFor(() => expect(stub.excel.length).toBe(1))
+    const [, , , name, , opts] = stub.excel[0]
+    expect(name).toBe('TyrePulse Repair Requests partial')
+    expect(opts.meta.Country).toBe('KSA')
+    expect(opts.meta.Filters).toBe('None')
+    expect(opts.meta.Coverage).toMatch(/^Partial: first 3000 records/)
+    expect(opts.meta.Period).toMatch(/\d{4}-\d{2}-01 to \d{4}-\d{2}-\d{2}/)
+  })
+
+  it('a late save leaves the same request alone when it was opened again', async () => {
+    let finishSave
+    stub.statusFn = () => new Promise((resolve) => { finishSave = resolve })
+    stub.queueFn = () => Promise.resolve(ok([req({ id: 'a', rfr_no: 'GC/RFR/0001/1126' })]))
+    mount()
+    fireEvent.click(await screen.findByText('GC/RFR/0001/1126'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Acknowledge' }))
+    // The scope change closes the drawer; the same row is then opened again.
+    fireEvent.click(screen.getByText('Today', { selector: 'button' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    fireEvent.click(await screen.findByText('GC/RFR/0001/1126'))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    await act(async () => { finishSave({}) })
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('a save closes the request it started from', async () => {
+    stub.queue = ok([req({ id: 'a', rfr_no: 'GC/RFR/0001/1126' })])
+    mount()
+    fireEvent.click(await screen.findByText('GC/RFR/0001/1126'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Acknowledge' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('offline keeps the loaded rows, says so, and Retry recovers', async () => {
+    let online = true
+    stub.queueFn = () => (online
+      ? Promise.resolve(ok([req({ id: 'a', rfr_no: 'GC/RFR/0001/1126' })]))
+      : Promise.reject(new TypeError('Failed to fetch')))
+    mount()
+    await screen.findByText('GC/RFR/0001/1126')
+    online = false
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    const retry = await screen.findByRole('button', { name: 'Retry' })
+    expect(screen.getByText('GC/RFR/0001/1126')).toBeTruthy()
+    expect(screen.queryByText('Failed to fetch')).toBeNull()
+    online = true
+    fireEvent.click(retry)
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull())
+    expect(screen.getByText('GC/RFR/0001/1126')).toBeTruthy()
+  })
+
+  it('an old save failing late is reported inside a newer dialog', async () => {
+    const save = await sendThenSwitchCountry()
+    fireEvent.click(screen.getByRole('button', { name: 'Raise a request' }))
+    const draft = await screen.findByRole('dialog')
+    await act(async () => { save.reject(new Error('boom')) })
+    const alerts = await screen.findAllByRole('alert')
+    expect(alerts.length).toBe(1)
+    expect(draft.contains(alerts[0])).toBe(true)
+    expect(alerts[0].textContent).toContain('TM514: ')
+    expect(draft.querySelector('input[placeholder="TM514"]')).toBeTruthy()
+  })
+
+  it('a failed save is reported inside the open request, once', async () => {
+    stub.queue = ok([req({ id: 'a', rfr_no: 'GC/RFR/0001/1126' })])
+    stub.statusFn = () => Promise.reject(new Error('boom'))
+    mount()
+    fireEvent.click(await screen.findByText('GC/RFR/0001/1126'))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(screen.getByRole('button', { name: 'Acknowledge' }))
+    const alert = await screen.findByRole('alert')
+    expect(dialog.contains(alert)).toBe(true)
+    expect(alert.textContent).toContain('GC/RFR/0001/1126: ')
+    expect(screen.getAllByRole('alert').length).toBe(1)
+  })
+
+  it('an opened request closes when the period changes', async () => {
+    stub.queue = ok([req({ id: 'a', rfr_no: 'GC/RFR/0001/1126' })])
+    mount()
+    fireEvent.click(await screen.findByText('GC/RFR/0001/1126'))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    fireEvent.click(screen.getByText('Today', { selector: 'button' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('a save that finishes after the period changed reloads the period on screen', async () => {
+    let finishSave
+    stub.statusFn = () => new Promise((resolve) => { finishSave = resolve })
+    const asked = []
+    stub.queueFn = (args) => {
+      asked.push(args)
+      const today = args.from === args.to
+      return Promise.resolve(ok([req({ id: today ? 't' : 'm', rfr_no: today ? 'TODAY-ROW' : 'MONTH-ROW' })]))
+    }
+    mount()
+    fireEvent.click(await screen.findByText('MONTH-ROW'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Acknowledge' }))
+    fireEvent.click(screen.getByText('Today', { selector: 'button' }))
+    expect(await screen.findByText('TODAY-ROW')).toBeTruthy()
+    const before = asked.length
+    await act(async () => { finishSave({}) })
+    await waitFor(() => expect(asked.length).toBe(before + 1))
+    expect(asked.at(-1).from).toBe(asked.at(-1).to)
+    expect(await screen.findByText('TODAY-ROW')).toBeTruthy()
+    expect(screen.queryByText('MONTH-ROW')).toBeNull()
+    expect(screen.queryByText(/loading/i)).toBeNull()
+  })
+
+  it('a new request stays through a period change and closes on a country change', async () => {
+    const view = mount()
+    await screen.findByText('Open requests')
+    fireEvent.click(screen.getByRole('button', { name: 'Raise a request' }))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    fireEvent.click(screen.getByText('Today', { selector: 'button' }))
+    await act(async () => {})
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    stub.country = 'UAE'
+    view.rerender(el(MemoryRouter, null, el(RepairRequests)))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  // Raise a request, send it, then switch country while the save is pending.
+  const sendThenSwitchCountry = async () => {
+    const sent = []
+    stub.createFn = (values) => new Promise((resolve, reject) => sent.push({ values, resolve, reject }))
+    const view = mount()
+    await screen.findByText('Open requests')
+    fireEvent.click(screen.getByRole('button', { name: 'Raise a request' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.change(dialog.querySelector('input[placeholder="TM514"]'), { target: { value: 'TM514' } })
+    fireEvent.change(dialog.querySelector('textarea'), { target: { value: 'Flat tyre' } })
+    fireEvent.submit(dialog.querySelector('form'))
+    await waitFor(() => expect(sent.length).toBe(1))
+    stub.country = 'UAE'
+    view.rerender(el(MemoryRouter, null, el(RepairRequests)))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    return sent[0]
+  }
+
+  it('an old save finishing late leaves a newer draft open', async () => {
+    const save = await sendThenSwitchCountry()
+    expect(save.values.country).toBe('KSA')
+    expect(save.values).not.toHaveProperty('session')
+    fireEvent.click(screen.getByRole('button', { name: 'Raise a request' }))
+    const draft = await screen.findByRole('dialog')
+    fireEvent.change(draft.querySelector('input[placeholder="TM514"]'), { target: { value: 'UAE-DRAFT' } })
+    await act(async () => { save.resolve({}) })
+    expect(screen.getByRole('dialog').querySelector('input[placeholder="TM514"]').value)
+      .toBe('UAE-DRAFT')
+  })
+
+  it('an old save failing after its form closed is reported on the page', async () => {
+    const save = await sendThenSwitchCountry()
+    await act(async () => { save.reject(new Error('boom')) })
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Raise a request' }))
+    // It stays visible, once, in the dialog now covering the page, and can be
+    // dismissed without closing that dialog.
+    const draft = await screen.findByRole('dialog')
+    const alerts = screen.getAllByRole('alert')
+    expect(alerts.length).toBe(1)
+    expect(draft.contains(alerts[0])).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('rows read for one period are not shown or exported under the next', async () => {
+    let calls = 0
+    stub.queueFn = () => {
+      calls += 1
+      return calls === 1
+        ? Promise.resolve(ok([req({ id: 'a', rfr_no: 'FIRST-PERIOD' })]))
+        : Promise.reject(new Error('boom'))
+    }
+    mount()
+    expect(await screen.findByText('FIRST-PERIOD')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(screen.queryByText('FIRST-PERIOD')).toBeNull()
+    expect(screen.queryByText('Open requests')).toBeNull()
+    expect(screen.getByRole('button', { name: /export/i }).disabled).toBe(true)
+  })
+
+  it('coverage is asked for the same period as the job cards', async () => {
+    mount()
+    await waitFor(() => expect(stub.coverageArgs.length).toBeGreaterThan(0))
+    const args = stub.coverageArgs.at(-1)
+    expect(args.country).toBe('KSA')
+    expect(args.from).toMatch(/^\d{4}-\d{2}-01$/)
+    expect(args.to).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
+  it('a capped read says so on screen and inside the downloaded file', async () => {
+    stub.queue = ok([req({ id: 'a', rfr_no: 'GC/RFR/0001/1126' })], true)
+    mount()
+    expect(await screen.findByText(/^Partial: only the first 3000 records/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /export/i }))
+    fireEvent.click(await screen.findByText('PDF'))
+    await waitFor(() => expect(stub.pdf.length).toBe(1))
+    const [, , , name, , , opts] = stub.pdf[0]
+    expect(name).toBe('TyrePulse Repair Requests partial')
+    expect(opts.subtitleNote).toContain('Partial: first 3000 records')
+    expect(opts.subtitleNote).toMatch(/\d{4}-\d{2}-01 to \d{4}-\d{2}-\d{2}/)
+    expect(opts.subtitleNote.length).toBeLessThan(90)
+    const scope = Object.fromEntries(opts.extraTable.rows.map((r) => [r.item, r.value]))
+    expect(scope.Country).toBe('KSA')
+    expect(scope.Filters).toBe('None')
+    expect(scope.Coverage).toMatch(/^Partial: first 3000 records/)
   })
 
   it('a failed queue read shows the error and Retry instead of crashing on a null queue', async () => {

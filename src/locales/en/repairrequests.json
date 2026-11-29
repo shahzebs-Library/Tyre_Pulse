@@ -158,7 +158,7 @@
     "unreadableTitle": "Job cards could not be read",
     "unreadableDesc": "The job card register is not available in this workspace.",
     "withRfr": "Job cards with an RFR",
-    "pctOfAll": "{pct}% of all job cards",
+    "pctOfAll": "{pct}% of job cards in this period",
     "distinct": "Distinct RFR references",
     "reused": "{count} reference reused on more than one card",
     "unique": "Every reference is unique",
@@ -259,6 +259,30 @@
     "from": "From",
     "to": "To",
     "window": "{from} to {to}",
-    "capped": "Showing the first {max} records in this period. Choose a shorter period to see the rest."
+    "capped": "Partial: only the first {max} records in this period are shown. Totals, charts and downloads cover only these. Choose a shorter period to see the rest."
+  },
+  "export": {
+    "country": "Country",
+    "allCountries": "All countries",
+    "filters": "Filters",
+    "noFilters": "None",
+    "coverage": "Coverage",
+    "complete": "All records in this period",
+    "partial": "Partial: first {max} records in this period only",
+    "filter": {
+      "search": "Search",
+      "status": "Status",
+      "priority": "Priority",
+      "site": "Site",
+      "country": "Country",
+      "assetNo": "Asset",
+      "faultCategory": "Fault",
+      "from": "From",
+      "to": "To"
+    },
+    "scopeTitle": "Report scope",
+    "scopeItem": "Item",
+    "scopeValue": "Value",
+    "partialShort": "Partial: first {max} records only"
   }
 }

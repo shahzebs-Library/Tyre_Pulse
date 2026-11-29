@@ -348,7 +348,15 @@ export async function listRfrJobCards({
  * single row. Returns nulls rather than zeros when a count cannot be taken -
  * "we could not look" and "there are none" are opposite statements.
  */
-export async function countRfrCoverage({ country } = {}) {
+export async function countRfrCoverage({ country, from, to } = {}) {
+  // The same window the job-card list reads, so the share and the tiles
+  // beside it describe one set of cards.
+  const inPeriod = (q) => {
+    let out = q
+    if (from) out = out.gte('opened_at', from)
+    if (to) out = out.lte('opened_at', `${to}T23:59:59.999Z`)
+    return out
+  }
   const take = async (build) => {
     try {
       const { count, error } = await build()
@@ -364,16 +372,16 @@ export async function countRfrCoverage({ country } = {}) {
   }
 
   const withRfr = await take(() =>
-    applyCountry(
+    inPeriod(applyCountry(
       supabase.from('work_orders').select('id', { count: 'exact', head: true }),
       country,
-    ).not('rfr_no', 'is', null))
+    ).not('rfr_no', 'is', null)))
 
   const allCards = await take(() =>
-    applyCountry(
+    inPeriod(applyCountry(
       supabase.from('work_orders').select('id', { count: 'exact', head: true }),
       country,
-    ))
+    )))
 
   return {
     withRfr,

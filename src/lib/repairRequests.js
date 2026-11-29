@@ -1029,3 +1029,34 @@ export function rfrPeriodRange(period, now = new Date(), custom = {}) {
       return { from: monthStart, to }
   }
 }
+
+/** Filters each export can actually apply, by tab. */
+export const RFR_QUEUE_FILTER_KEYS = Object.freeze([
+  'search', 'status', 'priority', 'site', 'country', 'assetNo', 'faultCategory', 'from', 'to',
+])
+export const RFR_CARD_FILTER_KEYS = Object.freeze([
+  'search', 'priority', 'site', 'assetNo', 'from', 'to',
+])
+
+/**
+ * What a downloaded file covers: the window read, the country, the filters
+ * that narrowed it and whether the read hit the row cap. A file is read after
+ * the screen is gone, so it has to carry this itself.
+ */
+export function rfrExportScope({ from, to, country, filters = {}, keys = [], truncated = false } = {}) {
+  const applied = keys
+    .map((k) => [k, String(filters?.[k] ?? '').trim()])
+    .filter(([, v]) => v !== '')
+  return {
+    from: from || null,
+    to: to || null,
+    country: country && country !== 'All' ? country : null,
+    filters: applied,
+    partial: !!truncated,
+  }
+}
+
+/** One key per country and window; a result is current only under its own key. */
+export function rfrScopeKey(country, range) {
+  return `${country || 'All'}|${range?.from || ''}|${range?.to || ''}`
+}

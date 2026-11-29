@@ -28,7 +28,7 @@
  *    any later edit would move.
  */
 import ActionMenu from '../components/ui/ActionMenu'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, LineElement,
   PointElement, ArcElement, Filler, Tooltip, Legend,
@@ -61,8 +61,10 @@ import {
   rfrConversionFunnel, byRfrGroup, timeToConvertBands, rfrMonthlyTrend,
   jobCardRfrView, rfrExportRows, jobCardRfrExportRows, rfrFindings, dayKey,
   RFR_PERIODS, RFR_DEFAULT_PERIOD, RFR_PERIOD_MAX_ROWS, RFR_PAGE_SIZE, rfrPeriodRange,
+  rfrExportScope, rfrScopeKey, RFR_QUEUE_FILTER_KEYS, RFR_CARD_FILTER_KEYS,
 } from '../lib/repairRequests'
 import { colorAt, categorical, withAlpha } from '../lib/reportColors'
+import useLatestRequest from '../lib/useLatestRequest'
 import { exportToExcel, exportToPdf, reportFileName } from '../lib/exportUtils'
 import { toUserMessage } from '../lib/safeError'
 import { safeImageSrc } from '../lib/safeUrl'
@@ -214,6 +216,30 @@ const BLANK_FORM = {
   engine_hours: '',
 }
 
+/** The read hit the row cap: every total and chart below covers only a part. */
+function CappedNotice({ t }) {
+  return (
+    <Card pad="tight" style={{ background: TONE.warning.bg, borderColor: TONE.warning.border }}>
+      <p role="status" className={`text-sm ${TONE.warning.cls}`}>
+        {t('repairrequests.period.capped', { max: RFR_PERIOD_MAX_ROWS })}
+      </p>
+    </Card>
+  )
+}
+
+/** A save that failed, said wherever the person is looking. */
+function ActionError({ message, onDismiss, t }) {
+  return (
+    <div role="alert" className={`text-sm rounded-lg px-3 py-2 flex items-start justify-between gap-3 ${TONE.danger.cls}`}
+      style={{ background: TONE.danger.bg, border: `1px solid ${TONE.danger.border}` }}>
+      <span>{message}</span>
+      <button type="button" onClick={onDismiss} className="btn-secondary text-xs">
+        {t('repairrequests.common.dismiss')}
+      </button>
+    </div>
+  )
+}
+
 export default function RepairRequests() {
   const { activeCountry } = useSettings()
   const { profile, isSuperAdmin } = useAuth()
@@ -231,7 +257,6 @@ export default function RepairRequests() {
   const [cards, setCards] = useState(null)
   const [cardsLoading, setCardsLoading] = useState(true)
   const [cardsError, setCardsError] = useState('')
-  const [coverage, setCoverage] = useState(null)
 
   // THE SERVER WINDOW. Every read (queue, job cards, analytics) asks the
   // server for one period only, default this month: reading the whole RFR
@@ -253,42 +278,82 @@ export default function RepairRequests() {
   const [converting, setConverting] = useState(null)
   const [notice, setNotice] = useState('')
   const [exportError, setExportError] = useState('')
+  // A save that failed after its dialog had gone: said on the page.
+  const [actionError, setActionError] = useState('')
 
   // ONE clock for the whole render, so every age on screen is measured from the
   // same instant rather than drifting row by row as the render walks the list.
   const [now, setNow] = useState(() => Date.now())
 
+  // A slower answer for an earlier period or country must change nothing: each
+  // load takes a ticket, and only the newest one may write. Every result keeps
+  // the scope it was read for, so it is never shown or exported under another.
+  const queueRequest = useLatestRequest()
+  const cardsRequest = useLatestRequest()
+  const scopeKey = rfrScopeKey(activeCountry, range)
+
   const loadQueue = useCallback(async () => {
+    const stale = queueRequest.begin()
+    const key = rfrScopeKey(activeCountry, range)
     setQueueLoading(true); setQueueError('')
     try {
       const res = await listRepairRequests({
         country: activeCountry, from: range.from, to: range.to, max: RFR_PERIOD_MAX_ROWS,
       })
-      setQueue(res)
+      if (stale()) return
+      setQueue({ ...res, scopeKey: key })
       setNow(Date.now())
     } catch (e) {
+      if (stale()) return
+      setQueue((prev) => (prev?.scopeKey === key ? prev : null))
       setQueueError(toUserMessage(e, t('repairrequests.errors.loadQueue')))
-    } finally { setQueueLoading(false) }
-  }, [activeCountry, range, t])
+    } finally { if (!stale()) setQueueLoading(false) }
+  }, [activeCountry, range, t, queueRequest])
 
   const loadCards = useCallback(async () => {
+    const stale = cardsRequest.begin()
+    const key = rfrScopeKey(activeCountry, range)
     setCardsLoading(true); setCardsError('')
     try {
       const [res, cov] = await Promise.all([
         listRfrJobCards({
           country: activeCountry, from: range.from, to: range.to, max: RFR_PERIOD_MAX_ROWS,
         }),
-        countRfrCoverage({ country: activeCountry }).catch(() => null),
+        countRfrCoverage({ country: activeCountry, from: range.from, to: range.to })
+          .catch(() => null),
       ])
-      setCards(res)
-      setCoverage(cov)
+      if (stale()) return
+      setCards({ ...res, coverage: cov, scopeKey: key })
     } catch (e) {
+      if (stale()) return
+      setCards((prev) => (prev?.scopeKey === key ? prev : null))
       setCardsError(toUserMessage(e, t('repairrequests.errors.loadCards')))
-    } finally { setCardsLoading(false) }
-  }, [activeCountry, range, t])
+    } finally { if (!stale()) setCardsLoading(false) }
+  }, [activeCountry, range, t, cardsRequest])
 
   useEffect(() => { loadQueue() }, [loadQueue])
   useEffect(() => { loadCards() }, [loadCards])
+  // A save can outlive the period or country it started under. It refreshes
+  // with the loaders for the scope on screen NOW: its own captured loader would
+  // take the newest ticket for an old scope and leave the page loading forever.
+  const latestLoad = useRef({ queue: loadQueue, cards: loadCards })
+  useEffect(() => { latestLoad.current = { queue: loadQueue, cards: loadCards } }, [loadQueue, loadCards])
+  // A request opened under one country or period closes with it, together with
+  // its reject and convert dialogs.
+  useEffect(() => { setOpen(null); setRejecting(null); setConverting(null) }, [scopeKey])
+  // Which dialogs are open NOW. A save is slow enough for its dialog to close
+  // and another to open, so a finished save may only touch its own.
+  const formSession = useRef(0)
+  const openDialogs = useRef({ form: null, converting: null })
+  useEffect(() => {
+    openDialogs.current = {
+      form: form?.session ?? null,
+      converting: converting?.row?.id ?? null,
+    }
+  }, [form, converting])
+  // A new request is saved under the selected country, so one typed under
+  // another country closes. A period change leaves it open.
+  useEffect(() => { setForm(null) }, [activeCountry])
 
   const refreshAll = () => { loadQueue(); loadCards() }
 
@@ -296,7 +361,15 @@ export default function RepairRequests() {
   // Memoised rather than computed inline: the `[]` fallback would be a NEW array
   // on every render, so every memo keyed on it would recompute the whole filter,
   // summary and chart chain on each keystroke in the search box.
-  const queueRows = useMemo(() => (queue?.ok ? queue.rows : []), [queue])
+  const queueCurrent = queue?.scopeKey === scopeKey
+  const cardsCurrent = cards?.scopeKey === scopeKey
+  const queuePending = queueLoading || (!!queue && !queueCurrent)
+  const cardsPending = cardsLoading || (!!cards && !cardsCurrent)
+  const coverage = cardsCurrent ? cards.coverage : null
+  const queueRows = useMemo(
+    () => (queue?.ok && queueCurrent ? queue.rows : []),
+    [queue, queueCurrent],
+  )
   const filteredQueue = useMemo(() => filterRfrs(queueRows, filters), [queueRows, filters])
   const summary = useMemo(() => summarizeRfrs(filteredQueue, now), [filteredQueue, now])
   const findings = useMemo(
@@ -322,8 +395,8 @@ export default function RepairRequests() {
 
   // ── derived: history ──────────────────────────────────────────────────────
   const cardViews = useMemo(
-    () => (cards?.ok ? cards.rows.map(jobCardRfrView).filter(Boolean) : []),
-    [cards],
+    () => (cards?.ok && cardsCurrent ? cards.rows.map(jobCardRfrView).filter(Boolean) : []),
+    [cards, cardsCurrent],
   )
   const filteredCards = useMemo(
     () => filterJobCardRfrs(cardViews, filters),
@@ -402,6 +475,11 @@ export default function RepairRequests() {
       cell: ({ row }) => row.original.status || t('repairrequests.common.na') },
   ], [t])
   const cardSummary = useMemo(() => summarizeJobCardRfrs(filteredCards), [filteredCards])
+  // The server counts the whole period with no filters. It is shown only beside
+  // a tile describing that same set: not when the read was capped, and not when
+  // any filter this tab applies is set, even one that keeps every loaded row.
+  const showCoverage = !cards?.truncated
+    && !RFR_CARD_FILTER_KEYS.some((k) => String(filters[k] ?? '').trim())
 
   // ── derived: analytics (over whichever tab's set is in view) ──────────────
   const funnel = useMemo(() => rfrConversionFunnel(filteredQueue), [filteredQueue])
@@ -430,35 +508,76 @@ export default function RepairRequests() {
   const setFilter = (k, v) => setFilters((f) => ({ ...f, [k]: v }))
 
   // ── exports ───────────────────────────────────────────────────────────────
-  const exportQueue = (kind) => {
-    const { columns, headers, rows } = rfrExportRows(sortedQueue, now)
-    const name = reportFileName('TyrePulse Repair Requests')
-    if (kind === 'excel') exportToExcel(rows, columns, headers, name)
-    else {
-      exportToPdf(
-        rows,
-        columns.map((k, i) => ({ key: k, header: headers[i] })),
-        'Repair Requests (RFR)',
-        name,
-        'landscape',
-      )
-    }
+  // Stored tokens read as the same words the screen shows.
+  const filterText = (key, value) => {
+    if (key === 'status') return statusLabel(value, t)
+    if (key === 'priority') return priorityLabel(value, t)
+    if (key === 'faultCategory') return faultLabel(value, t)
+    return value
   }
 
-  const exportCards = (kind) => {
-    const { columns, headers, rows } = jobCardRfrExportRows(filteredCards)
-    const name = reportFileName('TyrePulse RFR Job Cards')
-    if (kind === 'excel') exportToExcel(rows, columns, headers, name)
-    else {
-      exportToPdf(
-        rows,
-        columns.map((k, i) => ({ key: k, header: headers[i] })),
-        'RFR references on job cards',
-        name,
-        'landscape',
-      )
+  // Period, country, filters and any cap, written into the file itself.
+  const exportScopeFor = (result, keys) => {
+    const scope = rfrExportScope({
+      from: range.from, to: range.to, country: activeCountry,
+      filters, keys, truncated: result?.truncated,
+    })
+    const meta = {
+      [t('repairrequests.period.label')]: t('repairrequests.period.window', { from: scope.from, to: scope.to }),
+      [t('repairrequests.export.country')]: scope.country || t('repairrequests.export.allCountries'),
+      [t('repairrequests.export.filters')]: scope.filters.length
+        ? scope.filters.map(([k, v]) => `${t(`repairrequests.export.filter.${k}`)}: ${filterText(k, v)}`).join(', ')
+        : t('repairrequests.export.noFilters'),
+      [t('repairrequests.export.coverage')]: scope.partial
+        ? t('repairrequests.export.partial', { max: RFR_PERIOD_MAX_ROWS })
+        : t('repairrequests.export.complete'),
     }
+    // The PDF header is ONE unwrapped line, so it carries only the window and
+    // the cap warning. Everything, however long, goes in a wrapping table.
+    const note = [
+      t('repairrequests.period.window', { from: scope.from, to: scope.to }),
+      scope.partial ? t('repairrequests.export.partialShort', { max: RFR_PERIOD_MAX_ROWS }) : null,
+    ].filter(Boolean).join(' | ')
+    const table = {
+      title: t('repairrequests.export.scopeTitle'),
+      columns: [
+        { key: 'item', header: t('repairrequests.export.scopeItem') },
+        { key: 'value', header: t('repairrequests.export.scopeValue') },
+      ],
+      rows: Object.entries(meta).map(([item, value]) => ({ item, value })),
+    }
+    return { meta, note, table, partial: scope.partial }
   }
+
+  const writeExport = (kind, { rows, columns, headers, title, file, scope }) => {
+    const name = scope.partial ? reportFileName(file, 'partial') : reportFileName(file)
+    if (kind === 'excel') {
+      return exportToExcel(rows, columns, headers, name, 'Data', { title, meta: scope.meta })
+    }
+    return exportToPdf(
+      rows,
+      columns.map((k, i) => ({ key: k, header: headers[i] })),
+      title,
+      name,
+      'landscape',
+      '',
+      { subtitleNote: scope.note, extraTable: scope.table },
+    )
+  }
+
+  const exportQueue = (kind) => writeExport(kind, {
+    ...rfrExportRows(sortedQueue, now),
+    title: 'Repair Requests (RFR)',
+    file: 'TyrePulse Repair Requests',
+    scope: exportScopeFor(queue, RFR_QUEUE_FILTER_KEYS),
+  })
+
+  const exportCards = (kind) => writeExport(kind, {
+    ...jobCardRfrExportRows(filteredCards),
+    title: 'RFR references on job cards',
+    file: 'TyrePulse RFR Job Cards',
+    scope: exportScopeFor(cards, RFR_CARD_FILTER_KEYS),
+  })
 
   const exportAnalytics = (kind) => {
     // The analytics export is the numbers behind the charts, not a picture of
@@ -480,17 +599,14 @@ export default function RepairRequests() {
     ]
     const columns = ['section', 'label', 'value', 'share']
     const headers = ['Section', 'Item', 'Count', 'Detail']
-    const name = reportFileName('TyrePulse RFR Analytics')
-    if (kind === 'excel') exportToExcel(rows, columns, headers, name)
-    else {
-      exportToPdf(
-        rows,
-        columns.map((k, i) => ({ key: k, header: headers[i] })),
-        'Repair request analytics',
-        name,
-        'landscape',
-      )
-    }
+    return writeExport(kind, {
+      rows,
+      columns,
+      headers,
+      title: 'Repair request analytics',
+      file: 'TyrePulse RFR Analytics',
+      scope: exportScopeFor(queue, RFR_QUEUE_FILTER_KEYS),
+    })
   }
 
   const exportForTab = async (kind) => {
@@ -505,33 +621,55 @@ export default function RepairRequests() {
   }
 
   const exportDisabled = tab === 'jobcards'
-    ? !filteredCards.length
+    ? cardsPending || !filteredCards.length
     : tab === 'analytics'
-      ? !filteredQueue.length
-      : !sortedQueue.length
+      ? queuePending || !filteredQueue.length
+      : queuePending || !sortedQueue.length
 
   // ── actions ───────────────────────────────────────────────────────────────
+  // Every opening is its own session, so a save closes only what it started
+  // from, even when the same request has since been opened again.
+  const dialogSession = useRef(0)
+  const openRow = (r) => { dialogSession.current += 1; setOpen(r) }
+  const startReject = (row) => { dialogSession.current += 1; setRejecting({ row, reason: '' }) }
+  const startConvert = (row) => {
+    dialogSession.current += 1; setFormError(''); setConverting({ row, workOrderNo: '' })
+  }
+  const closeSession = (session) => {
+    if (dialogSession.current !== session) return
+    setRejecting(null); setConverting(null); setOpen(null)
+  }
+
+  // A failure can surface beside another request, so it names its own.
+  const failedFor = (ref, message) => [ref, message].filter(Boolean).join(': ')
+
   const move = async (row, status, reason) => {
-    setBusy(true); setNotice('')
+    const session = dialogSession.current
+    setBusy(true); setNotice(''); setActionError('')
     try {
       await setRepairRequestStatus(row.id, status, { reason })
-      setRejecting(null)
-      setOpen(null)
-      await loadQueue()
+      closeSession(session)
+      await latestLoad.current.queue()
     } catch (e) {
-      setQueueError(toUserMessage(e, t('repairrequests.errors.update')))
+      setActionError(failedFor(row.rfr_no, toUserMessage(e, t('repairrequests.errors.update'))))
     } finally { setBusy(false) }
   }
 
   const doConvert = async () => {
     if (!converting) return
-    setBusy(true); setNotice('')
+    const { id } = converting.row
+    const session = dialogSession.current
+    const fail = (message) => (dialogSession.current === session
+      && openDialogs.current.converting === id
+      ? setFormError(message)
+      : setActionError(failedFor(converting.row.rfr_no, message)))
+    setBusy(true); setNotice(''); setActionError('')
     try {
-      const res = await convertToJobCard(converting.row.id, {
+      const res = await convertToJobCard(id, {
         workOrderNo: converting.workOrderNo,
       })
       if (!res.ok) {
-        setFormError(res.detail || t('repairrequests.errors.convertUnavailable'))
+        fail(res.detail || t('repairrequests.errors.convertUnavailable'))
         return
       }
       const jc = (res.row && (res.row.work_order_no || res.row.workOrderNo))
@@ -542,11 +680,10 @@ export default function RepairRequests() {
           ? t('repairrequests.notice.convertedWithRfr', { rfr, jc })
           : t('repairrequests.notice.convertedNoRfr', { jc }))
         : t('repairrequests.notice.convertedGeneric'))
-      setConverting(null)
-      setOpen(null)
-      await Promise.all([loadQueue(), loadCards()])
+      closeSession(session)
+      await Promise.all([latestLoad.current.queue(), latestLoad.current.cards()])
     } catch (e) {
-      setFormError(toUserMessage(e, t('repairrequests.errors.convert')))
+      fail(toUserMessage(e, t('repairrequests.errors.convert')))
     } finally { setBusy(false) }
   }
 
@@ -556,26 +693,40 @@ export default function RepairRequests() {
     // (trigger repair_request_mint_rfr on insert, per-country per-month
     // sequence). It is NOT previewed here: next_rfr_no advances the counter,
     // so a preview would burn a number every time the form is opened.
-    setForm({ ...BLANK_FORM, site: filters.site || '' })
+    formSession.current += 1
+    setForm({ ...BLANK_FORM, site: filters.site || '', session: formSession.current })
   }
 
   const submitForm = async (e) => {
     e.preventDefault()
     if (!form?.asset_no?.trim()) { setFormError(t('repairrequests.errors.assetRequired')); return }
     if (!form?.description?.trim()) { setFormError(t('repairrequests.errors.descriptionRequired')); return }
-    setBusy(true); setFormError('')
+    const { session, ...fields } = form
+    setBusy(true); setFormError(''); setActionError('')
     try {
       await createRepairRequest({
-        ...form,
+        ...fields,
         country: activeCountry && activeCountry !== 'All' ? activeCountry : null,
         reported_at: new Date().toISOString(),
       })
-      setForm(null)
-      await loadQueue()
+      setForm((cur) => (cur?.session === session ? null : cur))
+      await latestLoad.current.queue()
     } catch (err) {
-      setFormError(toUserMessage(err, t('repairrequests.errors.raise')))
+      const message = toUserMessage(err, t('repairrequests.errors.raise'))
+      if (openDialogs.current.form === session) setFormError(message)
+      else setActionError(failedFor(fields.asset_no.trim(), message))
     } finally { setBusy(false) }
   }
+
+  // Shown once, in the topmost surface: a dialog opened after the save started
+  // would otherwise cover the report of its failure.
+  const errorSurface = form ? 'form'
+    : converting ? 'convert'
+      : rejecting ? 'reject'
+        : open ? 'drawer' : 'page'
+  const actionErrorAt = (surface) => (actionError && errorSurface === surface
+    ? <ActionError message={actionError} onDismiss={() => setActionError('')} t={t} />
+    : null)
 
   // ── stable dialog close handlers ──────────────────────────────────────────
   // `useDialogBehavior` still lists `onClose` in its effect deps, so an inline
@@ -780,6 +931,8 @@ export default function RepairRequests() {
         )}
       />
 
+      {actionErrorAt('page')}
+
       {/* Tabs */}
       {exportError && (
         <p role="alert" className={`text-sm rounded-lg px-3 py-2 ${TONE.danger.cls}`}
@@ -880,7 +1033,7 @@ export default function RepairRequests() {
             </Card>
           )}
 
-          {queueLoading ? (
+          {queuePending ? (
             // `p-10` on a Card would be dead, so the extra breathing room moves
             // onto the content: 20px from the card plus 20px here reproduces it.
             <Card>
@@ -906,6 +1059,8 @@ export default function RepairRequests() {
             null
           ) : (
             <>
+              {queue?.truncated && <CappedNotice t={t} />}
+
               <div className="grid gap-3 grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
                 <Tile label={t('repairrequests.tiles.open')} value={summary.open} icon={Inbox}
                   sub={summary.assets ? t('repairrequests.tiles.distinctAssets', { count: summary.assets }) : null}
@@ -933,14 +1088,6 @@ export default function RepairRequests() {
                     ? t('repairrequests.tiles.measuredOn', { count: summary.acknowledgeMeasured })
                     : t('repairrequests.tiles.noAck')} />
               </div>
-
-              {queue?.truncated && (
-                <Card pad="tight" style={{ background: TONE.warning.bg, borderColor: TONE.warning.border }}>
-                  <p className={`text-sm ${TONE.warning.cls}`}>
-                    {t('repairrequests.period.capped', { max: RFR_PERIOD_MAX_ROWS })}
-                  </p>
-                </Card>
-              )}
 
               {findings.length > 0 && (
                 <Card pad="tight">
@@ -978,7 +1125,7 @@ export default function RepairRequests() {
                     enableGlobalFilter={false}
                     enableExport={false}
                     initialPageSize={RFR_PAGE_SIZE}
-                    onRowClick={(r) => setOpen(r)}
+                    onRowClick={openRow}
                     emptyMessage={t('repairrequests.queue.tableEmpty')}
                   />
                 )}
@@ -999,14 +1146,18 @@ export default function RepairRequests() {
             </Card>
           )}
 
-          {cardsLoading ? (
+          {cardsPending ? (
             <Card>
               <div className="text-center text-sm"
                 style={{ color: 'var(--text-secondary)', paddingTop: 'var(--space-5)', paddingBottom: 'var(--space-5)' }}>
                 {t('repairrequests.cards.loading')}
               </div>
             </Card>
-          ) : cards && !cards.ok ? (
+          ) : !cards ? (
+            // The read failed: the error card above carries Retry. Never show
+            // a failed read as zero job cards.
+            null
+          ) : !cards.ok ? (
             <EmptyState
               icon={Wrench}
               title={t('repairrequests.cards.unreadableTitle')}
@@ -1015,11 +1166,15 @@ export default function RepairRequests() {
             />
           ) : (
             <>
+              {cards.truncated && <CappedNotice t={t} />}
+
               <div className="grid gap-3 grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                 <Tile label={t('repairrequests.cards.withRfr')} value={cardSummary.total} icon={Wrench}
-                  sub={coverage?.pct === null || coverage?.pct === undefined
+                  sub={!showCoverage
                     ? null
-                    : t('repairrequests.cards.pctOfAll', { pct: coverage.pct })} />
+                    : coverage?.pct === null || coverage?.pct === undefined
+                      ? t('repairrequests.cards.coverageNotMeasurable')
+                      : t('repairrequests.cards.pctOfAll', { pct: coverage.pct })} />
                 <Tile label={t('repairrequests.cards.distinct')} value={cardSummary.distinctRfrNumbers} icon={Hash}
                   sub={cardSummary.duplicateRfrNumbers
                     ? t('repairrequests.cards.reused', { count: cardSummary.duplicateRfrNumbers })
@@ -1035,14 +1190,6 @@ export default function RepairRequests() {
                     ? t('repairrequests.cards.unparseable', { count: cardSummary.unparseableRfrNumbers })
                     : t('repairrequests.cards.allMatch')} />
               </div>
-
-              {cards?.truncated && (
-                <Card pad="tight" style={{ background: TONE.warning.bg, borderColor: TONE.warning.border }}>
-                  <p className={`text-sm ${TONE.warning.cls}`}>
-                    {t('repairrequests.period.capped', { max: RFR_PERIOD_MAX_ROWS })}
-                  </p>
-                </Card>
-              )}
 
               {/* No `clip` on any chart card: a tooltip that overflows its well
                   must not be cut off. */}
@@ -1115,7 +1262,24 @@ export default function RepairRequests() {
       {/* ── Tab 3: analytics ──────────────────────────────────────────────── */}
       {tab === 'analytics' && (
         <>
-          {notProvisioned ? (
+          {queueError && (
+            <Card pad="tight" className="items-start justify-between gap-[var(--space-3)]"
+              style={{ flexDirection: 'row', background: TONE.danger.bg, borderColor: TONE.danger.border }}>
+              <p className={`text-sm ${TONE.danger.cls}`}>{queueError}</p>
+              <button onClick={loadQueue} className="btn-secondary text-xs">{t('repairrequests.common.retry')}</button>
+            </Card>
+          )}
+          {!queuePending && queue?.truncated && <CappedNotice t={t} />}
+          {queuePending ? (
+            <Card>
+              <div className="text-center text-sm"
+                style={{ color: 'var(--text-secondary)', paddingTop: 'var(--space-5)', paddingBottom: 'var(--space-5)' }}>
+                {t('repairrequests.queue.loading')}
+              </div>
+            </Card>
+          ) : !queue ? (
+            null
+          ) : notProvisioned ? (
             <EmptyState
               icon={TrendingUp}
               title={t('repairrequests.analytics.notProvisionedTitle')}
@@ -1287,6 +1451,8 @@ export default function RepairRequests() {
               </div>
             )}
 
+            {actionErrorAt('drawer')}
+
             {canWrite && (
               <div className="flex flex-wrap gap-2 pt-2">
                 {nextRfrStatuses(open.status).includes('acknowledged') && (
@@ -1297,13 +1463,13 @@ export default function RepairRequests() {
                 )}
                 {nextRfrStatuses(open.status).includes('converted') && (
                   <button disabled={busy}
-                    onClick={() => { setFormError(''); setConverting({ row: open, workOrderNo: '' }) }}
+                    onClick={() => startConvert(open)}
                     className="btn-primary text-sm inline-flex items-center gap-1.5">
                     <ArrowRight className="w-4 h-4" /> {t('repairrequests.drawer.convert')}
                   </button>
                 )}
                 {nextRfrStatuses(open.status).includes('rejected') && (
-                  <button disabled={busy} onClick={() => setRejecting({ row: open, reason: '' })}
+                  <button disabled={busy} onClick={() => startReject(open)}
                     className="btn-secondary text-sm inline-flex items-center gap-1.5">
                     <XCircle className="w-4 h-4" /> {t('repairrequests.drawer.reject')}
                   </button>
@@ -1345,6 +1511,7 @@ export default function RepairRequests() {
           </>
         )}
       >
+        {actionErrorAt('reject')}
         <textarea rows={3} className={inputCls} value={rejecting?.reason || ''}
           placeholder={t('repairrequests.reject.placeholder')}
           onChange={(e) => setRejecting((r) => ({ ...r, reason: e.target.value }))} />
@@ -1371,6 +1538,7 @@ export default function RepairRequests() {
             onChange={(e) => setConverting((c) => ({ ...c, workOrderNo: e.target.value }))} />
         </label>
         {formError && <p role="alert" className={`text-sm mt-3 ${TONE.danger.cls}`}>{formError}</p>}
+        {actionErrorAt('convert')}
       </Modal>
 
       {/* ── Raise a request ───────────────────────────────────────────────────
@@ -1383,6 +1551,7 @@ export default function RepairRequests() {
       {form && (
         <Modal open onClose={closeForm} size="md" title={t('repairrequests.form.title')}>
           <form onSubmit={submitForm} className="space-y-3">
+            {actionErrorAt('form')}
             <div className="grid gap-[var(--space-3)] md:grid-cols-2">
               <label className="block">
                 <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{t('repairrequests.form.rfrNo')}</span>

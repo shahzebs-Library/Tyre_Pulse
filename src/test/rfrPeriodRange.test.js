@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { rfrPeriodRange, RFR_DEFAULT_PERIOD, RFR_PAGE_SIZE } from '../lib/repairRequests'
+import {
+  rfrPeriodRange, RFR_DEFAULT_PERIOD, RFR_PAGE_SIZE,
+  rfrExportScope, rfrScopeKey, RFR_QUEUE_FILTER_KEYS, RFR_CARD_FILTER_KEYS,
+} from '../lib/repairRequests'
 
 // Local noon, so the day never shifts with the test machine's zone.
 const NOW = new Date(2026, 10, 29, 12, 0, 0) // 29 Nov 2026
@@ -24,5 +27,29 @@ describe('rfrPeriodRange', () => {
   })
   it('an unknown period falls back to this month', () => {
     expect(rfrPeriodRange('whatever', NOW)).toEqual({ from: '2026-11-01', to: '2026-11-29' })
+  })
+})
+
+describe('rfrExportScope', () => {
+  const filters = { status: 'submitted', site: ' NHC ', search: '', priority: '' }
+  it('carries the window, country, applied filters and the cap', () => {
+    expect(rfrExportScope({
+      from: '2026-11-01', to: '2026-11-29', country: 'KSA',
+      filters, keys: RFR_QUEUE_FILTER_KEYS, truncated: true,
+    })).toEqual({
+      from: '2026-11-01', to: '2026-11-29', country: 'KSA',
+      filters: [['status', 'submitted'], ['site', 'NHC']], partial: true,
+    })
+  })
+  it('lists only the filters a tab applies, and All is no country', () => {
+    const s = rfrExportScope({ country: 'All', filters, keys: RFR_CARD_FILTER_KEYS })
+    expect(s.country).toBeNull()
+    expect(s.filters).toEqual([['site', 'NHC']])
+    expect(s.partial).toBe(false)
+  })
+  it('a different country or window is a different scope', () => {
+    const range = { from: '2026-11-01', to: '2026-11-29' }
+    expect(rfrScopeKey('KSA', range)).not.toBe(rfrScopeKey('UAE', range))
+    expect(rfrScopeKey('KSA', range)).not.toBe(rfrScopeKey('KSA', { ...range, from: '2026-11-23' }))
   })
 })

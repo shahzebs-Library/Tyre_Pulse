@@ -9,7 +9,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:tyre_pulse/core/network/supabase_client_provider.dart';
 import 'package:tyre_pulse/core/permissions/access_resolver.dart';
 import 'package:tyre_pulse/core/permissions/permission_providers.dart';
+import 'package:tyre_pulse/features/stock_count/data/stock_incoming_repository.dart';
 import 'package:tyre_pulse/features/stock_count/data/store_item_repository.dart';
+import 'package:tyre_pulse/features/stock_count/domain/stock_incoming.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_item.dart';
 import 'package:tyre_pulse/features/stock_count/domain/store_item_card.dart';
 
@@ -24,6 +26,32 @@ final storeItemCardProvider =
     FutureProvider.autoDispose.family<StoreItemCard, StockItem>(
   (Ref ref, StockItem item) =>
       ref.watch(storeItemRepositoryProvider).card(item),
+);
+
+/// The signed-in person's id, to offer "Request correction" only on the
+/// movements they recorded. Null when unknown (no session yet, or a test
+/// without Supabase): the action is then not offered.
+final Provider<String?> stockUserIdProvider = Provider<String?>((Ref ref) {
+  try {
+    return ref.watch(supabaseClientProvider).auth.currentUser?.id;
+  } on Object {
+    return null;
+  }
+});
+
+final Provider<StockIncomingRepository> stockIncomingRepositoryProvider =
+    Provider<StockIncomingRepository>(
+  (Ref ref) =>
+      SupabaseStockIncomingRepository(ref.watch(supabaseClientProvider)),
+);
+
+/// On order (open PO lines + expected date) and on the way (transfers) for
+/// one ERP item id.
+final stockIncomingProvider =
+    FutureProvider.autoDispose.family<StockIncoming, String>(
+  (Ref ref, String itemId) =>
+      ref.watch(stockIncomingRepositoryProvider).incoming(itemId),
+  retry: (int retryCount, Object error) => null,
 );
 
 /// Every brand known to the company, for the searchable picker.
@@ -61,8 +89,14 @@ String stockFacesKey(Iterable<StockItem> items) {
 
 /// Thumbnail photo and brand per ERP item id (keyed by [stockFacesKey]).
 /// Three queries for the whole list, never one per row.
+///
+/// Kept for the session (not auto-disposed): reopening Stock Count must not
+/// re-read every photo and part number of a large register. Pull to refresh
+/// and any change saved on an item card invalidate it, and sign-out
+/// (`afterSignOutProvider` in `main.dart`) drops it so the next account on
+/// the same phone never sees the previous person's cached photos.
 final stockItemFacesProvider =
-    FutureProvider.autoDispose.family<Map<String, StockItemFace>, String>(
+    FutureProvider.family<Map<String, StockItemFace>, String>(
   (Ref ref, String key) {
     if (key.isEmpty) {
       return Future<Map<String, StockItemFace>>.value(

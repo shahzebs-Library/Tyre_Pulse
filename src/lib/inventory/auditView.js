@@ -133,6 +133,21 @@ const lineKey = (l) => [l.location_id || '', l.item_id || '', l.serial_no || '']
  *  - a counted line with no expectation is `unexpected`;
  *  - value impact = variance x unit cost, NULL when the cost is unknown.
  */
+/**
+ * The photo references on a count line (`inventory_count_lines.photos`): a
+ * jsonb array of `tp-storage://` refs, possibly as objects `{ ref }` / `{ path }`.
+ * Anything that is not a usable string is dropped, never shown as a broken image.
+ */
+export function photoRefsOf(value) {
+  const list = Array.isArray(value) ? value : []
+  const out = []
+  for (const v of list) {
+    const ref = typeof v === 'string' ? v : (v && (v.ref || v.storage_ref || v.url || v.path))
+    if (typeof ref === 'string' && ref.trim()) out.push(ref.trim())
+  }
+  return out
+}
+
 export function buildReconciliationRows(snapshotLines = [], countLines = []) {
   // Mirror the server (inv_audit_reconcile): within the LATEST round of a line
   // key, every count line is SUMMED (the same item counted twice on one shelf,
@@ -150,12 +165,15 @@ export function buildReconciliationRows(snapshotLines = [], countLines = []) {
     const qty = c.confirmed_zero ? 0 : n(c.counted_qty)
     const prev = latest.get(k)
     if (!prev) {
-      latest.set(k, { ...c, counted_qty: qty, confirmed_zero: false, _lines: 1 })
+      latest.set(k, { ...c, counted_qty: qty, confirmed_zero: false, _lines: 1, _photos: photoRefsOf(c.photos) })
       continue
     }
     const sum = prev.counted_qty === null && qty === null ? null : (prev.counted_qty ?? 0) + (qty ?? 0)
     const newer = String(c.counted_at || '') > String(prev.counted_at || '')
-    latest.set(k, { ...(newer ? c : prev), counted_qty: sum, confirmed_zero: false, _lines: prev._lines + 1 })
+    latest.set(k, {
+      ...(newer ? c : prev), counted_qty: sum, confirmed_zero: false, _lines: prev._lines + 1,
+      _photos: [...new Set([...prev._photos, ...photoRefsOf(c.photos)])],
+    })
   }
   const rows = []
   const seen = new Set()
@@ -184,6 +202,7 @@ export function buildReconciliationRows(snapshotLines = [], countLines = []) {
       value_impact: variance === null || cost === null ? null : Math.round(variance * cost * 100) / 100,
       round: c ? Number(c.round) || 1 : null,
       counted_by: c?.counter_id || c?.counted_by || null,
+      photos: c?._photos || [],
       status: counted === null ? 'not_counted' : variance === 0 ? 'match' : variance > 0 ? 'over' : 'short',
     })
   }
@@ -206,6 +225,7 @@ export function buildReconciliationRows(snapshotLines = [], countLines = []) {
       value_impact: null,
       round: Number(c.round) || 1,
       counted_by: c.counter_id || c.counted_by || null,
+      photos: c._photos || [],
       status: 'unexpected',
     })
   }

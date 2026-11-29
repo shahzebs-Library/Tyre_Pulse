@@ -170,6 +170,7 @@
     "noteLabel": "Reason or note",
     "notePlaceholder": "Reason (needed to reject)",
     "approve": "Approve",
-    "reject": "Reject"
+    "reject": "Reject",
+    "photoLabel": "Delivery note photo {no}"
   }
 }

@@ -15,6 +15,7 @@ import { formatMoney, formatQty, formatTotals } from '../../lib/inventory/invent
 import { toUserMessage } from '../../lib/inventory/errorText'
 import { useInvQuery, ErrorNote, NotSetUp, Note, StatusPill, Field, alignNumeric, ExplainedKpi } from './InvUi'
 import { RequestApprovalButton, ApprovalState } from './ApprovalsPanel'
+import StoragePhotoThumbs from './StoragePhotoThumbs'
 
 const STATUS_TONE = { match: 'good', over: 'warning', short: 'bad', not_counted: 'muted', unexpected: 'warning' }
 
@@ -47,6 +48,9 @@ export default function AuditReconciliation({ audit, can, userId, people = [], o
 
   const columns = [
     { key: 'item_code', header: t('inventory.common.item'), cell: (r) => r.item_code || r.serial_no || <span className="cc-na">{t('wmsfloor.common.na')}</span> },
+    { key: 'photos', header: t('inventory.photos.column'), cell: (r) => (r.photos?.length
+      ? <StoragePhotoThumbs refs={r.photos} size={36} label={r.item_code || r.serial_no || t('inventory.photos.countPhoto')} />
+      : <span className="cc-na">{t('wmsfloor.common.na')}</span>) },
     { key: 'location_code', header: t('inventory.common.location'), cell: (r) => r.location_code || <span className="cc-na">{t('wmsfloor.common.na')}</span> },
     { key: 'expected_qty', header: t('inventory.recon.expected'), numeric: true, cell: (r) => formatQty(r.expected_qty) },
     { key: 'counted_qty', header: t('inventory.recon.counted'), numeric: true, cell: (r) => formatQty(r.counted_qty) },
@@ -83,8 +87,12 @@ export default function AuditReconciliation({ audit, can, userId, people = [], o
           </button>
         </div>
       </div>
-      <KitTable compact columns={alignNumeric(columns)} rows={visible} loading={q.loading && !q.data}
-        empty={rows.length ? t('inventory.recon.noExceptions') : t('inventory.recon.noLines')} />
+      {/* Wide on a phone: the table scrolls in its own box (photos sit right
+          after the item so they are in view without scrolling). */}
+      <div className="inv-scroll">
+        <KitTable compact columns={alignNumeric(columns)} rows={visible} loading={q.loading && !q.data}
+          empty={rows.length ? t('inventory.recon.noExceptions') : t('inventory.recon.noLines')} />
+      </div>
 
       {can('recount') && recountRows.length > 0 && (
         <div className="inv-note warn">

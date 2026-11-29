@@ -8,6 +8,10 @@ import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
+import 'package:tyre_pulse/features/inventory/domain/stock_correction.dart'
+    show StockCorrectionSource;
+import 'package:tyre_pulse/features/inventory/presentation/entry_correction_sheet.dart';
+import 'package:tyre_pulse/features/inventory/presentation/inventory_copy.dart';
 import 'package:tyre_pulse/features/stock_count/data/stock_history_repository.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_item.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_movement.dart';
@@ -38,12 +42,17 @@ class StockMovementTile extends StatelessWidget {
     required this.balance,
     required this.copy,
     this.showItem = false,
+    this.onRequestCorrection,
     super.key,
   });
 
   final StockMovement movement;
   final num? balance;
   final StoreHistoryCopy copy;
+
+  /// Shown only on a movement the signed-in person recorded: asks a
+  /// different person to correct it (never edits it).
+  final VoidCallback? onRequestCorrection;
 
   /// Store history shows which item moved; the item detail does not.
   final bool showItem;
@@ -95,6 +104,19 @@ class StockMovementTile extends StatelessWidget {
                     movement.reason!,
                     style:
                         text.bodySmall?.copyWith(color: palette.textSecondary),
+                  ),
+                if (onRequestCorrection != null)
+                  TextButton.icon(
+                    key: Key('stock.movement.correct.${movement.id}'),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 48),
+                    ),
+                    onPressed: onRequestCorrection,
+                    icon: const Icon(Icons.edit_note_rounded, size: 20),
+                    label: Text(
+                      InventoryCopy.of(context)('corr_action'),
+                    ),
                   ),
               ],
             ),
@@ -407,4 +429,32 @@ class _ReceiveStockSheetState extends State<_ReceiveStockSheet> {
       ),
     );
   }
+}
+
+/// True when [movement] is one the person [userId] recorded and that can
+/// still be corrected (a reversal cannot). Pure, for tests.
+bool canRequestMovementCorrection(StockMovement movement, String? userId) =>
+    userId != null &&
+    userId.isNotEmpty &&
+    movement.actorId == userId &&
+    movement.type != 'reversal';
+
+/// Opens the "Request correction" sheet for [movement].
+Future<void> requestMovementCorrection(
+  BuildContext context,
+  StockMovement movement,
+  StoreHistoryCopy copy,
+) async {
+  await showCorrectStockScreen(
+    context: context,
+    source: StockCorrectionSource.stockMovement,
+    sourceId: movement.id,
+    stockId: movement.stockId,
+    loadCurrent: true,
+    subject: <String>[
+      copy.category(movement.category),
+      if (movement.description != null) movement.description!,
+    ].join(' · '),
+    locationLabel: movement.site ?? '',
+  );
 }

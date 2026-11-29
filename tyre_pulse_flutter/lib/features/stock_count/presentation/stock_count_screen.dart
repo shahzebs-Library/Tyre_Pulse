@@ -22,6 +22,7 @@ import 'package:tyre_pulse/features/inventory/presentation/my_audits_screen.dart
 import 'package:tyre_pulse/features/inventory/presentation/physical_inventory_screen.dart';
 import 'package:tyre_pulse/features/inventory/presentation/store_receipt_screen.dart';
 import 'package:tyre_pulse/features/inventory/presentation/transfers_screen.dart';
+import 'package:tyre_pulse/features/scanning/presentation/asset_camera_scanner_dialog.dart';
 import 'package:tyre_pulse/features/stock_count/data/stock_count_recorder.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_item.dart';
 import 'package:tyre_pulse/features/stock_count/domain/store_item_card.dart';
@@ -43,6 +44,144 @@ class StockCountScreen extends ConsumerStatefulWidget {
 class _StockCountScreenState extends ConsumerState<StockCountScreen> {
   final TextEditingController _search = TextEditingController();
   StockCountFilter _filter = StockCountFilter.all;
+
+  /// The search term sent to the serial / barcode lookup: set after a short
+  /// pause in typing (so each keystroke is not a server read), or at once
+  /// for a scan.
+  String _codeTerm = '';
+  Timer? _codeDebounce;
+
+  /// The term the list is filtered by (trimmed, lower case): follows the
+  /// box after a short pause, so a fast typist does not re-filter a large
+  /// register on every key.
+  String _term = '';
+  Timer? _termDebounce;
+
+  void _searchChanged(String value) {
+    final String typed = value.trim().toLowerCase();
+    // Only the clear button depends on the raw text.
+    if ((value.trim().isEmpty) != _searchWasEmpty) {
+      setState(() => _searchWasEmpty = value.trim().isEmpty);
+    }
+    _termDebounce?.cancel();
+    if (typed.isEmpty) {
+      if (_term.isNotEmpty) setState(() => _term = '');
+    } else {
+      _termDebounce = Timer(const Duration(milliseconds: 150), () {
+        if (mounted && _term != typed) setState(() => _term = typed);
+      });
+    }
+    _codeDebounce?.cancel();
+    final String t = value.trim();
+    if (t.length < 4) {
+      if (_codeTerm.isNotEmpty) setState(() => _codeTerm = '');
+      return;
+    }
+    _codeDebounce = Timer(const Duration(milliseconds: 450), () {
+      if (mounted) setState(() => _codeTerm = t);
+    });
+  }
+
+  Future<void> _scanSearch() async {
+    final String? code = await showAssetCameraScanner(context);
+    if (code == null || !mounted) return;
+    _codeDebounce?.cancel();
+    _termDebounce?.cancel();
+    setState(() {
+      _search.text = code.trim();
+      _codeTerm = code.trim();
+      _term = code.trim().toLowerCase();
+      _searchWasEmpty = _term.isEmpty;
+    });
+  }
+
+  bool _searchWasEmpty = true;
+
+  // Worked out once per loaded list, not on every rebuild (a tap, a key, a
+  // count): the photos key, the reorder count and each line's search text.
+  List<StockItem>? _indexedRows;
+  String _facesKey = '';
+  int _lowCount = 0;
+  List<StockSearchIndex> _index = const <StockSearchIndex>[];
+
+  void _reindex(List<StockItem> rows) {
+    if (identical(rows, _indexedRows)) return;
+    _indexedRows = rows;
+    _facesKey = stockFacesKey(rows);
+    _lowCount = rows.where((StockItem row) => row.needsReorder).length;
+    _index = <StockSearchIndex>[
+      for (final StockItem row in rows) StockSearchIndex.of(row),
+    ];
+    _staleFor = null;
+    _visibleFor = null;
+  }
+
+  // "Not counted today", recomputed only when the list, the phone's own
+  // counts or the day change.
+  (List<StockItem>, Map<String, DateTime>, int)? _staleFor;
+  int _staleCount = 0;
+
+  int _stale(List<StockItem> rows, DateTime now, Map<String, DateTime> local) {
+    final int day = now.year * 10000 + now.month * 100 + now.day;
+    final (List<StockItem>, Map<String, DateTime>, int)? f = _staleFor;
+    if (f == null ||
+        !identical(f.$1, rows) ||
+        !identical(f.$2, local) ||
+        f.$3 != day) {
+      _staleCount = rows
+          .where((StockItem row) => !stockLineCountedToday(row, now, local))
+          .length;
+      _staleFor = (rows, local, day);
+    }
+    return _staleCount;
+  }
+
+  // The filtered list, recomputed only when one of its inputs changes.
+  (
+    List<StockItem>,
+    String,
+    StockCountFilter,
+    StockCodeMatch?,
+    Map<String, DateTime>,
+    int,
+  )? _visibleFor;
+  List<StockItem> _visible = const <StockItem>[];
+
+  List<StockItem> _filtered(
+    List<StockItem> rows,
+    String term,
+    StockCodeMatch? code,
+    DateTime now,
+    Map<String, DateTime> local,
+  ) {
+    final int day = now.year * 10000 + now.month * 100 + now.day;
+    final f = _visibleFor;
+    // The phone's own counts only matter to the "not counted" filter.
+    final bool usesLocal = _filter == StockCountFilter.stale;
+    if (f != null &&
+        identical(f.$1, rows) &&
+        f.$2 == term &&
+        f.$3 == _filter &&
+        identical(f.$4, code) &&
+        (!usesLocal || (identical(f.$5, local) && f.$6 == day))) {
+      return _visible;
+    }
+    final String termKey = stockSearchKey(term);
+    _visible = <StockItem>[
+      for (int i = 0; i < rows.length; i++)
+        if (switch (_filter) {
+              StockCountFilter.all => true,
+              StockCountFilter.low => rows[i].needsReorder,
+              StockCountFilter.stale =>
+                !stockLineCountedToday(rows[i], now, local),
+            } &&
+            _index[i].matches(rows[i], term, termKey, codeMatch: code))
+          rows[i],
+    ];
+    _visibleFor = (rows, term, _filter, code, local, day);
+    return _visible;
+  }
+
   String? _busyId;
 
   @override
@@ -310,6 +449,8 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
 
   @override
   void dispose() {
+    _codeDebounce?.cancel();
+    _termDebounce?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -471,158 +612,227 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
     _ListBanner? banner,
   }) {
     // One thumbnail / brand read for the whole register, not per filter.
-    final String facesKey = stockFacesKey(rows);
+    _reindex(rows);
+    final String facesKey = _facesKey;
     final DateTime now = DateTime.now();
     final Map<String, DateTime> local = ref.watch(stockCountedTodayProvider);
     final bool canAdjust = ref.watch(canPostCountDifferenceProvider);
     bool counted(StockItem row) => stockLineCountedToday(row, now, local);
-    final int low = rows.where((StockItem row) => row.needsReorder).length;
-    final int stale = rows.where((StockItem row) => !counted(row)).length;
-    final String term = _search.text.trim().toLowerCase();
-    final List<StockItem> visible = rows.where((StockItem row) {
-      final bool filterMatch = switch (_filter) {
-        StockCountFilter.all => true,
-        StockCountFilter.low => row.needsReorder,
-        StockCountFilter.stale => !counted(row),
-      };
-      if (!filterMatch) return false;
-      if (term.isEmpty) return true;
-      return <String?>[
-        row.description,
-        row.site,
-        row.locationCode,
-        row.itemCode,
-      ].any((String? v) => (v ?? '').toLowerCase().contains(term));
-    }).toList(growable: false);
+    final int low = _lowCount;
+    final int stale = _stale(rows, now, local);
+    final String term = _term;
+    final bool lookingUp =
+        _codeTerm.isNotEmpty && _codeTerm.toLowerCase() == term;
+    final AsyncValue<StockCodeMatch>? code =
+        lookingUp ? ref.watch(stockCodeMatchProvider(_codeTerm)) : null;
+    final List<StockItem> visible =
+        _filtered(rows, term, code?.value, now, local);
 
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(stockItemsProvider);
+        ref.invalidate(stockItemFacesProvider);
         await ref.read(stockItemsProvider.future);
       },
-      child: ListView(
+      // Slivers, so only the lines on screen are built: a register of
+      // thousands of lines used to build every line before the first frame.
+      child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         // A scroll puts the keyboard away so it never covers the list.
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.fromLTRB(
-          TpSpace.lg,
-          TpSpace.md,
-          TpSpace.lg,
-          TpSpace.xxxl,
-        ),
-        children: <Widget>[
-          if (banner != null) ...<Widget>[
-            _ListBannerView(banner: banner, copy: copy),
-            const SizedBox(height: TpSpace.sm),
-          ],
-          // Equal-height tiles: a label that wraps (e.g. "Need reorder") must
-          // not push its tile out of line with the others.
-          // Summary tiles hold a number and a short label: text is capped at
-          // 1.5x here so "Need reorder" is not cut to "Need reo..." at 2x;
-          // the list below follows the full setting.
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.5,
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Expanded(
-                    child: _Metric(value: rows.length, label: copy('items')),
+        slivers: <Widget>[
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              TpSpace.lg,
+              TpSpace.md,
+              TpSpace.lg,
+              0,
+            ),
+            sliver: SliverList.list(
+              children: <Widget>[
+                if (banner != null) ...<Widget>[
+                  _ListBannerView(banner: banner, copy: copy),
+                  const SizedBox(height: TpSpace.sm),
+                ],
+                // Equal-height tiles: a label that wraps (e.g. "Need reorder") must
+                // not push its tile out of line with the others.
+                // Summary tiles hold a number and a short label: text is capped at
+                // 1.5x here so "Need reorder" is not cut to "Need reo..." at 2x;
+                // the list below follows the full setting.
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.5,
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Expanded(
+                          child:
+                              _Metric(value: rows.length, label: copy('items')),
+                        ),
+                        const SizedBox(width: TpSpace.sm),
+                        Expanded(
+                          child: _Metric(value: low, label: copy('reorder')),
+                        ),
+                        const SizedBox(width: TpSpace.sm),
+                        Expanded(
+                          child: _Metric(value: stale, label: copy('notToday')),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(width: TpSpace.sm),
-                  Expanded(child: _Metric(value: low, label: copy('reorder'))),
-                  const SizedBox(width: TpSpace.sm),
-                  Expanded(
-                    child: _Metric(value: stale, label: copy('notToday')),
+                ),
+                const SizedBox(height: TpSpace.md),
+                TextField(
+                  key: const Key('stock.search'),
+                  controller: _search,
+                  // Never opens the keyboard on entry; a tap outside closes it.
+                  autofocus: false,
+                  onTapOutside: (_) =>
+                      FocusManager.instance.primaryFocus?.unfocus(),
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) =>
+                      FocusManager.instance.primaryFocus?.unfocus(),
+                  onChanged: _searchChanged,
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    hintText: copy('searchCodes'),
+                    suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        if (!_searchWasEmpty)
+                          IconButton(
+                            key: const Key('stock.search.clear'),
+                            tooltip: copy('clearSearch'),
+                            onPressed: () => setState(() {
+                              _codeDebounce?.cancel();
+                              _termDebounce?.cancel();
+                              _search.clear();
+                              _codeTerm = '';
+                              _term = '';
+                              _searchWasEmpty = true;
+                            }),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        IconButton(
+                          key: const Key('stock.search.scan'),
+                          tooltip: copy('scanCode'),
+                          onPressed: () => unawaited(_scanSearch()),
+                          icon: const Icon(Icons.qr_code_scanner_rounded),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (code != null && code.isLoading) ...<Widget>[
+                  const SizedBox(height: TpSpace.xs),
+                  Text(
+                    copy('lookingUpCode'),
+                    key: const Key('stock.search.lookingUp'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ] else if (code != null && code.hasError) ...<Widget>[
+                  const SizedBox(height: TpSpace.xs),
+                  Text(
+                    copy('codeLookupOffline'),
+                    key: const Key('stock.search.lookupFailed'),
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
-              ),
-            ),
-          ),
-          const SizedBox(height: TpSpace.md),
-          TextField(
-            key: const Key('stock.search'),
-            controller: _search,
-            // Never opens the keyboard on entry; a tap outside closes it.
-            autofocus: false,
-            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search_rounded),
-              hintText: copy('search'),
-              suffixIcon: term.isEmpty
-                  ? null
-                  : IconButton(
-                      onPressed: () => setState(_search.clear),
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-            ),
-          ),
-          const SizedBox(height: TpSpace.sm),
-          // Chips, not a segmented bar: at large text each label wraps
-          // inside its own chip instead of being clipped by the bar.
-          Wrap(
-            key: const Key('stock.filters'),
-            spacing: TpSpace.xs,
-            runSpacing: TpSpace.xs,
-            children: <Widget>[
-              for (final (StockCountFilter f, String label)
-                  in <(StockCountFilter, String)>[
-                (StockCountFilter.all, copy('all')),
-                (StockCountFilter.low, copy('low')),
-                (StockCountFilter.stale, copy('stale')),
-              ])
-                ChoiceChip(
-                  key: Key('stock.filter.${f.name}'),
-                  label: Text(label),
-                  selected: _filter == f,
-                  onSelected: (_) => setState(() => _filter = f),
+                const SizedBox(height: TpSpace.sm),
+                // Chips, not a segmented bar: at large text each label wraps
+                // inside its own chip instead of being clipped by the bar.
+                Wrap(
+                  key: const Key('stock.filters'),
+                  spacing: TpSpace.xs,
+                  runSpacing: TpSpace.xs,
+                  children: <Widget>[
+                    for (final (StockCountFilter f, String label)
+                        in <(StockCountFilter, String)>[
+                      (StockCountFilter.all, copy('all')),
+                      (StockCountFilter.low, copy('low')),
+                      (StockCountFilter.stale, copy('stale')),
+                    ])
+                      ChoiceChip(
+                        key: Key('stock.filter.${f.name}'),
+                        label: Text(label),
+                        selected: _filter == f,
+                        onSelected: (_) => setState(() => _filter = f),
+                      ),
+                  ],
                 ),
-            ],
+                const SizedBox(height: TpSpace.md),
+              ],
+            ),
           ),
-          const SizedBox(height: TpSpace.md),
           if (visible.isEmpty)
-            SizedBox(
-              height: MediaQuery.sizeOf(context).height * 0.4,
-              child: TpEmptyState(
-                icon: Icons.inventory_2_outlined,
-                title: copy('empty'),
-                message: copy('emptyBody'),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                TpSpace.lg,
+                0,
+                TpSpace.lg,
+                TpSpace.xxxl,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: SizedBox(
+                  height: MediaQuery.sizeOf(context).height * 0.4,
+                  child: TpEmptyState(
+                    icon: Icons.inventory_2_outlined,
+                    title: copy('empty'),
+                    message:
+                        term.isEmpty ? copy('emptyBody') : copy('noCodeMatch'),
+                  ),
+                ),
               ),
             )
           else
             // One compact line per item (owner, 2026-11-27): thumbnail, name
             // and brand / bin, quantity and a status dot. Counting, genuine,
             // SKU, bins and part numbers are on the item card a tap away.
-            TpCard(
-              key: const Key('stock.list'),
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: <Widget>[
-                  for (int i = 0; i < visible.length; i++) ...<Widget>[
-                    if (i > 0) const Divider(height: 1),
-                    _StockRow(
-                      item: visible[i],
+            // Same look as a TpCard around the lines, drawn as a sliver.
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                TpSpace.lg,
+                0,
+                TpSpace.lg,
+                TpSpace.xxxl,
+              ),
+              sliver: DecoratedSliver(
+                key: const Key('stock.list'),
+                decoration: BoxDecoration(
+                  color: TpPalette.of(context).surface,
+                  borderRadius: BorderRadius.circular(TpRadius.lg),
+                  border: Border.all(
+                    color: TpPalette.of(context).border,
+                    width: TpBorderWidth.hairline,
+                  ),
+                ),
+                sliver: SliverList.separated(
+                  itemCount: visible.length,
+                  separatorBuilder: (BuildContext context, int i) =>
+                      const Divider(height: 1),
+                  itemBuilder: (BuildContext context, int i) {
+                    final StockItem item = visible[i];
+                    return _StockRow(
+                      key: ValueKey<String>(item.id),
+                      item: item,
                       copy: copy,
-                      countedToday: counted(visible[i]),
+                      countedToday: counted(item),
                       facesKey: facesKey,
-                      localGenuine: _genuine[visible[i].id],
+                      localGenuine: _genuine[item.id],
                       onOpen: () => unawaited(
-                        _open(visible[i], copy: copy, canAdjust: canAdjust),
+                        _open(item, copy: copy, canAdjust: canAdjust),
                       ),
                       onQuickMatches: (StockGenuine g) => unawaited(
                         _quickMatches(
-                          visible[i],
+                          item,
                           copy,
                           g,
                           canAdjust: canAdjust,
                         ),
                       ),
-                    ),
-                  ],
-                ],
+                    );
+                  },
+                ),
               ),
             ),
         ],
@@ -1006,6 +1216,7 @@ class _Metric extends StatelessWidget {
 class _StockRow extends ConsumerWidget {
   const _StockRow({
     required this.item,
+    super.key,
     required this.copy,
     required this.countedToday,
     required this.facesKey,

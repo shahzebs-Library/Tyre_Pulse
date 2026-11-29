@@ -19,12 +19,14 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
+import 'package:tyre_pulse/features/inventory/data/count_photo_capture.dart';
 import 'package:tyre_pulse/features/inventory/data/store_receipt_repository.dart';
 import 'package:tyre_pulse/features/inventory/domain/store_receipt.dart';
 import 'package:tyre_pulse/features/inventory/inventory_providers.dart';
@@ -356,35 +358,72 @@ class _MineTileState extends ConsumerState<_MineTile> {
   Widget build(BuildContext context) {
     final MyStoreReceipt r = widget.receipt;
     final InventoryCopy copy = widget.copy;
+    final String? photo = r.deliveryNotePhotoRef;
     return Card(
       key: Key('inventory.sr.mine.${r.id}'),
-      child: ListTile(
-        minTileHeight: inventoryTouchTarget,
-        title: Text(
-          <String>[
-            if (r.itemCode != null) r.itemCode!,
-            if (r.itemName != null) r.itemName!,
-          ].join(' '),
-        ),
-        subtitle: Text(
-          <String>[
-            if (r.poNumber != null) r.poNumber!,
-            '${_qty(r.qtyReceived)}'
-                '${r.qtyRejected > 0 ? ' (${copy('sr_qtyRejected')} ${_qty(r.qtyRejected)})' : ''}',
-            copy.label('sr_status_', r.status),
-            if (r.decisionNote != null) r.decisionNote!,
-          ].join(' · '),
-        ),
-        trailing: r.isPending
-            ? TextButton(
-                key: Key('inventory.sr.withdraw.${r.id}'),
-                onPressed: _busy ? null : () => unawaited(_withdraw()),
-                child: Text(copy('sr_withdraw')),
-              )
-            : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          ListTile(
+            minTileHeight: inventoryTouchTarget,
+            title: Text(
+              <String>[
+                if (r.itemCode != null) r.itemCode!,
+                if (r.itemName != null) r.itemName!,
+              ].join(' '),
+            ),
+            subtitle: Text(
+              <String>[
+                if (r.poNumber != null) r.poNumber!,
+                '${_qty(r.qtyReceived)}'
+                    '${r.qtyRejected > 0 ? ' (${copy('sr_qtyRejected')} ${_qty(r.qtyRejected)})' : ''}',
+                copy.label('sr_status_', r.status),
+                if (r.decisionNote != null) r.decisionNote!,
+              ].join(' · '),
+            ),
+            trailing: r.isPending
+                ? TextButton(
+                    key: Key('inventory.sr.withdraw.${r.id}'),
+                    onPressed: _busy ? null : () => unawaited(_withdraw()),
+                    child: Text(copy('sr_withdraw')),
+                  )
+                : null,
+          ),
+          if (photo != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                TpSpace.md,
+                0,
+                TpSpace.md,
+                TpSpace.sm,
+              ),
+              child: InventoryPhotoStrip(
+                key: Key('inventory.sr.mine.photo.${r.id}'),
+                photos: <String>[photo],
+                fileNameStem: 'delivery_note_${r.poNumber ?? r.id}',
+              ),
+            ),
+        ],
       ),
     );
   }
+}
+
+/// Copies a picked delivery-note photo into an app-owned folder so it
+/// survives until the receipt is sent (the picker's cache can be cleared).
+Future<String> keepReceiptPhotoOnPhone(String pickedPath, String key) async {
+  final Directory base = await getApplicationDocumentsDirectory();
+  final Directory folder = Directory(
+    '${base.path}${Platform.pathSeparator}inventory_receipts',
+  );
+  await folder.create(recursive: true);
+  final String safe = key.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+  final File target = File(
+    '${folder.path}${Platform.pathSeparator}'
+    '${safe}_${DateTime.now().millisecondsSinceEpoch}.jpg',
+  );
+  await File(pickedPath).copy(target.path);
+  return target.path;
 }
 
 /// Returns a picked photo's path, or null when cancelled. Overridable in tests.
@@ -472,14 +511,9 @@ class _StoreReceiptFormScreenState
   }
 
   Future<void> _takePhoto(InventoryCopy copy) async {
-    // The photo is uploaded before the receipt is sent; say so up front
-    // rather than after the keeper has framed the shot.
-    final bool online = await ref.read(inventoryOnlineCheckProvider)();
-    if (!mounted) return;
-    if (!online) {
-      setState(() => _problem = copy('sr_photoOffline'));
-      return;
-    }
+    // The photo can be taken without signal: it is kept in an app-owned
+    // folder on this phone (the picker's cache file can be cleared by the
+    // OS) and uploaded when the receipt is sent.
     final StoreReceiptPhotoPicker pick = widget.pickPhoto ??
         () async {
           final XFile? f = await ImagePicker().pickImage(
@@ -488,9 +522,16 @@ class _StoreReceiptFormScreenState
             maxHeight: 1280,
             imageQuality: 60,
           );
-          return f?.path;
+          if (f == null) return null;
+          return keepReceiptPhotoOnPhone(f.path, _key());
         };
-    final String? path = await pick();
+    final String? path;
+    try {
+      path = await pick();
+    } on Object {
+      if (mounted) setState(() => _problem = copy('sr_photoFailed'));
+      return;
+    }
     if (path == null || !mounted) return;
     setState(() {
       _problem = null;
@@ -515,6 +556,11 @@ class _StoreReceiptFormScreenState
         ref.read(storeReceiptRepositoryProvider);
     try {
       if (_photoLocalPath != null && _photoUploadedPath == null) {
+        if (!await ref.read(inventoryOnlineCheckProvider)()) {
+          // The photo stays on this phone; Send again once there is signal.
+          if (mounted) setState(() => _problem = copy('sr_photoKept'));
+          return;
+        }
         final ctx = ref.read(workspaceContextProvider);
         // app_current_org() reads profiles.org_id (tenantId); the server
         // checks the photo path against it.
@@ -541,6 +587,10 @@ class _StoreReceiptFormScreenState
       ref
           .read(storeReceiptKeysProvider.notifier)
           .confirmed(widget.line.poLineId);
+      final String? sentPhoto = _photoLocalPath;
+      if (sentPhoto != null && _photoUploadedPath != null) {
+        unawaited(CountPhotoCapture.discardUploaded(<String>[sentPhoto]));
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -710,6 +760,15 @@ class _StoreReceiptFormScreenState
                   ),
               ],
             ),
+            if (_photoLocalPath != null) ...<Widget>[
+              const SizedBox(height: TpSpace.sm),
+              InventoryPhotoStrip(
+                key: const Key('inventory.sr.photoThumb'),
+                photos: <String>[_photoLocalPath!],
+                fileNameStem: 'delivery_note_${line.poNumber}',
+                size: 96,
+              ),
+            ],
             const SizedBox(height: TpSpace.md),
             Text(
               copy('sr_noPrice'),

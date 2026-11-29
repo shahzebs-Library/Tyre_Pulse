@@ -75,7 +75,29 @@ final class SupabaseStoreReceiptRepository
             },
           },
         );
-        return StoreReceiptBoard.fromJson(r);
+        final StoreReceiptBoard board = StoreReceiptBoard.fromJson(r);
+        // The board RPC does not return the photo path; the keeper may read
+        // their own requests (inv_store_receipt_can_read), so read it here.
+        final List<String> ids = <String>[
+          for (final MyStoreReceipt m in board.mine)
+            if (m.id.isNotEmpty) m.id,
+        ];
+        if (ids.isEmpty) return board;
+        try {
+          final List<Map<String, dynamic>> rows = await _client
+              .from('inv_store_receipt_requests')
+              .select('id,delivery_note_path')
+              .inFilter('id', ids)
+              .not('delivery_note_path', 'is', null)
+              .limit(ids.length);
+          return board.withPhotoPaths(<String, String>{
+            for (final Map<String, dynamic> row in rows)
+              '${row['id']}': '${row['delivery_note_path']}',
+          });
+        } on PostgrestException {
+          // A photo list that cannot be read must not hide the board.
+          return board;
+        }
       });
 
   @override

@@ -77,5 +77,16 @@
     "skipLabel": "Skip intro",
     "tagline": "FLEET TYRE OPERATIONS",
     "secondary": "إدارة إطارات الأسطول"
+  },
+  "approval": {
+    "notConfigured": "No approval workflow is configured for this document type yet.",
+    "loading": "Loading approval state..."
+  },
+  "table": {
+    "columns": "Columns",
+    "perPage": "{size} / page",
+    "range": "{from} to {to} of {total}",
+    "compact": "Compact",
+    "comfortable": "Comfortable"
   }
 }

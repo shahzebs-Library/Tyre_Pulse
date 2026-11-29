@@ -1,6 +1,9 @@
 import DateField from '../components/ui/DateField'
 import { classifyMovement } from '../lib/stockLedger'
 import StockMovementsPanel from '../components/stock/StockMovementsPanel'
+import StockIncomingPanel from '../components/stock/StockIncomingPanel'
+import StockItemLocations from '../components/stock/StockItemLocations'
+import { movementTypeLabel } from '../lib/inventory/stockCorrections'
 import ReorderLevelsPanel from '../components/stock/ReorderLevelsPanel'
 import { useSearchParams } from 'react-router-dom'
 import InventoryHub from '../components/inventory/InventoryHub'
@@ -105,6 +108,13 @@ const COVER_TONE = {
   urgent: 'text-red-500 font-bold',
 }
 
+/** A date in the reader's language (Arabic / Urdu digits and month names). */
+const localDate = (v, language) => {
+  if (!v) return '-'
+  const d = new Date(v)
+  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleDateString(language, { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
 function SortButton({ label, active, dir, onClick, align }) {
   const { t } = useLanguage()
   const Icon = !active ? ChevronsUpDown : dir === 'asc' ? ChevronUp : ChevronDown
@@ -202,7 +212,7 @@ export default function StockManagement() {
 
 /** The stock register (formerly the whole /stock page). */
 function StockRegisterView({ embedded = false }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const na = t('wmsissue.common.na')
   const { profile, isSuperAdmin, hasCapability } = useAuth()
   const [, setHubParams] = useSearchParams()
@@ -860,13 +870,13 @@ function StockRegisterView({ embedded = false }) {
 
   const movementColumns = useMemo(() => [
     { id: 'created_at', header: t('stock.historyModal.columns.date'), sort: m => m.created_at, size: 120,
-      cell: m => <span className="text-[var(--text-muted)]">{formatDate(m.created_at)}</span> },
+      cell: m => <span className="text-[var(--text-muted)]">{language === 'en' ? formatDate(m.created_at) : localDate(m.created_at, language)}</span> },
     { id: 'movement_type', header: t('stock.historyModal.columns.type'), sort: m => m.movement_type, size: 120,
       cell: m => {
         const group = classifyMovement(m.movement_type).group
         return (
           <span className={`px-1.5 py-0.5 rounded text-xs border ${group === 'received' ? 'border-green-500/40 text-green-500' : group === 'utilised' ? 'border-red-500/40 text-red-500' : 'border-[var(--input-border)] text-[var(--text-muted)]'}`}>
-            {m.movement_type}
+            {movementTypeLabel(t, m.movement_type)}
           </span>
         )
       } },
@@ -880,7 +890,7 @@ function StockRegisterView({ embedded = false }) {
       cell: m => <span className="text-[var(--text-muted)]">{m.reason || t('wmsissue.stockreg.none')}</span> },
     { id: 'reference_no', header: t('stock.historyModal.columns.ref'), sort: m => m.reference_no, size: 120,
       cell: m => <span className="text-[var(--text-muted)]" dir="auto">{m.reference_no || t('wmsissue.stockreg.none')}</span> },
-  ], [t, na])
+  ], [t, na, language])
 
   if (entryOpen) return <StockQuickEntry
     key={`${activeCountry}|${profile?.organisation_id || profile?.org_id}|${profile?.id}`}
@@ -1494,6 +1504,14 @@ function StockRegisterView({ embedded = false }) {
                 </div>
               )}
             </div>
+
+            {historyFor.item_id && (
+              <StockIncomingPanel itemId={historyFor.item_id} uom={historyFor.uom} />
+            )}
+
+            {historyFor.item_id && (
+              <StockItemLocations itemId={historyFor.item_id} uom={historyFor.uom} />
+            )}
 
             {/* Quick adjustment form */}
             {adjForm && (

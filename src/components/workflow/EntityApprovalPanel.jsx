@@ -9,6 +9,12 @@ import { isGovernedApproval } from '../../lib/approvalInbox'
 import ApprovalReview from './ApprovalReview'
 import { useLanguage } from '../../contexts/LanguageContext'
 
+/** Translated text, English when `t` is missing or has no entry. */
+const tr = (t, key, fallback) => {
+  const v = typeof t === 'function' ? t(key) : null
+  return typeof v === 'string' && v && v !== key ? v : fallback
+}
+
 /**
  * EntityApprovalPanel — drop-in approval block for any module page.
  *
@@ -33,7 +39,7 @@ export default function EntityApprovalPanel({
   title = 'Approval',
 }) {
   const wf = useEntityWorkflow(entityType, entityId, { context, entityLabel })
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
   const [pickDef, setPickDef] = useState('')
   const [msg, setMsg] = useState(null)
   const [reviewOpen, setReviewOpen] = useState(false)
@@ -80,7 +86,7 @@ export default function EntityApprovalPanel({
       </div>
 
       {wf.loading ? (
-        <p className="text-xs text-[var(--text-muted)]">Loading approval state…</p>
+        <p className="text-xs text-[var(--text-muted)]">{tr(t, 'common.approval.loading', 'Loading approval state…')}</p>
       ) : wf.error ? (
         <p className="text-xs text-red-400">{wf.error}</p>
       ) : !wf.instance ? (
@@ -88,7 +94,7 @@ export default function EntityApprovalPanel({
         canInitiate ? (
           wf.definitions.length === 0 ? (
             <p className="text-xs text-[var(--text-muted)]">
-              No approval workflow is configured for this document type yet.
+              {tr(t, 'common.approval.notConfigured', 'No approval workflow is configured for this document type yet.')}
             </p>
           ) : (
             <div className="flex flex-wrap items-center gap-2">

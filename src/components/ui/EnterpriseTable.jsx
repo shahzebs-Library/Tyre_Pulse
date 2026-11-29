@@ -16,11 +16,21 @@ import {
   ChevronsUpDown, Columns, Pin, PinOff, RotateCcw, Rows, Search, X,
 } from 'lucide-react'
 import { cn } from '../../lib/cn'
+import { useLanguage } from '../../contexts/LanguageContext'
+
+/**
+ * Translated shell text with the English wording as the fallback. Shared by
+ * many pages (and test doubles whose `t` is missing or echoes the key), so a
+ * missing translation never renders a key path or crashes the table.
+ */
+function tr(t, key, fallback, vars) {
+  const v = typeof t === 'function' ? t(key, vars) : null
+  return typeof v === 'string' && v && v !== key ? v : fallback
+}
 import Skeleton from './Skeleton'
 import ExportMenu from './ExportMenu'
 import useAnchoredPopover from './useAnchoredPopover'
 import useRegisterView from './useRegisterView'
-import { useLanguage } from '../../contexts/LanguageContext'
 
 /**
  * EnterpriseTable - reusable data table built on @tanstack/react-table v8.
@@ -447,7 +457,7 @@ export default function EnterpriseTable({
                 aria-pressed={density === 'compact'}
                 title={density === 'compact' ? 'Switch to comfortable rows' : 'Switch to compact rows'}
               >
-                <Rows size={13} /> {density === 'compact' ? 'Compact' : 'Comfortable'}
+                <Rows size={13} /> {density === 'compact' ? tr(t, 'common.table.compact', 'Compact') : tr(t, 'common.table.comfortable', 'Comfortable')}
               </button>
             )}
             {viewActive && rv.customised && (
@@ -825,6 +835,7 @@ function ColumnFilter({ column }) {
 
 // ── Column visibility dropdown ─────────────────────────────────────────────────
 function ColumnVisibilityMenu({ table, pinningOn = false, onTogglePin, onToggleVisibility, maxPinned = 4 }) {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const menuRef = useRef(null)
   const popRef = useRef(null)
@@ -862,7 +873,7 @@ function ColumnVisibilityMenu({ table, pinningOn = false, onTogglePin, onToggleV
         aria-expanded={open}
         title="Show / hide columns"
       >
-        <Columns size={13} /> Columns
+        <Columns size={13} /> {tr(t, 'common.table.columns', 'Columns')}
       </button>
       {open && coords && createPortal(
         <div

@@ -7,7 +7,6 @@
 library;
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -236,32 +235,54 @@ class _CountLineSheetState extends ConsumerState<_CountLineSheet> {
               decoration: InputDecoration(labelText: copy('remarks')),
             ),
             const SizedBox(height: TpSpace.sm),
+            if (line.photoRefs.isNotEmpty) ...<Widget>[
+              // Already uploaded with an earlier send: shown, never removed
+              // here (a sent photo is evidence).
+              Text(
+                copy.count('photosN', line.photoRefs.length),
+                style: theme.textTheme.labelMedium,
+              ),
+              const SizedBox(height: TpSpace.xs),
+              InventoryPhotoStrip(
+                key: const Key('inventory.line.sentPhotos'),
+                photos: line.photoRefs,
+                fileNameStem: 'count_${line.scannedCode}',
+                size: 64,
+              ),
+              const SizedBox(height: TpSpace.sm),
+            ],
             Wrap(
               spacing: TpSpace.sm,
               runSpacing: TpSpace.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
                 for (final String path in _photos)
-                  InputChip(
-                    avatar: ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: Image.file(
-                        File(path),
-                        width: 32,
-                        height: 32,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
-                            const Icon(Icons.broken_image_outlined),
+                  Stack(
+                    key: Key('inventory.line.localPhoto.$path'),
+                    clipBehavior: Clip.none,
+                    children: <Widget>[
+                      InventoryPhotoStrip(
+                        photos: <String>[path],
+                        fileNameStem: 'count_${line.scannedCode}',
+                        size: 64,
                       ),
-                    ),
-                    label: Text(copy('photo')),
-                    onDeleted: () => setState(
-                      () => _photos =
-                          _photos.where((String p) => p != path).toList(),
-                    ),
-                  ),
-                if (line.photoRefs.isNotEmpty)
-                  Chip(
-                    label: Text(copy.count('photosN', line.photoRefs.length)),
+                      PositionedDirectional(
+                        top: -10,
+                        end: -10,
+                        child: IconButton(
+                          tooltip: copy('removePhoto'),
+                          visualDensity: VisualDensity.compact,
+                          style: IconButton.styleFrom(
+                            backgroundColor: theme.colorScheme.surface,
+                          ),
+                          onPressed: () => setState(
+                            () => _photos =
+                                _photos.where((String p) => p != path).toList(),
+                          ),
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                        ),
+                      ),
+                    ],
                   ),
                 SizedBox(
                   height: inventoryTouchTarget,

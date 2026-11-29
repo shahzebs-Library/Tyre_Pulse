@@ -179,11 +179,18 @@
     "receipt": "وصولی",
     "return": "واپسی",
     "transfer_in": "منتقلی آمد",
-    "adjustment_up": "اضافی ردوبدل",
+    "adjustment_up": "اضافی ایڈجسٹمنٹ",
     "issue": "اجرا",
     "transfer_out": "منتقلی روانگی",
     "scrap": "اسکریپ",
-    "adjustment_down": "کمی کا ردوبدل"
+    "adjustment_down": "کمی کی ایڈجسٹمنٹ",
+    "count_adjustment": "گنتی ایڈجسٹمنٹ",
+    "opening_balance": "ابتدائی بیلنس",
+    "reservation": "ریزرویشن",
+    "release": "ریلیز",
+    "reversal": "واپسی اندراج",
+    "stocktake": "اسٹاک گنتی",
+    "adjustment": "ایڈجسٹمنٹ"
   },
   "form": {
     "editTitle": "اسٹاک ریکارڈ میں ترمیم کریں",
@@ -198,5 +205,62 @@
     "saving": "محفوظ ہو رہا ہے...",
     "save": "محفوظ کریں",
     "cancel": "منسوخ کریں"
+  },
+  "incoming": {
+    "title": "آرڈر پر اور راستے میں",
+    "loading": "آرڈر اور منتقلیاں لوڈ ہو رہی ہیں",
+    "loadFailed": "آرڈر اور منتقلیاں لوڈ نہیں ہو سکیں۔",
+    "retry": "دوبارہ کوشش کریں",
+    "none": "کچھ آرڈر پر یا راستے میں نہیں ہے۔",
+    "onOrder": "آرڈر پر",
+    "onTheWay": "راستے میں",
+    "nextExpected": "اگلی متوقع آمد",
+    "expected": "متوقع",
+    "late": "تاخیر",
+    "ordered": "آرڈر کی تاریخ",
+    "noExpectedDate": "کوئی متوقع تاریخ درج نہیں",
+    "dispatched": "بھیجا گیا",
+    "noExpectedArrival": "متوقع آمد درج نہیں",
+    "fromTo": "{from} سے {to}"
+  },
+  "locations": {
+    "title": "ہر جگہ پر اسٹاک",
+    "site": "سائٹ",
+    "store": "اسٹور",
+    "bin": "خانہ",
+    "qty": "مقدار",
+    "condition": "حالت",
+    "lastCounted": "آخری گنتی",
+    "lastMoved": "آخری حرکت",
+    "total": "کل",
+    "empty": "آپ کی دیکھی جا سکنے والی کسی جگہ پر اس آئٹم کا اسٹاک نہیں۔",
+    "loading": "جگہیں لوڈ ہو رہی ہیں",
+    "loadFailed": "ہر جگہ کا اسٹاک لوڈ نہیں ہو سکا۔",
+    "retry": "دوبارہ کوشش کریں",
+    "notSetUp": "جگہیں ابھی ترتیب نہیں دی گئیں۔",
+    "noLocation": "کوئی جگہ نہیں",
+    "onStore": "خود اسٹور پر",
+    "never": "کبھی نہیں"
+  },
+  "corrections": {
+    "title": "درستی کی درخواستیں",
+    "empty": "اس آئٹم کی درستی کی کوئی درخواست نہیں۔",
+    "loading": "درستی کی درخواستیں لوڈ ہو رہی ہیں",
+    "loadFailed": "درستی کی درخواستیں لوڈ نہیں ہو سکیں۔",
+    "notSetUp": "درستی کی درخواستیں ابھی ترتیب نہیں دی گئیں۔",
+    "retry": "دوبارہ کوشش کریں"
+  },
+  "conditions": {
+    "new": "نیا",
+    "used": "استعمال شدہ",
+    "unspecified": "نامعلوم",
+    "damaged": "خراب",
+    "retread": "ری ٹریڈ",
+    "repairable": "قابل مرمت",
+    "scrap": "اسکریپ"
+  },
+  "movementTypeFallback": "دیگر حرکت",
+  "pager": {
+    "range": "{total} میں سے {from} تا {to}"
   }
 }

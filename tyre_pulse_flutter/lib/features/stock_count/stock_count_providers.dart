@@ -8,6 +8,7 @@ import 'package:tyre_pulse/core/storage/storage_providers.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/features/inventory/inventory_providers.dart';
 import 'package:tyre_pulse/features/inventory/physical_inventory_providers.dart';
+import 'package:tyre_pulse/features/stock_count/data/stock_code_lookup.dart';
 import 'package:tyre_pulse/features/stock_count/data/stock_count_recorder.dart';
 import 'package:tyre_pulse/features/stock_count/data/stock_count_repository.dart';
 import 'package:tyre_pulse/features/stock_count/data/stock_history_repository.dart';
@@ -17,6 +18,21 @@ import 'package:tyre_pulse/features/stock_count/domain/stock_movement.dart';
 final Provider<StockCountRepository> stockCountRepositoryProvider =
     Provider<StockCountRepository>(
   (Ref ref) => DefaultStockCountRepository(ref.watch(supabaseClientProvider)),
+);
+
+/// Serial / barcode lookup for the stock list search and scan.
+final Provider<StockCodeLookup> stockCodeLookupProvider =
+    Provider<StockCodeLookup>(
+  (Ref ref) => SupabaseStockCodeLookup(ref.watch(supabaseClientProvider)),
+);
+
+/// The stock items a typed or scanned code names (serial, barcode, part
+/// number). Empty for a short code. Offline it fails and the list falls back
+/// to the text match alone.
+final stockCodeMatchProvider =
+    FutureProvider.autoDispose.family<StockCodeMatch, String>(
+  (Ref ref, String code) => ref.watch(stockCodeLookupProvider).match(code),
+  retry: (int retryCount, Object error) => null,
 );
 
 final FutureProvider<List<StockItem>> stockItemsProvider =

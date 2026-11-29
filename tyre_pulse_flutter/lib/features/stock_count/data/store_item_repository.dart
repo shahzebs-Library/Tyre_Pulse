@@ -10,6 +10,7 @@
 /// | Add a part number + brand | `inv_material_variant_propose` | proposed variant, visible company wide, a second person approves |
 /// | Add a barcode / other number | `inv_correction_request` (add_reference) | correction waiting for approval |
 /// | Correct the brand | `inv_correction_request` (field_update brand) | correction waiting for approval |
+/// | Brand seen while counting | `inv_pi_capture` `refs.brand` (with the count, offline-safe) + the brand correction above when the item is in the catalogue | evidence for review; the approved brand changes only after approval |
 /// | Add a photo | Storage upload + `inv_pi_photo_attach` | stored at once (evidence, never deleted) |
 /// | Item not in the catalogue | `inv_material_canonical_propose` | proposed entry; a reviewer links the ERP item |
 ///
@@ -109,6 +110,38 @@ abstract interface class StoreItemRepository {
 const Duration storeItemReadTimeout = Duration(seconds: 15);
 const Duration storeItemWriteTimeout = Duration(seconds: 30);
 const Duration storeItemPhotoTimeout = Duration(seconds: 60);
+
+/// Rows per page when reading the distinct brands of a column.
+const int brandsPageSize = 1000;
+
+/// Every distinct value of one sorted column, read page by page: each page
+/// asks for values after the last one seen ([page] gets it, '' at first),
+/// so duplicates are skipped by the server and a page that comes back short
+/// is the end. Stops after [maxPages] so a broken source cannot loop. The
+/// old single read took the first 1,000 sorted ROWS, which on a large
+/// register held only the first few brands. Pure, for tests.
+Future<List<String>> pageDistinctValues(
+  Future<List<String?>> Function(String after) page, {
+  int pageSize = brandsPageSize,
+  int maxPages = 50,
+}) async {
+  final List<String> out = <String>[];
+  final Set<String> seen = <String>{};
+  String after = '';
+  for (int i = 0; i < maxPages; i++) {
+    final List<String?> rows = await page(after);
+    if (rows.isEmpty) break;
+    String? last;
+    for (final String? v in rows) {
+      if (v == null) continue;
+      last = v;
+      if (v.trim().isNotEmpty && seen.add(v)) out.add(v);
+    }
+    if (rows.length < pageSize || last == null || last == after) break;
+    after = last;
+  }
+  return out;
+}
 
 final class SupabaseStoreItemRepository
     with SupabaseGateway
@@ -381,15 +414,20 @@ final class SupabaseStoreItemRepository
         () async {
           Future<List<String?>> col(String table, String column) async {
             try {
-              final List<Map<String, dynamic>> rows = await _client
-                  .from(table)
-                  .select(column)
-                  .not(column, 'is', null)
-                  .order(column)
-                  .limit(1000);
-              return <String?>[
-                for (final Map<String, dynamic> r in rows) r[column] as String?,
-              ];
+              return await pageDistinctValues(
+                (String after) async => <String?>[
+                  for (final Map<String, dynamic> r in await _client
+                      .from(table)
+                      .select(column)
+                      // Greater than the last value seen: skips nulls, blanks
+                      // and the duplicates already counted, so a column with
+                      // 23,000 rows and 47 brands takes a few small pages.
+                      .gt(column, after)
+                      .order(column)
+                      .limit(brandsPageSize))
+                    r[column] as String?,
+                ],
+              );
             } on PostgrestException {
               // One source the person cannot read (RLS / not set up) must
               // not hide the brands every other source knows.
@@ -403,6 +441,7 @@ final class SupabaseStoreItemRepository
               col('material_canonical', 'brand'),
               col('material_master', 'brand'),
               col('brand_aliases', 'canonical'),
+              col('stock_records', 'brand'),
             ],
           );
           return mergeBrands(all);
@@ -571,6 +610,8 @@ final class SupabaseStoreItemRepository
                   .order('captured_at', ascending: false)
                   .limit(600),
             ),
+            // Brands written on a count (entered_refs.brand), same batch.
+            _countedBrands(ids),
           ]);
           int rank(Map<String, dynamic> v) {
             final int st = v['status'] == 'active' ? 0 : 10;
@@ -604,6 +645,20 @@ final class SupabaseStoreItemRepository
                   .putIfAbsent(stock, () => g);
             }
           }
+          // The newest brand written on a count, per stock line.
+          final Map<String, Map<String, String>> countedBrand =
+              <String, Map<String, String>>{};
+          for (final Map<String, dynamic> c
+              in second[2]! as List<Map<String, dynamic>>) {
+            final String? item = c['item_id'] as String?;
+            final Object? refs = c['entered_refs'];
+            if (item == null || refs is! Map) continue;
+            final String b = '${refs['brand'] ?? ''}'.trim();
+            final Object? stock = refs['stock_id'];
+            if (b.isEmpty || stock is! String || stock.isEmpty) continue;
+            (countedBrand[item] ??= <String, String>{})
+                .putIfAbsent(stock, () => b);
+          }
           String? clean(String? s) =>
               (s ?? '').trim().isEmpty ? null : s!.trim();
           return <String, StockItemFace>{
@@ -621,12 +676,31 @@ final class SupabaseStoreItemRepository
                   classification: v?['part_classification'] as String?,
                   genuineByStock: markByStock[id] ?? const <String, bool>{},
                   genuineMark: markByItem[id],
+                  canonicalId: canonicalOf[id],
+                  countedBrandByStock:
+                      countedBrand[id] ?? const <String, String>{},
                 );
               }(),
           };
         },
         timeout: storeItemReadTimeout,
       );
+
+  /// Counts that carried a brand, newest first. A read that fails (an older
+  /// server, RLS) only drops the counted-brand fallback, never the faces.
+  Future<List<Map<String, dynamic>>> _countedBrands(List<String> ids) async {
+    try {
+      return await _client
+          .from('physical_inventory_captures')
+          .select('item_id,entered_refs,captured_at')
+          .inFilter('item_id', ids)
+          .not('entered_refs->>brand', 'is', null)
+          .order('captured_at', ascending: false)
+          .limit(600);
+    } on PostgrestException {
+      return const <Map<String, dynamic>>[];
+    }
+  }
 
   Future<Object?> _rpc(String fn, Map<String, Object?> payload) =>
       _client.rpc<Object?>(fn, params: <String, Object?>{'p_payload': payload});

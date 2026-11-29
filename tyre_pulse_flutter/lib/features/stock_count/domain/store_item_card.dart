@@ -412,9 +412,22 @@ final class StockItemFace {
     this.classification,
     this.genuineByStock = const <String, bool>{},
     this.genuineMark,
+    this.canonicalId,
+    this.countedBrandByStock = const <String, String>{},
   });
   final String? photo;
+
+  /// The approved brand: the catalogue item's, else the ERP item's.
   final String? brand;
+
+  /// The catalogue item the ERP item is linked to (the target of a brand
+  /// correction); null when it is not linked yet.
+  final String? canonicalId;
+
+  /// The newest brand a Store Keeper wrote on a count of each stock line
+  /// (`entered_refs.brand`). Evidence for review, shown only while nothing
+  /// approved names a brand.
+  final Map<String, String> countedBrandByStock;
 
   /// The linked part number (or the catalogue item's first active one) and
   /// its brand; null when the item has none.
@@ -434,4 +447,37 @@ final class StockItemFace {
         mark: genuineByStock[stockId] ?? genuineMark,
         classification: classification,
       );
+}
+
+/// The brand a stock row shows. A brand stated on this phone this session
+/// wins ([local]); then the part number's brand, the approved brand, the
+/// stock line's own brand, and last the brand written on an earlier count.
+/// Null when nothing names one (the row then says so, never guesses).
+/// Pure, for tests.
+String? stockBrandFor({
+  required String stockId,
+  StockItemFace? face,
+  String? lineBrand,
+  String? local,
+}) =>
+    _text(local) ??
+    _text(face?.partBrand) ??
+    _text(face?.brand) ??
+    _text(lineBrand) ??
+    _text(face?.countedBrandByStock[stockId]);
+
+/// The brand to prefill and compare against when counting: the approved
+/// brand (what a correction would change), else the line's own.
+String? stockCurrentBrand({StockItemFace? face, String? lineBrand}) =>
+    _text(face?.brand) ?? _text(lineBrand);
+
+/// The brand to send with a count: the typed value when it names a brand
+/// different from [current] (case and spaces ignored), else null (nothing
+/// changed, nothing to review). Pure, for tests.
+String? stockBrandChange(String? typed, String? current) {
+  final String? t = _text(typed);
+  if (t == null) return null;
+  final String? c = _text(current);
+  if (c != null && c.toLowerCase() == t.toLowerCase()) return null;
+  return t;
 }

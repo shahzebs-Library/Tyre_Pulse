@@ -27,6 +27,7 @@ import 'package:tyre_pulse/features/stock_count/data/stock_count_recorder.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_item.dart';
 import 'package:tyre_pulse/features/stock_count/domain/store_item_card.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/stock_count_copy.dart';
+import 'package:tyre_pulse/features/stock_count/presentation/store_brand_field.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/store_history_copy.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/store_history_screen.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/store_item_screen.dart';
@@ -210,6 +211,62 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
   /// the starting choice in the count dialog). Null = not stated.
   final Map<String, bool?> _genuine = <String, bool?>{};
 
+  /// A brand stated on this phone this session for a line (the shelf brand
+  /// sent with a count, or picked on the card before "Matches"). Shown on
+  /// the row at once; the approved brand changes only after review.
+  final Map<String, String> _brand = <String, String>{};
+
+  /// The shared faces read for [item] (no extra read: the list's key).
+  StockItemFace? _face(StockItem item) {
+    final String? id = item.itemId;
+    if (id == null || _facesKey.isEmpty) return null;
+    return ref.read(stockItemFacesProvider(_facesKey)).asData?.value[id];
+  }
+
+  String? _currentBrand(StockItem item) =>
+      stockCurrentBrand(face: _face(item), lineBrand: item.brand);
+
+  /// Sends the brand seen on the shelf as a brand correction for approval
+  /// (`inv_correction_request`, the same path as Set brand on the item
+  /// card) after the count itself was saved, and returns the sentence to
+  /// add. A line not linked to a catalogue item keeps the brand only with
+  /// the count (entered_refs.brand) for the reviewer.
+  Future<String> _sendBrand(
+    StockItem item,
+    String brand,
+    StockCountCopy copy,
+  ) async {
+    final String? canonicalId = _face(item)?.canonicalId;
+    if (canonicalId == null || canonicalId.isEmpty) {
+      return copy('brandKeptWithCount');
+    }
+    try {
+      await ref.read(storeItemRepositoryProvider).correctBrand(
+            targetKind: 'canonical',
+            targetId: canonicalId,
+            brand: brand,
+            reason: copy('brandReason'),
+            idempotencyKey: ref.read(inventoryIdFactoryProvider)(),
+          );
+      return copy('brandSent');
+    } on Object {
+      return copy('brandNotSent');
+    }
+  }
+
+  /// [outcome]'s message, plus what happened to a stated brand [change].
+  Future<String> _withBrand(
+    StockItem item,
+    String? change,
+    _CountOutcome outcome,
+    StockCountCopy copy,
+  ) async {
+    if (change == null || !outcome.saved) return outcome.message;
+    if (mounted) setState(() => _brand[item.id] = change);
+    final String extra = await _sendBrand(item, change, copy);
+    return '${outcome.message} $extra';
+  }
+
   /// Quick +/- (Expo `quickAdjust`): one audited movement per tap.
   Future<void> _adjust(StockItem item, int delta, StockCountCopy copy) async {
     if (_busyId != null) return;
@@ -258,8 +315,17 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
         countPanel: (BuildContext context) => _CountPanel(
           item: item,
           canAdjust: canAdjust,
+          facesKey: _facesKey,
           initialGenuine: _genuine[item.id],
           onGenuine: (bool? value) => _genuine[item.id] = value,
+          initialBrand: _brand[item.id],
+          onBrand: (String? value) => setState(() {
+            if (value == null) {
+              _brand.remove(item.id);
+            } else {
+              _brand[item.id] = value;
+            }
+          }),
           onMatches: () => _matches(item, copy),
           onCount: () => _count(item, copy),
           onAdjust: (int delta) => _adjust(item, delta, copy),
@@ -819,6 +885,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
                       countedToday: counted(item),
                       facesKey: facesKey,
                       localGenuine: _genuine[item.id],
+                      localBrand: _brand[item.id],
                       onOpen: () => unawaited(
                         _open(item, copy: copy, canAdjust: canAdjust),
                       ),
@@ -851,17 +918,22 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
         item: item,
         copy: copy,
         initialGenuine: _genuine[item.id],
+        initialBrand: _brand[item.id] ?? _currentBrand(item),
+        currentBrand: _currentBrand(item),
         onSave: (_CountInput input) async {
           _genuine[item.id] = input.genuine;
+          final String? change =
+              stockBrandChange(input.brand, _currentBrand(item));
           final _CountOutcome outcome = await _record(
             item: item,
             count: input.count,
             reason: input.reason,
             genuine: input.genuine,
             genuineNote: input.genuineNote,
+            brand: change,
             copy: copy,
           );
-          return outcome.message;
+          return _withBrand(item, change, outcome, copy);
         },
       ),
     );
@@ -878,19 +950,23 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
   Future<void> _matches(StockItem item, StockCountCopy copy) async {
     if (_busyId != null) return;
     setState(() => _busyId = item.id);
+    final String? change =
+        stockBrandChange(_brand[item.id], _currentBrand(item));
     final _CountOutcome outcome = await _record(
       item: item,
       count: item.quantity,
       reason: null,
       genuine: _genuine[item.id],
       genuineNote: null,
+      brand: change,
       copy: copy,
       matches: true,
     );
+    final String message = await _withBrand(item, change, outcome, copy);
     if (!mounted) return;
     setState(() => _busyId = null);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(outcome.message)),
+      SnackBar(content: Text(message)),
     );
   }
 
@@ -935,6 +1011,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
         userId: workspace.userId,
         fallbackCountry: workspace.activeCountry,
         genuine: mark,
+        brand: stockBrandChange(_brand[item.id], _currentBrand(item)),
       );
     } on StockCountRecordFailure catch (f) {
       say(
@@ -1068,6 +1145,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
     required bool? genuine,
     required String? genuineNote,
     required StockCountCopy copy,
+    String? brand,
     bool matches = false,
   }) async {
     final workspace = ref.read(workspaceContextProvider);
@@ -1092,6 +1170,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
                 deviceId: device,
                 genuine: genuine,
                 genuineNote: genuineNote,
+                brand: brand,
               );
       // Saved (sent, or on the phone): this line has been counted today.
       if (mounted) {
@@ -1170,11 +1249,15 @@ final class _CountInput {
     required this.reason,
     required this.genuine,
     required this.genuineNote,
+    required this.brand,
   });
   final num count;
   final String reason;
   final bool? genuine;
   final String? genuineNote;
+
+  /// The brand typed or picked (may equal the current one).
+  final String? brand;
 }
 
 final class _AddOutcome {
@@ -1221,6 +1304,7 @@ class _StockRow extends ConsumerWidget {
     required this.countedToday,
     required this.facesKey,
     required this.localGenuine,
+    required this.localBrand,
     required this.onOpen,
     required this.onQuickMatches,
   });
@@ -1231,6 +1315,9 @@ class _StockRow extends ConsumerWidget {
 
   /// A genuine mark stated on this phone this session (wins over the read).
   final bool? localGenuine;
+
+  /// A brand stated on this phone this session (wins over the read).
+  final String? localBrand;
   final VoidCallback onOpen;
   final ValueChanged<StockGenuine> onQuickMatches;
 
@@ -1247,13 +1334,18 @@ class _StockRow extends ConsumerWidget {
     final StockGenuine genuine = localGenuine != null
         ? stockGenuineFor(mark: localGenuine)
         : (face?.genuineFor(item.id) ?? StockGenuine.unchecked);
-    // Line 2: the part number and its brand; else the SKU / ERP code with
-    // the item brand.
+    // Line 2: the part number (else the SKU / ERP code) and the brand. Every
+    // line names its brand, or says it has none (never a guess).
     final String? number = face?.partNumber ?? item.itemCode;
-    final String? brand = face?.partBrand ?? face?.brand;
+    final String? brand = stockBrandFor(
+      stockId: item.id,
+      face: face,
+      lineBrand: item.brand,
+      local: localBrand,
+    );
     final String line2 = <String>[
       if ((number ?? '').isNotEmpty) number!,
-      if ((brand ?? '').isNotEmpty) brand!,
+      brand ?? copy('brandNotSet'),
     ].join(' · ');
     // Line 3: where it is.
     final String line3 = <String>[
@@ -1265,7 +1357,7 @@ class _StockRow extends ConsumerWidget {
       StockGenuine.genuine => (TpStatus.ok, copy('genuine')),
       StockGenuine.notGenuine => (TpStatus.critical, copy('notGenuine')),
       StockGenuine.aftermarket => (TpStatus.warning, copy('aftermarket')),
-      StockGenuine.unchecked => (TpStatus.unknown, copy('unchecked')),
+      StockGenuine.unchecked => (TpStatus.unknown, copy('genuineUnknown')),
     };
     // The dot says what needs attention: stock level first, then whether it
     // was counted today. A fine line counted today has a quiet green dot.
@@ -1428,8 +1520,11 @@ class _CountPanel extends ConsumerStatefulWidget {
   const _CountPanel({
     required this.item,
     required this.canAdjust,
+    required this.facesKey,
     required this.initialGenuine,
     required this.onGenuine,
+    required this.initialBrand,
+    required this.onBrand,
     required this.onMatches,
     required this.onCount,
     required this.onAdjust,
@@ -1437,8 +1532,13 @@ class _CountPanel extends ConsumerStatefulWidget {
   });
   final StockItem item;
   final bool canAdjust;
+  final String facesKey;
   final bool? initialGenuine;
   final ValueChanged<bool?> onGenuine;
+
+  /// The brand stated on this phone for the line (null: not stated).
+  final String? initialBrand;
+  final ValueChanged<String?> onBrand;
   final Future<void> Function() onMatches;
   final Future<void> Function() onCount;
   final Future<void> Function(int delta) onAdjust;
@@ -1450,8 +1550,26 @@ class _CountPanel extends ConsumerStatefulWidget {
 
 class _CountPanelState extends ConsumerState<_CountPanel> {
   late bool? _genuine = widget.initialGenuine;
+  late String? _brand = widget.initialBrand;
   bool _busy = false;
   bool _matching = false;
+
+  /// Picks the brand on the shelf; it is sent with the next count of this
+  /// line (Matches or Doesn't match), never on its own.
+  Future<void> _pickBrand(StockCountCopy copy, String? current) async {
+    final String? picked = await showDialog<String>(
+      context: context,
+      builder: (BuildContext context) => _BrandDialog(
+        copy: copy,
+        initial: _brand ?? current,
+        current: current,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final String? value = stockBrandChange(picked, current);
+    setState(() => _brand = value);
+    widget.onBrand(value);
+  }
 
   Future<void> _run(
     Future<void> Function() action, {
@@ -1495,6 +1613,17 @@ class _CountPanelState extends ConsumerState<_CountPanel> {
       _ => TpStatus.ok,
     };
     final TextTheme text = Theme.of(context).textTheme;
+    // The list's shared faces read (same key, so no extra read).
+    final StockItemFace? face = widget.facesKey.isEmpty || item.itemId == null
+        ? null
+        : ref
+            .watch(stockItemFacesProvider(widget.facesKey))
+            .asData
+            ?.value[item.itemId];
+    final String? current =
+        stockCurrentBrand(face: face, lineBrand: item.brand);
+    final String? shown = _brand ?? current;
+    final TpPalette palette = TpPalette.of(context);
     return TpCard(
       key: Key('stock.panel.${item.id}'),
       padding: const EdgeInsets.all(TpSpace.md),
@@ -1543,6 +1672,67 @@ class _CountPanelState extends ConsumerState<_CountPanel> {
                 ),
             ],
           ),
+          // The brand seen on the shelf, with a way to correct it. The
+          // button moves under the brand when both do not fit (large text,
+          // long Arabic / Urdu labels), never overflowing.
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints box) => Wrap(
+              spacing: TpSpace.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth),
+                  child: Text.rich(
+                    TextSpan(
+                      children: <InlineSpan>[
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              end: TpSpace.xs,
+                            ),
+                            child: Icon(
+                              Icons.sell_outlined,
+                              size: 18,
+                              color: palette.textSecondary,
+                            ),
+                          ),
+                        ),
+                        TextSpan(
+                          text: '${copy('brandLabel')}: ',
+                          style: text.bodyMedium
+                              ?.copyWith(color: palette.textSecondary),
+                        ),
+                        TextSpan(
+                          // Isolated, so a Latin brand in Arabic / Urdu text
+                          // keeps the label and colon in reading order.
+                          text: shown == null
+                              ? copy('brandNotSet')
+                              : '\u2068$shown\u2069',
+                          style: text.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                    key: Key('stock.panel.brand.${item.id}'),
+                  ),
+                ),
+                TextButton(
+                  key: Key('stock.panel.changeBrand.${item.id}'),
+                  onPressed: _busy ? null : () => _pickBrand(copy, current),
+                  child: Text(copy('brandChange')),
+                ),
+              ],
+            ),
+          ),
+          if (_brand != null) ...<Widget>[
+            Text(
+              copy('brandNote'),
+              key: Key('stock.panel.brandNote.${item.id}'),
+              style: text.bodySmall?.copyWith(color: palette.textSecondary),
+            ),
+            const SizedBox(height: TpSpace.xs),
+          ],
           const SizedBox(height: TpSpace.sm),
           if (widget.canAdjust)
             Align(
@@ -1637,35 +1827,174 @@ class _GenuineChoice extends StatelessWidget {
   final bool? value;
   final ValueChanged<bool?>? onChanged;
 
+  // The question on its own line and the three answers under it, so the
+  // answers stay together instead of one wrapping beside the question.
   @override
-  Widget build(BuildContext context) => Wrap(
-        spacing: TpSpace.xs,
-        runSpacing: TpSpace.xs,
-        crossAxisAlignment: WrapCrossAlignment.center,
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
             copy('genuineQuestion'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          ChoiceChip(
-            key: Key('$keyPrefix.yes'),
-            label: Text(copy('genuine')),
-            selected: value == true,
-            onSelected: onChanged == null
-                ? null
-                : (bool on) => onChanged!(on ? true : null),
-          ),
-          ChoiceChip(
-            key: Key('$keyPrefix.no'),
-            label: Text(copy('notGenuine')),
-            selected: value == false,
-            onSelected: onChanged == null
-                ? null
-                : (bool on) => onChanged!(on ? false : null),
+          const SizedBox(height: TpSpace.xs),
+          Wrap(
+            spacing: TpSpace.xs,
+            runSpacing: TpSpace.xs,
+            children: <Widget>[
+              ChoiceChip(
+                key: Key('$keyPrefix.yes'),
+                // Compact, no checkmark (the fill shows the choice), so the three
+                // answers share one line on a phone;
+                // the tap target stays 48dp (padded).
+                visualDensity: VisualDensity.compact,
+                showCheckmark: false,
+                label: Text(copy('genuine')),
+                selected: value == true,
+                onSelected: onChanged == null
+                    ? null
+                    : (bool on) => onChanged!(on ? true : null),
+              ),
+              ChoiceChip(
+                key: Key('$keyPrefix.no'),
+                // Compact, no checkmark (the fill shows the choice), so the three
+                // answers share one line on a phone;
+                // the tap target stays 48dp (padded).
+                visualDensity: VisualDensity.compact,
+                showCheckmark: false,
+                label: Text(copy('notGenuine')),
+                selected: value == false,
+                onSelected: onChanged == null
+                    ? null
+                    : (bool on) => onChanged!(on ? false : null),
+              ),
+              // Not stated: never shown as genuine.
+              ChoiceChip(
+                key: Key('$keyPrefix.unknown'),
+                // Compact, no checkmark (the fill shows the choice), so the three
+                // answers share one line on a phone;
+                // the tap target stays 48dp (padded).
+                visualDensity: VisualDensity.compact,
+                showCheckmark: false,
+                label: Text(copy('notSure')),
+                selected: value == null,
+                onSelected: onChanged == null ? null : (_) => onChanged!(null),
+              ),
+            ],
           ),
         ],
       );
 }
+
+/// Picks the brand seen on the shelf (the shared searchable picker). Pops
+/// the typed / picked name (blank or the system's brand = no change); null
+/// when cancelled.
+class _BrandDialog extends StatefulWidget {
+  const _BrandDialog({
+    required this.copy,
+    required this.initial,
+    required this.current,
+  });
+  final StockCountCopy copy;
+  final String? initial;
+
+  /// The system's brand for the line (no change when picked again).
+  final String? current;
+
+  @override
+  State<_BrandDialog> createState() => _BrandDialogState();
+}
+
+class _BrandDialogState extends State<_BrandDialog> {
+  late final TextEditingController _brand =
+      TextEditingController(text: widget.initial ?? '');
+
+  @override
+  void dispose() {
+    _brand.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final StockCountCopy copy = widget.copy;
+    return AlertDialog(
+      title: Text(copy('brandDialogTitle')),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            StoreBrandField(
+              controller: _brand,
+              keyPrefix: 'stock.brandDialog',
+              alsoKnown: <String>[
+                if (widget.current != null) widget.current!,
+              ],
+              labels: _brandLabels(copy),
+            ),
+            _BrandChangeNote(
+              controller: _brand,
+              current: widget.current,
+              copy: copy,
+              noteKey: const Key('stock.brandDialog.brandNote'),
+            ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(copy('cancel')),
+        ),
+        FilledButton(
+          key: const Key('stock.brandDialog.use'),
+          onPressed: () => Navigator.of(context).pop(_brand.text.trim()),
+          child: Text(copy('useBrand')),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Sent for approval" under a brand field, only while the brand differs
+/// from the system's (no note for nothing).
+class _BrandChangeNote extends StatelessWidget {
+  const _BrandChangeNote({
+    required this.controller,
+    required this.current,
+    required this.copy,
+    required this.noteKey,
+  });
+  final TextEditingController controller;
+  final String? current;
+  final StockCountCopy copy;
+  final Key noteKey;
+
+  @override
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<TextEditingValue>(
+        valueListenable: controller,
+        builder: (BuildContext context, TextEditingValue v, _) =>
+            stockBrandChange(v.text, current) == null
+                ? const SizedBox.shrink()
+                : Text(
+                    copy('brandNote'),
+                    key: noteKey,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: TpPalette.of(context).textSecondary,
+                        ),
+                  ),
+      );
+}
+
+StoreBrandFieldLabels _brandLabels(StockCountCopy copy) =>
+    StoreBrandFieldLabels(
+      label: copy('brandLabel'),
+      hint: copy('brandHint'),
+      newBrand: copy('brandNew'),
+      failed: copy('brandsFailed'),
+    );
 
 /// The count dialog. It OWNS its controllers and disposes them in its own
 /// [State.dispose], which runs only after the route has finished animating
@@ -1683,11 +2012,19 @@ class _CountDialog extends StatefulWidget {
     required this.item,
     required this.copy,
     required this.initialGenuine,
+    required this.initialBrand,
+    required this.currentBrand,
     required this.onSave,
   });
   final StockItem item;
   final StockCountCopy copy;
   final bool? initialGenuine;
+
+  /// The system's brand for the line (what a change is compared with).
+  final String? currentBrand;
+
+  /// Prefilled: a brand stated this session, else the system's brand.
+  final String? initialBrand;
 
   /// Records the count and returns the sentence to show. Never throws.
   final Future<String> Function(_CountInput input) onSave;
@@ -1702,6 +2039,8 @@ class _CountDialogState extends State<_CountDialog> {
   final TextEditingController _quantity = TextEditingController();
   final TextEditingController _reason = TextEditingController();
   final TextEditingController _note = TextEditingController();
+  late final TextEditingController _brand =
+      TextEditingController(text: widget.initialBrand ?? '');
   late bool? _genuine = widget.initialGenuine;
   bool _saving = false;
   String? _problem;
@@ -1711,6 +2050,7 @@ class _CountDialogState extends State<_CountDialog> {
     _quantity.dispose();
     _reason.dispose();
     _note.dispose();
+    _brand.dispose();
     super.dispose();
   }
 
@@ -1733,6 +2073,7 @@ class _CountDialogState extends State<_CountDialog> {
         reason: _reason.text,
         genuine: _genuine,
         genuineNote: _note.text,
+        brand: _brand.text,
       ),
     );
     if (!mounted) return;
@@ -1793,6 +2134,25 @@ class _CountDialogState extends State<_CountDialog> {
                   enabled: !_saving,
                   decoration: InputDecoration(labelText: copy('genuineNote')),
                 ),
+              const SizedBox(height: TpSpace.md),
+              // Optional: the brand on the shelf. A different one goes with
+              // the count for approval.
+              StoreBrandField(
+                controller: _brand,
+                keyPrefix: 'stock.dialog',
+                alsoKnown: <String>[
+                  if (widget.currentBrand != null) widget.currentBrand!,
+                ],
+                enabled: !_saving,
+                maxChips: 8,
+                labels: _brandLabels(copy),
+              ),
+              _BrandChangeNote(
+                controller: _brand,
+                current: widget.currentBrand,
+                copy: copy,
+                noteKey: const Key('stock.dialog.brandNote'),
+              ),
             ],
           ),
         ),

@@ -83,8 +83,10 @@ PendingCapture stockCountCapture({
   required DateTime capturedAt,
   bool? genuine,
   String? genuineNote,
+  String? brand,
 }) {
   final String? itemId = _blank(item.itemId);
+  final String? seenBrand = _blank(brand);
   final String? description = _blank(item.description);
   final String kind = itemId != null
       ? 'identified'
@@ -101,6 +103,9 @@ PendingCapture stockCountCapture({
     refs: <String, String>{
       'stock_id': item.id,
       if (description != null) 'description': description,
+      // The brand on the shelf when it differs from the system's: kept with
+      // the count as evidence (entered_refs.brand) for the reviewer.
+      if (seenBrand != null) 'brand': seenBrand,
       'source': 'stock_count',
     },
     condition:
@@ -297,6 +302,7 @@ final class StockCountRecorder {
     String? deviceId,
     bool? genuine,
     String? genuineNote,
+    String? brand,
   }) {
     return _send(
       site: item.site,
@@ -315,6 +321,7 @@ final class StockCountRecorder {
         capturedAt: _now(),
         genuine: genuine,
         genuineNote: genuineNote,
+        brand: brand,
       ),
     );
   }
@@ -330,6 +337,7 @@ final class StockCountRecorder {
     required String userId,
     String? fallbackCountry,
     bool? genuine,
+    String? brand,
   }) async {
     String? id;
     await _send(
@@ -350,6 +358,7 @@ final class StockCountRecorder {
           sessionId: sessionId,
           capturedAt: _now(),
           genuine: genuine,
+          brand: brand,
         );
       },
     );

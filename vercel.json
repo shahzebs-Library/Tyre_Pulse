@@ -189,7 +189,9 @@
       "claude/auth-captcha-7rxp2t": false,
       "claude/inventory-closure-7rxp2t": false,
       "claude/brand-icon-intro": false,
-      "claude/home-and-tyre-fixes": false
+      "claude/home-and-tyre-fixes": false,
+      "claude/app-speed-web": false,
+      "claude/app-speed-flutter": false
     }
   },
   "ignoreCommand": "node scripts/vercel-ignore-build.mjs"

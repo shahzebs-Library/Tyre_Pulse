@@ -169,11 +169,14 @@ export async function listWashRecords({
   }
 }
 
-/** Sanitize a photos value into a bounded array of string refs, or null. */
+/**
+ * Sanitize a photos value into a bounded array of string refs. Always an array:
+ * wash_records.photos is NOT NULL (default '[]'), so "no photos" is [] - a null
+ * here was refused by the database with 23502.
+ */
 function photoArray(v) {
-  if (!Array.isArray(v)) return null
-  const arr = v.filter((x) => typeof x === 'string' && x.trim() !== '').map((x) => x.trim().slice(0, 500)).slice(0, 12)
-  return arr.length ? arr : null
+  if (!Array.isArray(v)) return []
+  return v.filter((x) => typeof x === 'string' && x.trim() !== '').map((x) => x.trim().slice(0, 500)).slice(0, 12)
 }
 
 /**

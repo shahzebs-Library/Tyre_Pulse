@@ -74,7 +74,7 @@ import { washVehicleKey } from '../lib/washReportPdf'
 import { safeImageSrc } from '../lib/safeUrl'
 import { toUserMessage } from '../lib/safeError'
 import { enrichWashPeople } from '../lib/api/washRecords'
-import { entryPerson, emptyWashDetails, staffWashActivity } from '../lib/washDetails'
+import { entryPerson, emptyWashDetails, staffWashActivity, washPhotoEvidence, washPhotosComplete } from '../lib/washDetails'
 import WashDetailsForm from '../components/washing/WashDetailsForm'
 import WashRecordViewer from '../components/washing/WashRecordViewer'
 import { nextWashDueOf } from '../lib/washVerification'
@@ -108,7 +108,7 @@ const WRITE_TABS = new Set(['log', 'schedule'])
 
 // A wash always covers the whole vehicle, so the form asks only what has a
 // purpose: vehicle, wash type (Exterior or Full), date, operator, site, notes,
-// chemicals and photos. Area, bay, odometer and status are not asked: they were
+// chemicals and before/after photos. Area, bay, odometer and status are not asked: they were
 // filled on a handful of records, mean nothing for an in-house whole-vehicle
 // wash, and a logged wash is done, so it is saved as Completed. The columns
 // stay in the database and older values still show on the record. The type is
@@ -117,7 +117,7 @@ const WRITE_TABS = new Set(['log', 'schedule'])
 const EMPTY_FORM = {
   asset_no: '', vehicle_type: '', site: '',
   wash_date: '', wash_type: '', washed_by: '',
-  status: 'Completed', notes: '', photos: [],
+  status: 'Completed', notes: '', shots: [],
 }
 
 const EMPTY_SCHEDULE = {
@@ -235,12 +235,15 @@ export default function VehicleWashing() {
   // Master context (read-only) for the picked asset.
   const [master, setMaster] = useState(null)
 
-  // Photos: form.photos holds tp-storage:// refs; previews holds resolved signed
-  // URLs for the thumbnails (parallel array, keyed by ref).
+  // Photos: form.shots holds { ref, stage, taken_at } with tp-storage:// refs,
+  // exactly like the phone: at least one BEFORE and one AFTER photo, saved as
+  // photos (before then after) + wash_details.photo_evidence. previews holds the
+  // resolved signed URLs for the thumbnails, keyed by ref.
   const [previews, setPreviews] = useState({})
   const [photoBusy, setPhotoBusy] = useState(false)
   const [photoError, setPhotoError] = useState('')
   const photoInputRef = useRef(null)
+  const photoStageRef = useRef('before')
 
   const regFilters = filters
   const setRegFilter = setFilter
@@ -401,22 +404,30 @@ export default function VehicleWashing() {
   }, [])
 
   // ── Photos: validate + upload to the private bucket, storing tp-storage refs ─
+  const pickPhotos = useCallback((stage) => {
+    photoStageRef.current = stage
+    photoInputRef.current?.click()
+  }, [])
+
   const onAddPhotos = useCallback(async (e) => {
     const files = Array.from(e.target?.files || [])
     if (photoInputRef.current) photoInputRef.current.value = ''
     if (!files.length) return
+    const stage = photoStageRef.current === 'after' ? 'after' : 'before'
     setPhotoError('')
     setPhotoBusy(true)
     try {
       let added = 0
       for (const file of files) {
         // Cap using the latest known count to avoid exceeding MAX_PHOTOS.
-        if ((form.photos?.length || 0) + added >= MAX_PHOTOS) break
-        const ref = await uploadWashPhoto(file, (form.photos?.length || 0) + added)
+        if ((form.shots?.length || 0) + added >= MAX_PHOTOS) break
+        const ref = await uploadWashPhoto(file, (form.shots?.length || 0) + added)
         added += 1
         let url = null
         try { url = await resolveStorageUrl(ref) } catch { /* preview best-effort */ }
-        setForm((f) => ({ ...f, photos: [...(f.photos || []), ref] }))
+        // The file's own timestamp is when the photo was taken; fall back to now.
+        const takenAt = Number.isFinite(file.lastModified) && file.lastModified > 0 ? new Date(file.lastModified) : new Date()
+        setForm((f) => ({ ...f, shots: [...(f.shots || []), { ref, stage, taken_at: takenAt.toISOString() }] }))
         setPreviews((p) => ({ ...p, [ref]: url }))
       }
     } catch (err) {
@@ -424,10 +435,10 @@ export default function VehicleWashing() {
     } finally {
       setPhotoBusy(false)
     }
-  }, [form.photos])
+  }, [form.shots])
 
   const removePhoto = useCallback((ref) => {
-    setForm((f) => ({ ...f, photos: (f.photos || []).filter((r) => r !== ref) }))
+    setForm((f) => ({ ...f, shots: (f.shots || []).filter((s) => s.ref !== ref) }))
     setPreviews((p) => { const n = { ...p }; delete n[ref]; return n })
   }, [])
 
@@ -436,10 +447,15 @@ export default function VehicleWashing() {
     setFormError(''); setFormOk('')
     if (!String(form.asset_no || '').trim()) { setFormError('An asset number is required.'); return }
     if (!WASH_FORM_TYPES.includes(form.wash_type)) { setFormError('Choose the wash type: Exterior or Full.'); return }
+    if (!washPhotosComplete(form.shots)) { setFormError('Add at least one photo before the wash and one after it.'); return }
     setSaving(true)
     try {
+      const { shots, ...rest } = form
+      const { photos, photo_evidence } = washPhotoEvidence(shots)
       const created = await createWashRecord({
-        ...form,
+        ...rest,
+        photos,
+        wash_details: { ...(rest.wash_details || emptyWashDetails()), photo_evidence },
         status: 'Completed',
         wash_date: form.wash_date || todayISO(),
         wash_time: nowHHMM(),               // captured automatically at save
@@ -1170,50 +1186,60 @@ export default function VehicleWashing() {
               <input value={form.notes} onChange={(e) => setField('notes', e.target.value)} className={inputCls} placeholder="optional" />
             </label>
 
-            {/* Photos */}
-            <div className="text-xs text-[var(--text-muted)] space-y-2 sm:col-span-2 lg:col-span-3">
-              <span>Photos <span className="text-[var(--text-muted)]">(optional, up to {MAX_PHOTOS})</span></span>
-              <div className="flex flex-wrap items-center gap-2">
-                {(form.photos || []).map((ref) => {
-                  const src = safeImageSrc(previews[ref] || '')
-                  return (
-                    <div key={ref} className="relative w-20 h-20 rounded-lg overflow-hidden border border-[var(--input-border)] bg-[var(--input-bg)]">
-                      {src ? (
-                        <img src={src} alt="Wash" className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center"><ImageIcon size={18} className="text-[var(--text-muted)]" /></div>
+            {/* Photos: before + after, both required (same rule as the phone) */}
+            <div className="text-xs text-[var(--text-muted)] space-y-3 sm:col-span-2 lg:col-span-3">
+              <span>Photos <span className="text-[var(--text-muted)]">(at least one before and one after the wash, up to {MAX_PHOTOS} in all)</span></span>
+              {[['before', 'Before the wash'], ['after', 'After the wash']].map(([stage, label]) => {
+                const list = (form.shots || []).filter((s) => s.stage === stage)
+                return (
+                  <div key={stage} className="space-y-1.5">
+                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{label} <span className="text-red-300">*</span>{list.length === 0 && <span className="ml-1 text-amber-300">required</span>}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {list.map(({ ref }) => {
+                        const src = safeImageSrc(previews[ref] || '')
+                        return (
+                          <div key={ref} className="relative w-20 h-20 rounded-lg overflow-hidden border border-[var(--input-border)] bg-[var(--input-bg)]">
+                            {src ? (
+                              <img src={src} alt={label} className="w-full h-full object-cover" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center"><ImageIcon size={18} className="text-[var(--text-muted)]" /></div>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removePhoto(ref)}
+                              className="absolute top-0.5 right-0.5 p-0.5 rounded-full bg-black/55 text-white hover:bg-black/75"
+                              title="Remove photo"
+                              aria-label="Remove photo"
+                            >
+                              <X size={13} />
+                            </button>
+                          </div>
+                        )
+                      })}
+                      {(form.shots?.length || 0) < MAX_PHOTOS && (
+                        <button
+                          type="button"
+                          onClick={() => pickPhotos(stage)}
+                          disabled={photoBusy}
+                          aria-label={`Add ${stage} photo`}
+                          className="w-20 h-20 rounded-lg border-2 border-dashed border-[var(--input-border)] flex flex-col items-center justify-center gap-1 text-[var(--text-muted)] hover:border-blue-500/50 hover:text-[var(--text-secondary)] disabled:opacity-60"
+                        >
+                          {photoBusy ? <Loader2 size={18} className="animate-spin" /> : <ImagePlus size={18} />}
+                          <span className="text-[10px]">Add {stage} photo</span>
+                        </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => removePhoto(ref)}
-                        className="absolute top-0.5 right-0.5 p-0.5 rounded-full bg-black/55 text-white hover:bg-black/75"
-                        title="Remove photo"
-                      >
-                        <X size={13} />
-                      </button>
                     </div>
-                  )
-                })}
-                {(form.photos?.length || 0) < MAX_PHOTOS && (
-                  <button
-                    type="button"
-                    onClick={() => photoInputRef.current?.click()}
-                    disabled={photoBusy}
-                    className="w-20 h-20 rounded-lg border-2 border-dashed border-[var(--input-border)] flex flex-col items-center justify-center gap-1 text-[var(--text-muted)] hover:border-blue-500/50 hover:text-[var(--text-secondary)] disabled:opacity-60"
-                  >
-                    {photoBusy ? <Loader2 size={18} className="animate-spin" /> : <ImagePlus size={18} />}
-                    <span className="text-[10px]">Add photo</span>
-                  </button>
-                )}
-                <input
-                  ref={photoInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/heic"
-                  multiple
-                  onChange={onAddPhotos}
-                  className="hidden"
-                />
-              </div>
+                  </div>
+                )
+              })}
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/heic"
+                multiple
+                onChange={onAddPhotos}
+                className="hidden"
+              />
               {photoError && <p className="text-[11px] text-red-300">{photoError}</p>}
             </div>
 

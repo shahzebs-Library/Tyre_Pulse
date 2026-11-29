@@ -286,35 +286,6 @@ export async function convertToJobCard(id, { workOrderNo } = {}) {
 }
 
 /**
- * The next RFR number for a country and site.
- *
- * Server-minted on purpose: the number is a per-country, per-month sequence, so
- * two phones raising a request in the same minute must not both compute 0949.
- * Returns null when the RPC is absent, and the form then accepts a typed
- * reference rather than blocking the request.
- */
-export async function nextRfrNo({ country, site } = {}) {
-  try {
-    const { data, error } = await supabase.rpc('next_rfr_no', {
-      p_country: text(country),
-      p_site: text(site),
-    })
-    if (error) {
-      if (degrade(error)) return null
-      throw toServiceError(error)
-    }
-    return typeof data === 'string' ? data : (data && data.rfr_no) || null
-  } catch (e) {
-    if (degrade(e)) return null
-    throw toServiceError(e)
-  }
-}
-
-// ---------------------------------------------------------------------------
-// The historical view
-// ---------------------------------------------------------------------------
-
-/**
  * Every job card that names an RFR, newest first.
  *
  * BOUNDED AND PAGED. `work_orders` is the largest operational table (90,535

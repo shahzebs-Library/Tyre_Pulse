@@ -48,7 +48,7 @@ import { useSettings } from '../contexts/SettingsContext'
 import { useAuth } from '../contexts/AuthContext'
 import {
   listRepairRequests, listRfrJobCards, countRfrCoverage,
-  createRepairRequest, setRepairRequestStatus, convertToJobCard, nextRfrNo,
+  createRepairRequest, setRepairRequestStatus, convertToJobCard,
 } from '../lib/api/repairRequests'
 import {
   RFR_STATUSES, RFR_PRIORITIES, RFR_FAULT_CATEGORIES, RFR_TARGET_HOURS,
@@ -496,18 +496,13 @@ export default function RepairRequests() {
     } finally { setBusy(false) }
   }
 
-  const openForm = async () => {
+  const openForm = () => {
     setFormError('')
-    const draft = { ...BLANK_FORM, site: filters.site || '' }
-    setForm(draft)
-    // Server-minted reference. The number is a per-country per-month sequence,
-    // so two people raising a request in the same minute must not both compute
-    // the same one. A workspace without the function simply gets a blank field
-    // the person can type into, rather than a blocked form.
-    try {
-      const no = await nextRfrNo({ country: activeCountry, site: draft.site })
-      if (no) setForm((f) => (f ? { ...f, rfr_no: no } : f))
-    } catch { /* the field stays typeable */ }
+    // The RFR number is minted by the database when the request is saved
+    // (trigger repair_request_mint_rfr on insert, per-country per-month
+    // sequence). It is NOT previewed here: next_rfr_no advances the counter,
+    // so a preview would burn a number every time the form is opened.
+    setForm({ ...BLANK_FORM, site: filters.site || '' })
   }
 
   const submitForm = async (e) => {
@@ -813,6 +808,10 @@ export default function RepairRequests() {
                 : 'Nothing has been lost. The RFR references already recorded on job cards are on the "RFR on job cards" tab, and the live queue appears here once the register is provisioned.'}
               action={{ label: 'Check again', onClick: loadQueue }}
             />
+          ) : !queue ? (
+            // The read failed: the error card above carries Retry. Never render
+            // a failed read as an empty register of zeros.
+            null
           ) : (
             <>
               <div className="grid gap-3 grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
@@ -841,7 +840,7 @@ export default function RepairRequests() {
                     : 'No request records when it was acknowledged'} />
               </div>
 
-              {queue.truncated && (
+              {queue?.truncated && (
                 <Card pad="tight" style={{ background: TONE.warning.bg, borderColor: TONE.warning.border }}>
                   <p className={`text-sm ${TONE.warning.cls}`}>
                     This view was capped. Narrow the date range to see the whole register.
@@ -1292,7 +1291,7 @@ export default function RepairRequests() {
               <label className="block">
                 <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>RFR number</span>
                 <input className={`${inputCls} mt-1`} value={form.rfr_no}
-                  placeholder="Generated when available"
+                  placeholder="Created when you save"
                   onChange={(e) => setForm((f) => ({ ...f, rfr_no: e.target.value }))} />
               </label>
               <label className="block">

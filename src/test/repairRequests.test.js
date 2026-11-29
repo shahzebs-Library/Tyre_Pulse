@@ -542,13 +542,12 @@ vi.mock('../lib/exportUtils', () => ({
   exportToExcel: () => {}, exportToPdf: () => {}, reportFileName: (...p) => p.join(' '),
 }))
 vi.mock('../lib/api/repairRequests', () => ({
-  listRepairRequests: () => Promise.resolve(stub.queue),
+  listRepairRequests: () => (stub.queueFails ? Promise.reject(new Error('boom')) : Promise.resolve(stub.queue)),
   listRfrJobCards: () => Promise.resolve(stub.cards),
   countRfrCoverage: () => Promise.resolve({ withRfr: 2, allCards: 4, pct: 50 }),
   createRepairRequest: () => Promise.resolve({}),
   setRepairRequestStatus: () => Promise.resolve({}),
   convertToJobCard: () => Promise.resolve({ ok: true, row: {} }),
-  nextRfrNo: () => Promise.resolve('GC/RFR/0949/1225'),
 }))
 
 const { default: RepairRequests } = await import('../pages/RepairRequests')
@@ -560,6 +559,17 @@ describe('page renders', () => {
     cleanup()
     stub.queue = { ok: true, reason: null, rows: [], truncated: false }
     stub.cards = { ok: true, reason: null, rows: [], truncated: false }
+    stub.queueFails = false
+  })
+
+  it('a failed queue read shows the error and Retry instead of crashing on a null queue', async () => {
+    stub.queueFails = true
+    mount()
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy()
+    expect(screen.queryByText('Open requests')).toBeNull()
+    stub.queueFails = false
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('Open requests')).toBeTruthy()
   })
 
   it('mounts and renders every tab without crashing', async () => {

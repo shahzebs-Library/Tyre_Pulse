@@ -167,9 +167,9 @@ export default function DailyOps() {
 
     // Null-safe country scoping (the app-wide applyCountry convention): "All"
     // applies no predicate; a country keeps its own rows plus NULL-country rows.
-    // work_orders / alerts / accidents are scoped server-side; the paged tyre
-    // reads carry a country column and are scoped in memory, so money on this
-    // page stays in a single currency when a country is selected.
+    // work_orders / alerts / accidents / inspections / fitments are scoped
+    // server-side; the paged tyre records carry a country column and are scoped
+    // in memory too, so money on this page stays in a single currency.
     const scoped = Boolean(activeCountry && activeCountry !== 'All')
     const country = scoped ? activeCountry : 'All'
     const scopeRows = (rows) =>
@@ -177,10 +177,10 @@ export default function DailyOps() {
 
     const [trRes, insRes, woRes, alRes, t30Res, actionsRes, accRes] = await Promise.allSettled([
       dailyOpsApi.listDailyTyreRecords({ thirtyDaysAgo, wEnd }),
-      dailyOpsApi.listDailyInspections({ thirtyDaysAgo, wEnd }),
+      dailyOpsApi.listDailyInspections({ thirtyDaysAgo, wEnd, country }),
       dailyOpsApi.listDailyWorkOrders({ thirtyDaysAgo, wEnd, country }),
       dailyOpsApi.listDailyAlerts({ thirtyDaysAgo, wEnd, country }),
-      dailyOpsApi.listDailyTyreFitments({ thirtyDaysAgo, date }),
+      dailyOpsApi.listDailyTyreFitments({ thirtyDaysAgo, date, country }),
       listActionItems({ country, limit: 1000 }),
       dailyOpsApi.listDailyAccidents({ thirtyDaysAgo, wEnd, country }),
     ])
@@ -193,7 +193,7 @@ export default function DailyOps() {
 
     const ok = (r) => r.status === 'fulfilled' && r.value?.data ? r.value.data : []
     setTyreRecords(scopeRows(ok(trRes)))
-    setInspections(ok(insRes))
+    setInspections(scopeRows(ok(insRes)))
     setWorkOrders(ok(woRes))
     setAlerts(ok(alRes))
     setAccidents(ok(accRes))

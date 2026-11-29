@@ -18,11 +18,17 @@ export function listDailyTyreRecords({ thirtyDaysAgo, wEnd } = {}) {
     .gte('issue_date', thirtyDaysAgo).lte('issue_date', wEnd).order('id').range(from, to), { max: 200000 })
 }
 
-/** Inspections within [thirtyDaysAgo, wEnd] (paged, stable id tiebreak). */
-export function listDailyInspections({ thirtyDaysAgo, wEnd } = {}) {
-  return fetchAllPages((from, to) => supabase.from('inspections')
-    .select('id,asset_no,inspection_date,site,inspector,tyre_conditions,created_at')
-    .gte('inspection_date', thirtyDaysAgo).lte('inspection_date', wEnd).order('id').range(from, to), { max: 200000 })
+/**
+ * Inspections within [thirtyDaysAgo, wEnd] (paged, stable id tiebreak),
+ * country-scoped server-side with the null-safe applyCountry convention.
+ */
+export function listDailyInspections({ thirtyDaysAgo, wEnd, country } = {}) {
+  return fetchAllPages((from, to) => applyCountry(
+    supabase.from('inspections')
+      .select('id,asset_no,inspection_date,site,inspector,tyre_conditions,created_at,country')
+      .gte('inspection_date', thirtyDaysAgo).lte('inspection_date', wEnd),
+    country,
+  ).order('id').range(from, to), { max: 200000 })
 }
 
 /**
@@ -62,10 +68,17 @@ export function listDailyAlerts({ thirtyDaysAgo, wEnd, country } = {}) {
   ).order('id').range(from, to), { max: 20000 })
 }
 
-/** Tyre fitments in [thirtyDaysAgo, date] for the day's fitment count (paged, stable id tiebreak). */
-export function listDailyTyreFitments({ thirtyDaysAgo, date } = {}) {
-  return fetchAllPages((from, to) => supabase.from('tyre_records')
-    .select('asset_no,issue_date').gte('issue_date', thirtyDaysAgo).lte('issue_date', date).order('id').range(from, to), { max: 200000 })
+/**
+ * Tyre fitments in [thirtyDaysAgo, date] for the day's fitment count (paged,
+ * stable id tiebreak). Selects `country` and applies the country scope
+ * server-side, so the fitment count follows the country picker.
+ */
+export function listDailyTyreFitments({ thirtyDaysAgo, date, country } = {}) {
+  return fetchAllPages((from, to) => applyCountry(
+    supabase.from('tyre_records')
+      .select('asset_no,issue_date,country').gte('issue_date', thirtyDaysAgo).lte('issue_date', date),
+    country,
+  ).order('id').range(from, to), { max: 200000 })
 }
 
 /**

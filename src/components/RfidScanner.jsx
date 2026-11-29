@@ -7,7 +7,7 @@ import {
   Truck, ClipboardCheck, Navigation, History,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { sanitizeSearchTerm } from '../lib/searchFilter'
+import { sanitizeSearchTerm, escapeLike } from '../lib/searchFilter'
 
 function barcodeDetectorSupported() {
   return typeof window !== 'undefined' && 'BarcodeDetector' in window
@@ -20,6 +20,10 @@ const STATUS_STYLES = {
   removed:     { bg: 'rgba(156,163,175,0.12)', border: 'rgba(156,163,175,0.35)',  text: '#9ca3af', label: 'Removed' },
   lost:        { bg: 'rgba(239,68,68,0.12)',   border: 'rgba(239,68,68,0.35)',  text: '#f87171', label: 'Lost' },
   damaged:     { bg: 'rgba(235,104,52,0.12)',  border: 'rgba(235,104,52,0.35)',  text: '#fb923c', label: 'Damaged' },
+  // rfid_tags.status CHECK: active | unassigned | retired
+  active:      { bg: 'rgba(22,163,74,0.12)',   border: 'rgba(22,163,74,0.35)',   text: '#16a34a', label: 'Active' },
+  unassigned:  { bg: 'rgba(59,130,246,0.12)', border: 'rgba(59,130,246,0.35)', text: '#60a5fa', label: 'Unassigned' },
+  retired:     { bg: 'rgba(156,163,175,0.12)', border: 'rgba(156,163,175,0.35)',  text: '#9ca3af', label: 'Retired' },
 }
 
 const TAG_TYPE_ICONS = {
@@ -59,21 +63,31 @@ export default function RfidScanner({ onClose, onResult }) {
     setScanning(false)
     setLoading(true)
     try {
-      // Primary: RFID tag lookup
+      // Primary: RFID tag lookup. The live column is rfid_tags.tag_id, and
+      // rfid_tags has no foreign key to tyre_records: the tyre is found by the
+      // tag's tyre_serial (serial_no), case-insensitively.
       const { data: tagData } = await supabase
         .from('rfid_tags')
-        .select(`
-          *,
-          tyre_records!inner(id, serial_no, asset_no, brand, site, status, tread_depth, pressure:pressure_reading, risk_level, cost:cost_per_tyre)
-        `)
-        .ilike('tag_uid', tagUid)
+        .select('id,tag_id,tyre_serial,asset_no,site,status,last_scanned_at,notes,country')
+        .ilike('tag_id', escapeLike(tagUid))
         .limit(1)
         .maybeSingle()
 
+      let tagTyre = null
+      if (tagData?.tyre_serial) {
+        const { data: t } = await supabase
+          .from('tyre_records')
+          .select('id,serial_no,asset_no,brand,site,status,tread_depth,pressure:pressure_reading,risk_level,cost:cost_per_tyre')
+          .ilike('serial_no', escapeLike(String(tagData.tyre_serial).trim()))
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+        tagTyre = t || null
+      }
       let finalResult = { tag_uid: tagUid, tag: tagData, tyre: null }
 
-      if (tagData?.tyre_records) {
-        finalResult.tyre = tagData.tyre_records
+      if (tagTyre) {
+        finalResult.tyre = tagTyre
       } else if (!tagData) {
         // Secondary: Try to find tyre by serial or asset number directly
         const { data: tyreData } = await supabase
@@ -106,7 +120,7 @@ export default function RfidScanner({ onClose, onResult }) {
         const { data: history } = await supabase
           .from('rfid_read_events')
           .select('read_at,zone_name,rssi,antenna')
-          .eq('tag_uid', tagUid)
+          .eq('tag_id', tagData.tag_id)
           .order('read_at', { ascending: false })
           .limit(50)
         setReadHistory(history || [])
@@ -230,7 +244,7 @@ export default function RfidScanner({ onClose, onResult }) {
   }
 
   const tagTypeIcon = result?.tag?.tag_type ? TAG_TYPE_ICONS[result.tag.tag_type] || Tag : Tag
-  const statusStyle = result?.tag?.status ? STATUS_STYLES[result.tag.status] : STATUS_STYLES.attached
+  const statusStyle = (result?.tag?.status && STATUS_STYLES[String(result.tag.status).toLowerCase()]) || STATUS_STYLES.attached
 
   return (
     <motion.div
@@ -459,7 +473,7 @@ export default function RfidScanner({ onClose, onResult }) {
                     result.fleet ? 'text-blue-400' :
                     'text-red-400'
                   }`}>
-                    {result.tag ? `RFID Tag: ${result.tag.tag_type || 'Barcode'} · ${statusStyle.label}` :
+                    {result.tag ? `RFID Tag · ${statusStyle.label}` :
                      result.tyre ? 'Tyre found (no RFID tag assigned)' :
                      result.fleet ? 'Vehicle asset found' :
                        'Not found in database'}
@@ -482,12 +496,12 @@ export default function RfidScanner({ onClose, onResult }) {
                   style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}
                 >
                   {[
-                    ['Tag Type', result.tag.tag_type],
-                    ['Manufacturer', result.tag.manufacturer],
-                    ['Last Seen', result.tag.last_seen_at ? new Date(result.tag.last_seen_at).toLocaleString() : null],
-                    ['Last Zone', result.tag.last_location],
-                    ['Assigned', result.tag.assigned_at ? new Date(result.tag.assigned_at).toLocaleDateString() : null],
-                    ['Attached', result.tag.attached_at ? new Date(result.tag.attached_at).toLocaleDateString() : null],
+                    ['Tag', result.tag.tag_id],
+                    ['Tyre serial', result.tag.tyre_serial],
+                    ['Asset', result.tag.asset_no],
+                    ['Site', result.tag.site],
+                    ['Last Seen', result.tag.last_scanned_at ? new Date(result.tag.last_scanned_at).toLocaleString() : null],
+                    ['Notes', result.tag.notes],
                   ].filter(([, v]) => v).map(([label, value]) => (
                     <div key={label}>
                       <p className="text-[9px] font-bold text-gray-600 uppercase tracking-widest">{label}</p>
@@ -498,7 +512,7 @@ export default function RfidScanner({ onClose, onResult }) {
               )}
 
               {/* Tyre details grid */}
-              {result.tyre && !result.tag && (
+              {result.tyre && (
                 <div
                   className="px-4 py-3 grid grid-cols-2 gap-3"
                   style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}
@@ -598,7 +612,7 @@ export default function RfidScanner({ onClose, onResult }) {
               </button>
               {result.tyre && (
                 <button
-                  onClick={() => { stopCamera(); onClose?.(); navigate(`/tyres?search=${encodeURIComponent(result.tag_uid)}`) }}
+                  onClick={() => { stopCamera(); onClose?.(); navigate(`/tyres?search=${encodeURIComponent(result.tyre.serial_no || result.tag_uid)}`) }}
                   className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-bold text-white transition-opacity active:opacity-75"
                   style={{ background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', boxShadow: '0 0 20px rgba(59,130,246,0.3)' }}
                 >

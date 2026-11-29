@@ -238,7 +238,9 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('CP-045 · Concrete Pump'), findsOneWidget);
-      expect(find.textContaining('Dubai Industrial City'), findsNWidgets(2));
+      // The site shows once, on the asset card; the required row no longer
+      // repeats it (layout pass 2026-11-29: each fact once).
+      expect(find.textContaining('Dubai Industrial City'), findsOneWidget);
       expect(find.text('\u206668,420 km\u2069'), findsOneWidget);
       // Read live from the fleet register, so it is stated as verified.
       expect(

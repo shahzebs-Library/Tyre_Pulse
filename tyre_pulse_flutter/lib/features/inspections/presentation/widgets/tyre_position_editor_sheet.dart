@@ -473,7 +473,9 @@ class _TyrePositionEditorSheetState
                     ),
                   ),
                 ),
-                const SizedBox(height: TpSpace.lg),
+                // Room under the last section so it scrolls fully clear of
+                // the pinned button bar, never half under its top edge.
+                const SizedBox(height: TpSpace.xxl),
               ],
             ),
           ),
@@ -538,8 +540,8 @@ class _PositionHeader extends StatelessWidget {
 
     return TpCard(
       key: TyrePositionEditorSheetKeys.header,
-      background: palette.primarySoft,
-      borderColor: palette.primary.withValues(alpha: 0.32),
+      // The normal card surface; the green icon tile is the accent
+      // (owner, 2026-11-29: no green-tinted header cards).
       padding: const EdgeInsets.all(TpSpace.md),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,

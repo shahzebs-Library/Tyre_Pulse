@@ -1028,8 +1028,8 @@ class _SummaryCard extends StatelessWidget {
         .join(' - ');
 
     return TpCard(
-      background: palette.primarySoft,
-      borderColor: palette.primary.withValues(alpha: 0.28),
+      // The normal card surface; the green icon tile is the accent
+      // (owner, 2026-11-29: no green-tinted header cards).
       padding: const EdgeInsets.all(TpSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

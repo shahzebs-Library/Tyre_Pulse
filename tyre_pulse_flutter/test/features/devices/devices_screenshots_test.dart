@@ -224,6 +224,33 @@ void main() {
       await save(tester, '08_pair_hid_scanner_$lang');
     });
 
+    testWidgets('tyre sheet scrolled to the end $lang', skip: !enabled,
+        (WidgetTester tester) async {
+      await pump(
+        tester,
+        lang,
+        Scaffold(
+          body: SafeArea(
+            child: TyrePositionEditorSheet(
+              reading: const TyrePositionReading(
+                position: 'F1L',
+                pressurePsi: 104,
+              ),
+              positionLabel: 'LHF1',
+              onChanged: (_) {},
+              onCapturePhoto: (PhotoCaptureSource _) {},
+            ),
+          ),
+        ),
+      );
+      await tester.drag(
+        find.byKey(TyrePositionEditorSheetKeys.scrollBody),
+        const Offset(0, -3000),
+      );
+      await tester.pumpAndSettle();
+      await save(tester, '09b_tyre_sheet_bottom_$lang');
+    });
+
     testWidgets('read from gauge $lang', skip: !enabled,
         (WidgetTester tester) async {
       await pump(

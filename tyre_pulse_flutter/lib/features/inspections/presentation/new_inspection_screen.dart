@@ -423,8 +423,8 @@ class _InspectionHeaderHero extends StatelessWidget {
     final TpPalette palette = TpPalette.of(context);
     return TpCard(
       key: NewInspectionScreenKeys.headerHero,
-      background: palette.primarySoft,
-      borderColor: palette.primary.withValues(alpha: 0.32),
+      // The normal card surface; the green icon tile is the accent
+      // (owner, 2026-11-29: no green-tinted header cards).
       padding: const EdgeInsets.all(TpSpace.lg),
       child: Row(
         children: <Widget>[

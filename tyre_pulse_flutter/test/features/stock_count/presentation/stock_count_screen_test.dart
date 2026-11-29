@@ -557,12 +557,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.captures, isEmpty, reason: 'undone: never sent');
     expect(
-      (tester
-              .widget<Container>(find.byKey(const Key('stock.dot.line-a')))
-              .decoration! as BoxDecoration)
-          .border,
-      isNotNull,
-      reason: 'back to "not counted today"',
+      find.byKey(const Key('stock.dot.line-a')),
+      findsNothing,
+      reason: 'back to "not counted today": no status on the line',
     );
 
     // Without Undo it is sent once the snackbar closes, with the mark.
@@ -705,10 +702,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      tester
-          .widget<ChoiceChip>(find.byKey(const Key('stock.filter.low')))
-          .selected,
-      isTrue,
+      find.byKey(const Key('stock.summary.reorder.selected')),
+      findsOneWidget,
     );
     expect(
       find.byKey(const Key('stock.item.line-c'), skipOffstage: false),

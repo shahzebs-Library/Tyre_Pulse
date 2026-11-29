@@ -248,5 +248,17 @@
     "whatIsWrong": "What is wrong",
     "descPlaceholder": "Describe the fault the operator reported",
     "submit": "Raise request"
+  },
+  "period": {
+    "label": "Period",
+    "today": "Today",
+    "week": "This week",
+    "month": "This month",
+    "quarter": "Last 3 months",
+    "custom": "Custom range",
+    "from": "From",
+    "to": "To",
+    "window": "{from} to {to}",
+    "capped": "Showing the first {max} records in this period. Choose a shorter period to see the rest."
   }
 }

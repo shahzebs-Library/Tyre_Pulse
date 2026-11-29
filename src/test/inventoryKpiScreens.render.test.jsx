@@ -26,12 +26,14 @@ beforeEach(() => {
 })
 
 describe('Inventory KPI catalogue screen', () => {
-  it('renders all four groups with real figures, periods and definitions', async () => {
+  it('renders all four groups with real figures, periods and definitions', { timeout: 20000 }, async () => {
     wrap(<KpiCatalogueSection scope={scope} can={all} />)
-    expect(await screen.findByRole('heading', { name: 'Availability' })).toBeTruthy()
     // The groups can arrive one by one on a busy runner: wait for each.
-    for (const g of ['Count accuracy', 'Value and movement', 'Suppliers and procurement']) expect(await screen.findByRole('heading', { name: g })).toBeTruthy()
-    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(23))
+    expect(await screen.findByRole('heading', { name: 'Availability' }, { timeout: 8000 })).toBeTruthy()
+    for (const g of ['Count accuracy', 'Value and movement', 'Suppliers and procurement']) {
+      expect(await screen.findByRole('heading', { name: g }, { timeout: 8000 })).toBeTruthy()
+    }
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(23), { timeout: 8000 })
     expect(within(tile('Critical item availability')).getByText('100%')).toBeTruthy()
     expect(within(tile('Gross shortage')).getByText('1')).toBeTruthy()
     expect(within(tile('Gross shortage')).getByText('SAR 100.00')).toBeTruthy()

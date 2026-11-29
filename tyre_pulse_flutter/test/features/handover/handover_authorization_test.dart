@@ -52,6 +52,10 @@ final class _FakeRepo implements HandoverRemoteRepository {
   }
 
   @override
+  Future<double?> latestEngineHours(String assetNo, {String? country}) async =>
+      null;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

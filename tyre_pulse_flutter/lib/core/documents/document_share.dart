@@ -2,14 +2,15 @@
 ///
 /// Spec labels are English, like the web. The driver notice box and the signed
 /// statements are in the driver's language; Arabic script needs a fallback
-/// font, fetched once (the PDF still renders without it).
+/// font, bundled with the app (assets/fonts, SIL Open Font License) so the
+/// paper prints offline.
 library;
 
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
+import 'package:printing/printing.dart' show Printing;
 import 'package:tyre_pulse/core/documents/charge_document.dart';
 import 'package:tyre_pulse/core/documents/document_pdf.dart';
 import 'package:tyre_pulse/core/documents/document_spec_support.dart';
@@ -62,15 +63,27 @@ Future<Map<String, Uint8List>> loadChargePhotos(
   return Map<String, Uint8List>.of(photos);
 }
 
+/// The bundled Noto Naskh Arabic (covers Arabic and Urdu script). Loaded
+/// from the app's own assets, never the network, so a phone without signal
+/// still prints the driver's language.
+const String arabicFontAsset = 'assets/fonts/NotoNaskhArabic-Regular.ttf';
+
+Future<pw.Font>? _arabicFont;
+
 Future<List<pw.Font>> _fallbackFonts() async {
   try {
-    final pw.Font arabic = await PdfGoogleFonts.notoNaskhArabicRegular()
-        .timeout(const Duration(seconds: 10));
+    final pw.Font arabic = await (_arabicFont ??= rootBundle
+        .load(arabicFontAsset)
+        .then((ByteData data) => pw.Font.ttf(data)));
     return <pw.Font>[arabic];
   } on Object {
+    _arabicFont = null;
     return const <pw.Font>[];
   }
 }
+
+/// The bundled fallback fonts, for callers that render a paper themselves.
+Future<List<pw.Font>> bundledPdfFallbackFonts() => _fallbackFonts();
 
 String _fileSafe(String value) =>
     value.replaceAll(RegExp(r'[^A-Za-z0-9 _-]'), ' ').trim();
@@ -140,29 +153,46 @@ Future<void> shareChargeNoticePdf(
 }
 
 /// Renders the Vehicle Handover Authorization for one `handover_reports` row.
+/// [photos] are embedded as thumbnails; [loadPhoto] fetches their bytes (a
+/// photo that does not load prints "Could not load" in its place).
 Future<Uint8List> buildHandoverAuthorizationPdf(
   Map<String, Object?> row, {
   required int photoCount,
   required List<List<String>> damageRows,
+  List<HandoverDocumentPhoto> photos = const <HandoverDocumentPhoto>[],
+  ChargePhotoLoader? loadPhoto,
   String? company,
   String? verifyOrigin,
   DateTime Function() clock = DateTime.now,
+  Future<List<pw.Font>> Function()? fontLoader,
 }) async {
   final Map<String, Object?> spec =
       await loadDocumentSpec(DocumentSpecAssets.handoverAuthorization);
+  final DateTime now = clock();
   final HandoverDocumentModel model = buildHandoverDocument(
     spec,
     row,
-    generatedAt: clock().toUtc().toIso8601String(),
+    generatedAt: now.toUtc().toIso8601String(),
     damageMarkCount: damageRows.length,
     photoCount: photoCount,
     damageRows: damageRows,
+    photos: photos,
+    now: now,
   );
+  final Future<List<pw.Font>> fonts = (fontLoader ?? _fallbackFonts)();
+  final List<String> refs = <String>[
+    for (final HandoverDocumentSection s in model.sections)
+      for (final HandoverDocumentPhoto p in s.photos) p.ref,
+  ];
+  final Map<String, Uint8List> bytes = loadPhoto == null || refs.isEmpty
+      ? <String, Uint8List>{}
+      : await loadChargePhotos(refs, loadPhoto);
   return renderHandoverPdf(
     model,
     company: company,
     verifyOrigin: verifyOrigin,
-    fontFallback: await _fallbackFonts(),
+    fontFallback: await fonts,
+    photoBytes: bytes,
   );
 }
 
@@ -171,12 +201,16 @@ Future<void> shareHandoverAuthorizationPdf(
   Map<String, Object?> row, {
   required int photoCount,
   required List<List<String>> damageRows,
+  List<HandoverDocumentPhoto> photos = const <HandoverDocumentPhoto>[],
+  ChargePhotoLoader? loadPhoto,
   String? verifyOrigin,
 }) async {
   final Uint8List bytes = await buildHandoverAuthorizationPdf(
     row,
     photoCount: photoCount,
     damageRows: damageRows,
+    photos: photos,
+    loadPhoto: loadPhoto,
     verifyOrigin: verifyOrigin,
   );
   await Printing.sharePdf(

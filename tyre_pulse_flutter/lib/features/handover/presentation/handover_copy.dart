@@ -7,12 +7,24 @@ import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_approval.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_damage_marker.dart';
+import 'package:tyre_pulse/features/handover/domain/handover_inspection.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_payload.dart';
+import 'package:tyre_pulse/features/handover/presentation/handover_full_copy.dart';
 
 String handoverTypeLabel(AppLocalizations l10n, HandoverType type) =>
     switch (type) {
       HandoverType.checkout => l10n.handoverTypeCheckout,
       HandoverType.checkin => l10n.handoverTypeCheckin,
+      _ => HandoverFullCopy.parse(l10n.handoverFullCopyCatalog).type(type),
+    };
+
+/// Tone for the receiver's decision badge.
+TpStatus handoverDecisionTone(HandoverReceiverDecision decision) =>
+    switch (decision) {
+      HandoverReceiverDecision.pending => TpStatus.warning,
+      HandoverReceiverDecision.accepted => TpStatus.ok,
+      HandoverReceiverDecision.acceptedWithNotes => TpStatus.info,
+      HandoverReceiverDecision.refused => TpStatus.critical,
     };
 
 String handoverConditionLabel(

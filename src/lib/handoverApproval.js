@@ -166,13 +166,13 @@ export function isRejected(row) {
  */
 export function statusSummary(row) {
   const st = String(row?.approval_status ?? '')
-  if (st === 'approved') return { tone: 'good', text: 'Closed' }
-  if (st === 'rejected') return { tone: 'bad', text: 'Sent back' }
-  if (st === 'pending_incharge') return { tone: 'warn', text: 'Waiting for the fleet incharge' }
-  if (st === 'pending_supervisor') return { tone: 'warn', text: 'Waiting for a supervisor' }
-  if (st === 'draft' && String(row?.review_note ?? '').trim()) return { tone: 'bad', text: 'Sent back for correction' }
-  if (st === 'draft') return { tone: 'muted', text: 'Draft' }
-  return { tone: 'muted', text: 'No sign-off needed' }
+  if (st === 'approved') return { key: 'approved', tone: 'good', text: 'Closed' }
+  if (st === 'rejected') return { key: 'rejected', tone: 'bad', text: 'Sent back' }
+  if (st === 'pending_incharge') return { key: 'pending_incharge', tone: 'warn', text: 'Waiting for the fleet incharge' }
+  if (st === 'pending_supervisor') return { key: 'pending_supervisor', tone: 'warn', text: 'Waiting for a supervisor' }
+  if (st === 'draft' && String(row?.review_note ?? '').trim()) return { key: 'sent_back', tone: 'bad', text: 'Sent back for correction' }
+  if (st === 'draft') return { key: 'draft', tone: 'muted', text: 'Draft' }
+  return { key: 'none', tone: 'muted', text: 'No sign-off needed' }
 }
 
 // Small internal helper so every public fn accepts the same { role, isSuperAdmin } opts.

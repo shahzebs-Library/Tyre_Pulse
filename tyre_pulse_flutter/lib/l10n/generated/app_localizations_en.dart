@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -3205,109 +3206,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String driverWsTerm(String term) {
-    String _temp0 = intl.Intl.selectLogic(
-      term,
-      {
-        'create_driver': 'Add verified driver',
-        'link_account': 'Link login account',
-        'assign_team': 'Assign team and vehicle',
-        'create_fine': 'Issue traffic fine',
-        'link_record': 'Link work record',
-        'respond_fine': 'Review and sign',
-        'review_fine': 'Review response / payment',
-        'correct_fine': 'Correct fine',
-        'reassign_fine': 'Reassign fine',
-        'direct_payment': 'I will pay directly',
-        'already_paid': 'Already paid',
-        'dispute': 'Dispute / incorrect assignment',
-        'company_recovery': 'Request company payment / recovery',
-        'instalments': 'Request instalments',
-        'approve': 'Approve request',
-        'return': 'Return to driver',
-        'payment': 'Record verified payment',
-        'cancel': 'Cancel fine',
-        'reopen': 'Reopen',
-        'open': 'Open',
-        'settled': 'Settled',
-        'cancelled': 'Cancelled',
-        'awaiting_response': 'Awaiting response',
-        'submitted': 'Response submitted',
-        'returned': 'Returned to driver',
-        'approved': 'Approved',
-        'driver_documents': 'Driver documents',
-        'driver_training': 'Driver training',
-        'driver_coaching': 'Driver coaching',
-        'driver_safety_events': 'Driver safety events',
-        'driver_expenses': 'Driver expenses',
-        'tyre_records': 'Tyre records',
-        'accidents': 'Accidents',
-        'wo_tasks': 'Work order tasks',
-        'checklist_submissions': 'Checklist submissions',
-        'odometer_logs': 'Odometer readings',
-        'wash_records': 'Wash records',
-        'other': '',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(term, {
+      'create_driver': 'Add verified driver',
+      'link_account': 'Link login account',
+      'assign_team': 'Assign team and vehicle',
+      'create_fine': 'Issue traffic fine',
+      'link_record': 'Link work record',
+      'respond_fine': 'Review and sign',
+      'review_fine': 'Review response / payment',
+      'correct_fine': 'Correct fine',
+      'reassign_fine': 'Reassign fine',
+      'direct_payment': 'I will pay directly',
+      'already_paid': 'Already paid',
+      'dispute': 'Dispute / incorrect assignment',
+      'company_recovery': 'Request company payment / recovery',
+      'instalments': 'Request instalments',
+      'approve': 'Approve request',
+      'return': 'Return to driver',
+      'payment': 'Record verified payment',
+      'cancel': 'Cancel fine',
+      'reopen': 'Reopen',
+      'open': 'Open',
+      'settled': 'Settled',
+      'cancelled': 'Cancelled',
+      'awaiting_response': 'Awaiting response',
+      'submitted': 'Response submitted',
+      'returned': 'Returned to driver',
+      'approved': 'Approved',
+      'driver_documents': 'Driver documents',
+      'driver_training': 'Driver training',
+      'driver_coaching': 'Driver coaching',
+      'driver_safety_events': 'Driver safety events',
+      'driver_expenses': 'Driver expenses',
+      'tyre_records': 'Tyre records',
+      'accidents': 'Accidents',
+      'wo_tasks': 'Work order tasks',
+      'checklist_submissions': 'Checklist submissions',
+      'odometer_logs': 'Odometer readings',
+      'wash_records': 'Wash records',
+      'other': '',
+    });
     return '$_temp0';
   }
 
   @override
   String driverWsRecordField(String field) {
-    String _temp0 = intl.Intl.selectLogic(
-      field,
-      {
-        'country': 'Country',
-        'site': 'Site',
-        'asset_no': 'Asset number',
-        'driver_name': 'Driver name',
-        'title': 'Title',
-        'doc_type': 'Document type',
-        'doc_number': 'Document number',
-        'expiry_date': 'Expiry date',
-        'course_name': 'Course name',
-        'result': 'Result',
-        'completed_date': 'Completed date',
-        'coaching_status': 'Coaching status',
-        'period': 'Period',
-        'event_type': 'Event type',
-        'severity': 'Severity',
-        'event_at': 'Event time',
-        'category': 'Category',
-        'amount': 'Amount',
-        'currency': 'Currency',
-        'expense_date': 'Expense date',
-        'status': 'Status',
-        'incident_date': 'Incident date',
-        'accident_type': 'Accident type',
-        'due_date': 'Due date',
-        'created_at': 'Created at',
-        'reading_date': 'Reading date',
-        'odometer_km': 'Odometer (km)',
-        'wash_date': 'Wash date',
-        'template_name': 'Checklist name',
-        'approval_status': 'Approval status',
-        'brand': 'Brand',
-        'serial_no': 'Serial number',
-        'issue_date': 'Issue date',
-        'qty': 'Quantity',
-        'cost_per_tyre': 'Cost per tyre',
-        'other': '',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'country': 'Country',
+      'site': 'Site',
+      'asset_no': 'Asset number',
+      'driver_name': 'Driver name',
+      'title': 'Title',
+      'doc_type': 'Document type',
+      'doc_number': 'Document number',
+      'expiry_date': 'Expiry date',
+      'course_name': 'Course name',
+      'result': 'Result',
+      'completed_date': 'Completed date',
+      'coaching_status': 'Coaching status',
+      'period': 'Period',
+      'event_type': 'Event type',
+      'severity': 'Severity',
+      'event_at': 'Event time',
+      'category': 'Category',
+      'amount': 'Amount',
+      'currency': 'Currency',
+      'expense_date': 'Expense date',
+      'status': 'Status',
+      'incident_date': 'Incident date',
+      'accident_type': 'Accident type',
+      'due_date': 'Due date',
+      'created_at': 'Created at',
+      'reading_date': 'Reading date',
+      'odometer_km': 'Odometer (km)',
+      'wash_date': 'Wash date',
+      'template_name': 'Checklist name',
+      'approval_status': 'Approval status',
+      'brand': 'Brand',
+      'serial_no': 'Serial number',
+      'issue_date': 'Issue date',
+      'qty': 'Quantity',
+      'cost_per_tyre': 'Cost per tyre',
+      'other': '',
+    });
     return '$_temp0';
   }
 
   @override
   String driverWsEvidenceKind(String kind) {
-    String _temp0 = intl.Intl.selectLogic(
-      kind,
-      {
-        'payment': 'Payment receipt',
-        'supporting': 'Supporting photo',
-        'notice': 'Official notice',
-        'other': '',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'payment': 'Payment receipt',
+      'supporting': 'Supporting photo',
+      'notice': 'Official notice',
+      'other': '',
+    });
     return '$_temp0';
   }
 
@@ -4932,7 +4924,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String accRegisterClaimConfirm(
-      String claimNo, String insurer, String policyNo) {
+    String claimNo,
+    String insurer,
+    String policyNo,
+  ) {
     return 'Claim $claimNo for $insurer under policy $policyNo will be registered on the case. This cannot be undone from the app.';
   }
 
@@ -5430,8 +5425,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           '$count fleet results · search asset, fleet, plate, type, make, model or site',
-      one:
-          '1 fleet result · search asset, fleet, plate, type, make, model or site',
+      one: '1 fleet result · search asset, fleet, plate, type, make, model or site',
     );
     return '$_temp0';
   }
@@ -8847,7 +8841,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String approvalsBulkResultMessage(
-      int approved, int skipped, int decided, int failed) {
+    int approved,
+    int skipped,
+    int decided,
+    int failed,
+  ) {
     return 'Approved: $approved\nSkipped, tyre readings incomplete: $skipped\nAlready decided by someone else: $decided\nFailed: $failed';
   }
 
@@ -8945,7 +8943,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String driverChargeInstalmentLine(
-      String month, String amount, String status) {
+    String month,
+    String amount,
+    String status,
+  ) {
     return '$month: $amount ($status)';
   }
 
@@ -10712,4 +10713,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workOrderStatusWaitingParts => 'Waiting for parts';
+
+  @override
+  String get handoverFullCopyCatalog =>
+      'typeTitle=What kind of handover?~type_shift_change=Shift change~type_reassignment=Driver to driver~type_to_workshop=To workshop~type_from_workshop=From workshop~type_site_transfer=Site transfer~type_yard_in=Yard in~type_yard_out=Yard out~type_checkout=Check-out~type_checkin=Check-in~hint_shift_change=Day and night drivers swap the same vehicle~hint_reassignment=The vehicle moves to a new driver~hint_to_workshop=The driver leaves the vehicle at the workshop~hint_from_workshop=The workshop returns the vehicle after repair~hint_site_transfer=The vehicle moves to another site~hint_yard_in=The vehicle is parked in the yard~hint_yard_out=The vehicle leaves the yard~shift=Shift~shift_day=Day~shift_night=Night~needShift=Choose the day or night shift.~toSite=To site~toSiteHint=Site the vehicle is going to~needToSite=Choose the site the vehicle is going to.~people=Drivers~giverLabel=Handing over (giver)~receiverLabel=Taking over (receiver)~step_vehicle=Vehicle~step_previous=Previous shift~step_meters=Meters~step_checklist=Walk-around~step_equipment=Equipment~step_documents=Documents~step_damage=Damage~step_outcome=Outcome~step_signatures=Signatures~step_review=Review~stepOf=Step %i% of %n%~prevTitle=Left by the last driver~prevLoading=Checking the last handover...~prevNone=No earlier handover for this vehicle.~prevUnavailable=The last handover cannot be shown on this server yet. You can continue.~prevOffline=You are offline, so the last handover cannot be checked. You can continue.~prevFailed=The last handover could not be loaded. You can continue.~prevRetry=Try again~prevNeedVehicle=Choose a vehicle first.~prevBy=Handed over by %name%~prevAt=On %date%~prevUnfit=The last driver marked this vehicle unfit to drive.~prevDefects=Defects reported~prevDamage=Damage on record~prevDamageCount=%n% damage marks~prevReadings=Last readings~prevNoIssues=No defects or damage were reported.~prevNotes=Notes~prevReviewed=I reviewed these issues~needReviewed=Tick that you reviewed what the last driver reported.~adblue=AdBlue (%)~invalidAdblue=AdBlue must be a number from 0 to 100.~meterLower=Cannot be lower than the last reading (%v%).~lastReading=Last reading: %v%~checkIntro=Mark each item. A defect needs a photo and a note.~checklistFor=Checklist for: %c%~class_general=Truck~class_mixer=Mixer~class_pump=Concrete pump~check_ok=OK~check_defect=Defect~check_na=N/A~checkProgress=%d% of %n% checked~needAllChecks=Mark every walk-around item.~defectNeedsPhoto=Add a photo for each defect.~defectNeedsNote=Describe each defect.~defectNote=What is wrong?~defectPhoto=Add photo~defectPhotoAdded=Photo added~defectPhotoRetake=Retake photo~ci_tyres_wheel_nuts=Tyres and wheel nuts~ci_lights_indicators=Lights and indicators~ci_mirrors=Mirrors~ci_glass_wipers=Glass and wipers~ci_brakes_air=Brakes and air leaks~ci_fluids_leaks=Fluid levels and leaks~ci_horn=Horn~ci_seat_belt=Seat belt~ci_exhaust_smoke=Exhaust smoke~ci_body_load=Body and load~ci_drum=Drum~ci_chute_pins=Chute and pins~ci_travel_latch=Drum travel latch~ci_water_tank_pump=Water tank and pump~ci_hydraulics_pto=Hydraulics and PTO~ci_boom=Boom~ci_outriggers=Outriggers~ci_hoses_clamps=Hoses and clamps~ci_remote=Remote control~equipIntro=Check what is on the vehicle.~eq_fire_extinguisher=Fire extinguisher~eq_first_aid_kit=First aid kit~eq_warning_triangle=Warning triangle~eq_jack=Jack~eq_spare_tyre=Spare tyre~eq_wheel_spanner=Wheel spanner~eq_keys=Keys~eq_fuel_card=Fuel card~eq_radio_tablet=Radio or tablet~present=Present~missing=Missing~count=Count~expiry=Expiry date~pickDate=Pick date~expired=Expired~docIntro=Which documents are in the vehicle?~doc_registration=Registration (istimara)~doc_insurance=Insurance~doc_operating_card=Operating card~doc_driver_card=Driver card~carried=In vehicle~notCarried=Not in vehicle~damageIntro=Mark the damage you see. Say if it was already on record.~carriedOver=Already on record~newDamage=New~markCarried=Already on record before this handover~fitTitle=Is the vehicle fit to drive?~fit=Fit to drive~unfit=Unfit to drive~needFit=Choose fit or unfit to drive.~unfitWarn=Supervisors are alerted that this vehicle is unfit to drive.~sigIntro=After you submit, the giver and the receiver sign the saved handover. Signing needs a connection.~sigGiver=Giver signs first~sigReceiver=Receiver signs second~sigWitness=If one driver is not here, a supervisor signs for them as a witness on the saved handover.~reviewDefects=Defects~reviewEquipmentMissing=Missing equipment~reviewDocsMissing=Documents not in vehicle~reviewFit=Fit to drive~reviewReviewed=Previous issues reviewed~yes=Yes~no=No~none=None~recvTitle=Your decision~recvIntro=Check the vehicle, then accept or refuse the handover.~accept=Accept~acceptNotes=Accept with notes~refuse=Refuse~recvNote=Your notes~recvReason=Why are you refusing?~needReason=Give a reason for refusing.~needNote=Add your notes.~recvReviewed=I reviewed what the last driver reported~recvSend=Send decision~recvDone=Your decision is saved.~recvFailed=Your decision could not be saved. Try again.~recvUnavailable=Accepting a handover is not available on this server yet.~recvOffline=You are offline. Connect to send your decision.~recvForbidden=Only the receiving driver, the account that signed for them, or a supervisor can decide.~recvAlready=This handover was already decided.~decisionLabel=Receiver~decision_pending=Waiting for receiver~decision_accepted=Accepted~decision_accepted_with_notes=Accepted with notes~decision_refused=Refused~receiverNoteLabel=Receiver note~photosWaiting=%n% photos waiting to upload~photosWaitingOne=1 photo waiting to upload~recordsWaiting=%n% handovers waiting to send~recordsWaitingOne=1 handover waiting to send~savedPhotosLater=The handover is saved. %n% photos will upload when the connection allows.~detailChecklist=Walk-around~detailEquipment=Equipment~detailDocuments=Documents~notChecked=Not checked~offlineBanner=You are offline. The handover is kept on this phone and sent when you reconnect.~odometerJump=The odometer is %v% km above the last reading. Check it before you continue.~unfitNeedsNote=Explain in the notes why the vehicle is not fit to drive.~equipUnanswered=Mark every equipment item as present or missing.~keysCount=Enter how many keys were handed over.~docsUnanswered=Mark every document as in the vehicle or not.~toSiteSame=The site the vehicle moves to must be different from its current site.~photosRefused=%a%: the server refused %n% photos. They are kept on this phone. Ask a supervisor to check this handover.~photosRefusedOne=%a%: the server refused 1 photo. It is kept on this phone. Ask a supervisor to check this handover.~recvNotSignedYet=The driver handing over has not signed yet. You can decide after they sign.~savedNotOpened=The handover is saved. It will appear in your handovers in a moment. Open it there to collect both signatures.~meterBelowRegister=Cannot be lower than the fleet register reading (%v%).~savedTitle=Handover saved';
 }

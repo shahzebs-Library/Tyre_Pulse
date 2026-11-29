@@ -25,6 +25,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/network/supabase_gateway.dart';
 import 'package:tyre_pulse/core/network/supabase_tables.dart';
+import 'package:tyre_pulse/features/handover/domain/handover_damage_marker.dart';
+import 'package:tyre_pulse/features/handover/domain/handover_inspection.dart';
+import 'package:tyre_pulse/features/handover/domain/handover_late_photos.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_payload.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_record.dart';
 
@@ -119,6 +122,88 @@ abstract interface class HandoverRemoteRepository {
   /// (`driver_account_links`), or null. Null only means the screen asks for
   /// the on-behalf confirmation; the server decides.
   Future<String?> myLinkedDriverId(String userId);
+
+  /// The latest engine-hours reading of [assetNo] (`engine_hours_logs`), or
+  /// null when there is none or it cannot be read. Never throws: the wizard
+  /// only uses it to refuse an hour meter below what is on record.
+  Future<double?> latestEngineHours(String assetNo, {String? country});
+
+  /// What the last handover of [assetNo] left behind, through
+  /// `get_vehicle_open_handover_issues`. Never throws: a server without that
+  /// function, or no connection, comes back as a status the wizard explains.
+  Future<HandoverOpenIssuesResult> openIssues(String assetNo);
+
+  /// The receiver's accept / accept-with-notes / refuse, through
+  /// `decide_handover_receipt`. Never throws: a refusal, a missing function or
+  /// no connection all come back as [HandoverReceiptResult.reason].
+  Future<HandoverReceiptResult> decideReceipt(HandoverReceiptInput input);
+
+  /// Writes photo references that finished uploading AFTER the row was
+  /// saved, onto the row created under [clientUuid]. Throws
+  /// [SupabaseFailure] on failure (for example once the record is signed and
+  /// frozen) so the caller keeps the photos queued.
+  Future<void> attachPhotos({
+    required String clientUuid,
+    required List<String> photos,
+    required List<HandoverDamageMarker> damages,
+    required List<HandoverCheckEntry> checklist,
+  });
+}
+
+/// How a [HandoverRemoteRepository.openIssues] read ended.
+enum HandoverOpenIssuesStatus {
+  /// Read fine; [HandoverOpenIssuesResult.issues] may still be null when the
+  /// vehicle has no earlier handover.
+  loaded,
+
+  /// The server does not have the function yet.
+  unavailable,
+
+  /// No connection.
+  offline,
+
+  /// Anything else; the wizard lets the driver continue.
+  failed,
+}
+
+final class HandoverOpenIssuesResult {
+  const HandoverOpenIssuesResult(this.status, [this.issues]);
+  final HandoverOpenIssuesStatus status;
+  final HandoverOpenIssues? issues;
+}
+
+final class HandoverReceiptInput {
+  const HandoverReceiptInput({
+    required this.handoverId,
+    required this.decision,
+    this.note,
+    this.reviewedOpenIssues = false,
+  });
+  final String handoverId;
+  final HandoverReceiverDecision decision;
+  final String? note;
+  final bool reviewedOpenIssues;
+
+  Map<String, Object?> toParams() => <String, Object?>{
+        'p_id': handoverId,
+        'p_decision': decision.key,
+        'p_note': (note ?? '').trim().isEmpty ? null : note!.trim(),
+        'p_reviewed_open_issues': reviewedOpenIssues,
+      };
+}
+
+final class HandoverReceiptResult {
+  const HandoverReceiptResult({required this.ok, this.reason, this.message});
+
+  final bool ok;
+
+  /// The server's reason code (`reason_required`, `forbidden`,
+  /// `already_decided`, `review_open_issues`, ...) or `unavailable` /
+  /// `offline` / `failed` from the client.
+  final String? reason;
+
+  /// A user-safe sentence for a client-side failure, when there is one.
+  final String? message;
 }
 
 /// A driver from the register.
@@ -229,56 +314,252 @@ final class SupabaseHandoverRemoteRepository
     required HandoverPayload payload,
     required String clientUuid,
   }) async {
-    final Map<String, Object?> row = <String, Object?>{
-      ...payload.toRow(),
-      'client_uuid': clientUuid,
-    };
-    Future<void> write(Map<String, Object?> values) => guard<void>(() async {
-          await _client.from(SupabaseTables.handoverReports).upsert(
-                values,
-                onConflict: 'client_uuid',
-                ignoreDuplicates: true,
-              );
-        });
-    try {
-      await write(row);
-    } on SupabaseFailure catch (failure) {
-      // A server without the authorization-paper migration does not know the
-      // driver id / hour meter / site columns and fails the WHOLE insert.
-      // Retry once without them rather than leaving the handover stuck.
-      final bool hasAuthKeys =
-          HandoverPayload.authorizationKeys.any(row.containsKey);
-      if (failure.cause != SupabaseFailureCause.schemaMismatch ||
-          !hasAuthKeys) {
-        rethrow;
+    final Map<String, Object?> full = payload.toRow();
+    final Map<String, Object?> legacy = HandoverPayload.legacyRow(full);
+    final Object? legacySignature = full['signature_url'];
+    final bool hasLegacySignature =
+        legacySignature != null && '$legacySignature'.trim().isNotEmpty;
+    Map<String, Object?> withoutAuth(Map<String, Object?> row) =>
+        <String, Object?>{
+          for (final MapEntry<String, Object?> e in row.entries)
+            if (!HandoverPayload.authorizationKeys.contains(e.key))
+              e.key: e.value,
+        };
+
+    // Each step runs only when the previous one failed on a column the
+    // server does not know, newest server first:
+    //  1. everything;
+    //  2. without the full-handover columns (20261128150000 not applied);
+    //  3. without the authorization-paper columns too (20261126171000 not
+    //     applied). That server cannot collect the two drivers' signatures,
+    //     so an unsigned paper would reach the supervisor as if signed: only
+    //     a row that carries the legacy signature may take this step.
+    final List<Map<String, Object?>> rows = <Map<String, Object?>>[
+      full,
+      legacy,
+      if (HandoverPayload.authorizationKeys.any(legacy.containsKey) &&
+          hasLegacySignature)
+        withoutAuth(legacy),
+    ];
+    SupabaseFailure? last;
+    for (final Map<String, Object?> row in rows) {
+      try {
+        await _upsertByClientUuid(row, clientUuid);
+        return;
+      } on SupabaseFailure catch (failure) {
+        last = failure;
+        if (failure.cause == SupabaseFailureCause.onConflictInferenceFailed) {
+          break; // client_uuid exists but has no unique index yet.
+        }
+        if (failure.cause != SupabaseFailureCause.schemaMismatch) rethrow;
+        if (_mentionsClientUuid(failure)) break;
       }
-      // That server cannot collect the two drivers' signatures either, so an
-      // unsigned paper would reach the supervisor as if it were signed.
-      // Refuse instead; the draft stays on the phone and goes through once
-      // the server update is installed.
-      final Object? legacySignature = row['signature_url'];
-      if (legacySignature == null || '$legacySignature'.trim().isEmpty) {
-        rethrow;
+    }
+    // The server has no usable `client_uuid` yet (every phone handover failed
+    // on this before 20261128150000). Write once, keyed on the handover's own
+    // stable identity instead: the same device user, vehicle and handover
+    // time can only ever be this one submission.
+    final SupabaseFailure failure = last!;
+    if (!_mentionsClientUuid(failure) &&
+        failure.cause != SupabaseFailureCause.onConflictInferenceFailed) {
+      throw failure;
+    }
+    for (final Map<String, Object?> row in rows.skip(1)) {
+      try {
+        await _insertOnce(row);
+        return;
+      } on SupabaseFailure catch (next) {
+        if (next.cause != SupabaseFailureCause.schemaMismatch) rethrow;
       }
-      await write(<String, Object?>{
-        for (final MapEntry<String, Object?> e in row.entries)
-          if (!HandoverPayload.authorizationKeys.contains(e.key))
-            e.key: e.value,
+    }
+    throw failure;
+  }
+
+  Future<void> _upsertByClientUuid(
+    Map<String, Object?> row,
+    String clientUuid,
+  ) =>
+      guard<void>(() async {
+        await _client.from(SupabaseTables.handoverReports).upsert(
+          <String, Object?>{...row, 'client_uuid': clientUuid},
+          onConflict: 'client_uuid',
+          ignoreDuplicates: true,
+        );
       });
+
+  Future<void> _insertOnce(Map<String, Object?> row) => guard<void>(() async {
+        final Object? createdBy = row['created_by'];
+        if (createdBy != null) {
+          final List<Map<String, dynamic>> existing = await _client
+              .from(SupabaseTables.handoverReports)
+              .select('id')
+              .eq('created_by', '$createdBy')
+              .eq('asset_no', '${row['asset_no']}')
+              .eq('handover_at', '${row['handover_at']}')
+              .limit(1);
+          if (existing.isNotEmpty) return; // An earlier attempt landed.
+        }
+        await _client.from(SupabaseTables.handoverReports).insert(row);
+      });
+
+  static bool _mentionsClientUuid(SupabaseFailure failure) =>
+      (failure.rawMessage ?? '').toLowerCase().contains('client_uuid');
+
+  @override
+  Future<void> attachPhotos({
+    required String clientUuid,
+    required List<String> photos,
+    required List<HandoverDamageMarker> damages,
+    required List<HandoverCheckEntry> checklist,
+  }) async {
+    // Read the row as stored and fill only the photo references that are
+    // still empty: after signing the server refuses any other change to
+    // checklist / defects / damages, and refuses a shorter photos list.
+    Future<Map<String, dynamic>?> read(String columns) =>
+        guard<Map<String, dynamic>?>(
+          () => _client
+              .from(SupabaseTables.handoverReports)
+              .select(columns)
+              .eq('client_uuid', clientUuid)
+              .maybeSingle(),
+        );
+    Map<String, dynamic>? stored;
+    try {
+      stored = await read('photos,damages,checklist,defects');
+    } on SupabaseFailure catch (failure) {
+      if (failure.cause != SupabaseFailureCause.schemaMismatch ||
+          _mentionsClientUuid(failure)) {
+        rethrow;
+      }
+      // A server before the full handover: no checklist / defects columns.
+      stored = await read('photos,damages');
+    }
+    if (stored == null) return;
+    final Map<String, Object?> values = latePhotoUpdate(
+      stored: Map<String, Object?>.from(stored),
+      photos: photos,
+      damages: damages,
+      checklist: checklist,
+    );
+    if (values.isEmpty) return;
+    await guard<void>(() async {
+      await _client
+          .from(SupabaseTables.handoverReports)
+          .update(values)
+          .eq('client_uuid', clientUuid);
+    });
+  }
+
+  @override
+  Future<double?> latestEngineHours(String assetNo, {String? country}) async {
+    final String asset = assetNo.trim();
+    if (asset.isEmpty) return null;
+    try {
+      final List<Map<String, dynamic>> rows =
+          await guard<List<Map<String, dynamic>>>(() {
+        PostgrestFilterBuilder<List<Map<String, dynamic>>> q = _client
+            .from(SupabaseTables.engineHoursLogs)
+            .select('engine_hours')
+            .eq('asset_no', asset);
+        final String c = (country ?? '').trim();
+        if (c.isNotEmpty && c != 'All') q = q.eq('country', c);
+        return q.order('reading_date', ascending: false).limit(1);
+      });
+      final Object? h = rows.isEmpty ? null : rows.first['engine_hours'];
+      return h is num && h > 0 ? h.toDouble() : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<HandoverOpenIssuesResult> openIssues(String assetNo) async {
+    final String asset = assetNo.trim();
+    if (asset.isEmpty) {
+      return const HandoverOpenIssuesResult(HandoverOpenIssuesStatus.loaded);
+    }
+    try {
+      final Object? result = await guard<Object?>(
+        () => _client.rpc<Object?>(
+          'get_vehicle_open_handover_issues',
+          params: <String, Object?>{'p_asset_no': asset},
+        ),
+      );
+      return HandoverOpenIssuesResult(
+        HandoverOpenIssuesStatus.loaded,
+        HandoverOpenIssues.fromJson(result),
+      );
+    } on SupabaseFailure catch (failure) {
+      return HandoverOpenIssuesResult(
+        switch (failure.cause) {
+          SupabaseFailureCause.schemaMismatch =>
+            HandoverOpenIssuesStatus.unavailable,
+          SupabaseFailureCause.offline ||
+          SupabaseFailureCause.timeout =>
+            HandoverOpenIssuesStatus.offline,
+          _ => HandoverOpenIssuesStatus.failed,
+        },
+      );
+    } on Object {
+      return const HandoverOpenIssuesResult(HandoverOpenIssuesStatus.failed);
+    }
+  }
+
+  @override
+  Future<HandoverReceiptResult> decideReceipt(
+    HandoverReceiptInput input,
+  ) async {
+    try {
+      final Object? result = await guard<Object?>(
+        () => _client.rpc<Object?>(
+          'decide_handover_receipt',
+          params: input.toParams(),
+        ),
+      );
+      if (result is Map && result['ok'] == true) {
+        return const HandoverReceiptResult(ok: true);
+      }
+      return HandoverReceiptResult(
+        ok: false,
+        reason: result is Map ? '${result['reason'] ?? 'failed'}' : 'failed',
+      );
+    } on SupabaseFailure catch (failure) {
+      return HandoverReceiptResult(
+        ok: false,
+        reason: switch (failure.cause) {
+          SupabaseFailureCause.schemaMismatch => 'unavailable',
+          SupabaseFailureCause.offline ||
+          SupabaseFailureCause.timeout =>
+            'offline',
+          _ => 'failed',
+        },
+        message: failure.error.message,
+      );
+    } on Object {
+      return const HandoverReceiptResult(ok: false, reason: 'failed');
     }
   }
 
   /// Runs [read] with the authorization columns, and once more with the
   /// legacy list when the server has not had that migration applied.
+  /// Tries the newest column list first and steps back one migration at a
+  /// time (full handover, then the authorization paper) on a server that
+  /// does not have those columns yet.
   Future<T> _withColumns<T>(Future<T> Function(String columns) read) async {
-    try {
-      return await guard<T>(
-        () => read('$handoverRecordColumns,$handoverAuthorizationColumns'),
-      );
-    } on SupabaseFailure catch (failure) {
-      if (failure.cause != SupabaseFailureCause.schemaMismatch) rethrow;
-      return guard<T>(() => read(handoverRecordColumns));
+    const List<String> lists = <String>[
+      '$handoverRecordColumns,$handoverAuthorizationColumns,'
+          '$handoverFullColumns',
+      '$handoverRecordColumns,$handoverAuthorizationColumns',
+      handoverRecordColumns,
+    ];
+    for (int i = 0; i < lists.length - 1; i++) {
+      try {
+        return await guard<T>(() => read(lists[i]));
+      } on SupabaseFailure catch (failure) {
+        if (failure.cause != SupabaseFailureCause.schemaMismatch) rethrow;
+      }
     }
+    return guard<T>(() => read(lists.last));
   }
 
   @override

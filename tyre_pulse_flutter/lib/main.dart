@@ -57,6 +57,7 @@ import 'package:tyre_pulse/features/fleet_supervisor/'
 import 'package:tyre_pulse/features/fleet_verification/fleet_verification_sync_binding.dart';
 import 'package:tyre_pulse/features/handover/'
     'handover_screen_registrations.dart';
+import 'package:tyre_pulse/features/handover/handover_sync_binding.dart';
 import 'package:tyre_pulse/features/home/home_screen_registrations.dart';
 import 'package:tyre_pulse/features/inspections/'
     'inspections_screen_registrations.dart';
@@ -453,11 +454,13 @@ class TyrePulseApp extends ConsumerWidget {
             child: WorkforceSyncBinding(
               child: PhysicalOutboxSyncBinding(
                 child: FleetVerificationSyncBinding(
-                  child: PhotoRetryBinding(
-                    // The first-run intro lies over whatever the router
-                    // shows; it never decides where the app goes.
-                    child: TpIntroGate(
-                      child: child ?? const SizedBox.shrink(),
+                  child: HandoverSyncBinding(
+                    child: PhotoRetryBinding(
+                      // The first-run intro lies over whatever the router
+                      // shows; it never decides where the app goes.
+                      child: TpIntroGate(
+                        child: child ?? const SizedBox.shrink(),
+                      ),
                     ),
                   ),
                 ),

@@ -10,6 +10,8 @@
  */
 
 /** Parse a value to a finite number, or null when it isn't numeric. */
+import { handoverDirection } from './handoverChecklist'
+
 export function toFiniteNumber(v) {
   if (v === '' || v == null) return null
   const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/[^0-9.\-]/g, ''))
@@ -61,7 +63,9 @@ export function summariseHandovers(rows = []) {
     const asset = r?.asset_no != null ? String(r.asset_no).trim() : ''
     if (asset) assets.add(asset)
 
-    const type = r?.handover_type
+    // Full handover types count by direction (driver takes the vehicle =
+    // check-out, driver leaves it = check-in), as legacyTypeFor stores them; unknown types count in neither.
+    const type = handoverDirection(r?.handover_type)
     if (type === 'checkout') checkoutCount++
     else if (type === 'checkin') checkinCount++
 

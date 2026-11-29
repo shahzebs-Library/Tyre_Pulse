@@ -96,6 +96,14 @@
       "link": "https://www.openstreetmap.org/?mlat=<lat>&mlon=<lng>#map=17/<lat>/<lng>"
     },
     {
+      "key": "notes",
+      "type": "notes",
+      "title": "Notes",
+      "column": "notes",
+      "note": "What the handing driver wrote, including the reason when the vehicle is marked unfit to drive.",
+      "empty_text": "No notes recorded."
+    },
+    {
       "key": "driver_signatures",
       "type": "signatures",
       "title": "Driver Signatures",

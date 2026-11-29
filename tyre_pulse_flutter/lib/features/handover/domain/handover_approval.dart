@@ -492,3 +492,21 @@ HandoverStatusSummary statusSummary(HandoverApprovalLike? submission) {
     text: 'No sign-off needed',
   );
 }
+
+/// Roles that may record the receiver's decision for someone else.
+///
+/// #mirror: SQL `decide_handover_receipt` allows `to_driver_id = auth.uid()
+/// OR to_signed_by = auth.uid() OR app_is_elevated()`, and `app_is_elevated()`
+/// is Admin / Manager / Director.
+const List<String> kHandoverReceiptElevatedRoles = <String>[
+  'Admin',
+  'Manager',
+  'Director',
+];
+
+/// True when [role] is one of [kHandoverReceiptElevatedRoles].
+bool canRecordReceiptForOthers(Object? role) {
+  final String r = normaliseHandoverRole(role);
+  return kHandoverReceiptElevatedRoles
+      .any((String e) => normaliseHandoverRole(e) == r);
+}

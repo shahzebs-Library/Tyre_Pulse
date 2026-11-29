@@ -20,8 +20,28 @@ import {
   newMarker, normalizeMarker, numberMarks, markCountByView, percentFromClick,
 } from '../../lib/vehicleHandoverMarks'
 import { safeHref } from '../../lib/safeUrl'
+import { useLanguage } from '../../contexts/LanguageContext'
+
+/** Translated side / damage-type / level names; unknown tokens keep the engine's English. */
+function useMarkerText() {
+  const { t, isRTL } = useLanguage()
+  const m = (k, v) => t(`handover.marker.${k}`, v)
+  const pick = (group, key, fallback) => {
+    const path = `handover.marker.${group}.${key}`
+    const r = key ? t(path) : ''
+    return r && r !== path ? r : fallback
+  }
+  return {
+    m,
+    isRTL,
+    side: (v) => pick('views', v, viewName(v)),
+    type: (v) => pick('types', v, damageTypeName(v)),
+    level: (v) => pick('levels', v, levelName(v)),
+  }
+}
 
 function MarkerPin({ mark, selected, onSelect, readOnly }) {
+  const tx = useMarkerText()
   const common = {
     className: `vhm-pin vhm-lv-${mark.level}${selected ? ' on' : ''}`,
     style: { left: `${mark.x}%`, top: `${mark.y}%` },
@@ -32,7 +52,7 @@ function MarkerPin({ mark, selected, onSelect, readOnly }) {
     <button
       type="button"
       {...common}
-      aria-label={`Marker ${mark.number}: ${damageTypeName(mark.type)}, ${levelName(mark.level)}`}
+      aria-label={tx.m('pin', { n: mark.number, type: tx.type(mark.type), level: tx.level(mark.level) })}
       onClick={(e) => { e.stopPropagation(); onSelect(mark.id) }}
     >
       {mark.number}
@@ -42,6 +62,8 @@ function MarkerPin({ mark, selected, onSelect, readOnly }) {
 
 export default function HandoverDamageMarker({ stem, views, marks = [], onChange = null, compact = false }) {
   const readOnly = typeof onChange !== 'function'
+  const tx = useMarkerText()
+  const { m: mt } = tx
   const viewList = useMemo(() => (views && views.length ? views : ['front', 'rear', 'left', 'right', 'top']), [views])
   const numbered = useMemo(() => numberMarks(marks), [marks])
   const counts = useMemo(() => markCountByView(marks), [marks])
@@ -73,12 +95,12 @@ export default function HandoverDamageMarker({ stem, views, marks = [], onChange
   return (
     <div className={`vhm${compact ? ' compact' : ''}`}>
       <div className="vhm-bar">
-        <button type="button" className="cc-icon-btn" onClick={() => go(-1)} aria-label="Previous side"><ChevronLeft size={16} /></button>
+        <button type="button" className="cc-icon-btn" onClick={() => go(-1)} aria-label={mt('prevSide')}>{tx.isRTL ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}</button>
         <div className="vhm-bar-title">
-          <b>{viewName(view)}</b>
-          <span>Side {idx + 1} of {viewList.length}{counts[view] ? `, ${counts[view]} marked` : ''}</span>
+          <b>{tx.side(view)}</b>
+          <span>{mt('sideOf', { n: idx + 1, total: viewList.length })}{counts[view] ? mt('marked', { count: counts[view] }) : ''}</span>
         </div>
-        <button type="button" className="cc-icon-btn" onClick={() => go(1)} aria-label="Next side"><ChevronRight size={16} /></button>
+        <button type="button" className="cc-icon-btn" onClick={() => go(1)} aria-label={mt('nextSide')}>{tx.isRTL ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}</button>
       </div>
 
       <div
@@ -90,14 +112,14 @@ export default function HandoverDamageMarker({ stem, views, marks = [], onChange
         {hasArt ? (
           <img
             src={url}
-            alt={`${viewName(view)} view of the vehicle`}
+            alt={mt('viewAlt', { side: tx.side(view) })}
             draggable={false}
             onError={() => setImgFailed((f) => ({ ...f, [view]: true }))}
           />
         ) : (
           <div className="vhm-plain">
             <ImageOff size={20} aria-hidden="true" />
-            <span>No approved drawing for this asset. {readOnly ? '' : 'Click inside this outline to mark the '}{readOnly ? `${viewName(view)} side.` : `${viewName(view).toLowerCase()} side.`}</span>
+            <span>{mt('noDrawing')} {readOnly ? mt('sideRead', { side: tx.side(view) }) : mt('clickOutline', { side: tx.side(view) })}</span>
           </div>
         )}
         {onView.map((m) => (
@@ -107,14 +129,14 @@ export default function HandoverDamageMarker({ stem, views, marks = [], onChange
 
       {!readOnly && (
         <div className="vhm-hint">
-          <span>Click the picture where the damage is to drop a numbered marker.</span>
+          <span>{mt('clickHint')}</span>
           <button type="button" className="cc-btn-ghost" onClick={() => drop({ x: 50, y: 50 })}>
-            <Crosshair size={14} aria-hidden="true" /> Add marker at centre
+            <Crosshair size={14} aria-hidden="true" /> {mt('addCentre')}
           </button>
         </div>
       )}
 
-      <div className="vhm-thumbs" role="tablist" aria-label="Vehicle sides">
+      <div className="vhm-thumbs" role="tablist" aria-label={mt('sides')}>
         {viewList.map((v) => {
           const t = viewImageUrl(stem, v)
           return (
@@ -127,7 +149,7 @@ export default function HandoverDamageMarker({ stem, views, marks = [], onChange
               onClick={() => setView(v)}
             >
               {t && !imgFailed[v] ? <img src={t} alt="" loading="lazy" /> : <span className="vhm-thumb-plain" aria-hidden="true" />}
-              <small>{viewName(v)}</small>
+              <small>{tx.side(v)}</small>
               {counts[v] ? <em>{counts[v]}</em> : null}
             </button>
           )
@@ -136,7 +158,7 @@ export default function HandoverDamageMarker({ stem, views, marks = [], onChange
 
       <div className="vhm-list">
         {numbered.length === 0 ? (
-          <p className="cc-na">{readOnly ? 'No damage marked.' : 'No damage marked yet. The vehicle is recorded as clean on every side.'}</p>
+          <p className="cc-na">{readOnly ? mt('none') : mt('noneYet')}</p>
         ) : numbered.map((m) => {
           const placed = m.x != null && m.y != null
           const link = safeHref(m.photo_url)
@@ -145,24 +167,25 @@ export default function HandoverDamageMarker({ stem, views, marks = [], onChange
               <span className={`vhm-num vhm-lv-${m.level}`}>{m.number}</span>
               <div className="vhm-row-main">
                 <button type="button" className="vhm-row-side" onClick={() => { setView(m.view); setSelectedId(m.id) }}>
-                  {viewName(m.view)}{placed ? '' : ', position not recorded'}{m.legacy ? ' (earlier side check)' : ''}
+                  {tx.side(m.view)}{placed ? '' : mt('noPosition')}{m.legacy ? mt('legacy') : ''}
                 </button>
+                <span className={`cc-pill ${m.carried ? 'muted' : 'warn'} vhm-origin`}>{m.carried ? mt('carried') : mt('new')}</span>
                 {readOnly ? (
                   <p>
-                    {damageTypeName(m.type)}, {levelName(m.level)}{m.note ? `: ${m.note}` : ''}
-                    {link && <> <a href={link} target="_blank" rel="noopener noreferrer"><Camera size={12} aria-hidden="true" /> Photo</a></>}
+                    {tx.type(m.type)}, {tx.level(m.level)}{m.note ? `: ${m.note}` : ''}
+                    {link && <> <a href={link} target="_blank" rel="noopener noreferrer"><Camera size={12} aria-hidden="true" /> {mt('photo')}</a></>}
                   </p>
                 ) : (
                   <div className="vhm-row-edit">
-                    <select className="vh-input" aria-label={`Marker ${m.number} damage type`} value={m.type} onChange={(e) => update(m.id, { type: e.target.value })}>
-                      {DAMAGE_TYPES.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
+                    <select className="vh-input" aria-label={mt('typeAria', { n: m.number })} value={m.type} onChange={(e) => update(m.id, { type: e.target.value })}>
+                      {DAMAGE_TYPES.map((d) => <option key={d.key} value={d.key}>{tx.type(d.key)}</option>)}
                     </select>
-                    <select className="vh-input" aria-label={`Marker ${m.number} level`} value={m.level} onChange={(e) => update(m.id, { level: e.target.value })}>
-                      {DAMAGE_LEVELS.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}
+                    <select className="vh-input" aria-label={mt('levelAria', { n: m.number })} value={m.level} onChange={(e) => update(m.id, { level: e.target.value })}>
+                      {DAMAGE_LEVELS.map((l) => <option key={l.key} value={l.key}>{tx.level(l.key)}</option>)}
                     </select>
-                    <input className="vh-input" aria-label={`Marker ${m.number} note`} placeholder="Note (optional)" maxLength={DAMAGE_NOTE_MAX} value={m.note} onChange={(e) => update(m.id, { note: e.target.value })} />
-                    <input className="vh-input" type="url" aria-label={`Marker ${m.number} photo link`} placeholder="Photo link https:// (optional)" maxLength={2000} defaultValue={m.photo_url} onBlur={(e) => update(m.id, { photo_url: e.target.value })} />
-                    <button type="button" className="cc-icon-btn" onClick={() => remove(m.id)} aria-label={`Delete marker ${m.number}`}><Trash2 size={14} /></button>
+                    <input className="vh-input" aria-label={mt('noteAria', { n: m.number })} placeholder={mt('notePh')} maxLength={DAMAGE_NOTE_MAX} value={m.note} onChange={(e) => update(m.id, { note: e.target.value })} />
+                    <input className="vh-input" type="url" aria-label={mt('linkAria', { n: m.number })} placeholder={mt('linkPh')} maxLength={2000} defaultValue={m.photo_url} onBlur={(e) => update(m.id, { photo_url: e.target.value })} />
+                    <button type="button" className="cc-icon-btn" onClick={() => remove(m.id)} aria-label={mt('deleteAria', { n: m.number })}><Trash2 size={14} /></button>
                   </div>
                 )}
               </div>

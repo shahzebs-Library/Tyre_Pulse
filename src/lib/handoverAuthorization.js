@@ -17,12 +17,16 @@
  * check-in the picked driver HANDS it back.
  */
 
+import { driverReceives } from './handoverChecklist'
+
 export const PARTY_HANDING = 'handing'
 export const PARTY_RECEIVING = 'receiving'
 
 /** Which wizard role sits in which party for a handover type. */
 export function partiesFor(handoverType) {
-  const checkin = handoverType === 'checkin'
+  // On a check-in, to-workshop or yard-in the picked driver hands the vehicle
+  // over; on every other type the picked driver receives it.
+  const checkin = !driverReceives(handoverType)
   return {
     driverParty: checkin ? PARTY_HANDING : PARTY_RECEIVING,
     otherParty: checkin ? PARTY_RECEIVING : PARTY_HANDING,
@@ -101,11 +105,11 @@ export function isSentBack(row) {
 
 /** Plain sentence for the signing state. */
 export function signingSummary(row) {
-  if (!hasAuthorizationColumns(row)) return { text: row?.signature_url ? 'Signed (single signature)' : 'Not signed', tone: row?.signature_url ? 'muted' : 'warn' }
-  if (isSentBack(row) && !row.from_signed_at) return { text: 'Sent back for correction, sign again', tone: 'bad' }
-  if (isFullySigned(row)) return { text: 'Signed by both drivers', tone: 'good' }
-  if (row.from_signed_at) return { text: 'Waiting for the receiving driver', tone: 'warn' }
-  return { text: 'Not signed yet', tone: 'warn' }
+  if (!hasAuthorizationColumns(row)) return { key: row?.signature_url ? 'single' : 'notSigned', text: row?.signature_url ? 'Signed (single signature)' : 'Not signed', tone: row?.signature_url ? 'muted' : 'warn' }
+  if (isSentBack(row) && !row.from_signed_at) return { key: 'sentBack', text: 'Sent back for correction, sign again', tone: 'bad' }
+  if (isFullySigned(row)) return { key: 'both', text: 'Signed by both drivers', tone: 'good' }
+  if (row.from_signed_at) return { key: 'waitingReceiver', text: 'Waiting for the receiving driver', tone: 'warn' }
+  return { key: 'notYet', text: 'Not signed yet', tone: 'warn' }
 }
 
 // ---------------------------------------------------------------- who signs

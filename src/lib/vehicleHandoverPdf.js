@@ -27,7 +27,12 @@ import {
   PDF_COLORS as P, pdfInspectionKit,
 } from './exportUtils'
 import { resolveStorageUrlMap } from './storageRefs'
+import { hasArabic, enableArabic, arabicCellHook } from './pdfArabic'
 import { rowLocation, formatCoords, openStreetMapUrl } from './handoverAuthorization'
+import {
+  HANDOVER_TYPE_LABEL, RECEIVER_DECISION_LABEL, hasFullHandoverColumns, checklistSummary,
+  isExpired, CHECK_RESULTS,
+} from './handoverChecklist'
 
 export const HANDOVER_PDF_SPEC = SPEC
 
@@ -36,6 +41,7 @@ const _date = pdfInspectionKit.date
 const _pill = pdfInspectionKit.pill
 
 const STATUS_META = SPEC.status_words
+const DEFAULT_NOTES_SECTION = { key: 'notes', type: 'notes', title: 'Notes', column: 'notes', empty_text: 'No notes recorded.' }
 
 /** Pixel circles for the markers of one view on a square image of `size`. */
 export function pinGeometry(marks = [], view, size = 600) {
@@ -63,7 +69,7 @@ export function formatSpecValue(format, v) {
     case 'hours': { const n = Number(v); return Number.isFinite(n) ? `${n.toLocaleString('en-US')} h` : 'N/A' }
     case 'percent': { const n = Number(v); return Number.isFinite(n) ? `${n}%` : 'N/A' }
     case 'capitalize': return String(v).replace(/^./, (c) => c.toUpperCase())
-    case 'handover_type': return SPEC.formats.handover_type[v] || 'N/A'
+    case 'handover_type': return SPEC.formats.handover_type[v] || HANDOVER_TYPE_LABEL[v] || 'N/A'
     case 'status_pill': return STATUS_META[String(v).toLowerCase()]?.word || 'No sign-off'
     default: return String(v)
   }
@@ -73,6 +79,56 @@ export function formatSpecValue(format, v) {
 export function documentNumber(row = {}) {
   return row.document_no
     || `HND-${String(row.id || '').replace(/-/g, '').slice(0, 8).toUpperCase() || 'DRAFT'}`
+}
+
+const RESULT_LABEL = Object.fromEntries(CHECK_RESULTS.map((r) => [r.key, r.label]))
+const yesNo = (v) => (v === true ? 'Yes' : v === false ? 'No' : 'N/A')
+
+/**
+ * The full-handover sections (shift, AdBlue, fit to drive, receiver decision,
+ * walk-around, equipment, documents, defects) as pure data, so the PDF and a
+ * test agree. Empty for a row from before the full-handover update.
+ */
+export function handoverCheckSections(row = {}, now = new Date()) {
+  if (!hasFullHandoverColumns(row)) return { facts: [], tables: [] }
+  const decision = row.receiver_decision || 'pending'
+  const facts = [
+    ['Shift', row.shift ? (row.shift === 'night' ? 'Night' : 'Day') : 'N/A'],
+    ['Moving to site', row.to_site || 'N/A'],
+    ['AdBlue', formatSpecValue('percent', row.adblue_pct)],
+    ['Fit to drive', yesNo(row.fit_to_drive)],
+    ['Receiver decision', RECEIVER_DECISION_LABEL[decision] || 'N/A'],
+    ['Receiver note', row.receiver_note || 'N/A'],
+    ['Decided', row.receiver_decided_at ? fmtWhen(row.receiver_decided_at) : 'N/A'],
+    ['Previous open issues', row.previous_handover_id ? (row.open_issues_reviewed ? 'Reviewed' : 'Not reviewed') : 'No previous handover'],
+  ]
+  const s = checklistSummary(row.checklist)
+  const tables = [
+    {
+      title: `Walk-around checklist (${s.ok} OK, ${s.defect} defect, ${s.na} N/A)`,
+      head: ['Item', 'Result', 'Note'],
+      body: (row.checklist || []).map((c) => [c.item || c.key, RESULT_LABEL[c.result] || 'Not answered', c.note || '']),
+    },
+    {
+      title: 'Equipment',
+      head: ['Item', 'Present', 'Count', 'Expiry'],
+      body: (row.equipment || []).map((e) => [
+        e.item || e.key, yesNo(e.present), e.count != null ? String(e.count) : '',
+        e.expiry ? `${e.expiry}${isExpired(e.expiry, now) ? ' (expired)' : ''}` : '',
+      ]),
+    },
+    {
+      title: 'Documents',
+      head: ['Document', 'Carried'],
+      body: (row.documents || []).map((d) => [d.item || d.key, yesNo(d.present)]),
+    },
+    {
+      title: 'Defects',
+      head: ['Item', 'Note', 'Photo'],
+      body: (row.defects || []).map((d) => [d.item || d.key || '', d.note || '', d.photo ? 'Attached' : '']),
+    },
+  ].filter((tb) => tb.body.length)
+  return { facts, tables }
 }
 
 /** Resolve a spec field against a row and the computed context. */
@@ -228,6 +284,11 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
   const mx = SPEC.page.margin
   const W = pw - mx * 2
   const brand = await resolvePdfBrand(opts.branding)
+  // Arabic names, notes, sites and defects need an embedded Arabic font; it is
+  // only fetched when this handover (or the company name) carries Arabic.
+  if (hasArabic(row) || hasArabic(company) || hasArabic(brand.footerText)) {
+    await enableArabic(doc, opts.loadArabicFont ? { loadFont: opts.loadArabicFont } : undefined)
+  }
   const accent = brand.logoData ? brand.accent : P.green
   const TITLE = SPEC.title
   const BOTTOM = ph - 20
@@ -386,6 +447,7 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
       styles: { fontSize: 8.5, cellPadding: 1.8, textColor: P.iron },
       headStyles: { fillColor: P.steel, textColor: P.white, fontStyle: 'bold' },
       margin: { left: mx, right: mx },
+      didParseCell: arabicCellHook,
     })
     y = doc.lastAutoTable.finalY + 8
   }
@@ -492,13 +554,89 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
     y += sigH + 6
   }
 
+  const drawChecks = async () => {
+    const { facts, tables } = handoverCheckSections(row)
+    if (!facts.length) return
+    y = ensure(y, 30)
+    y = _section(doc, 'Handover checks', y, mx, accent) + 1
+    const half = Math.ceil(facts.length / 2)
+    const colW = (W - 4) / 2
+    const cardH = half * 6.2 + 4
+    doc.setFillColor(...P.offWhite); doc.setDrawColor(...P.silver); doc.setLineWidth(0.25)
+    doc.roundedRect(mx, y, W, cardH, 2, 2, 'FD')
+    facts.forEach(([lbl, val], i) => {
+      const col = i < half ? 0 : 1
+      const ry = y + 2 + (i % half) * 6.2
+      const x = mx + col * (colW + 4)
+      doc.setFontSize(7.2); doc.setFont('helvetica', 'normal'); doc.setTextColor(...P.ghost)
+      doc.text(lbl, x + 4, ry + 4.2)
+      doc.setFontSize(8.2); doc.setFont('helvetica', 'bold')
+      doc.setTextColor(...(lbl === 'Fit to drive' && val === 'No' ? [220, 38, 38] : P.ink))
+      doc.text(doc.splitTextToSize(String(val), colW - 40)[0], x + 36, ry + 4.2)
+    })
+    y += cardH + 6
+    const { autoTable } = await loadPdf()
+    for (const tb of tables) {
+      y = ensure(y, 22)
+      doc.setFontSize(8.6); doc.setFont('helvetica', 'bold'); doc.setTextColor(...P.ink)
+      doc.text(tb.title, mx, y + 3)
+      autoTable(doc, {
+        startY: y + 5,
+        head: [tb.head],
+        body: tb.body,
+        theme: 'striped',
+        styles: { fontSize: 8, cellPadding: 1.6, textColor: P.iron },
+        headStyles: { fillColor: P.steel, textColor: P.white, fontStyle: 'bold' },
+        margin: { left: mx, right: mx },
+        didParseCell: arabicCellHook,
+      })
+      y = doc.lastAutoTable.finalY + 6
+    }
+  }
+
+  // What the handing driver wrote, including the required reason when the
+  // vehicle is marked unfit to drive.
+  const drawNotes = (section) => {
+    const text = blank(row[section.column]) ? '' : String(row[section.column]).trim()
+    const unfit = row.fit_to_drive === false
+    y = ensure(y, 22)
+    y = _section(doc, section.title, y, mx, accent) + 1
+    const rtl = hasArabic(text)
+    doc.setFontSize(8.4); doc.setFont('helvetica', text ? 'normal' : 'italic')
+    const lines = text ? doc.splitTextToSize(text, W - 8) : [section.empty_text]
+    const lead = unfit ? 'Marked NOT fit to drive. Reason:' : ''
+    const lineH = 4.4
+    const h = (lines.length + (lead ? 1 : 0)) * lineH + 5
+    let top = ensure(y, Math.min(h, BOTTOM - 40))
+    doc.setFillColor(...P.offWhite); doc.setDrawColor(...(unfit ? [220, 38, 38] : P.silver)); doc.setLineWidth(unfit ? 0.4 : 0.2)
+    doc.roundedRect(mx, top, W, Math.min(h, BOTTOM - top), 2, 2, 'FD')
+    let ly = top + 5
+    if (lead) {
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(220, 38, 38)
+      doc.text(lead, mx + 4, ly); ly += lineH
+    }
+    doc.setFont('helvetica', text ? 'normal' : 'italic'); doc.setTextColor(...(text ? P.ink : P.mist))
+    for (const line of lines) {
+      if (ly > BOTTOM) { ly = newPage() + 4 }
+      if (rtl) doc.text(line, pw - mx - 4, ly, { align: 'right' })
+      else doc.text(line, mx + 4, ly)
+      ly += lineH
+    }
+    y = Math.max(ly, top + h) + 8
+  }
+
   const DRAW = {
     fields: drawFields, tiles: drawTiles, damage_views: drawDamage,
-    photos: drawPhotos, location: drawLocation, signatures: drawSignatures,
+    photos: drawPhotos, location: drawLocation, notes: drawNotes, signatures: drawSignatures,
   }
   for (const section of SPEC.sections) {
     const draw = DRAW[section.type]
     if (draw) await draw(section)
+    // The full-handover checks follow the condition summary.
+    if (section.key === 'condition') await drawChecks()
+    // The notes (with the required unfit reason) follow the location even on a
+    // spec without its own notes section.
+    if (section.key === 'location' && !SPEC.sections.some((x) => x.type === 'notes')) drawNotes(DEFAULT_NOTES_SECTION)
   }
 
   // ── Footer every page + verification QR ────────────────────────────────────

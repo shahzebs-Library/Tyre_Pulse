@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -3222,109 +3223,100 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String driverWsTerm(String term) {
-    String _temp0 = intl.Intl.selectLogic(
-      term,
-      {
-        'create_driver': 'تصدیق شدہ ڈرائیور شامل کریں',
-        'link_account': 'لاگ ان اکاؤنٹ منسلک کریں',
-        'assign_team': 'ٹیم اور گاڑی تفویض کریں',
-        'create_fine': 'ٹریفک جرمانہ درج کریں',
-        'link_record': 'کام کا ریکارڈ منسلک کریں',
-        'respond_fine': 'جائزہ لیں اور دستخط کریں',
-        'review_fine': 'جواب یا ادائیگی کا جائزہ',
-        'correct_fine': 'جرمانہ درست کریں',
-        'reassign_fine': 'جرمانہ دوبارہ تفویض کریں',
-        'direct_payment': 'میں براہ راست ادائیگی کروں گا',
-        'already_paid': 'پہلے ہی ادا کر دیا ہے',
-        'dispute': 'اعتراض یا غلط تفویض',
-        'company_recovery': 'کمپنی کی ادائیگی یا وصولی کی درخواست',
-        'instalments': 'قسطوں کی درخواست',
-        'approve': 'درخواست منظور کریں',
-        'return': 'ڈرائیور کو واپس بھیجیں',
-        'payment': 'تصدیق شدہ ادائیگی درج کریں',
-        'cancel': 'جرمانہ منسوخ کریں',
-        'reopen': 'دوبارہ کھولیں',
-        'open': 'کھلا',
-        'settled': 'ادا شدہ',
-        'cancelled': 'منسوخ',
-        'awaiting_response': 'جواب کا انتظار',
-        'submitted': 'جواب جمع ہو گیا',
-        'returned': 'ڈرائیور کو واپس',
-        'approved': 'منظور شدہ',
-        'driver_documents': 'ڈرائیور کے دستاویزات',
-        'driver_training': 'ڈرائیور کی تربیت',
-        'driver_coaching': 'ڈرائیور کی رہنمائی',
-        'driver_safety_events': 'ڈرائیور کے حفاظتی واقعات',
-        'driver_expenses': 'ڈرائیور کے اخراجات',
-        'tyre_records': 'ٹائر کے ریکارڈ',
-        'accidents': 'حادثات',
-        'wo_tasks': 'ورک آرڈر کے کام',
-        'checklist_submissions': 'جمع شدہ چیک لسٹیں',
-        'odometer_logs': 'اوڈومیٹر ریڈنگز',
-        'wash_records': 'دھلائی کے ریکارڈ',
-        'other': '',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(term, {
+      'create_driver': 'تصدیق شدہ ڈرائیور شامل کریں',
+      'link_account': 'لاگ ان اکاؤنٹ منسلک کریں',
+      'assign_team': 'ٹیم اور گاڑی تفویض کریں',
+      'create_fine': 'ٹریفک جرمانہ درج کریں',
+      'link_record': 'کام کا ریکارڈ منسلک کریں',
+      'respond_fine': 'جائزہ لیں اور دستخط کریں',
+      'review_fine': 'جواب یا ادائیگی کا جائزہ',
+      'correct_fine': 'جرمانہ درست کریں',
+      'reassign_fine': 'جرمانہ دوبارہ تفویض کریں',
+      'direct_payment': 'میں براہ راست ادائیگی کروں گا',
+      'already_paid': 'پہلے ہی ادا کر دیا ہے',
+      'dispute': 'اعتراض یا غلط تفویض',
+      'company_recovery': 'کمپنی کی ادائیگی یا وصولی کی درخواست',
+      'instalments': 'قسطوں کی درخواست',
+      'approve': 'درخواست منظور کریں',
+      'return': 'ڈرائیور کو واپس بھیجیں',
+      'payment': 'تصدیق شدہ ادائیگی درج کریں',
+      'cancel': 'جرمانہ منسوخ کریں',
+      'reopen': 'دوبارہ کھولیں',
+      'open': 'کھلا',
+      'settled': 'ادا شدہ',
+      'cancelled': 'منسوخ',
+      'awaiting_response': 'جواب کا انتظار',
+      'submitted': 'جواب جمع ہو گیا',
+      'returned': 'ڈرائیور کو واپس',
+      'approved': 'منظور شدہ',
+      'driver_documents': 'ڈرائیور کے دستاویزات',
+      'driver_training': 'ڈرائیور کی تربیت',
+      'driver_coaching': 'ڈرائیور کی رہنمائی',
+      'driver_safety_events': 'ڈرائیور کے حفاظتی واقعات',
+      'driver_expenses': 'ڈرائیور کے اخراجات',
+      'tyre_records': 'ٹائر کے ریکارڈ',
+      'accidents': 'حادثات',
+      'wo_tasks': 'ورک آرڈر کے کام',
+      'checklist_submissions': 'جمع شدہ چیک لسٹیں',
+      'odometer_logs': 'اوڈومیٹر ریڈنگز',
+      'wash_records': 'دھلائی کے ریکارڈ',
+      'other': '',
+    });
     return '$_temp0';
   }
 
   @override
   String driverWsRecordField(String field) {
-    String _temp0 = intl.Intl.selectLogic(
-      field,
-      {
-        'country': 'ملک',
-        'site': 'مقام',
-        'asset_no': 'اثاثہ نمبر',
-        'driver_name': 'ڈرائیور کا نام',
-        'title': 'عنوان',
-        'doc_type': 'دستاویز کی قسم',
-        'doc_number': 'دستاویز نمبر',
-        'expiry_date': 'میعاد ختم ہونے کی تاریخ',
-        'course_name': 'کورس کا نام',
-        'result': 'نتیجہ',
-        'completed_date': 'تکمیل کی تاریخ',
-        'coaching_status': 'رہنمائی کی حالت',
-        'period': 'مدت',
-        'event_type': 'واقعے کی قسم',
-        'severity': 'شدت',
-        'event_at': 'واقعے کا وقت',
-        'category': 'زمرہ',
-        'amount': 'رقم',
-        'currency': 'کرنسی',
-        'expense_date': 'خرچ کی تاریخ',
-        'status': 'حالت',
-        'incident_date': 'واقعے کی تاریخ',
-        'accident_type': 'حادثے کی قسم',
-        'due_date': 'آخری تاریخ',
-        'created_at': 'بنانے کی تاریخ',
-        'reading_date': 'ریڈنگ کی تاریخ',
-        'odometer_km': 'اوڈومیٹر (کلومیٹر)',
-        'wash_date': 'دھلائی کی تاریخ',
-        'template_name': 'چیک لسٹ کا نام',
-        'approval_status': 'منظوری کی حالت',
-        'brand': 'برانڈ',
-        'serial_no': 'سیریل نمبر',
-        'issue_date': 'اجراء کی تاریخ',
-        'qty': 'مقدار',
-        'cost_per_tyre': 'فی ٹائر لاگت',
-        'other': '',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'country': 'ملک',
+      'site': 'مقام',
+      'asset_no': 'اثاثہ نمبر',
+      'driver_name': 'ڈرائیور کا نام',
+      'title': 'عنوان',
+      'doc_type': 'دستاویز کی قسم',
+      'doc_number': 'دستاویز نمبر',
+      'expiry_date': 'میعاد ختم ہونے کی تاریخ',
+      'course_name': 'کورس کا نام',
+      'result': 'نتیجہ',
+      'completed_date': 'تکمیل کی تاریخ',
+      'coaching_status': 'رہنمائی کی حالت',
+      'period': 'مدت',
+      'event_type': 'واقعے کی قسم',
+      'severity': 'شدت',
+      'event_at': 'واقعے کا وقت',
+      'category': 'زمرہ',
+      'amount': 'رقم',
+      'currency': 'کرنسی',
+      'expense_date': 'خرچ کی تاریخ',
+      'status': 'حالت',
+      'incident_date': 'واقعے کی تاریخ',
+      'accident_type': 'حادثے کی قسم',
+      'due_date': 'آخری تاریخ',
+      'created_at': 'بنانے کی تاریخ',
+      'reading_date': 'ریڈنگ کی تاریخ',
+      'odometer_km': 'اوڈومیٹر (کلومیٹر)',
+      'wash_date': 'دھلائی کی تاریخ',
+      'template_name': 'چیک لسٹ کا نام',
+      'approval_status': 'منظوری کی حالت',
+      'brand': 'برانڈ',
+      'serial_no': 'سیریل نمبر',
+      'issue_date': 'اجراء کی تاریخ',
+      'qty': 'مقدار',
+      'cost_per_tyre': 'فی ٹائر لاگت',
+      'other': '',
+    });
     return '$_temp0';
   }
 
   @override
   String driverWsEvidenceKind(String kind) {
-    String _temp0 = intl.Intl.selectLogic(
-      kind,
-      {
-        'payment': 'ادائیگی کی رسید',
-        'supporting': 'معاون تصویر',
-        'notice': 'سرکاری نوٹس',
-        'other': '',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'payment': 'ادائیگی کی رسید',
+      'supporting': 'معاون تصویر',
+      'notice': 'سرکاری نوٹس',
+      'other': '',
+    });
     return '$_temp0';
   }
 
@@ -4951,7 +4943,10 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String accRegisterClaimConfirm(
-      String claimNo, String insurer, String policyNo) {
+    String claimNo,
+    String insurer,
+    String policyNo,
+  ) {
     return 'پالیسی $policyNo کے تحت $insurer کے لیے دعویٰ $claimNo کیس میں درج ہو جائے گا۔ ایپ سے اسے واپس نہیں لیا جا سکتا۔';
   }
 
@@ -5447,8 +5442,7 @@ class AppLocalizationsUr extends AppLocalizations {
       locale: localeName,
       other:
           '$count فلیٹ نتائج · اثاثہ، فلیٹ، پلیٹ، قسم، میک، ماڈل یا سائٹ سے تلاش کریں',
-      one:
-          '1 فلیٹ نتیجہ · اثاثہ، فلیٹ، پلیٹ، قسم، میک، ماڈل یا سائٹ سے تلاش کریں',
+      one: '1 فلیٹ نتیجہ · اثاثہ، فلیٹ، پلیٹ، قسم، میک، ماڈل یا سائٹ سے تلاش کریں',
     );
     return '$_temp0';
   }
@@ -8867,7 +8861,11 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String approvalsBulkResultMessage(
-      int approved, int skipped, int decided, int failed) {
+    int approved,
+    int skipped,
+    int decided,
+    int failed,
+  ) {
     return 'منظور: $approved\nٹائر ریڈنگ نامکمل، چھوڑے گئے: $skipped\nکسی اور نے پہلے فیصلہ کیا: $decided\nناکام: $failed';
   }
 
@@ -8965,7 +8963,10 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String driverChargeInstalmentLine(
-      String month, String amount, String status) {
+    String month,
+    String amount,
+    String status,
+  ) {
     return '$month: $amount ($status)';
   }
 
@@ -10734,4 +10735,8 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get workOrderStatusWaitingParts => 'پرزوں کا انتظار';
+
+  @override
+  String get handoverFullCopyCatalog =>
+      'typeTitle=ہینڈ اوور کی قسم کیا ہے؟~type_shift_change=شفٹ کی تبدیلی~type_reassignment=ڈرائیور سے ڈرائیور~type_to_workshop=ورکشاپ کو~type_from_workshop=ورکشاپ سے~type_site_transfer=سائٹ کی منتقلی~type_yard_in=یارڈ میں داخلہ~type_yard_out=یارڈ سے روانگی~type_checkout=چیک آؤٹ~type_checkin=چیک ان~hint_shift_change=دن اور رات کے ڈرائیور ایک ہی گاڑی بدلتے ہیں~hint_reassignment=گاڑی نئے ڈرائیور کو جاتی ہے~hint_to_workshop=ڈرائیور گاڑی ورکشاپ میں چھوڑتا ہے~hint_from_workshop=ورکشاپ مرمت کے بعد گاڑی واپس کرتی ہے~hint_site_transfer=گاڑی دوسری سائٹ پر جاتی ہے~hint_yard_in=گاڑی یارڈ میں کھڑی کی جاتی ہے~hint_yard_out=گاڑی یارڈ سے نکلتی ہے~shift=شفٹ~shift_day=دن~shift_night=رات~needShift=دن یا رات کی شفٹ منتخب کریں۔~toSite=سائٹ کی طرف~toSiteHint=وہ سائٹ جہاں گاڑی جا رہی ہے~needToSite=وہ سائٹ منتخب کریں جہاں گاڑی جا رہی ہے۔~people=ڈرائیور~giverLabel=حوالے کرنے والا~receiverLabel=وصول کرنے والا~step_vehicle=گاڑی~step_previous=پچھلی شفٹ~step_meters=میٹر~step_checklist=گاڑی کے گرد معائنہ~step_equipment=سامان~step_documents=دستاویزات~step_damage=نقصان~step_outcome=نتیجہ~step_signatures=دستخط~step_review=جائزہ~stepOf=مرحلہ %i% از %n%~prevTitle=پچھلے ڈرائیور نے کیا چھوڑا~prevLoading=آخری ہینڈ اوور چیک ہو رہا ہے...~prevNone=اس گاڑی کا کوئی پچھلا ہینڈ اوور نہیں ہے۔~prevUnavailable=آخری ہینڈ اوور ابھی اس سرور پر نہیں دکھایا جا سکتا۔ آپ جاری رکھ سکتے ہیں۔~prevOffline=آپ آف لائن ہیں، اس لیے آخری ہینڈ اوور چیک نہیں ہو سکتا۔ آپ جاری رکھ سکتے ہیں۔~prevFailed=آخری ہینڈ اوور لوڈ نہیں ہو سکا۔ آپ جاری رکھ سکتے ہیں۔~prevRetry=دوبارہ کوشش کریں~prevNeedVehicle=پہلے گاڑی منتخب کریں۔~prevBy=%name% نے حوالے کی~prevAt=بتاریخ %date%~prevUnfit=پچھلے ڈرائیور نے اس گاڑی کو چلانے کے قابل نہیں بتایا۔~prevDefects=بتائی گئی خرابیاں~prevDamage=ریکارڈ پر نقصان~prevDamageCount=%n% نقصان کے نشان~prevReadings=آخری ریڈنگ~prevNoIssues=کوئی خرابی یا نقصان نہیں بتایا گیا۔~prevNotes=نوٹس~prevReviewed=میں نے یہ مسائل دیکھ لیے~needReviewed=تصدیق کریں کہ آپ نے پچھلے ڈرائیور کی بتائی باتیں دیکھ لیں۔~adblue=ایڈ بلیو (%)~invalidAdblue=ایڈ بلیو 0 سے 100 تک کا نمبر ہونا چاہیے۔~meterLower=آخری ریڈنگ (%v%) سے کم نہیں ہو سکتی۔~lastReading=آخری ریڈنگ: %v%~checkIntro=ہر آئٹم پر نشان لگائیں۔ خرابی کے لیے تصویر اور نوٹ ضروری ہے۔~checklistFor=چیک لسٹ برائے: %c%~class_general=ٹرک~class_mixer=مکسر~class_pump=کنکریٹ پمپ~check_ok=ٹھیک~check_defect=خرابی~check_na=لاگو نہیں~checkProgress=%n% میں سے %d% چیک ہو گئے~needAllChecks=گاڑی کے گرد معائنے کے ہر آئٹم پر نشان لگائیں۔~defectNeedsPhoto=ہر خرابی کی تصویر شامل کریں۔~defectNeedsNote=ہر خرابی کی وضاحت کریں۔~defectNote=کیا خرابی ہے؟~defectPhoto=تصویر شامل کریں~defectPhotoAdded=تصویر شامل ہو گئی~defectPhotoRetake=تصویر دوبارہ لیں~ci_tyres_wheel_nuts=ٹائر اور پہیوں کے نٹ~ci_lights_indicators=لائٹس اور اشارے~ci_mirrors=شیشے (آئینے)~ci_glass_wipers=شیشہ اور وائپر~ci_brakes_air=بریک اور ہوا کا رساؤ~ci_fluids_leaks=سیال کی سطح اور رساؤ~ci_horn=ہارن~ci_seat_belt=سیٹ بیلٹ~ci_exhaust_smoke=ایگزاسٹ کا دھواں~ci_body_load=باڈی اور لوڈ~ci_drum=ڈرم~ci_chute_pins=شوٹ اور پن~ci_travel_latch=ڈرم ٹریول لیچ~ci_water_tank_pump=پانی کی ٹینکی اور پمپ~ci_hydraulics_pto=ہائیڈرولکس اور پی ٹی او~ci_boom=بوم~ci_outriggers=آؤٹ رِگرز~ci_hoses_clamps=ہوز اور کلیمپ~ci_remote=ریموٹ کنٹرول~equipIntro=چیک کریں کہ گاڑی میں کیا موجود ہے۔~eq_fire_extinguisher=آگ بجھانے کا آلہ~eq_first_aid_kit=ابتدائی طبی امداد کا ڈبہ~eq_warning_triangle=انتباہی تکون~eq_jack=جیک~eq_spare_tyre=اضافی ٹائر~eq_wheel_spanner=پہیے کا رنچ~eq_keys=چابیاں~eq_fuel_card=فیول کارڈ~eq_radio_tablet=ریڈیو یا ٹیبلٹ~present=موجود~missing=غائب~count=تعداد~expiry=میعاد ختم ہونے کی تاریخ~pickDate=تاریخ منتخب کریں~expired=میعاد ختم~docIntro=گاڑی میں کون سی دستاویزات ہیں؟~doc_registration=رجسٹریشن (استمارہ)~doc_insurance=انشورنس~doc_operating_card=آپریٹنگ کارڈ~doc_driver_card=ڈرائیور کارڈ~carried=گاڑی میں~notCarried=گاڑی میں نہیں~damageIntro=جو نقصان نظر آئے اسے درج کریں۔ بتائیں کہ کیا وہ پہلے سے ریکارڈ پر تھا۔~carriedOver=پہلے سے ریکارڈ پر~newDamage=نیا~markCarried=اس ہینڈ اوور سے پہلے ریکارڈ پر تھا~fitTitle=کیا گاڑی چلانے کے قابل ہے؟~fit=چلانے کے قابل~unfit=چلانے کے قابل نہیں~needFit=چلانے کے قابل یا ناقابل منتخب کریں۔~unfitWarn=سپروائزرز کو اطلاع دی جائے گی کہ یہ گاڑی چلانے کے قابل نہیں۔~sigIntro=جمع کرانے کے بعد حوالے کرنے والا اور وصول کرنے والا محفوظ ہینڈ اوور پر دستخط کرتے ہیں۔ دستخط کے لیے کنکشن ضروری ہے۔~sigGiver=حوالے کرنے والا پہلے دستخط کرے~sigReceiver=وصول کرنے والا بعد میں دستخط کرے~sigWitness=اگر کوئی ڈرائیور موجود نہ ہو تو سپروائزر محفوظ ہینڈ اوور پر بطور گواہ اس کی جگہ دستخط کرتا ہے۔~reviewDefects=خرابیاں~reviewEquipmentMissing=غائب سامان~reviewDocsMissing=دستاویزات جو گاڑی میں نہیں~reviewFit=چلانے کے قابل~reviewReviewed=پچھلے مسائل دیکھ لیے گئے~yes=ہاں~no=نہیں~none=کوئی نہیں~recvTitle=آپ کا فیصلہ~recvIntro=گاڑی چیک کریں، پھر ہینڈ اوور قبول یا مسترد کریں۔~accept=قبول کریں~acceptNotes=نوٹس کے ساتھ قبول کریں~refuse=مسترد کریں~recvNote=آپ کے نوٹس~recvReason=آپ کیوں مسترد کر رہے ہیں؟~needReason=مسترد کرنے کی وجہ بتائیں۔~needNote=اپنے نوٹس شامل کریں۔~recvReviewed=میں نے پچھلے ڈرائیور کی بتائی باتیں دیکھ لیں~recvSend=فیصلہ بھیجیں~recvDone=آپ کا فیصلہ محفوظ ہو گیا۔~recvFailed=آپ کا فیصلہ محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔~recvUnavailable=ہینڈ اوور قبول کرنا ابھی اس سرور پر دستیاب نہیں۔~recvOffline=آپ آف لائن ہیں۔ فیصلہ بھیجنے کے لیے کنکشن جوڑیں۔~recvForbidden=صرف وصول کرنے والا ڈرائیور، اس کی طرف سے دستخط کرنے والا اکاؤنٹ یا سپروائزر فیصلہ کر سکتا ہے۔~recvAlready=اس ہینڈ اوور کا فیصلہ پہلے ہو چکا ہے۔~decisionLabel=وصول کنندہ~decision_pending=وصول کنندہ کا انتظار~decision_accepted=قبول~decision_accepted_with_notes=نوٹس کے ساتھ قبول~decision_refused=مسترد~receiverNoteLabel=وصول کنندہ کا نوٹ~photosWaiting=%n% تصاویر اپ لوڈ کے انتظار میں~photosWaitingOne=1 تصویر اپ لوڈ کے انتظار میں~recordsWaiting=%n% ہینڈ اوور بھیجنے کے انتظار میں~recordsWaitingOne=1 ہینڈ اوور بھیجنے کے انتظار میں~savedPhotosLater=ہینڈ اوور محفوظ ہو گیا۔ کنکشن ملنے پر %n% تصاویر اپ لوڈ ہوں گی۔~detailChecklist=گاڑی کے گرد معائنہ~detailEquipment=سامان~detailDocuments=دستاویزات~notChecked=چیک نہیں ہوا~offlineBanner=آپ آف لائن ہیں۔ ہینڈ اوور اس فون پر محفوظ ہے اور کنکشن واپس آنے پر بھیجا جائے گا۔~odometerJump=اوڈومیٹر آخری ریڈنگ سے %v% کلومیٹر زیادہ ہے۔ آگے بڑھنے سے پہلے چیک کریں۔~unfitNeedsNote=نوٹس میں بتائیں کہ گاڑی چلانے کے قابل کیوں نہیں۔~equipUnanswered=سامان کے ہر آئٹم کو موجود یا غائب نشان زد کریں۔~keysCount=درج کریں کہ کتنی چابیاں حوالے کی گئیں۔~docsUnanswered=ہر دستاویز کو گاڑی میں یا نہیں نشان زد کریں۔~toSiteSame=جس سائٹ پر گاڑی جا رہی ہے وہ موجودہ سائٹ سے مختلف ہونی چاہیے۔~photosRefused=%a%: سرور نے %n% تصاویر قبول نہیں کیں۔ یہ اسی فون پر محفوظ ہیں۔ سپروائزر سے اس حوالگی کی جانچ کرنے کو کہیں۔~photosRefusedOne=%a%: سرور نے 1 تصویر قبول نہیں کی۔ یہ اسی فون پر محفوظ ہے۔ سپروائزر سے اس حوالگی کی جانچ کرنے کو کہیں۔~recvNotSignedYet=حوالے کرنے والے ڈرائیور نے ابھی دستخط نہیں کیے۔ ان کے دستخط کے بعد آپ فیصلہ کر سکتے ہیں۔~savedNotOpened=ہینڈ اوور محفوظ ہو گیا۔ یہ چند لمحوں میں آپ کے ہینڈ اوورز میں نظر آئے گا۔ دونوں دستخط لینے کے لیے اسے وہاں کھولیں۔~meterBelowRegister=فلیٹ رجسٹر کی ریڈنگ (%v%) سے کم نہیں ہو سکتی۔~savedTitle=ہینڈ اوور محفوظ ہو گیا';
 }

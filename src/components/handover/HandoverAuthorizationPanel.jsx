@@ -4,11 +4,12 @@ import SignatureCapture from '../checklist/SignatureCapture'
 import SignatureView from '../checklist/SignatureView'
 import HandoverLocation from './HandoverLocation'
 import { toUserMessage } from '../../lib/safeError'
+import { useLanguage } from '../../contexts/LanguageContext'
 import { signHandover, listHandoverEvents, getMyLinkedDriverId, getMyUserId } from '../../lib/api/handoverReports'
 import {
   signatureLadder, nextPartyToSign, isFrozen, hasAuthorizationColumns, rowLocation,
   PARTY_LABEL, captureLocation, locationArgs, eventLabel, eventFields, signingSummary,
-  isSentBack, rowSigningMode, onBehalfPrompt, SIGN_ON_BEHALF, SIGN_BLOCKED, SIGN_OTHER_ACCOUNT,
+  isSentBack, rowSigningMode, SIGN_ON_BEHALF, SIGN_BLOCKED, SIGN_OTHER_ACCOUNT,
 } from '../../lib/handoverAuthorization'
 
 function fmtWhen(v) {
@@ -27,6 +28,10 @@ function fmtWhen(v) {
  * @param {{ handover: object, onSigned?: Function }} props
  */
 export default function HandoverAuthorizationPanel({ handover, onSigned }) {
+  const { t } = useLanguage()
+  const au = (k, v) => t(`handover.auth.${k}`, v)
+  const keyed = (path, fallback) => { const r = t(path); return r && r !== path ? r : fallback }
+  const partyLabel = (p) => keyed(`handover.auth.parties.${p}`, PARTY_LABEL[p])
   const [events, setEvents] = useState(null)
   const [eventsError, setEventsError] = useState('')
   const [sig, setSig] = useState(null)
@@ -47,7 +52,8 @@ export default function HandoverAuthorizationPanel({ handover, onSigned }) {
   const loadEvents = useCallback(async () => {
     if (!id) return
     setEventsError('')
-    try { setEvents(await listHandoverEvents(id)) } catch (err) { setEvents([]); setEventsError(toUserMessage(err, 'Could not load the history.')) }
+    try { setEvents(await listHandoverEvents(id)) } catch (err) { setEvents([]); setEventsError(toUserMessage(err, au('historyFailed'))) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
   useEffect(() => { loadEvents() }, [loadEvents])
 
@@ -55,7 +61,7 @@ export default function HandoverAuthorizationPanel({ handover, onSigned }) {
   if (!hasAuthorizationColumns(handover)) {
     return (
       <section className="vh-auth" data-testid="handover-auth-panel">
-        <p className="vh-note">{signingSummary(handover).text}. Two driver signatures and the location are available once the handover update is installed.</p>
+        <p className="vh-note">{au('notInstalled', { status: keyed(`handover.auth.summary.${signingSummary(handover).key}`, signingSummary(handover).text) })}</p>
       </section>
     )
   }
@@ -70,18 +76,18 @@ export default function HandoverAuthorizationPanel({ handover, onSigned }) {
   const sentBack = isSentBack(handover)
 
   async function collect() {
-    if (!sig) { setFeedback({ kind: 'error', text: 'Draw the signature first.' }); return }
-    if (mode === SIGN_ON_BEHALF && !behalfOk) { setFeedback({ kind: 'error', text: 'Confirm that you are signing on behalf of this person.' }); return }
+    if (!sig) { setFeedback({ kind: 'error', text: au('drawFirst') }); return }
+    if (mode === SIGN_ON_BEHALF && !behalfOk) { setFeedback({ kind: 'error', text: au('confirmBehalf') }); return }
     setBusy(true); setFeedback(null)
     try {
       const reading = await captureLocation()
       await signHandover(handover.id, due, { signature: sig, name: dueName || null, location: locationArgs(reading), onBehalf: mode === SIGN_ON_BEHALF })
       setSig(null); setPadKey((k) => k + 1); setBehalfOk(false)
-      setFeedback({ kind: 'success', text: due === 'receiving' ? 'Signed. The handover is locked and sent for sign-off.' : 'Signed. The receiving driver signs next.' })
+      setFeedback({ kind: 'success', text: due === 'receiving' ? au('signedLocked') : au('signedNext') })
       await loadEvents()
       onSigned?.()
     } catch (err) {
-      setFeedback({ kind: 'error', text: toUserMessage(err, 'Could not record the signature.') })
+      setFeedback({ kind: 'error', text: toUserMessage(err, au('sigFailed')) })
     } finally {
       setBusy(false)
     }
@@ -90,57 +96,57 @@ export default function HandoverAuthorizationPanel({ handover, onSigned }) {
   return (
     <section className="vh-auth" data-testid="handover-auth-panel">
       <div className="vh-signoff-head">
-        <span className="vh-signoff-title"><PenLine size={14} aria-hidden="true" /> Driver signatures</span>
+        <span className="vh-signoff-title"><PenLine size={14} aria-hidden="true" /> {au('title')}</span>
         {frozen
-          ? <span className="cc-pill good" data-testid="handover-locked"><Lock size={11} aria-hidden="true" /> Locked</span>
-          : <span className="cc-pill warn">Editable until signed</span>}
+          ? <span className="cc-pill good" data-testid="handover-locked"><Lock size={11} aria-hidden="true" /> {au('locked')}</span>
+          : <span className="cc-pill warn">{au('editable')}</span>}
       </div>
-      {frozen && <p className="vh-hint">This handover has been signed. Damage, readings, photos and signatures can no longer be changed.</p>}
+      {frozen && <p className="vh-hint">{au('frozen')}</p>}
       {sentBack && !frozen && (
         <p className="vh-signoff-note bad" data-testid="handover-sent-back">
-          <AlertTriangle size={14} aria-hidden="true" /> Sent back for correction{handover.review_note ? `: ${handover.review_note}` : ''}. The earlier signatures were cleared. Correct the handover, then collect both signatures again.
+          <AlertTriangle size={14} aria-hidden="true" /> {au('sentBack')}{handover.review_note ? `: ${handover.review_note}` : ''}{au('sentBackTail')}
         </p>
       )}
 
       <div className="vh-auth-sigs">
         {ladder.map((r) => (
           <div key={r.party} className="vh-auth-sig">
-            <span className="vh-view-label">{PARTY_LABEL[r.party]}</span>
+            <span className="vh-view-label">{partyLabel(r.party)}</span>
             {r.signed ? (
               <>
                 <SignatureView value={r.signature} label={null} name={null} height={70} />
-                <small>{r.name || r.driverName || 'Unnamed'}, signed {fmtWhen(r.at)} (server time){r.onBehalf ? '. Signed on their behalf by a supervisor' : ''}</small>
+                <small>{au('signedAt', { name: r.name || r.driverName || au('unnamed'), when: fmtWhen(r.at) })}{r.onBehalf ? au('onBehalfTail') : ''}</small>
               </>
             ) : (
-              <small className="cc-na">{r.driverName ? `${r.driverName}, not signed yet` : 'Not signed yet'}</small>
+              <small className="cc-na">{r.driverName ? au('notSignedName', { name: r.driverName }) : au('notSignedYet')}</small>
             )}
           </div>
         ))}
       </div>
 
       <div className="vh-view-section">
-        <span className="vh-view-label">Location</span>
-        <HandoverLocation location={rowLocation(handover)} status={handover.location_status} label={handover.asset_no || 'Handover'} />
+        <span className="vh-view-label">{au('location')}</span>
+        <HandoverLocation location={rowLocation(handover)} status={handover.location_status} label={handover.asset_no || t('handover.ui.handover')} />
       </div>
 
       {canCollect && mode === SIGN_BLOCKED && (
-        <p className="vh-note" data-testid="handover-sign-blocked">You are the other driver on this handover, so this signature must be given by {dueName || 'the driver'} or collected by a supervisor.</p>
+        <p className="vh-note" data-testid="handover-sign-blocked">{au('blocked', { name: dueName || au('theDriver') })}</p>
       )}
       {canCollect && mode === SIGN_OTHER_ACCOUNT && (
-        <p className="vh-note" data-testid="handover-sign-other-account">You gave the handing signature, and one account cannot give both. {dueName || 'The receiving driver'} signs with their own account, or a different supervisor signs on their behalf.</p>
+        <p className="vh-note" data-testid="handover-sign-other-account">{au('otherAccount', { name: dueName || au('theReceiver') })}</p>
       )}
       {canCollect && mode !== SIGN_BLOCKED && mode !== SIGN_OTHER_ACCOUNT && (
         <div className="vh-signoff-act">
-          <p className="vh-signoff-hint">{PARTY_LABEL[due]}: {dueName || 'the driver'} signs here. The time and your account are recorded by the server.</p>
-          <SignatureCapture key={padKey} label={`${PARTY_LABEL[due]} signature`} onChange={setSig} height={140} />
+          <p className="vh-signoff-hint">{au('signsHere', { party: partyLabel(due), name: dueName || au('theDriver') })}</p>
+          <SignatureCapture key={padKey} label={au('sigLabel', { party: partyLabel(due) })} onChange={setSig} height={140} />
           {mode === SIGN_ON_BEHALF && (
             <label className="vh-check" data-testid="handover-on-behalf">
-              <input type="checkbox" checked={behalfOk} onChange={(e) => setBehalfOk(e.target.checked)} /> {onBehalfPrompt(dueName)}. This is recorded on the handover. Only a supervisor may do this.
+              <input type="checkbox" checked={behalfOk} onChange={(e) => setBehalfOk(e.target.checked)} /> {au('onBehalf', { name: String(dueName || '').trim() || au('thisPerson') })}{au('onBehalfTail')}
             </label>
           )}
           <div className="vh-signoff-btns">
             <button type="button" className="cc-btn-primary" onClick={collect} disabled={busy || !sig || (mode === SIGN_ON_BEHALF && !behalfOk)}>
-              {busy ? <Loader2 size={14} className="vh-spin" aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />} Record signature
+              {busy ? <Loader2 size={14} className="vh-spin" aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />} {au('record')}
             </button>
           </div>
         </div>
@@ -152,15 +158,15 @@ export default function HandoverAuthorizationPanel({ handover, onSigned }) {
       )}
 
       <div className="vh-view-section">
-        <span className="vh-view-label"><History size={13} aria-hidden="true" /> History</span>
-        {events == null ? <p className="vh-note">Loading history...</p> : eventsError ? (
+        <span className="vh-view-label"><History size={13} aria-hidden="true" /> {au('history')}</span>
+        {events == null ? <p className="vh-note">{au('loadingHistory')}</p> : eventsError ? (
           <p className="vh-error" role="alert">{eventsError}</p>
-        ) : events.length === 0 ? <p className="vh-note">No history recorded.</p> : (
+        ) : events.length === 0 ? <p className="vh-note">{au('noHistory')}</p> : (
           <ol className="vh-auth-trail">
             {events.map((ev) => (
               <li key={ev.id}>
-                <b>{eventLabel(ev.action)}</b> <small>{fmtWhen(ev.at)}{ev.actor_name ? `, ${ev.actor_name}` : ''}</small>
-                {eventFields(ev).length > 0 && <small className="vh-hint"> Changed: {eventFields(ev).join(', ').replace(/_/g, ' ')}</small>}
+                <b>{keyed(`handover.auth.events.${ev.action}`, eventLabel(ev.action))}</b> <small>{fmtWhen(ev.at)}{ev.actor_name ? `, ${ev.actor_name}` : ''}</small>
+                {eventFields(ev).length > 0 && <small className="vh-hint">{au('changed', { fields: eventFields(ev).join(', ').replace(/_/g, ' ') })}</small>}
               </li>
             ))}
           </ol>

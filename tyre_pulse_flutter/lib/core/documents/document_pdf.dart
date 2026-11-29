@@ -23,6 +23,8 @@ const PdfColor _silver = PdfColor.fromInt(0xFFD1D5DB);
 const PdfColor _offWhite = PdfColor.fromInt(0xFFF8FAFC);
 const PdfColor _steel = PdfColor.fromInt(0xFF475569);
 const PdfColor _accent = PdfColor.fromInt(0xFF15803D);
+const PdfColor _flagInk = PdfColor.fromInt(0xFFB91C1C);
+const PdfColor _flagFill = PdfColor.fromInt(0xFFFEF2F2);
 
 /// A signature value as an image widget: a PNG/JPEG `data:` URL or SVG
 /// markup. Null when it cannot be drawn.
@@ -68,11 +70,60 @@ PdfPageFormat _format(Map<String, Object?> page) {
   return page['orientation'] == 'landscape' ? base.landscape : base;
 }
 
+final RegExp _arabicText =
+    RegExp('[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]');
+
+/// How a user-written value is drawn. Arabic-script text (a driver name, a
+/// note, a site) goes right to left AND in the Arabic font itself: through
+/// the plain fallback list the pdf package draws the letters unjoined, and
+/// left to right it draws them as boxes. Everything else is unchanged and
+/// left to right; the paper's labels stay English, like the web.
+({pw.TextDirection? direction, pw.TextStyle style}) pdfTextRun(
+  String text,
+  pw.TextStyle style, {
+  pw.Font? arabicFont,
+}) {
+  if (!_arabicText.hasMatch(text)) {
+    return (direction: null, style: style);
+  }
+  return (
+    direction: pw.TextDirection.rtl,
+    style: arabicFont == null
+        ? style
+        : style.copyWith(
+            font: arabicFont,
+            fontNormal: arabicFont,
+            fontBold: arabicFont,
+            fontItalic: arabicFont,
+            fontBoldItalic: arabicFont,
+          ),
+  );
+}
+
+/// A user-written value as a text widget (see [pdfTextRun]).
+pw.Text pdfUserText(
+  String text,
+  pw.TextStyle style, {
+  pw.Font? arabicFont,
+  int? maxLines,
+}) {
+  final ({pw.TextDirection? direction, pw.TextStyle style}) run =
+      pdfTextRun(text, style, arabicFont: arabicFont);
+  return pw.Text(
+    text,
+    textDirection: run.direction,
+    style: run.style,
+    maxLines: maxLines,
+  );
+}
+
 pw.Widget _gridTable(
   List<List<String>> rows, {
   List<String>? head,
   double labelWidth = 0,
   double fontSize = 8,
+  Set<int> flagged = const <int>{},
+  pw.Font? arabicFont,
 }) {
   final pw.TextStyle body = pw.TextStyle(fontSize: fontSize, color: _ink);
   return pw.Table(
@@ -102,17 +153,23 @@ pw.Widget _gridTable(
               ),
           ],
         ),
-      for (final List<String> row in rows)
+      for (int r = 0; r < rows.length; r++)
         pw.TableRow(
+          decoration: flagged.contains(r)
+              ? const pw.BoxDecoration(color: _flagFill)
+              : null,
           children: <pw.Widget>[
-            for (int i = 0; i < row.length; i++)
+            for (int i = 0; i < rows[r].length; i++)
               pw.Padding(
                 padding: const pw.EdgeInsets.all(4),
-                child: pw.Text(
-                  row[i],
-                  style: labelWidth > 0 && i == 0
+                child: pdfUserText(
+                  rows[r][i],
+                  labelWidth > 0 && i == 0
                       ? body.copyWith(fontWeight: pw.FontWeight.bold)
-                      : body,
+                      : (flagged.contains(r)
+                          ? body.copyWith(color: _flagInk)
+                          : body),
+                  arabicFont: arabicFont,
                 ),
               ),
           ],
@@ -314,12 +371,16 @@ Future<Uint8List> renderChargeNoticePdf(
 
 /// The Vehicle Handover Authorization, laid out like `exportHandoverPdf`.
 /// [verifyOrigin] prefixes the QR target (`https://host`); no QR without it.
+/// [photoBytes] maps a photo reference to its image bytes (loaded by the
+/// caller); a missing entry prints the spec's "could not load" text.
 Future<Uint8List> renderHandoverPdf(
   HandoverDocumentModel model, {
   String? company,
   String? verifyOrigin,
   List<pw.Font> fontFallback = const <pw.Font>[],
+  Map<String, Uint8List> photoBytes = const <String, Uint8List>{},
 }) {
+  final pw.Font? arabic = fontFallback.isEmpty ? null : fontFallback.first;
   final pw.Document doc = pw.Document(
     title: model.title,
     theme: pw.ThemeData.withFont(fontFallback: fontFallback),
@@ -355,12 +416,87 @@ Future<Uint8List> renderHandoverPdf(
         child: child,
       );
 
+  List<pw.Widget> checks() {
+    final HandoverChecks c = model.checks;
+    if (c.isEmpty) return const <pw.Widget>[];
+    final int half = (c.facts.length / 2).ceil();
+    pw.Widget factColumn(List<List<String>> facts) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: <pw.Widget>[
+            for (final List<String> f in facts)
+              pw.Padding(
+                padding: const pw.EdgeInsets.symmetric(vertical: 1.5),
+                child: pw.Row(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: <pw.Widget>[
+                    pw.SizedBox(
+                      width: 92,
+                      child: pw.Text(
+                        f[0],
+                        style: const pw.TextStyle(fontSize: 7.2, color: _ghost),
+                      ),
+                    ),
+                    pw.Expanded(
+                      child: pdfUserText(
+                        f[1],
+                        arabicFont: arabic,
+                        pw.TextStyle(
+                          fontSize: 8.2,
+                          fontWeight: pw.FontWeight.bold,
+                          color: (f[0] == 'Fit to drive' && f[1] == 'No') ||
+                                  (f[0] == 'Receiver decision' &&
+                                      f[1] == 'Refused')
+                              ? _flagInk
+                              : _ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+    return <pw.Widget>[
+      sectionBar('Handover checks'),
+      card(
+        pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: <pw.Widget>[
+            pw.Expanded(child: factColumn(c.facts.sublist(0, half))),
+            pw.SizedBox(width: 8),
+            pw.Expanded(child: factColumn(c.facts.sublist(half))),
+          ],
+        ),
+      ),
+      for (final HandoverCheckTable t in c.tables) ...<pw.Widget>[
+        pw.Padding(
+          padding: const pw.EdgeInsets.only(top: 8, bottom: 3),
+          child: pw.Text(
+            t.title,
+            style: const pw.TextStyle(
+              fontSize: 8.6,
+              fontWeight: pw.FontWeight.bold,
+              color: _ink,
+            ),
+          ),
+        ),
+        _gridTable(
+          t.body,
+          head: t.head,
+          fontSize: 7.6,
+          flagged: t.flagged,
+          arabicFont: arabic,
+        ),
+      ],
+    ];
+  }
+
   List<pw.Widget> section(HandoverDocumentSection s) {
     switch (s.type) {
       case 'fields':
         return <pw.Widget>[
           sectionBar(s.title),
-          card(_gridTable(s.rows, labelWidth: 110)),
+          card(_gridTable(s.rows, labelWidth: 110, arabicFont: arabic)),
         ];
       case 'tiles':
         return <pw.Widget>[
@@ -398,18 +534,89 @@ Future<Uint8List> renderHandoverPdf(
           if (s.rows.isEmpty)
             pw.Text(s.emptyText ?? '', style: const pw.TextStyle(fontSize: 9))
           else
-            _gridTable(s.rows, head: s.tableHead, fontSize: 8),
+            _gridTable(
+              s.rows,
+              head: s.tableHead,
+              fontSize: 8,
+              arabicFont: arabic,
+            ),
         ];
       case 'photos':
-        // The app keeps photos as private storage references; the paper
-        // states how many are attached (the web embeds them).
         if (s.count == 0) return const <pw.Widget>[];
+        final int columns = (s.columns ?? 4).clamp(1, 6);
+        const double gap = 6;
+        final double cell =
+            (_format(model.page).availableWidth - gap * (columns - 1)) /
+                columns;
+        pw.Widget tile(HandoverDocumentPhoto p) {
+          final Uint8List? bytes = photoBytes[p.ref];
+          pw.Widget image = pw.Center(
+            child: pw.Text(
+              s.missingText ?? 'Could not load',
+              style: const pw.TextStyle(fontSize: 7, color: _ghost),
+            ),
+          );
+          if (bytes != null) {
+            try {
+              image = pw.Image(
+                pw.MemoryImage(bytes),
+                width: cell,
+                height: cell * 0.75,
+                fit: pw.BoxFit.cover,
+              );
+            } on Object {
+              // Keeps the "could not load" text.
+            }
+          }
+          return pw.SizedBox(
+            width: cell,
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: <pw.Widget>[
+                pw.Container(
+                  width: cell,
+                  height: cell * 0.75,
+                  decoration: pw.BoxDecoration(
+                    color: _offWhite,
+                    border: pw.Border.all(color: _silver, width: 0.4),
+                  ),
+                  child: image,
+                ),
+                pw.SizedBox(height: 2),
+                pdfUserText(
+                  p.caption,
+                  const pw.TextStyle(fontSize: 6.8, color: _ink),
+                  arabicFont: arabic,
+                  maxLines: 2,
+                ),
+              ],
+            ),
+          );
+        }
+
         return <pw.Widget>[
           sectionBar('${s.title} (${s.count})'),
-          pw.Text(
-            '${s.count} attached. Open the handover in the app to view them.',
-            style: const pw.TextStyle(fontSize: 8, color: _ghost),
-          ),
+          if (s.photos.isEmpty)
+            pw.Text(
+              '${s.count} attached. Open the handover in the app to view them.',
+              style: const pw.TextStyle(fontSize: 8, color: _ghost),
+            )
+          else
+            pw.Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: <pw.Widget>[
+                for (final HandoverDocumentPhoto p in s.photos) tile(p),
+              ],
+            ),
+          if (s.count > s.photos.length && s.photos.isNotEmpty)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 3),
+              child: pw.Text(
+                '${s.count - s.photos.length} more in the app.',
+                style: const pw.TextStyle(fontSize: 7, color: _ghost),
+              ),
+            ),
         ];
       case 'location':
         return <pw.Widget>[
@@ -439,6 +646,22 @@ Future<Uint8List> renderHandoverPdf(
                         ),
               ],
             ),
+          ),
+        ];
+      case 'notes':
+        return <pw.Widget>[
+          sectionBar(s.title),
+          card(
+            s.lines.isEmpty
+                ? pw.Text(
+                    s.emptyText ?? 'No notes recorded.',
+                    style: const pw.TextStyle(fontSize: 7.5, color: _ghost),
+                  )
+                : pdfUserText(
+                    s.lines.join('\n'),
+                    const pw.TextStyle(fontSize: 8.2, color: _ink),
+                    arabicFont: arabic,
+                  ),
           ),
         ];
       case 'signatures':
@@ -488,12 +711,13 @@ Future<Uint8List> renderHandoverPdf(
                                 ),
                               ),
                         ),
-                        pw.Text(
+                        pdfUserText(
                           s.blocks[i].name ?? 'Not recorded',
-                          style: const pw.TextStyle(
+                          const pw.TextStyle(
                             fontSize: 8,
                             fontWeight: pw.FontWeight.bold,
                           ),
+                          arabicFont: arabic,
                         ),
                         pw.Text(
                           s.blocks[i].sub,
@@ -535,9 +759,10 @@ Future<Uint8List> renderHandoverPdf(
                   ),
                 ),
                 if ((company ?? '').isNotEmpty)
-                  pw.Text(
+                  pdfUserText(
                     company!,
-                    style: const pw.TextStyle(fontSize: 7.5, color: _ghost),
+                    const pw.TextStyle(fontSize: 7.5, color: _ghost),
+                    arabicFont: arabic,
                   ),
               ],
             ),
@@ -569,9 +794,19 @@ Future<Uint8List> renderHandoverPdf(
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: <pw.Widget>[
-                pw.Text(
-                  '${model.title}${(company ?? '').isEmpty ? '' : '  |  $company'}',
-                  style: const pw.TextStyle(fontSize: 6.8, color: _ghost),
+                pw.Row(
+                  children: <pw.Widget>[
+                    pw.Text(
+                      '${model.title}${(company ?? '').isEmpty ? '' : '  |  '}',
+                      style: const pw.TextStyle(fontSize: 6.8, color: _ghost),
+                    ),
+                    if ((company ?? '').isNotEmpty)
+                      pdfUserText(
+                        company!,
+                        const pw.TextStyle(fontSize: 6.8, color: _ghost),
+                        arabicFont: arabic,
+                      ),
+                  ],
                 ),
                 if (model.lockedNote != null)
                   pw.Text(
@@ -608,7 +843,11 @@ Future<Uint8List> renderHandoverPdf(
         ],
       ),
       build: (pw.Context context) => <pw.Widget>[
-        for (final HandoverDocumentSection s in model.sections) ...section(s),
+        for (final HandoverDocumentSection s in model.sections) ...<pw.Widget>[
+          ...section(s),
+          // The full-handover checks follow the condition summary.
+          if (s.key == 'condition') ...checks(),
+        ],
       ],
     ),
   );

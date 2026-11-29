@@ -12,6 +12,10 @@
  */
 import { supabase, unwrap, applyCountry, ServiceError, isMissingColumn } from './_client'
 import { toFiniteNumber } from '../handoverReports'
+import {
+  HANDOVER_TYPE_KEYS, legacyTypeFor, legacyDetailsText, cleanChecklist, cleanEquipment,
+  cleanDocuments, cleanDefects, asShift,
+} from '../handoverChecklist'
 import { safeHref } from '../safeUrl'
 import { toUserMessage } from '../safeError'
 
@@ -55,13 +59,41 @@ export const AUTH_COLS =
 export const FULL_COLS = `${COLS},${AUTH_COLS}`
 const AUTH_WRITE_KEYS = ['from_driver_id', 'to_driver_id', 'hour_meter', 'site']
 
+/**
+ * The full-handover columns (20261128150000_handover_full.sql). Until that
+ * migration is applied PostgREST refuses any select or write naming them, so
+ * every read and write steps down: full -> authorization -> base columns.
+ */
+export const HANDOVER_FULL_COLS =
+  'client_uuid,shift,adblue_pct,checklist,equipment,documents,defects,fit_to_drive,' +
+  'to_site,receiver_decision,receiver_note,receiver_decided_at,open_issues_reviewed,' +
+  'previous_handover_id,accept_due_at,escalated_at'
+export const ALL_COLS = `${FULL_COLS},${HANDOVER_FULL_COLS}`
+export const NEW_WRITE_KEYS = [
+  'client_uuid', 'shift', 'adblue_pct', 'checklist', 'equipment', 'documents', 'defects',
+  'fit_to_drive', 'to_site', 'open_issues_reviewed', 'previous_handover_id',
+]
+const COL_CHAIN = [ALL_COLS, FULL_COLS, COLS]
+
 async function withColumnFallback(run) {
-  try {
-    return await run(FULL_COLS)
-  } catch (err) {
-    if (isMissingColumn(err)) return run(COLS)
-    throw err
+  let lastErr = null
+  for (const cols of COL_CHAIN) {
+    try {
+      return await run(cols)
+    } catch (err) {
+      if (!isMissingColumn(err)) throw err
+      lastErr = err
+    }
   }
+  throw lastErr
+}
+
+/** Drop the keys a column set cannot carry (and the authorization keys for the base set). */
+function bodyFor(cols, body) {
+  const drop = new Set()
+  if (cols !== ALL_COLS) for (const k of NEW_WRITE_KEYS) drop.add(k)
+  if (cols === COLS) for (const k of AUTH_WRITE_KEYS) drop.add(k)
+  return Object.fromEntries(Object.entries(body).filter(([k]) => !drop.has(k)))
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -128,6 +160,14 @@ function asPhotos(v) {
   return out
 }
 
+/** True when an RPC is not on the database yet (PGRST202 / 42883). */
+export function isMissingFunction(err) {
+  const code = String(err?.code || err?.cause?.code || '')
+  if (code === 'PGRST202' || code === '42883') return true
+  const msg = String(err?.message || err?.cause?.message || '').toLowerCase()
+  return msg.includes('could not find the function')
+}
+
 /** True when the failure is "table does not exist yet" (pre-migration). */
 function isMissingRelation(err) {
   const code = err?.code || err?.cause?.code
@@ -142,7 +182,7 @@ function isMissingRelation(err) {
 }
 
 // ── Allowed enum values (whitelist; anything else becomes null) ──────────────
-const HANDOVER_TYPES = new Set(['checkout', 'checkin'])
+const HANDOVER_TYPES = new Set(HANDOVER_TYPE_KEYS)
 const CONDITION_RATINGS = new Set(['excellent', 'good', 'fair', 'poor'])
 const CLEANLINESS = new Set(['clean', 'acceptable', 'dirty'])
 
@@ -220,6 +260,9 @@ export async function createHandoverReport(values = {}) {
 
   const odometer_km = asNonNegative(values.odometer_km, 'Odometer reading (km)')
   const fuel_level_pct = asNonNegative(values.fuel_level_pct, 'Fuel level (%)')
+  const adblue_pct = asNonNegative(values.adblue_pct, 'AdBlue level (%)')
+  if (fuel_level_pct != null && fuel_level_pct > 100) throw new Error('Fuel level must be between 0 and 100%.')
+  if (adblue_pct != null && adblue_pct > 100) throw new Error('AdBlue level must be between 0 and 100%.')
   const damages = asDamages(values.damages)
 
   const payload = {
@@ -247,17 +290,61 @@ export async function createHandoverReport(values = {}) {
     to_driver_id: asUuid(values.to_driver_id),
     hour_meter: asNonNegative(values.hour_meter, 'Hour meter (hours)'),
     site: asSite(values.site),
+    // Full handover (20261128150000).
+    client_uuid: asUuid(values.client_uuid),
+    shift: asShift(values.shift),
+    adblue_pct,
+    checklist: cleanChecklist(values.checklist),
+    equipment: cleanEquipment(values.equipment),
+    documents: cleanDocuments(values.documents),
+    defects: cleanDefects(values.defects),
+    fit_to_drive: values.fit_to_drive === true ? true : values.fit_to_drive === false ? false : null,
+    to_site: asSite(values.to_site),
+    open_issues_reviewed: values.open_issues_reviewed === true,
+    previous_handover_id: asUuid(values.previous_handover_id),
   }
+  return insertWithFallback(payload)
+}
+
+/**
+ * Insert one handover, stepping down when the database is older than the
+ * client. Before the full-handover update the type is folded to check-out /
+ * check-in (its CHECK refuses the new types) and the new fields are written
+ * into the notes so nothing the driver recorded is lost. `_basic` on the result
+ * says the full fields did not have their own columns.
+ */
+export async function insertWithFallback(payload) {
   try {
-    return unwrap(await supabase.from('handover_reports').insert(payload).select(FULL_COLS).single())
+    if (!payload.client_uuid) {
+      return unwrap(await supabase.from('handover_reports').insert(payload).select(ALL_COLS).single())
+    }
+    // Idempotent save: a retry after a lost response (same client_uuid) must
+    // return the row already saved, not fail on the unique index (23505).
+    const created = unwrap(await supabase.from('handover_reports')
+      .upsert(payload, { onConflict: 'client_uuid', ignoreDuplicates: true })
+      .select(ALL_COLS).maybeSingle())
+    if (created) return created
+    return unwrap(await supabase.from('handover_reports').select(ALL_COLS)
+      .eq('client_uuid', payload.client_uuid).single())
   } catch (err) {
     if (!isMissingColumn(err)) throw err
-    // Pre-migration database: keep the legacy shape (single signature, submitted
-    // straight for sign-off as it always was).
-    const legacy = { ...payload, approval_status: 'pending_supervisor' }
-    for (const k of AUTH_WRITE_KEYS) delete legacy[k]
+  }
+  const details = legacyDetailsText(payload)
+  const basic = bodyFor(FULL_COLS, {
+    ...payload,
+    handover_type: payload.handover_type ? legacyTypeFor(payload.handover_type) : null,
+    notes: [payload.notes, details].filter(Boolean).join('\n\n').slice(0, 8000) || null,
+  })
+  try {
+    const row = unwrap(await supabase.from('handover_reports').insert(basic).select(FULL_COLS).single())
+    return row ? { ...row, _basic: true } : row
+  } catch (err) {
+    if (!isMissingColumn(err)) throw err
+    // Pre-authorization database: keep the legacy shape (single signature,
+    // submitted straight for sign-off as it always was).
+    const legacy = bodyFor(COLS, { ...basic, approval_status: 'pending_supervisor' })
     const row = unwrap(await supabase.from('handover_reports').insert(legacy).select(COLS).single())
-    return row ? { ...row, _legacy: true } : row
+    return row ? { ...row, _legacy: true, _basic: true } : row
   }
 }
 
@@ -298,9 +385,18 @@ export async function updateHandoverReport(id, patch = {}) {
   if (patch.to_driver_id !== undefined) clean.to_driver_id = asUuid(patch.to_driver_id)
   if (patch.hour_meter !== undefined) clean.hour_meter = asNonNegative(patch.hour_meter, 'Hour meter (hours)')
   if (patch.site !== undefined) clean.site = asSite(patch.site)
+  if (patch.shift !== undefined) clean.shift = asShift(patch.shift)
+  if (patch.adblue_pct !== undefined) clean.adblue_pct = asNonNegative(patch.adblue_pct, 'AdBlue level (%)')
+  if (patch.checklist !== undefined) clean.checklist = cleanChecklist(patch.checklist)
+  if (patch.equipment !== undefined) clean.equipment = cleanEquipment(patch.equipment)
+  if (patch.documents !== undefined) clean.documents = cleanDocuments(patch.documents)
+  if (patch.defects !== undefined) clean.defects = cleanDefects(patch.defects)
+  if (patch.fit_to_drive !== undefined) clean.fit_to_drive = patch.fit_to_drive === true ? true : patch.fit_to_drive === false ? false : null
+  if (patch.to_site !== undefined) clean.to_site = asSite(patch.to_site)
 
   return withColumnFallback(async (cols) => {
-    const body = cols === COLS ? Object.fromEntries(Object.entries(clean).filter(([k]) => !AUTH_WRITE_KEYS.includes(k))) : clean
+    const body = bodyFor(cols, clean)
+    if (cols !== ALL_COLS && body.handover_type) body.handover_type = legacyTypeFor(body.handover_type)
     return unwrap(await supabase.from('handover_reports').update(body).eq('id', id).select(cols).single())
   })
 }
@@ -389,6 +485,56 @@ export async function listHandoverEvents(id) {
   } catch (err) {
     if (isMissingRelation(err)) return []
     throw err
+  }
+}
+
+/**
+ * The receiving driver accepts, accepts with notes, or refuses the vehicle
+ * (decide_handover_receipt). The server checks the caller is the receiver or a
+ * supervisor-level account and that open issues were reviewed. A refusal must
+ * carry a reason. Returns { ok, reason? }; `notAvailable: true` when the
+ * database does not have the function yet.
+ */
+export async function decideHandoverReceipt(id, { decision, note = null, reviewedOpenIssues = false } = {}) {
+  if (!id) throw new Error('A handover is required.')
+  if (!['accepted', 'accepted_with_notes', 'refused'].includes(decision)) throw new Error('Choose accept, accept with notes or refuse.')
+  const cleanNote = note == null ? null : String(note).trim().slice(0, 2000) || null
+  if (decision === 'refused' && !cleanNote) throw new Error('Give the reason for refusing the vehicle.')
+  const { data, error } = await supabase.rpc('decide_handover_receipt', {
+    p_id: id, p_decision: decision, p_note: cleanNote, p_reviewed_open_issues: reviewedOpenIssues === true,
+  })
+  if (error) {
+    if (isMissingFunction(error)) return { ok: false, notAvailable: true }
+    throw new ServiceError(toUserMessage(error, 'Could not record the decision.'), error.code, error)
+  }
+  return data && typeof data === 'object' ? data : { ok: false, reason: 'unknown' }
+}
+
+/** Plain English for a refusal reason from decide_handover_receipt. */
+export const RECEIPT_REFUSAL_TEXT = Object.freeze({
+  invalid_decision: 'Choose accept, accept with notes or refuse.',
+  reason_required: 'Give the reason for refusing the vehicle.',
+  not_found: 'This handover could not be found.',
+  forbidden: 'Only the receiving driver or a supervisor can accept or refuse this handover.',
+  not_signed_yet: 'The handing driver has not signed this handover yet. It can be accepted or refused once they sign.',
+  already_decided: 'This handover has already been accepted or refused.',
+  review_open_issues: 'Tick that you reviewed the open issues from the previous handover.',
+})
+
+/**
+ * Defects, damage and missing equipment from a vehicle's latest handover
+ * (get_vehicle_open_handover_issues). Resolves to null when the database does
+ * not have the function yet, so the caller falls back to the loaded register.
+ */
+export async function getVehicleOpenHandoverIssues(assetNo) {
+  const a = asText(assetNo, 120)
+  if (!a) return null
+  try {
+    const { data, error } = await supabase.rpc('get_vehicle_open_handover_issues', { p_asset_no: a.toUpperCase() })
+    if (error) return null
+    return data && typeof data === 'object' && (data.handover_id || data.id) ? data : {}
+  } catch {
+    return null
   }
 }
 

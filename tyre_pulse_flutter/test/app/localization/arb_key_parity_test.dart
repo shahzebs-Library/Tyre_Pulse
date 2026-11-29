@@ -722,10 +722,13 @@ void main() {
     // homeServicesTitle, search hint/clear/empty and five section headings).
     // 3071 + 4 = 3075: work order status badge labels (closed, cancelled,
     // on hold, waiting for parts).
-    test('en, ar and ur each carry exactly 3075 translatable keys today', () {
-      expect(_translatableKeys(en).length, 3075);
-      expect(_translatableKeys(ar).length, 3075);
-      expect(_translatableKeys(ur).length, 3075);
+    // 3075 + 1 = 3076: handoverFullCopyCatalog, the full vehicle handover
+    // (types, shift, previous shift, walk-around, equipment, documents,
+    // outcome, receiver accept / refuse, sync status) - one catalog key.
+    test('en, ar and ur each carry exactly 3076 translatable keys today', () {
+      expect(_translatableKeys(en).length, 3076);
+      expect(_translatableKeys(ar).length, 3076);
+      expect(_translatableKeys(ur).length, 3076);
     });
   });
 

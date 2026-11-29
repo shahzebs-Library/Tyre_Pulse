@@ -1289,6 +1289,7 @@
           "damage",
           "photos",
           "location",
+          "notes",
           "driver_signatures",
           "approval"
         ]
@@ -1423,6 +1424,7 @@
           "damage",
           "photos",
           "location",
+          "notes",
           "driver_signatures",
           "approval"
         ]

@@ -191,7 +191,9 @@
       "claude/brand-icon-intro": false,
       "claude/home-and-tyre-fixes": false,
       "claude/app-speed-web": false,
-      "claude/app-speed-flutter": false
+      "claude/app-speed-flutter": false,
+      "claude/handover-full": false,
+      "claude/washing-whole-vehicle": false
     }
   },
   "ignoreCommand": "node scripts/vercel-ignore-build.mjs"

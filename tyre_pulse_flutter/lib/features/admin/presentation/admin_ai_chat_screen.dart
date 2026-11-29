@@ -119,7 +119,6 @@ class _AdminAiChatScreenState extends ConsumerState<AdminAiChatScreen> {
       backFallback: fallback,
       appBar: TpAppBar(
         title: l10n.adminAiTitle,
-        subtitle: l10n.adminAiSubtitle,
         backFallback: fallback,
         actions: <Widget>[
           if (_messages.isNotEmpty)
@@ -201,29 +200,48 @@ class _AdminAiChatScreenState extends ConsumerState<AdminAiChatScreen> {
               border: Border(top: BorderSide(color: palette.border)),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(TpSpace.md),
-              child: Row(
+              padding: const EdgeInsets.symmetric(
+                horizontal: TpSpace.lg,
+                vertical: TpSpace.md,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Expanded(
-                    child: TextField(
-                      key: const Key('admin.ai.input'),
-                      controller: _input,
-                      minLines: 1,
-                      maxLines: 4,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => unawaited(_send()),
-                      decoration: tpFieldDecoration(
-                        context,
-                        hintText: l10n.adminAiHint,
-                      ),
-                    ),
+                  // The caution was cut off in the app bar; it sits whole
+                  // beside the box it is about.
+                  Text(
+                    l10n.adminAiSubtitle,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: palette.textSecondary),
                   ),
-                  const SizedBox(width: TpSpace.sm),
-                  IconButton.filled(
-                    key: const Key('admin.ai.send'),
-                    tooltip: l10n.adminAiSend,
-                    onPressed: _sending ? null : () => unawaited(_send()),
-                    icon: const Icon(Icons.send_rounded),
+                  const SizedBox(height: TpSpace.sm),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: TextField(
+                          key: const Key('admin.ai.input'),
+                          controller: _input,
+                          minLines: 1,
+                          maxLines: 4,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => unawaited(_send()),
+                          decoration: tpFieldDecoration(
+                            context,
+                            hintText: l10n.adminAiHint,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: TpSpace.sm),
+                      IconButton.filled(
+                        key: const Key('admin.ai.send'),
+                        tooltip: l10n.adminAiSend,
+                        onPressed: _sending ? null : () => unawaited(_send()),
+                        icon: const Icon(Icons.send_rounded),
+                      ),
+                    ],
                   ),
                 ],
               ),

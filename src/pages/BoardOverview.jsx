@@ -798,7 +798,7 @@ export default function BoardOverview() {
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {updatedAt && <span className="text-[11px] text-[var(--text-muted)]">Updated {updatedAt.toLocaleTimeString()}</span>}
           <span className="text-[11px] text-[var(--text-muted)]">{visibleSectionCount(sections)} of {SECTIONS.length} sections shown</span>
           <button type="button" onClick={load} disabled={refreshing} className="btn-secondary text-sm px-3 min-h-[44px] inline-flex items-center gap-1.5 disabled:opacity-50">

@@ -805,7 +805,7 @@ export default function CostCenter() {
                   {siteConcentration != null && ` The top 3 sites hold ${siteConcentration.toFixed(0)}% of the priced value.`}
                 </p>
               </div>
-              <SegmentedControl ariaLabel="Dimension" value={activeTab} onChange={setActiveTab} options={tabOptions} />
+              <SegmentedControl ariaLabel="Dimension" value={activeTab} onChange={setActiveTab} options={tabOptions} className="max-w-full overflow-x-auto self-start" />
             </div>
 
             {activeTab === 'bySite' && (

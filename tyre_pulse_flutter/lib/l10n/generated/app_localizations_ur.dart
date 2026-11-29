@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -3202,100 +3201,109 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String driverWsTerm(String term) {
-    String _temp0 = intl.Intl.selectLogic(term, {
-      'create_driver': 'تصدیق شدہ ڈرائیور شامل کریں',
-      'link_account': 'لاگ ان اکاؤنٹ منسلک کریں',
-      'assign_team': 'ٹیم اور گاڑی تفویض کریں',
-      'create_fine': 'ٹریفک جرمانہ درج کریں',
-      'link_record': 'کام کا ریکارڈ منسلک کریں',
-      'respond_fine': 'جائزہ لیں اور دستخط کریں',
-      'review_fine': 'جواب یا ادائیگی کا جائزہ',
-      'correct_fine': 'جرمانہ درست کریں',
-      'reassign_fine': 'جرمانہ دوبارہ تفویض کریں',
-      'direct_payment': 'میں براہ راست ادائیگی کروں گا',
-      'already_paid': 'پہلے ہی ادا کر دیا ہے',
-      'dispute': 'اعتراض یا غلط تفویض',
-      'company_recovery': 'کمپنی کی ادائیگی یا وصولی کی درخواست',
-      'instalments': 'قسطوں کی درخواست',
-      'approve': 'درخواست منظور کریں',
-      'return': 'ڈرائیور کو واپس بھیجیں',
-      'payment': 'تصدیق شدہ ادائیگی درج کریں',
-      'cancel': 'جرمانہ منسوخ کریں',
-      'reopen': 'دوبارہ کھولیں',
-      'open': 'کھلا',
-      'settled': 'ادا شدہ',
-      'cancelled': 'منسوخ',
-      'awaiting_response': 'جواب کا انتظار',
-      'submitted': 'جواب جمع ہو گیا',
-      'returned': 'ڈرائیور کو واپس',
-      'approved': 'منظور شدہ',
-      'driver_documents': 'ڈرائیور کے دستاویزات',
-      'driver_training': 'ڈرائیور کی تربیت',
-      'driver_coaching': 'ڈرائیور کی رہنمائی',
-      'driver_safety_events': 'ڈرائیور کے حفاظتی واقعات',
-      'driver_expenses': 'ڈرائیور کے اخراجات',
-      'tyre_records': 'ٹائر کے ریکارڈ',
-      'accidents': 'حادثات',
-      'wo_tasks': 'ورک آرڈر کے کام',
-      'checklist_submissions': 'جمع شدہ چیک لسٹیں',
-      'odometer_logs': 'اوڈومیٹر ریڈنگز',
-      'wash_records': 'دھلائی کے ریکارڈ',
-      'other': '',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      term,
+      {
+        'create_driver': 'تصدیق شدہ ڈرائیور شامل کریں',
+        'link_account': 'لاگ ان اکاؤنٹ منسلک کریں',
+        'assign_team': 'ٹیم اور گاڑی تفویض کریں',
+        'create_fine': 'ٹریفک جرمانہ درج کریں',
+        'link_record': 'کام کا ریکارڈ منسلک کریں',
+        'respond_fine': 'جائزہ لیں اور دستخط کریں',
+        'review_fine': 'جواب یا ادائیگی کا جائزہ',
+        'correct_fine': 'جرمانہ درست کریں',
+        'reassign_fine': 'جرمانہ دوبارہ تفویض کریں',
+        'direct_payment': 'میں براہ راست ادائیگی کروں گا',
+        'already_paid': 'پہلے ہی ادا کر دیا ہے',
+        'dispute': 'اعتراض یا غلط تفویض',
+        'company_recovery': 'کمپنی کی ادائیگی یا وصولی کی درخواست',
+        'instalments': 'قسطوں کی درخواست',
+        'approve': 'درخواست منظور کریں',
+        'return': 'ڈرائیور کو واپس بھیجیں',
+        'payment': 'تصدیق شدہ ادائیگی درج کریں',
+        'cancel': 'جرمانہ منسوخ کریں',
+        'reopen': 'دوبارہ کھولیں',
+        'open': 'کھلا',
+        'settled': 'ادا شدہ',
+        'cancelled': 'منسوخ',
+        'awaiting_response': 'جواب کا انتظار',
+        'submitted': 'جواب جمع ہو گیا',
+        'returned': 'ڈرائیور کو واپس',
+        'approved': 'منظور شدہ',
+        'driver_documents': 'ڈرائیور کے دستاویزات',
+        'driver_training': 'ڈرائیور کی تربیت',
+        'driver_coaching': 'ڈرائیور کی رہنمائی',
+        'driver_safety_events': 'ڈرائیور کے حفاظتی واقعات',
+        'driver_expenses': 'ڈرائیور کے اخراجات',
+        'tyre_records': 'ٹائر کے ریکارڈ',
+        'accidents': 'حادثات',
+        'wo_tasks': 'ورک آرڈر کے کام',
+        'checklist_submissions': 'جمع شدہ چیک لسٹیں',
+        'odometer_logs': 'اوڈومیٹر ریڈنگز',
+        'wash_records': 'دھلائی کے ریکارڈ',
+        'other': '',
+      },
+    );
     return '$_temp0';
   }
 
   @override
   String driverWsRecordField(String field) {
-    String _temp0 = intl.Intl.selectLogic(field, {
-      'country': 'ملک',
-      'site': 'مقام',
-      'asset_no': 'اثاثہ نمبر',
-      'driver_name': 'ڈرائیور کا نام',
-      'title': 'عنوان',
-      'doc_type': 'دستاویز کی قسم',
-      'doc_number': 'دستاویز نمبر',
-      'expiry_date': 'میعاد ختم ہونے کی تاریخ',
-      'course_name': 'کورس کا نام',
-      'result': 'نتیجہ',
-      'completed_date': 'تکمیل کی تاریخ',
-      'coaching_status': 'رہنمائی کی حالت',
-      'period': 'مدت',
-      'event_type': 'واقعے کی قسم',
-      'severity': 'شدت',
-      'event_at': 'واقعے کا وقت',
-      'category': 'زمرہ',
-      'amount': 'رقم',
-      'currency': 'کرنسی',
-      'expense_date': 'خرچ کی تاریخ',
-      'status': 'حالت',
-      'incident_date': 'واقعے کی تاریخ',
-      'accident_type': 'حادثے کی قسم',
-      'due_date': 'آخری تاریخ',
-      'created_at': 'بنانے کی تاریخ',
-      'reading_date': 'ریڈنگ کی تاریخ',
-      'odometer_km': 'اوڈومیٹر (کلومیٹر)',
-      'wash_date': 'دھلائی کی تاریخ',
-      'template_name': 'چیک لسٹ کا نام',
-      'approval_status': 'منظوری کی حالت',
-      'brand': 'برانڈ',
-      'serial_no': 'سیریل نمبر',
-      'issue_date': 'اجراء کی تاریخ',
-      'qty': 'مقدار',
-      'cost_per_tyre': 'فی ٹائر لاگت',
-      'other': '',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      field,
+      {
+        'country': 'ملک',
+        'site': 'مقام',
+        'asset_no': 'اثاثہ نمبر',
+        'driver_name': 'ڈرائیور کا نام',
+        'title': 'عنوان',
+        'doc_type': 'دستاویز کی قسم',
+        'doc_number': 'دستاویز نمبر',
+        'expiry_date': 'میعاد ختم ہونے کی تاریخ',
+        'course_name': 'کورس کا نام',
+        'result': 'نتیجہ',
+        'completed_date': 'تکمیل کی تاریخ',
+        'coaching_status': 'رہنمائی کی حالت',
+        'period': 'مدت',
+        'event_type': 'واقعے کی قسم',
+        'severity': 'شدت',
+        'event_at': 'واقعے کا وقت',
+        'category': 'زمرہ',
+        'amount': 'رقم',
+        'currency': 'کرنسی',
+        'expense_date': 'خرچ کی تاریخ',
+        'status': 'حالت',
+        'incident_date': 'واقعے کی تاریخ',
+        'accident_type': 'حادثے کی قسم',
+        'due_date': 'آخری تاریخ',
+        'created_at': 'بنانے کی تاریخ',
+        'reading_date': 'ریڈنگ کی تاریخ',
+        'odometer_km': 'اوڈومیٹر (کلومیٹر)',
+        'wash_date': 'دھلائی کی تاریخ',
+        'template_name': 'چیک لسٹ کا نام',
+        'approval_status': 'منظوری کی حالت',
+        'brand': 'برانڈ',
+        'serial_no': 'سیریل نمبر',
+        'issue_date': 'اجراء کی تاریخ',
+        'qty': 'مقدار',
+        'cost_per_tyre': 'فی ٹائر لاگت',
+        'other': '',
+      },
+    );
     return '$_temp0';
   }
 
   @override
   String driverWsEvidenceKind(String kind) {
-    String _temp0 = intl.Intl.selectLogic(kind, {
-      'payment': 'ادائیگی کی رسید',
-      'supporting': 'معاون تصویر',
-      'notice': 'سرکاری نوٹس',
-      'other': '',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'payment': 'ادائیگی کی رسید',
+        'supporting': 'معاون تصویر',
+        'notice': 'سرکاری نوٹس',
+        'other': '',
+      },
+    );
     return '$_temp0';
   }
 
@@ -4922,10 +4930,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String accRegisterClaimConfirm(
-    String claimNo,
-    String insurer,
-    String policyNo,
-  ) {
+      String claimNo, String insurer, String policyNo) {
     return 'پالیسی $policyNo کے تحت $insurer کے لیے دعویٰ $claimNo کیس میں درج ہو جائے گا۔ ایپ سے اسے واپس نہیں لیا جا سکتا۔';
   }
 
@@ -5421,7 +5426,8 @@ class AppLocalizationsUr extends AppLocalizations {
       locale: localeName,
       other:
           '$count فلیٹ نتائج · اثاثہ، فلیٹ، پلیٹ، قسم، میک، ماڈل یا سائٹ سے تلاش کریں',
-      one: '1 فلیٹ نتیجہ · اثاثہ، فلیٹ، پلیٹ، قسم، میک، ماڈل یا سائٹ سے تلاش کریں',
+      one:
+          '1 فلیٹ نتیجہ · اثاثہ، فلیٹ، پلیٹ، قسم، میک، ماڈل یا سائٹ سے تلاش کریں',
     );
     return '$_temp0';
   }
@@ -8840,11 +8846,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String approvalsBulkResultMessage(
-    int approved,
-    int skipped,
-    int decided,
-    int failed,
-  ) {
+      int approved, int skipped, int decided, int failed) {
     return 'منظور: $approved\nٹائر ریڈنگ نامکمل، چھوڑے گئے: $skipped\nکسی اور نے پہلے فیصلہ کیا: $decided\nناکام: $failed';
   }
 
@@ -8942,10 +8944,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String driverChargeInstalmentLine(
-    String month,
-    String amount,
-    String status,
-  ) {
+      String month, String amount, String status) {
     return '$month: $amount ($status)';
   }
 

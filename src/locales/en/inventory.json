@@ -1178,5 +1178,61 @@
   "store3d": {"title": "3D store layout", "sub": "Containers, rooms, wall racks, shelves and bins coloured by real stock", "toggle": "3D layout", "legend": "Bin colours", "status": {"empty": "Empty", "stock": "Has stock", "low": "Low", "counted": "Counted today"}, "live": "Updated live at {when}", "pickStore": "Choose a store to see its layout.", "emptyTitle": "{site} has no racks or bins yet", "emptyBody": "Create them in Locations with Bulk setup (Container or Small room) and they appear here.", "canvasLabel": "3D layout of {site}", "noWebgl": "This browser cannot draw 3D. Use the bin list beside it.", "onHand": "{n} on hand", "noItems": "No stock is recorded in this bin.", "clickBin": "Select a bin to see its items.", "listView": "Bin list ({n})"},
   "oemx": {"title":"OEM cross-reference","sub":"Link OEM manual part numbers to company materials. A person decides every link.","open":"Review proposals","refresh":"Refresh","closedNote":"Compares every parsed OEM manual row with the catalogue OEM numbers, variant part numbers and descriptions. Opens on request because it reads the whole catalogue.","rule":"Exact part-number matches only, after removing spaces, dashes, dots and slashes. High: equal to a recorded OEM number or variant part number. Medium: equal to a part number found in the description as imported. An OEM number that matches several materials is shown as a conflict for a person to choose. Nothing is linked until you accept it, and a second person must approve each link.","summary":"{total} OEM part numbers from {rows} of {entries} manual rows have a proposal: {high} high, {medium} medium, {conflict} conflicts.","dismissedCount":"{n} dismissed on this screen.","truncated":"A read was capped, so some proposals may be missing.","filters":"Filter proposals","search":"Search","searchPh":"OEM number, SKU or description","empty":"No OEM manual row matches a catalogue number exactly. Nothing to review.","noMatch":"No proposal matches these filters.","rows":"({n} manual rows)","conflict":"Conflict: {n} materials","col":{"oem":"OEM part number","item":"Company material and evidence","erp":"ERP item","confidence":"Confidence","status":"Status","actions":"Actions"},"field":{"alias":"OEM number","variant":"Variant part number","description":"Found in description"},"band":{"all":"All","high":"High","medium":"Medium"},"status":{"all":"All","open":"To review","awaiting":"Waiting for approval","approved":"Approved","rejected":"Rejected","conflict":"Needs a person","no_erp":"No ERP item"},"erp":{"missing":"No ERP item with this SKU in this country","ambiguous":"{n} ERP items share this SKU","no_country":"Manual row has no country"},"accept":"Accept","acceptThis":"Accept {sku}","approve":"Approve","reject":"Reject","confirmReject":"Reject link","cancel":"Cancel","dismiss":"Dismiss","dismissHint":"Hides this suggestion on this screen only. It is not saved, because nothing is stored yet.","reasonPh":"Reason for rejecting","ownProposal":"You proposed this link. Another person must decide it.","doneSubmitted":"Link submitted. It waits for a second person to approve it.","doneApproved":"Link approved.","doneRejected":"Link rejected."},
   "photos": {"column": "Photos", "countPhoto": "Count photo", "unavailable": "Photo not available. Check storage permissions.", "loading": "Loading photo", "open": "Open photo {label}", "nOfM": "{label} photo {n} of {m}", "close": "Close photo"},
-  "entryCorrections": {"tab": "Correction requests", "title": "Correction requests", "noun": "requests", "intro": "Sent from the phone by the person who recorded a count line or a movement. Accepting records the decision only; correct the stock with a recount, a discrepancy review or a reversal. Nobody decides their own request.", "requested": "Requested", "entry": "Entry", "recorded": "Recorded", "proposed": "Proposed", "own": "Your request", "decide": "Decide", "decideTitle": "Decide correction request", "decideBody": "Accept when the entry is wrong, then correct the stock through recount, discrepancy review or reversal. Reject with a reason when the entry is right.", "note": "Note", "noteRequired": "Give a reason to reject.", "accept": "Accept", "reject": "Reject", "empty": "No correction requests.", "kind": {"count_line": "Count line", "stock_movement": "Stock movement"}, "status": {"submitted": "Waiting", "approved": "Accepted", "rejected": "Rejected", "cancelled": "Withdrawn"}}
+  "entryCorrections": {
+    "tab": "Correction requests",
+    "title": "Stock correction requests",
+    "noun": "requests",
+    "intro": "Sent from the phone by the person who counted a location, with photos. Approving posts the stock correction to the ledger. Nobody decides their own request.",
+    "requested": "Requested",
+    "entry": "Entry",
+    "recorded": "Recorded",
+    "proposed": "Counted now",
+    "current": "On record",
+    "difference": "Difference",
+    "location": "Location",
+    "site": "Site",
+    "item": "Item",
+    "reason": "Reason",
+    "photos": "Photos",
+    "noPhotos": "No photos",
+    "requestedBy": "Asked by {name}",
+    "decidedBy": "Decided by {name}",
+    "unknownPerson": "Unknown person",
+    "moveLine": "{qty} found at {location}",
+    "moveTitle": "Also found at another location",
+    "own": "Your request",
+    "decide": "Decide",
+    "noRight": "Needs the stock adjustment approval right",
+    "decideTitle": "Decide stock correction",
+    "approve": "Approve and post",
+    "accept": "Approve and post",
+    "reject": "Reject",
+    "decideBody": "Approving posts the difference to the stock ledger at this location (and the found stock at the second location). Reject with a reason when the count is wrong.",
+    "note": "Note",
+    "noteRequired": "Give a reason to reject.",
+    "staleHint": "The stock at this location changed after the request was sent. Ask the counter to count again.",
+    "empty": "No correction requests.",
+    "loading": "Loading correction requests",
+    "reference": "Ledger reference",
+    "kind": {
+      "location": "Location count",
+      "count_line": "Count line",
+      "stock_movement": "Stock movement"
+    },
+    "status": {
+      "submitted": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "cancelled": "Withdrawn"
+    },
+    "reasons": {
+      "miscounted": "Miscounted",
+      "found_elsewhere": "Found at another location",
+      "damaged": "Damaged",
+      "missing": "Missing",
+      "wrong_item": "Wrong item",
+      "entry_error": "Entry error",
+      "other": "Other"
+    }
+  }
 }

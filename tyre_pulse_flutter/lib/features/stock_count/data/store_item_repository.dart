@@ -40,10 +40,15 @@ final class StoreItemPermissions {
   const StoreItemPermissions({
     this.canPropose = false,
     this.canTransfer = false,
+    this.canApproveCorrections = false,
   });
 
+  /// Count or receive: may also ask for a stock correction at a location.
   final bool canPropose;
   final bool canTransfer;
+
+  /// adjustment_approve: may decide other people's stock corrections.
+  final bool canApproveCorrections;
 }
 
 abstract interface class StoreItemRepository {
@@ -136,8 +141,10 @@ final class SupabaseStoreItemRepository
               _client
                   .from('stock_records')
                   .select(
-                    'id,site,stock_qty,qty_reserved,condition,'
-                    'location:inventory_locations(code,name)',
+                    'id,site,stock_qty,qty_on_hand,qty_reserved,condition,'
+                    'item_id,location_id,last_counted_at,last_receipt_at,'
+                    'last_issue_at,updated_at,'
+                    'location:inventory_locations(id,code,name,parent_id)',
                   )
                   .eq('item_id', itemId)
                   .order('site')
@@ -169,9 +176,12 @@ final class SupabaseStoreItemRepository
               masterRows.isEmpty ? null : masterRows.first;
           final List<StoreItemBin> bins = stockRows.isEmpty
               ? <StoreItemBin>[_binOf(item)]
-              : stockRows
-                  .map((Map<String, dynamic> r) => StoreItemBin.fromJson(r))
-                  .toList(growable: false);
+              : await _withLocationChains(
+                  stockRows
+                      .map((Map<String, dynamic> r) => StoreItemBin.fromJson(r))
+                      .toList(growable: false),
+                  stockRows,
+                );
           final String? canonicalId = linkRows.isEmpty
               ? null
               : linkRows.first['canonical_id'] as String?;
@@ -310,6 +320,53 @@ final class SupabaseStoreItemRepository
         timeout: storeItemReadTimeout,
       );
 
+  /// Adds the store-to-bin chain to each bin by walking parent_id up from
+  /// the bin (a few small reads, at most 6 levels). A chain that cannot be
+  /// read leaves the bin code alone; the quantities are never affected.
+  Future<List<StoreItemBin>> _withLocationChains(
+    List<StoreItemBin> bins,
+    List<Map<String, dynamic>> rows,
+  ) async {
+    final Map<String, Map<String, Object?>> byId =
+        <String, Map<String, Object?>>{};
+    for (final Map<String, dynamic> r in rows) {
+      final Object? loc = r['location'];
+      if (loc is Map && loc['id'] != null) {
+        byId['${loc['id']}'] = Map<String, Object?>.from(loc);
+      }
+    }
+    try {
+      for (int level = 0; level < 6; level++) {
+        final Set<String> missing = <String>{
+          for (final Map<String, Object?> l in byId.values)
+            if ('${l['parent_id'] ?? ''}'.isNotEmpty &&
+                !byId.containsKey('${l['parent_id']}'))
+              '${l['parent_id']}',
+        };
+        if (missing.isEmpty) break;
+        final List<Map<String, dynamic>> parents = await _client
+            .from('inventory_locations')
+            .select('id,code,name,parent_id')
+            .inFilter('id', missing.toList())
+            .limit(200);
+        if (parents.isEmpty) break;
+        for (final Map<String, dynamic> p in parents) {
+          byId['${p['id']}'] = Map<String, Object?>.from(p);
+        }
+      }
+    } on Object {
+      // Chains are a convenience; the bins and quantities stand without them.
+    }
+    return <StoreItemBin>[
+      for (final StoreItemBin b in bins)
+        () {
+          final (String? store, List<String> path) =
+              locationChain(b.locationId, byId);
+          return b.withPath(storeName: store, path: path);
+        }(),
+    ];
+  }
+
   static StoreItemBin _binOf(StockItem item) => StoreItemBin(
         stockId: item.id,
         quantity: item.quantity,
@@ -368,10 +425,12 @@ final class SupabaseStoreItemRepository
             can('count'),
             can('receive'),
             can('transfer'),
+            can('adjustment_approve'),
           ]);
           return StoreItemPermissions(
             canPropose: caps[0] || caps[1],
             canTransfer: caps[2],
+            canApproveCorrections: caps[3],
           );
         },
         timeout: storeItemReadTimeout,

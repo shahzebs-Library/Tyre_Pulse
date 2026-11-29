@@ -18,8 +18,10 @@ import 'package:tyre_pulse/features/inventory/data/inventory_audit_repository.da
 import 'package:tyre_pulse/features/inventory/data/inventory_transfer_repository.dart';
 import 'package:tyre_pulse/features/inventory/data/job_card_issue_repository.dart';
 import 'package:tyre_pulse/features/inventory/data/physical_outbox_runner.dart';
+import 'package:tyre_pulse/features/inventory/data/stock_correction_outbox.dart';
 import 'package:tyre_pulse/features/inventory/data/store_receipt_repository.dart';
 import 'package:tyre_pulse/features/inventory/domain/count_models.dart';
+import 'package:tyre_pulse/features/inventory/domain/stock_correction.dart';
 import 'package:tyre_pulse/features/inventory/domain/store_receipt.dart';
 import 'package:tyre_pulse/features/inventory/domain/transfer_models.dart';
 import 'package:uuid/uuid.dart';
@@ -54,12 +56,37 @@ final Provider<InventoryTransferRepository>
   ),
 );
 
-/// "Request correction" on a sent count line or a posted movement (online).
+/// "Correct stock here": requests, decisions and the item's correction list.
 final Provider<EntryCorrectionRepository> entryCorrectionRepositoryProvider =
     Provider<EntryCorrectionRepository>(
   (Ref ref) => SupabaseEntryCorrectionRepository(
     ref.watch(supabaseClientProvider),
   ),
+);
+
+/// Correction requests saved on this phone until the server confirms them.
+final Provider<StockCorrectionOutbox> stockCorrectionOutboxProvider =
+    Provider<StockCorrectionOutbox>(
+  (Ref ref) => StockCorrectionOutbox(
+    ref.watch(secureStoreProvider),
+    readBytes: readPhysicalPhotoFile,
+    deleteFile: (String p) => CountPhotoCapture.discardUploaded(<String>[p]),
+    lock: stockCorrectionOutboxDeviceLock,
+  ),
+);
+
+/// The correction requests of one item (its correction history).
+final itemCorrectionsProvider =
+    FutureProvider.autoDispose.family<List<StockCorrectionRequest>, String>(
+  (Ref ref, String itemId) =>
+      ref.watch(entryCorrectionRepositoryProvider).list(itemId: itemId),
+);
+
+/// Open requests the signed-in person may read (the approver's queue).
+final openCorrectionsProvider =
+    FutureProvider.autoDispose<List<StockCorrectionRequest>>(
+  (Ref ref) =>
+      ref.watch(entryCorrectionRepositoryProvider).list(status: 'submitted'),
 );
 
 /// Issue to / return from a job card (online, ledger RPCs only).

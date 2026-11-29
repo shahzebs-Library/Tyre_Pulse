@@ -1347,13 +1347,14 @@ export default function Layout({ children }) {
                   <NavLink
                     to={route}
                     end={route === '/'}
+                    aria-current={navActive(route, true, location.search) ? 'page' : false}
                     title={favGroup ? `${favGroup}: ${label}` : label}
                     className={({ isActive }) =>
                       `relative flex items-center gap-2.5 ps-2.5 pe-7 py-[6.5px] rounded-xl text-[12.5px] font-medium
                        transition-all duration-150 mb-px group
-                       ${isActive ? 'text-[var(--accent-ink)]' : 'text-gray-600 hover:text-gray-200'}`
+                       ${navActive(route, isActive, location.search) ? 'text-[var(--accent-ink)]' : 'text-gray-600 hover:text-gray-200'}`
                     }
-                    style={({ isActive }) => isActive ? {
+                    style={({ isActive }) => navActive(route, isActive, location.search) ? {
                       background: 'linear-gradient(135deg, rgba(var(--accent-rgb),0.16) 0%, rgba(var(--accent-rgb),0.07) 100%)',
                       border: '1px solid rgba(var(--accent-rgb),0.24)',
                     } : { border: '1px solid transparent' }}
@@ -1450,6 +1451,11 @@ export default function Layout({ children }) {
                           to={to}
                           aria-label={navLabel}
                           end={end}
+                          // NavLink marks every `/stock?section=...` link as the
+                          // current page (it compares the path only); light mode
+                          // paints aria-current, so all Inventory items looked
+                          // selected. Only the matching section is "page".
+                          aria-current={navActive(to, true, location.search) ? 'page' : false}
                           title={_outOfContext
                             ? `${navLabel} - no data in ${activeCountry}`
                             : (!sidebarOpen ? navLabel : undefined)}

@@ -16,6 +16,17 @@ import {
   ChevronsUpDown, Columns, Pin, PinOff, RotateCcw, Rows, Search, X,
 } from 'lucide-react'
 import { cn } from '../../lib/cn'
+import { useLanguage } from '../../contexts/LanguageContext'
+
+/**
+ * Translated shell text with the English wording as the fallback. Shared by
+ * many pages (and test doubles whose `t` is missing or echoes the key), so a
+ * missing translation never renders a key path or crashes the table.
+ */
+function tr(t, key, fallback, vars) {
+  const v = typeof t === 'function' ? t(key, vars) : null
+  return typeof v === 'string' && v && v !== key ? v : fallback
+}
 import Skeleton from './Skeleton'
 import ExportMenu from './ExportMenu'
 import useAnchoredPopover from './useAnchoredPopover'
@@ -135,6 +146,7 @@ export default function EnterpriseTable({
   const [sorting, setSorting] = useState([])
   const [columnFilters, setColumnFilters] = useState([])
   const [globalFilter, setGlobalFilter] = useState('')
+  const { t } = useLanguage()
   const [searchText, setSearchText] = useState('')
   const [columnVisibility, setColumnVisibility] = useState({})
   const [internalSelection, setInternalSelection] = useState({})
@@ -438,7 +450,7 @@ export default function EnterpriseTable({
                 aria-pressed={density === 'compact'}
                 title={density === 'compact' ? 'Switch to comfortable rows' : 'Switch to compact rows'}
               >
-                <Rows size={13} /> {density === 'compact' ? 'Compact' : 'Comfortable'}
+                <Rows size={13} /> {density === 'compact' ? tr(t, 'common.table.compact', 'Compact') : tr(t, 'common.table.comfortable', 'Comfortable')}
               </button>
             )}
             {viewActive && rv.customised && (
@@ -674,7 +686,7 @@ export default function EnterpriseTable({
               <p className="text-sm text-muted">
                 {paginationLabel
                   ? paginationLabel({ from: fromRow, to: toRow, total: filteredTotal, page: effectivePageIndex + 1, pageCount: effectivePageCount })
-                  : `${fromRow.toLocaleString()} to ${toRow.toLocaleString()} of ${filteredTotal.toLocaleString()}`}
+                  : tr(t, 'common.table.range', `${fromRow.toLocaleString()} to ${toRow.toLocaleString()} of ${filteredTotal.toLocaleString()}`, { from: fromRow.toLocaleString(), to: toRow.toLocaleString(), total: filteredTotal.toLocaleString() })}
               </p>
               <div className="flex items-center gap-2">
                 {showPageSizeSelector && (
@@ -685,7 +697,7 @@ export default function EnterpriseTable({
                     aria-label="Rows per page"
                   >
                     {pageSizeOptions.map(size => (
-                      <option key={size} value={size}>{size} / page</option>
+                      <option key={size} value={size}>{tr(t, 'common.table.perPage', `${size} / page`, { size })}</option>
                     ))}
                   </select>
                 )}
@@ -816,6 +828,7 @@ function ColumnFilter({ column }) {
 
 // ── Column visibility dropdown ─────────────────────────────────────────────────
 function ColumnVisibilityMenu({ table, pinningOn = false, onTogglePin, onToggleVisibility, maxPinned = 4 }) {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const menuRef = useRef(null)
   const popRef = useRef(null)
@@ -853,7 +866,7 @@ function ColumnVisibilityMenu({ table, pinningOn = false, onTogglePin, onToggleV
         aria-expanded={open}
         title="Show / hide columns"
       >
-        <Columns size={13} /> Columns
+        <Columns size={13} /> {tr(t, 'common.table.columns', 'Columns')}
       </button>
       {open && coords && createPortal(
         <div

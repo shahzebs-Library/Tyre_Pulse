@@ -8,8 +8,8 @@ import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
-import 'package:tyre_pulse/features/inventory/data/entry_correction_repository.dart'
-    show EntryCorrectionTarget;
+import 'package:tyre_pulse/features/inventory/domain/stock_correction.dart'
+    show StockCorrectionSource;
 import 'package:tyre_pulse/features/inventory/presentation/entry_correction_sheet.dart';
 import 'package:tyre_pulse/features/inventory/presentation/inventory_copy.dart';
 import 'package:tyre_pulse/features/stock_count/data/stock_history_repository.dart';
@@ -445,14 +445,16 @@ Future<void> requestMovementCorrection(
   StockMovement movement,
   StoreHistoryCopy copy,
 ) async {
-  await showEntryCorrectionSheet(
+  await showCorrectStockScreen(
     context: context,
-    target: EntryCorrectionTarget.stockMovement,
-    targetId: movement.id,
+    source: StockCorrectionSource.stockMovement,
+    sourceId: movement.id,
+    stockId: movement.stockId,
+    loadCurrent: true,
     subject: <String>[
       copy.category(movement.category),
       if (movement.description != null) movement.description!,
     ].join(' · '),
-    recordedQty: movement.change,
+    locationLabel: movement.site ?? '',
   );
 }

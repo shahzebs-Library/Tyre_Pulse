@@ -13,11 +13,11 @@ import { isOverdue } from '../../lib/stockIncoming'
 const fmtQty = (v) => (Number.isFinite(Number(v)) ? Number(v).toLocaleString() : 'N/A')
 
 export default function StockIncomingPanel({ itemId, uom }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const k = (key, vars) => t(`stock.incoming.${key}`, vars)
   const [state, setState] = useState({ loading: true, data: null, error: '' })
   const qty = (v) => (uom ? `${fmtQty(v)} ${uom}` : fmtQty(v))
-  const day = (v) => (v ? new Date(v).toLocaleDateString() : '')
+  const day = (v) => (v ? new Date(v).toLocaleDateString(language === 'en' ? undefined : language) : '')
 
   const load = useCallback(async () => {
     setState((s) => ({ ...s, loading: true, error: '' }))

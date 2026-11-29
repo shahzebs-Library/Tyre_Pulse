@@ -2,7 +2,6 @@
 // ignore_for_file: prefer_const_literals_to_create_immutables
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tyre_pulse/features/inventory/data/entry_correction_repository.dart';
 import 'package:tyre_pulse/features/stock_count/data/stock_code_lookup.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_incoming.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_item.dart';
@@ -139,35 +138,6 @@ void main() {
   });
 
   group('entry correction', () {
-    test('needs a reason, a sane quantity and a target', () {
-      const EntryCorrectionDraft ok = EntryCorrectionDraft(
-        target: EntryCorrectionTarget.countLine,
-        targetClientUuid: 'cu-1',
-        reason: 'Counted the wrong bin',
-        proposedQty: 3,
-      );
-      expect(ok.validate(), isNull);
-      expect(ok.toPayload('k')['target_client_uuid'], 'cu-1');
-      expect(ok.toPayload('k')['target_kind'], 'count_line');
-      expect(
-        const EntryCorrectionDraft(
-          target: EntryCorrectionTarget.countLine,
-          targetClientUuid: 'cu',
-          reason: 'x',
-        ).validate(),
-        'corr_reasonRequired',
-      );
-      expect(
-        const EntryCorrectionDraft(
-          target: EntryCorrectionTarget.stockMovement,
-          targetId: 'm',
-          reason: 'Wrong item',
-          proposedQty: -1,
-        ).validate(),
-        'corr_qtyInvalid',
-      );
-    });
-
     test('only the person who recorded a movement may ask', () {
       StockMovement m(String? actor, String type) =>
           StockMovement.fromRow(<String, dynamic>{

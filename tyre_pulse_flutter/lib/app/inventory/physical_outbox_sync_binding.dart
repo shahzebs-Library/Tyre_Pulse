@@ -23,6 +23,7 @@ import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/features/inventory/data/outbox_auto_flusher.dart';
 import 'package:tyre_pulse/features/inventory/data/physical_capture_outbox.dart';
 import 'package:tyre_pulse/features/inventory/data/physical_outbox_runner.dart';
+import 'package:tyre_pulse/features/inventory/data/stock_correction_outbox.dart';
 import 'package:tyre_pulse/features/inventory/inventory_providers.dart';
 import 'package:tyre_pulse/features/inventory/physical_inventory_providers.dart';
 
@@ -94,7 +95,10 @@ class _PhysicalOutboxSyncBindingState
     if (user == null) return;
     try {
       final int waiting =
-          await ref.read(physicalCaptureOutboxProvider).pendingCount(user);
+          await ref.read(physicalCaptureOutboxProvider).pendingCount(user) +
+              (await ref.read(stockCorrectionOutboxProvider).pending(user))
+                  .where((PendingStockCorrection p) => !p.refused)
+                  .length;
       if (waiting > 0) await _auto.trigger();
     } on Object {
       // Unreadable now; the next poll or event tries again.
@@ -119,7 +123,23 @@ class _PhysicalOutboxSyncBindingState
       deviceId: device,
     );
     final OutboxFlushResult? r = outcome.result;
-    return r != null && r.stoppedOffline && r.remaining > 0;
+    // "Correct stock here" requests saved offline ride the same triggers.
+    bool corrWaiting = false;
+    final String? org = ctx.tenantId ?? ctx.companyId;
+    if (org != null && org.isNotEmpty && mounted) {
+      try {
+        final StockCorrectionFlushResult c =
+            await ref.read(stockCorrectionOutboxProvider).flush(
+                  userId: ctx.userId,
+                  orgId: org,
+                  repository: ref.read(entryCorrectionRepositoryProvider),
+                );
+        corrWaiting = c.stoppedOffline && c.remaining > 0;
+      } on Object {
+        corrWaiting = true;
+      }
+    }
+    return (r != null && r.stoppedOffline && r.remaining > 0) || corrWaiting;
   }
 
   @override

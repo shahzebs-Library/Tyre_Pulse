@@ -33,7 +33,9 @@ import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/storage/storage_providers.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/features/inventory/inventory_providers.dart';
+import 'package:tyre_pulse/features/inventory/presentation/entry_correction_sheet.dart';
 import 'package:tyre_pulse/features/inventory/presentation/inventory_copy.dart';
+import 'package:tyre_pulse/features/inventory/presentation/stock_correction_review_screen.dart';
 import 'package:tyre_pulse/features/inventory/presentation/transfers_screen.dart';
 import 'package:tyre_pulse/features/scanning/presentation/asset_camera_scanner_dialog.dart';
 import 'package:tyre_pulse/features/stock_count/data/store_item_repository.dart';
@@ -380,6 +382,36 @@ class _StoreItemScreenState extends ConsumerState<StoreItemScreen> {
     );
   }
 
+  /// Opens "Correct stock here" for [bin], offering the item's other
+  /// locations as "found it here".
+  Future<void> _correctHere(StoreItemCard card, StoreItemBin bin) async {
+    final bool? saved = await showCorrectStockScreen(
+      context: context,
+      subject: card.name.isEmpty
+          ? (widget.item.description ?? card.itemCode ?? '')
+          : card.name,
+      locationLabel: binLocationLabel(bin),
+      stockId: bin.stockId,
+      itemId: bin.itemId ?? card.itemId,
+      locationId: bin.locationId,
+      currentQty: bin.quantity,
+      others: <CorrectionOtherLocation>[
+        for (final StoreItemBin o in card.bins)
+          if (o.stockId != bin.stockId &&
+              (o.locationId ?? '').isNotEmpty &&
+              (o.condition ?? 'new') == 'new')
+            CorrectionOtherLocation(
+              locationId: o.locationId!,
+              label: binLocationLabel(o),
+              quantity: o.quantity,
+            ),
+      ],
+    );
+    if (saved == true && mounted && (card.itemId ?? '').isNotEmpty) {
+      ref.invalidate(itemCorrectionsProvider(card.itemId!));
+    }
+  }
+
   Widget _content(
     StoreItemCopy copy,
     StoreItemCard card,
@@ -479,7 +511,32 @@ class _StoreItemScreenState extends ConsumerState<StoreItemScreen> {
                 )
               : null,
         ),
-        _Bins(card: card, copy: copy),
+        _Bins(
+          card: card,
+          copy: copy,
+          canCorrect: perms.canPropose && (card.itemId ?? '').isNotEmpty,
+          onCorrect: (StoreItemBin b) => unawaited(_correctHere(card, b)),
+        ),
+        if ((card.itemId ?? '').isNotEmpty) ...<Widget>[
+          section(
+            InventoryCopy.of(context)('corr_itemSection'),
+            action: perms.canApproveCorrections
+                ? TextButton.icon(
+                    key: const Key('storeItem.reviewCorrections'),
+                    onPressed: () => unawaited(
+                      Navigator.of(context)
+                          .push(StockCorrectionReviewScreen.route()),
+                    ),
+                    icon: const Icon(Icons.fact_check_outlined),
+                    label: Text(InventoryCopy.of(context)('corr_reviewOpen')),
+                  )
+                : null,
+          ),
+          ItemCorrectionsSection(
+            itemId: card.itemId!,
+            canApprove: perms.canApproveCorrections,
+          ),
+        ],
         if ((card.itemId ?? '').isNotEmpty) ...<Widget>[
           section(copy('incoming')),
           _Incoming(itemId: card.itemId!, copy: copy, uom: card.uom),
@@ -791,15 +848,34 @@ class _Identity extends StatelessWidget {
   }
 }
 
+/// "Site / store / bin" for one stock line. Pure.
+String binLocationLabel(StoreItemBin b) => <String>[
+      if ((b.site ?? '').isNotEmpty) b.site!,
+      if (b.pathLabel.isNotEmpty) b.pathLabel,
+    ].join(' / ');
+
+/// Every location that holds the item (site, store, bin), the quantity,
+/// condition and when it was last counted / moved, with the total; a store
+/// role can open "Correct stock here" on each row.
 class _Bins extends StatelessWidget {
-  const _Bins({required this.card, required this.copy});
+  const _Bins({
+    required this.card,
+    required this.copy,
+    this.canCorrect = false,
+    this.onCorrect,
+  });
   final StoreItemCard card;
   final StoreItemCopy copy;
+  final bool canCorrect;
+  final void Function(StoreItemBin bin)? onCorrect;
 
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
     final TextTheme text = Theme.of(context).textTheme;
+    final InventoryCopy inv = InventoryCopy.of(context);
+    final String locale = Localizations.localeOf(context).toLanguageTag();
+    String day(DateTime d) => DateFormat.yMMMd(locale).format(d.toLocal());
     return TpCard(
       key: const Key('storeItem.bins'),
       padding: const EdgeInsets.all(TpSpace.md),
@@ -810,32 +886,69 @@ class _Bins extends StatelessWidget {
             Padding(
               key: Key('storeItem.bin.${b.stockId}'),
               padding: const EdgeInsets.only(bottom: TpSpace.sm),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Icon(Icons.shelves, size: 20, color: palette.textSecondary),
-                  const SizedBox(width: TpSpace.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          b.locationCode ?? copy('noBin'),
-                          style: text.titleSmall,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Icon(
+                        Icons.shelves,
+                        size: 20,
+                        color: palette.textSecondary,
+                      ),
+                      const SizedBox(width: TpSpace.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              b.locationCode ?? copy('noBin'),
+                              style: text.titleSmall,
+                            ),
+                            Text(
+                              <String?>[
+                                b.site,
+                                if ((b.storeName ?? '').isNotEmpty &&
+                                    b.storeName != b.locationCode)
+                                  b.storeName,
+                                if (b.path.length > 1) b.pathLabel,
+                                if ((b.condition ?? '').isNotEmpty)
+                                  inv.label('pi_cond_', b.condition!),
+                              ].whereType<String>().join(' · '),
+                              style: text.bodySmall
+                                  ?.copyWith(color: palette.textSecondary),
+                            ),
+                            if (b.lastCounted != null || b.lastMoved != null)
+                              Text(
+                                <String>[
+                                  if (b.lastCounted != null)
+                                    inv('corr_lastCounted')
+                                        .replaceAll('%d', day(b.lastCounted!)),
+                                  if (b.lastMoved != null)
+                                    inv('corr_lastMoved')
+                                        .replaceAll('%d', day(b.lastMoved!)),
+                                ].join(' · '),
+                                key: Key('storeItem.bin.dates.${b.stockId}'),
+                                style: text.bodySmall
+                                    ?.copyWith(color: palette.textMuted),
+                              ),
+                          ],
                         ),
-                        Text(
-                          <String?>[
-                            b.site,
-                            if ((b.condition ?? '').isNotEmpty)
-                              InventoryCopy.of(context)
-                                  .label('pi_cond_', b.condition!),
-                          ].whereType<String>().join(' · '),
-                          style: text.bodySmall
-                              ?.copyWith(color: palette.textSecondary),
-                        ),
-                      ],
-                    ),
+                      ),
+                      Text(formatQty(b.quantity), style: text.titleMedium),
+                    ],
                   ),
-                  Text(formatQty(b.quantity), style: text.titleMedium),
+                  if (canCorrect && onCorrect != null)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton.icon(
+                        key: Key('storeItem.bin.correct.${b.stockId}'),
+                        onPressed: () => onCorrect!(b),
+                        icon: const Icon(Icons.edit_note_rounded),
+                        label: Text(inv('corr_action')),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -851,6 +964,9 @@ class _Bins extends StatelessWidget {
               ),
               Text('${copy('reserved')}: ${formatQty(card.totalReserved)}'),
               Text('${copy('available')}: ${formatQty(card.totalAvailable)}'),
+              Text(
+                inv('corr_locationsN').replaceAll('%n', '${card.bins.length}'),
+              ),
             ],
           ),
         ],

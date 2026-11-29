@@ -21,11 +21,11 @@ import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/features/inventory/data/count_finisher.dart';
 import 'package:tyre_pulse/features/inventory/data/count_line_queue.dart';
 import 'package:tyre_pulse/features/inventory/data/count_submitter.dart';
-import 'package:tyre_pulse/features/inventory/data/entry_correction_repository.dart'
-    show EntryCorrectionTarget;
 import 'package:tyre_pulse/features/inventory/domain/count_models.dart';
 import 'package:tyre_pulse/features/inventory/domain/count_session.dart';
 import 'package:tyre_pulse/features/inventory/domain/finish_counting.dart';
+import 'package:tyre_pulse/features/inventory/domain/stock_correction.dart'
+    show StockCorrectionSource;
 import 'package:tyre_pulse/features/inventory/inventory_providers.dart';
 import 'package:tyre_pulse/features/inventory/presentation/count_line_sheet.dart';
 import 'package:tyre_pulse/features/inventory/presentation/entry_correction_sheet.dart';
@@ -652,13 +652,15 @@ class _LineTile extends StatelessWidget {
   final VoidCallback? onTap;
 
   Future<void> _requestCorrection(BuildContext context) async {
-    final num? recorded = line.confirmedZero ? 0 : line.countedQty;
-    await showEntryCorrectionSheet(
+    // Blind: the counter never sees the system quantity, so the screen does
+    // not show it and the server records the quantity at request time.
+    await showCorrectStockScreen(
       context: context,
-      target: EntryCorrectionTarget.countLine,
-      targetClientUuid: line.clientUuid,
+      source: StockCorrectionSource.countLine,
+      sourceClientUuid: line.clientUuid,
       subject: line.serialNo ?? line.scannedCode,
-      recordedQty: recorded,
+      locationLabel: copy('atLocation'),
+      hideCurrent: true,
     );
   }
 

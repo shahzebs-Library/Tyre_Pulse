@@ -48,14 +48,14 @@ export default function AuditReconciliation({ audit, can, userId, people = [], o
 
   const columns = [
     { key: 'item_code', header: t('inventory.common.item'), cell: (r) => r.item_code || r.serial_no || <span className="cc-na">{t('wmsfloor.common.na')}</span> },
+    { key: 'photos', header: t('inventory.photos.column'), cell: (r) => (r.photos?.length
+      ? <StoragePhotoThumbs refs={r.photos} size={36} label={r.item_code || r.serial_no || t('inventory.photos.countPhoto')} />
+      : <span className="cc-na">{t('wmsfloor.common.na')}</span>) },
     { key: 'location_code', header: t('inventory.common.location'), cell: (r) => r.location_code || <span className="cc-na">{t('wmsfloor.common.na')}</span> },
     { key: 'expected_qty', header: t('inventory.recon.expected'), numeric: true, cell: (r) => formatQty(r.expected_qty) },
     { key: 'counted_qty', header: t('inventory.recon.counted'), numeric: true, cell: (r) => formatQty(r.counted_qty) },
     { key: 'variance', header: t('inventory.recon.variance'), numeric: true, cell: (r) => (r.variance === null ? <span className="cc-na">{t('wmsfloor.common.na')}</span> : `${r.variance > 0 ? '+' : ''}${formatQty(r.variance)}`) },
     ...(showValue ? [{ key: 'value_impact', header: t('inventory.recon.valueImpact'), numeric: true, cell: (r) => formatMoney(r.value_impact, r.currency) }] : []),
-    { key: 'photos', header: t('inventory.photos.column'), cell: (r) => (r.photos?.length
-      ? <StoragePhotoThumbs refs={r.photos} label={r.item_code || r.serial_no || t('inventory.photos.countPhoto')} />
-      : <span className="cc-na">{t('wmsfloor.common.na')}</span>) },
     { key: 'round', header: t('inventory.recon.round'), numeric: true, cell: (r) => r.round ?? <span className="cc-na">{t('wmsfloor.common.na')}</span> },
     { key: 'status', header: t('inventory.common.status'), cell: (r) => <StatusPill value={r.status} tone={STATUS_TONE[r.status]} label={t(`inventory.recon.status.${r.status}`)} /> },
     { key: 'recount', header: t('inventory.recon.recount'), cell: (r) => (needsRecount(r) ? <StatusPill value="yes" tone="warning" label={t('inventory.recon.recountNeeded')} /> : null) },
@@ -87,8 +87,12 @@ export default function AuditReconciliation({ audit, can, userId, people = [], o
           </button>
         </div>
       </div>
-      <KitTable compact columns={alignNumeric(columns)} rows={visible} loading={q.loading && !q.data}
-        empty={rows.length ? t('inventory.recon.noExceptions') : t('inventory.recon.noLines')} />
+      {/* Wide on a phone: the table scrolls in its own box (photos sit right
+          after the item so they are in view without scrolling). */}
+      <div className="inv-scroll">
+        <KitTable compact columns={alignNumeric(columns)} rows={visible} loading={q.loading && !q.data}
+          empty={rows.length ? t('inventory.recon.noExceptions') : t('inventory.recon.noLines')} />
+      </div>
 
       {can('recount') && recountRows.length > 0 && (
         <div className="inv-note warn">

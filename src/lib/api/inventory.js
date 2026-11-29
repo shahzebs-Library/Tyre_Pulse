@@ -37,6 +37,7 @@ import { sanitizeSearchTerm, escapeLike } from '../searchFilter'
 import { sanitizeCounterLines } from '../inventory/auditView'
 import { CUSTODY_STATES } from '../inventory/tyreInventoryView'
 import { receivableLines } from '../inventory/stockFlowRules'
+import { filterCorrections } from '../inventory/stockCorrections'
 
 export const NOT_SET_UP_CODE = 'INV_NOT_PROVISIONED'
 export const NOT_SET_UP_MESSAGE = 'This part of inventory is not set up yet.'
@@ -338,28 +339,91 @@ export function reverseMovement({ movementId, reason }, idempotencyKey) {
   return rpcWrite('inv_reverse_movement', { movement_id: movementId, reason }, idempotencyKey)
 }
 
-// ── Correction requests on sent counts / posted movements ───────────────────
-// inventory_entry_corrections (migration 20261129120000, AUTHORED, NOT APPLIED
-// at the time of writing): the counter ASKS, a different approver decides. The
-// entry itself is never edited; the stock is corrected through recount,
-// discrepancy review or a reversal. Until the migration is applied the read
-// reports not_provisioned.
+// ── Stock correction requests (per location) ────────────────────────────────
+// inventory_entry_corrections + inv_entry_correction_* RPCs (migration
+// 20261129120000, AUTHORED, NOT APPLIED at the time of writing). The person who
+// counted asks from the phone (with photos); a DIFFERENT approver holding
+// adjustment_approve (and Admin to post) decides. Approve posts the ledger
+// movement(s) server side. Until the migration is applied reads report
+// not_provisioned and writes raise the not-set-up message.
 
-const ENTRY_CORRECTION_COLS = 'id, target_kind, target_id, country, site, item_id, audit_id, stock_id, recorded_qty, proposed_qty, reason, status, requested_by, requested_at, decided_by, decided_at, decision_note'
+export const ENTRY_CORRECTION_COLS = 'id, organisation_id, client_uuid, source_kind, source_id, country, site, item_id, location_id, stock_id, stock_version, current_qty, proposed_qty, move_to_location_id, move_qty, move_current_qty, reason_code, reason, photos, status, requested_by, requested_at, decided_by, decided_at, decision_note, movement_id, move_movement_id'
 
-export function listEntryCorrections({ page, pageSize, country, site, status } = {}) {
-  return pagedRead('inventory_entry_corrections', ENTRY_CORRECTION_COLS, {
-    page, pageSize, order: 'requested_at', ascending: false,
-    build: (q) => {
-      q = applySite(applyCountry(q, country), site)
-      if (status && status !== 'all') q = q.eq('status', status)
-      return q
-    },
+const CORRECTION_LIST_LIMIT = 200
+
+async function correctionListRpc(payload) {
+  const { data, error } = await supabase.rpc('inv_entry_correction_list', { p_payload: payload })
+  if (error) {
+    if (notProvisioned(error)) return { status: 'not_provisioned', rows: [] }
+    throw toServiceError(error)
+  }
+  return { status: 'ok', rows: Array.isArray(data) ? data : [] }
+}
+
+/**
+ * Approver list, with item / location / requester names. The RPC returns the
+ * newest 200 the caller may see (RLS); paging and the country/site scope are
+ * applied here so the page keeps the { status, rows, total } shape.
+ */
+export async function listEntryCorrections({ page, pageSize, country, site, status } = {}) {
+  const res = await correctionListRpc({
+    status: status && status !== 'all' ? status : null,
+    limit: CORRECTION_LIST_LIMIT,
   })
+  if (res.status !== 'ok') return { status: res.status, rows: [], total: 0 }
+  const rows = filterCorrections(res.rows, { country, site })
+  const size = clampSize(pageSize)
+  const from = clampPage(page) * size
+  return { status: 'ok', rows: rows.slice(from, from + size), total: rows.length }
+}
+
+/** Every correction request on one item (newest first). */
+export async function listItemCorrections(itemId) {
+  if (!itemId) return { status: 'ok', rows: [] }
+  return correctionListRpc({ item_id: itemId, limit: CORRECTION_LIST_LIMIT })
 }
 
 export function decideEntryCorrection({ id, decision, note }, idempotencyKey) {
   return rpcWrite('inv_entry_correction_decide', { id, decision, note: note || null }, idempotencyKey)
+}
+
+export function cancelEntryCorrection(id, idempotencyKey) {
+  return rpcWrite('inv_entry_correction_cancel', { id }, idempotencyKey)
+}
+
+const ITEM_STOCK_COLS = 'id, item_id, site, country, location_id, qty_on_hand, stock_qty, condition, last_counted_at, last_receipt_at, last_issue_at, updated_at'
+const ITEM_STOCK_BASE_COLS = 'id, item_id, site, country, location_id, qty_on_hand, condition, updated_at'
+
+/**
+ * Stock at each location for one item: every stock_records row the caller may
+ * see (RLS) plus the locations needed to walk each one up to its root store.
+ */
+export async function getItemStockByLocation(itemId) {
+  if (!itemId) return { status: 'ok', records: [], locations: [] }
+  let { data, error } = await supabase.from('stock_records').select(ITEM_STOCK_COLS)
+    .eq('item_id', itemId).order('site').order('id').limit(500)
+  if (error && isMissingColumn(error)) {
+    ({ data, error } = await supabase.from('stock_records').select(ITEM_STOCK_BASE_COLS)
+      .eq('item_id', itemId).order('site').order('id').limit(500))
+  }
+  if (error) {
+    if (notProvisioned(error)) return { status: 'not_provisioned', records: [], locations: [] }
+    throw toServiceError(error)
+  }
+  const records = data || []
+  // Walk parents level by level (warehouse > zone > rack > shelf > bin).
+  const locations = new Map()
+  let want = [...new Set(records.map((r) => r.location_id).filter(Boolean))]
+  for (let depth = 0; want.length && depth < 8; depth += 1) {
+    const { data: locs, error: lErr } = await supabase.from('inventory_locations').select(LOCATION_COLS).in('id', want)
+    if (lErr) {
+      if (notProvisioned(lErr)) break
+      throw toServiceError(lErr)
+    }
+    for (const l of locs || []) locations.set(l.id, l)
+    want = [...new Set((locs || []).map((l) => l.parent_id).filter((id) => id && !locations.has(id)))]
+  }
+  return { status: 'ok', records, locations: [...locations.values()] }
 }
 
 // ── Physical audits ──────────────────────────────────────────────────────────

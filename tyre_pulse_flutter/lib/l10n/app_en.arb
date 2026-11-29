@@ -10612,5 +10612,19 @@
   "storeBrandAddDuplicate": "{name} is already in the list. Pick it instead.",
   "@storeBrandAddDuplicate": {"placeholders": {"name": {"type": "String"}}},
   "storeBrandAddConfirm": "Add brand",
-  "@storeBrandAddConfirm": {}
+  "@storeBrandAddConfirm": {},
+  "piItemDetails": "Item details",
+  "@piItemDetails": {},
+  "piItemDetailsHint": "Brand, condition, up to 3 photos and notes for the reviewer.",
+  "@piItemDetailsHint": {},
+  "piBrandLabel": "Brand",
+  "@piBrandLabel": {},
+  "piBrandHint": "Search or type the brand on the part",
+  "@piBrandHint": {},
+  "piBrandNew": "New brand",
+  "@piBrandNew": {},
+  "piBrandsFailed": "Known brands could not be loaded. You can still type one.",
+  "@piBrandsFailed": {},
+  "piQtyTypeHint": "Type the quantity or use - and +",
+  "@piQtyTypeHint": {}
 }

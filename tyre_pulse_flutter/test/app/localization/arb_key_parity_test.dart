@@ -737,10 +737,11 @@ void main() {
     // marks on Stock Count (one catalog key).
     test('en, ar and ur each carry exactly 3039 translatable keys today', () {
       // 3039 + 7 = 3046: the brand picker's Add new brand dialog
-      // (storeBrandAdd*).
-      expect(_translatableKeys(en).length, 3046);
-      expect(_translatableKeys(ar).length, 3046);
-      expect(_translatableKeys(ur).length, 3046);
+      // (storeBrandAdd*). + 7 = 3053: physical inventory item details,
+      // brand picker and typable quantity hint (pi*).
+      expect(_translatableKeys(en).length, 3053);
+      expect(_translatableKeys(ar).length, 3053);
+      expect(_translatableKeys(ur).length, 3053);
     });
   });
 

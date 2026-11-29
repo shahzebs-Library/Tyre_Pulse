@@ -14,6 +14,8 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/app/localization/tp_localizations.dart';
+import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
@@ -26,6 +28,7 @@ import 'package:tyre_pulse/features/inventory/physical_inventory_providers.dart'
 import 'package:tyre_pulse/features/inventory/presentation/inventory_copy.dart';
 import 'package:tyre_pulse/features/inventory/presentation/inventory_widgets.dart';
 import 'package:tyre_pulse/features/inventory/presentation/physical_capture_widgets.dart';
+import 'package:tyre_pulse/features/stock_count/presentation/store_brand_field.dart';
 
 class PhysicalInventoryScreen extends ConsumerStatefulWidget {
   const PhysicalInventoryScreen({super.key});
@@ -58,6 +61,9 @@ class _PhysicalInventoryScreenState
       'aftermarket',
       'company_sku',
       'part_number',
+      // The brand on the part (the shared brand picker); sent as refs.brand,
+      // the same evidence Stock Count records for the reviewer.
+      'brand',
     ])
       k: TextEditingController(),
   };
@@ -798,7 +804,35 @@ class _PhysicalInventoryScreenState
               copy: copy,
               onChanged: () => setState(() {}),
             ),
-            const SizedBox(height: TpSpace.lg),
+            const SizedBox(height: TpSpace.xl),
+            // What was found on the shelf, for the reviewer: brand,
+            // condition, ownership, photos and notes in one titled block.
+            Text(
+              AppLocalizations.of(context).piItemDetails,
+              key: const Key('pi.details'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: TpSpace.xs),
+            Text(
+              AppLocalizations.of(context).piItemDetailsHint,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: TpPalette.of(context).textSecondary,
+                  ),
+            ),
+            const SizedBox(height: TpSpace.md),
+            StoreBrandField(
+              key: const Key('pi.brand'),
+              controller: _refs['brand']!,
+              keyPrefix: 'pi',
+              enabled: !_busy,
+              labels: StoreBrandFieldLabels(
+                label: AppLocalizations.of(context).piBrandLabel,
+                hint: AppLocalizations.of(context).piBrandHint,
+                newBrand: AppLocalizations.of(context).piBrandNew,
+                failed: AppLocalizations.of(context).piBrandsFailed,
+              ),
+            ),
+            const SizedBox(height: TpSpace.md),
             PiFieldLabel(copy('pi_condition'), required: true),
             PiChoiceChips(
               values: piConditions,

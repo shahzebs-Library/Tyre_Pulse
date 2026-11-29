@@ -10622,4 +10622,28 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get storeBrandAddConfirm => 'إضافة العلامة التجارية';
+
+  @override
+  String get piItemDetails => 'تفاصيل الصنف';
+
+  @override
+  String get piItemDetailsHint =>
+      'العلامة التجارية والحالة وما يصل إلى 3 صور وملاحظات للمراجع.';
+
+  @override
+  String get piBrandLabel => 'العلامة التجارية';
+
+  @override
+  String get piBrandHint =>
+      'ابحث عن العلامة التجارية الموجودة على القطعة أو اكتبها';
+
+  @override
+  String get piBrandNew => 'علامة تجارية جديدة';
+
+  @override
+  String get piBrandsFailed =>
+      'تعذر تحميل العلامات التجارية المعروفة. لا يزال بإمكانك كتابة واحدة.';
+
+  @override
+  String get piQtyTypeHint => 'اكتب الكمية أو استخدم - و +';
 }

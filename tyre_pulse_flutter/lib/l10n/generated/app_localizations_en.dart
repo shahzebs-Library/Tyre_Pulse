@@ -10615,4 +10615,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storeBrandAddConfirm => 'Add brand';
+
+  @override
+  String get piItemDetails => 'Item details';
+
+  @override
+  String get piItemDetailsHint =>
+      'Brand, condition, up to 3 photos and notes for the reviewer.';
+
+  @override
+  String get piBrandLabel => 'Brand';
+
+  @override
+  String get piBrandHint => 'Search or type the brand on the part';
+
+  @override
+  String get piBrandNew => 'New brand';
+
+  @override
+  String get piBrandsFailed =>
+      'Known brands could not be loaded. You can still type one.';
+
+  @override
+  String get piQtyTypeHint => 'Type the quantity or use - and +';
 }

@@ -4043,5 +4043,12 @@
   "storeBrandAddTooShort": "کم از کم 2 حروف لکھیں۔",
   "storeBrandAddTooLong": "60 حروف یا اس سے کم رکھیں۔",
   "storeBrandAddDuplicate": "{name} پہلے سے فہرست میں ہے۔ اسی کو منتخب کریں۔",
-  "storeBrandAddConfirm": "برانڈ شامل کریں"
+  "storeBrandAddConfirm": "برانڈ شامل کریں",
+  "piItemDetails": "آئٹم کی تفصیلات",
+  "piItemDetailsHint": "برانڈ، حالت، زیادہ سے زیادہ 3 تصاویر اور جائزہ لینے والے کے لیے نوٹس۔",
+  "piBrandLabel": "برانڈ",
+  "piBrandHint": "پرزے پر موجود برانڈ تلاش کریں یا لکھیں",
+  "piBrandNew": "نیا برانڈ",
+  "piBrandsFailed": "معلوم برانڈ لوڈ نہیں ہو سکے۔ آپ پھر بھی ایک لکھ سکتے ہیں۔",
+  "piQtyTypeHint": "مقدار لکھیں یا - اور + استعمال کریں"
 }

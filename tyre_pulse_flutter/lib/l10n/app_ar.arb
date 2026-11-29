@@ -4043,5 +4043,12 @@
   "storeBrandAddTooShort": "اكتب حرفين على الأقل.",
   "storeBrandAddTooLong": "اجعلها 60 حرفًا أو أقل.",
   "storeBrandAddDuplicate": "{name} موجودة في القائمة بالفعل. اخترها بدلًا من ذلك.",
-  "storeBrandAddConfirm": "إضافة العلامة التجارية"
+  "storeBrandAddConfirm": "إضافة العلامة التجارية",
+  "piItemDetails": "تفاصيل الصنف",
+  "piItemDetailsHint": "العلامة التجارية والحالة وما يصل إلى 3 صور وملاحظات للمراجع.",
+  "piBrandLabel": "العلامة التجارية",
+  "piBrandHint": "ابحث عن العلامة التجارية الموجودة على القطعة أو اكتبها",
+  "piBrandNew": "علامة تجارية جديدة",
+  "piBrandsFailed": "تعذر تحميل العلامات التجارية المعروفة. لا يزال بإمكانك كتابة واحدة.",
+  "piQtyTypeHint": "اكتب الكمية أو استخدم - و +"
 }

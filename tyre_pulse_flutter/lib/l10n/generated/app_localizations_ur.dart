@@ -10635,4 +10635,27 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get storeBrandAddConfirm => 'برانڈ شامل کریں';
+
+  @override
+  String get piItemDetails => 'آئٹم کی تفصیلات';
+
+  @override
+  String get piItemDetailsHint =>
+      'برانڈ، حالت، زیادہ سے زیادہ 3 تصاویر اور جائزہ لینے والے کے لیے نوٹس۔';
+
+  @override
+  String get piBrandLabel => 'برانڈ';
+
+  @override
+  String get piBrandHint => 'پرزے پر موجود برانڈ تلاش کریں یا لکھیں';
+
+  @override
+  String get piBrandNew => 'نیا برانڈ';
+
+  @override
+  String get piBrandsFailed =>
+      'معلوم برانڈ لوڈ نہیں ہو سکے۔ آپ پھر بھی ایک لکھ سکتے ہیں۔';
+
+  @override
+  String get piQtyTypeHint => 'مقدار لکھیں یا - اور + استعمال کریں';
 }

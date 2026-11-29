@@ -18377,6 +18377,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add brand'**
   String get storeBrandAddConfirm;
+
+  /// No description provided for @piItemDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Item details'**
+  String get piItemDetails;
+
+  /// No description provided for @piItemDetailsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Brand, condition, up to 3 photos and notes for the reviewer.'**
+  String get piItemDetailsHint;
+
+  /// No description provided for @piBrandLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Brand'**
+  String get piBrandLabel;
+
+  /// No description provided for @piBrandHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search or type the brand on the part'**
+  String get piBrandHint;
+
+  /// No description provided for @piBrandNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New brand'**
+  String get piBrandNew;
+
+  /// No description provided for @piBrandsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Known brands could not be loaded. You can still type one.'**
+  String get piBrandsFailed;
+
+  /// No description provided for @piQtyTypeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the quantity or use - and +'**
+  String get piQtyTypeHint;
 }
 
 class _AppLocalizationsDelegate

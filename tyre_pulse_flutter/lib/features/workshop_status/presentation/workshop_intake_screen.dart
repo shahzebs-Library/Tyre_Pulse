@@ -17,6 +17,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/app/localization/tp_direction.dart';
 import 'package:tyre_pulse/app/router/routes.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
@@ -32,6 +33,7 @@ abstract final class WorkshopIntakeKeys {
   static const Key view = ValueKey<String>('workshopIntake.view');
   static const Key asset = ValueKey<String>('workshopIntake.asset');
   static const Key send = ValueKey<String>('workshopIntake.send');
+  static const Key openItem = ValueKey<String>('workshopIntake.openItem');
   static const Key reason = ValueKey<String>('workshopIntake.reason');
   static Key row(String id) => ValueKey<String>('workshopIntake.row.$id');
   static Key confirm(String id) =>
@@ -280,10 +282,11 @@ class _WaitingTile extends StatelessWidget {
     final TextTheme text = Theme.of(context).textTheme;
     final TpPalette palette = TpPalette.of(context);
     final String meta = <String>[
-      if ((record.site ?? '').isNotEmpty) record.site!,
-      if ((record.regNo ?? '').isNotEmpty) record.regNo!,
+      if ((record.site ?? '').isNotEmpty) TpDirection.isolateLtr(record.site!),
+      if ((record.regNo ?? '').isNotEmpty)
+        TpDirection.isolateLtr(record.regNo!),
       if ((record.jobCardRef ?? '').isNotEmpty)
-        '${copy('jobCard')}: ${record.jobCardRef}',
+        '${copy('jobCard')}: ${TpDirection.isolateLtr(record.jobCardRef!)}',
     ].join(' · ');
     return TpCard(
       key: WorkshopIntakeKeys.row(record.id),
@@ -436,12 +439,21 @@ class _AddVehicleForm extends ConsumerStatefulWidget {
 }
 
 class _AddVehicleFormState extends ConsumerState<_AddVehicleForm> {
+  // Only the asset code is typed. Plate, type, make and site come from the
+  // fleet register; complaint, job card, work type and priority from the
+  // vehicle's newest open item (repair request, defect or work order). They
+  // are typed only when the vehicle has no open item, or the person says so.
   final TextEditingController _asset = TextEditingController();
-  final TextEditingController _site = TextEditingController();
   final TextEditingController _complaint = TextEditingController();
   final TextEditingController _jobCard = TextEditingController();
   String? _workType;
   String? _priority;
+  String? _site;
+  IntakeVehicleLookup? _lookup;
+  String _lookedUp = '';
+  String _lookupState = 'idle'; // idle | loading | error | done
+  IntakeOpenItem? _item;
+  Timer? _debounce;
   bool _busy = false;
   bool _tried = false;
   // One key per entry: a retry after a lost reply updates instead of duplicating.
@@ -449,24 +461,70 @@ class _AddVehicleFormState extends ConsumerState<_AddVehicleForm> {
 
   static String _newKey() {
     final Random r = Random.secure();
-    return List<String>.generate(16, (_) => r.nextInt(16).toRadixString(16))
-        .join();
+    return List<String>.generate(
+      16,
+      (_) => r.nextInt(16).toRadixString(16),
+    ).join();
   }
 
   WorkshopIntakeCopy get copy => widget.copy;
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _asset.dispose();
-    _site.dispose();
     _complaint.dispose();
     _jobCard.dispose();
     super.dispose();
   }
 
+  void _useItem(IntakeOpenItem? item) {
+    setState(() {
+      _item = item;
+      _complaint.text = item?.complaint ?? '';
+      _jobCard.text = item?.jobCard ?? '';
+      _workType = item?.workType;
+      _priority = item?.priority;
+    });
+  }
+
+  void _onAssetChanged(String country) {
+    _debounce?.cancel();
+    final String key = intakeAssetKey(_asset.text);
+    setState(() {
+      if (key != _lookedUp) {
+        _lookup = null;
+        _lookupState = key.isEmpty ? 'idle' : 'loading';
+      }
+    });
+    if (key.isEmpty || key == _lookedUp) return;
+    _debounce = Timer(const Duration(milliseconds: 500), () async {
+      try {
+        final IntakeVehicleLookup res = await ref
+            .read(workshopIntakeRepositoryProvider)
+            .lookupVehicle(country: country, assetNo: key);
+        if (!mounted || intakeAssetKey(_asset.text) != key) return;
+        setState(() {
+          _lookup = res;
+          _lookedUp = key;
+          _lookupState = 'done';
+          _site =
+              res.vehicle?.site.isNotEmpty ?? false ? res.vehicle!.site : null;
+        });
+        _useItem(res.items.isEmpty ? null : res.items.first);
+      } on Object {
+        if (mounted) setState(() => _lookupState = 'error');
+      }
+    });
+  }
+
+  String _fromLabel(IntakeOpenItem i) =>
+      copy('from_${i.source}').replaceAll('%ref%', i.ref);
+
   Future<void> _send(String country) async {
     setState(() => _tried = true);
-    if (intakeAssetKey(_asset.text).isEmpty) return;
+    final IntakeFleetVehicle? v = _lookup?.vehicle;
+    if (intakeAssetKey(_asset.text).isEmpty || v == null) return;
     setState(() => _busy = true);
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     try {
@@ -476,13 +534,15 @@ class _AddVehicleFormState extends ConsumerState<_AddVehicleForm> {
         clientKey: 'phone-$_clientKey',
         fields: <String, String>{
           'asset_no': intakeAssetKey(_asset.text),
-          if (_site.text.trim().isNotEmpty) 'site': _site.text.trim(),
+          // Left at the register site, the server fills it itself.
+          if (_site != null && _site != v.site) 'site': _site!,
           if (_complaint.text.trim().isNotEmpty)
             'complaint': _complaint.text.trim(),
           if (_jobCard.text.trim().isNotEmpty)
             'job_card_ref': _jobCard.text.trim(),
           if (_workType != null) 'work_type': _workType!,
           if (_priority != null) 'priority': _priority!,
+          'production_out_at': DateTime.now().toUtc().toIso8601String(),
         },
       );
       final IntakeOutcome outcome = intakeOutcomeOf(res);
@@ -498,12 +558,16 @@ class _AddVehicleFormState extends ConsumerState<_AddVehicleForm> {
       messenger.showSnackBar(SnackBar(content: Text(message)));
       if (outcome == IntakeOutcome.added || outcome == IntakeOutcome.updated) {
         _asset.clear();
-        _site.clear();
         _complaint.clear();
         _jobCard.clear();
         setState(() {
           _workType = null;
           _priority = null;
+          _site = null;
+          _item = null;
+          _lookup = null;
+          _lookedUp = '';
+          _lookupState = 'idle';
           _tried = false;
           _clientKey = _newKey();
         });
@@ -526,7 +590,25 @@ class _AddVehicleFormState extends ConsumerState<_AddVehicleForm> {
         message: '',
       );
     }
-    final bool assetMissing = _tried && intakeAssetKey(_asset.text).isEmpty;
+    final TextTheme text = Theme.of(context).textTheme;
+    final String key = intakeAssetKey(_asset.text);
+    final IntakeFleetVehicle? v = _lookup?.vehicle;
+    final bool notInRegister =
+        _lookupState == 'done' && v == null && key.isNotEmpty;
+    final String? assetError = _tried && key.isEmpty
+        ? copy('assetRequired')
+        : notInRegister
+            ? copy('notInRegister')
+            : _lookupState == 'error'
+                ? copy('lookupFailed')
+                : null;
+    final bool locked = _item != null;
+    final List<String> sites = <String>{
+      ...?_lookup?.sites,
+      if (v != null && v.site.isNotEmpty) v.site,
+    }.toList(growable: false);
+    final List<IntakeOpenItem> items =
+        _lookup?.items ?? const <IntakeOpenItem>[];
     return ListView(
       padding: const EdgeInsets.all(TpSpace.lg),
       children: <Widget>[
@@ -537,41 +619,108 @@ class _AddVehicleFormState extends ConsumerState<_AddVehicleForm> {
           isRequired: true,
           textCapitalization: TextCapitalization.characters,
           textDirection: TextDirection.ltr,
-          errorText: assetMissing ? copy('assetRequired') : null,
-          onChanged: (_) => setState(() {}),
+          errorText: assetError,
+          helperText: _lookupState == 'loading' ? copy('lookingUp') : null,
+          onChanged: (_) => _onAssetChanged(country),
         ),
-        const SizedBox(height: TpSpace.md),
-        TpInput(label: copy('site'), hint: copy('siteHint'), controller: _site),
-        const SizedBox(height: TpSpace.md),
-        TpInput(label: copy('complaint'), controller: _complaint, maxLines: 3),
-        const SizedBox(height: TpSpace.md),
-        TpInput(
-          label: copy('jobCardNo'),
-          controller: _jobCard,
-          textDirection: TextDirection.ltr,
-        ),
-        const SizedBox(height: TpSpace.md),
-        TpDropdown<String>(
-          label: copy('workType'),
-          value: _workType,
-          hint: copy('notSet'),
-          items: <TpDropdownItem<String>>[
-            for (final String w in kIntakeWorkTypes)
-              TpDropdownItem<String>(value: w, label: copy.workType(w)),
-          ],
-          onChanged: (String? v) => setState(() => _workType = v),
-        ),
-        const SizedBox(height: TpSpace.md),
-        TpDropdown<String>(
-          label: copy('priority'),
-          value: _priority,
-          hint: copy('notSet'),
-          items: <TpDropdownItem<String>>[
-            for (final String p in kIntakePriorities)
-              TpDropdownItem<String>(value: p, label: copy.priority(p)),
-          ],
-          onChanged: (String? v) => setState(() => _priority = v),
-        ),
+        if (v != null) ...<Widget>[
+          const SizedBox(height: TpSpace.md),
+          TpCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '${copy('plate')}: ${v.plate.isEmpty ? copy('plateMissing') : TpDirection.isolateLtr(v.plate)}',
+                  style: text.bodyMedium,
+                ),
+                Text(
+                  '${copy('vehicleType')}: ${v.type.isEmpty ? copy('typeMissing') : TpDirection.isolateLtr(v.type)}',
+                  style: text.bodyMedium,
+                ),
+                if (v.make.isNotEmpty)
+                  Text(
+                    '${copy('make')}: ${TpDirection.isolateLtr(v.make)}',
+                    style: text.bodyMedium,
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: TpSpace.md),
+          TpDropdown<String>(
+            label: copy('site'),
+            value: _site,
+            hint: copy('notSet'),
+            items: <TpDropdownItem<String>>[
+              for (final String s in sites)
+                TpDropdownItem<String>(value: s, label: s),
+            ],
+            onChanged: (String? s) => setState(() => _site = s),
+          ),
+          if (_site != null && _site != v.site && v.site.isNotEmpty)
+            Text(
+              copy('siteChanged').replaceAll('%site%', v.site),
+              style: text.bodySmall,
+            ),
+          const SizedBox(height: TpSpace.md),
+          if (items.isNotEmpty)
+            TpDropdown<String>(
+              key: WorkshopIntakeKeys.openItem,
+              label: copy('openItem'),
+              value: _item?.id ?? '',
+              items: <TpDropdownItem<String>>[
+                for (final IntakeOpenItem i in items)
+                  TpDropdownItem<String>(value: i.id, label: _fromLabel(i)),
+                TpDropdownItem<String>(value: '', label: copy('noItem')),
+              ],
+              onChanged: (String? id) {
+                IntakeOpenItem? found;
+                for (final IntakeOpenItem i in items) {
+                  if (i.id == id) found = i;
+                }
+                _useItem(found);
+              },
+            )
+          else
+            Text(copy('noOpenItems'), style: text.bodySmall),
+          const SizedBox(height: TpSpace.md),
+          TpInput(
+            label: copy('complaint'),
+            controller: _complaint,
+            maxLines: 3,
+            enabled: !locked,
+          ),
+          const SizedBox(height: TpSpace.md),
+          TpInput(
+            label: copy('jobCardNo'),
+            controller: _jobCard,
+            textDirection: TextDirection.ltr,
+            enabled: !locked,
+          ),
+          const SizedBox(height: TpSpace.md),
+          TpDropdown<String>(
+            label: copy('workType'),
+            value: _workType,
+            hint: copy('notSet'),
+            enabled: !locked,
+            items: <TpDropdownItem<String>>[
+              for (final String w in kIntakeWorkTypes)
+                TpDropdownItem<String>(value: w, label: copy.workType(w)),
+            ],
+            onChanged: (String? w) => setState(() => _workType = w),
+          ),
+          const SizedBox(height: TpSpace.md),
+          TpDropdown<String>(
+            label: copy('priority'),
+            value: _priority,
+            hint: copy('notSet'),
+            enabled: !locked,
+            items: <TpDropdownItem<String>>[
+              for (final String p in kIntakePriorities)
+                TpDropdownItem<String>(value: p, label: copy.priority(p)),
+            ],
+            onChanged: (String? p) => setState(() => _priority = p),
+          ),
+        ],
         const SizedBox(height: TpSpace.lg),
         TpButton.primary(
           key: WorkshopIntakeKeys.send,

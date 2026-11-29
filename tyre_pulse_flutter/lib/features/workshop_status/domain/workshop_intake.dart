@@ -173,3 +173,183 @@ String intakeConfirmOutcome(Object? raw, String id) {
   }
   return 'unknown';
 }
+
+// ---- auto-fill (mirror of web openItemsByAsset in intake.js) ---------------
+
+/// Statuses that still count as open (live CHECK values, read 2026-11-29).
+const List<String> kOpenRepairStatuses = <String>['submitted', 'acknowledged'];
+const List<String> kOpenActionStatuses = <String>['Open', 'In Progress'];
+const List<String> kClosedWorkOrderStatuses = <String>[
+  'Completed',
+  'Closed',
+  'Cancelled',
+];
+
+/// The vehicle as the fleet register knows it. Shown read only.
+final class IntakeFleetVehicle {
+  const IntakeFleetVehicle({
+    required this.assetNo,
+    this.plate = '',
+    this.type = '',
+    this.make = '',
+    this.site = '',
+  });
+
+  factory IntakeFleetVehicle.fromRow(Map<String, dynamic> r) =>
+      IntakeFleetVehicle(
+        assetNo: _s(r['asset_no']),
+        plate: _s(r['registration_no']),
+        type: _s(r['vehicle_type']),
+        make: <String>[
+          _s(r['make']),
+          _s(r['model']),
+        ].where((String v) => v.isNotEmpty).join(' '),
+        site: _s(r['site']).toUpperCase(),
+      );
+
+  final String assetNo;
+  final String plate;
+  final String type;
+  final String make;
+  final String site;
+}
+
+/// One open item of a vehicle that can fill the complaint and job card.
+final class IntakeOpenItem {
+  const IntakeOpenItem({
+    required this.id,
+    required this.source,
+    this.ref = '',
+    this.complaint = '',
+    this.jobCard = '',
+    this.workType,
+    this.priority,
+    this.at = '',
+  });
+
+  /// `repair_request`, `corrective_action` or `work_order`.
+  final String source;
+  final String id;
+  final String ref;
+  final String complaint;
+  final String jobCard;
+  final String? workType;
+  final String? priority;
+  final String at;
+}
+
+String _s(Object? v) => v == null ? '' : v.toString().trim();
+
+String? _okPriority(Object? v) {
+  final String s = _s(v).toLowerCase();
+  if (s.isEmpty) return null;
+  final String p = s[0].toUpperCase() + s.substring(1);
+  return kIntakePriorities.contains(p) ? p : null;
+}
+
+String? _okWorkType(Object? v) {
+  final String s = _s(v);
+  return kIntakeWorkTypes.contains(s) ? s : null;
+}
+
+/// Open items newest first. A repair request already turned into an open work
+/// order is shown once, as the work order.
+List<IntakeOpenItem> intakeOpenItems({
+  List<Map<String, dynamic>> repairs = const <Map<String, dynamic>>[],
+  List<Map<String, dynamic>> actions = const <Map<String, dynamic>>[],
+  List<Map<String, dynamic>> workOrders = const <Map<String, dynamic>>[],
+}) {
+  final Set<String> woNos = workOrders
+      .map((Map<String, dynamic> w) => _s(w['work_order_no']))
+      .where((String v) => v.isNotEmpty)
+      .toSet();
+  final Map<String, Map<String, dynamic>> woById =
+      <String, Map<String, dynamic>>{
+    for (final Map<String, dynamic> w in workOrders) _s(w['id']): w,
+  };
+  final List<IntakeOpenItem> out = <IntakeOpenItem>[];
+  for (final Map<String, dynamic> r in repairs) {
+    if (!kOpenRepairStatuses.contains(_s(r['status']))) continue;
+    final String wo = _s(r['work_order_no']);
+    if (wo.isNotEmpty && woNos.contains(wo)) continue;
+    out.add(
+      IntakeOpenItem(
+        id: 'rr:${_s(r['id'])}',
+        source: 'repair_request',
+        ref: _s(r['rfr_no']),
+        complaint: <String>[
+          _s(r['fault_category']),
+          _s(r['description']),
+        ].where((String v) => v.isNotEmpty).join(': '),
+        jobCard: wo,
+        workType: 'Repair',
+        priority: _okPriority(r['priority']),
+        at: _s(r['reported_at']).isEmpty
+            ? _s(r['created_at'])
+            : _s(r['reported_at']),
+      ),
+    );
+  }
+  for (final Map<String, dynamic> a in actions) {
+    if (!kOpenActionStatuses.contains(_s(a['status']))) continue;
+    final Map<String, dynamic>? wo = woById[_s(a['work_order_id'])];
+    out.add(
+      IntakeOpenItem(
+        id: 'ca:${_s(a['id'])}',
+        source: 'corrective_action',
+        ref: _s(a['title']),
+        complaint:
+            _s(a['title']).isEmpty ? _s(a['description']) : _s(a['title']),
+        jobCard: _s(wo?['work_order_no']),
+        workType: _okWorkType(wo?['work_type']),
+        priority: _okPriority(a['priority']),
+        at: _s(a['created_at']),
+      ),
+    );
+  }
+  for (final Map<String, dynamic> w in workOrders) {
+    if (kClosedWorkOrderStatuses.contains(_s(w['status']))) continue;
+    out.add(
+      IntakeOpenItem(
+        id: 'wo:${_s(w['id'])}',
+        source: 'work_order',
+        ref: _s(w['work_order_no']),
+        complaint: _s(w['description']),
+        jobCard: _s(w['work_order_no']),
+        workType: _okWorkType(w['work_type']),
+        priority: _okPriority(w['priority']),
+        at: _s(w['opened_at']).isEmpty
+            ? _s(w['created_at'])
+            : _s(w['opened_at']),
+      ),
+    );
+  }
+  const List<String> order = <String>[
+    'repair_request',
+    'corrective_action',
+    'work_order',
+  ];
+  out.sort((IntakeOpenItem x, IntakeOpenItem y) {
+    final int t = y.at.compareTo(x.at);
+    return t != 0
+        ? t
+        : order.indexOf(x.source).compareTo(order.indexOf(y.source));
+  });
+  return out;
+}
+
+/// What the phone knows about a typed asset code.
+final class IntakeVehicleLookup {
+  const IntakeVehicleLookup({
+    this.vehicle,
+    this.items = const <IntakeOpenItem>[],
+    this.sites = const <String>[],
+  });
+
+  /// Null when the code is not in this country's fleet register.
+  final IntakeFleetVehicle? vehicle;
+  final List<IntakeOpenItem> items;
+
+  /// Active site names of the site register (upper case).
+  final List<String> sites;
+}

@@ -485,6 +485,7 @@ class _CorrectStockScreenState extends ConsumerState<CorrectStockScreen> {
                 onChanged: (bool v) => setState(() => _move = v),
               ),
               if (_move) ...<Widget>[
+                const SizedBox(height: TpSpace.sm),
                 DropdownButtonFormField<String>(
                   key: const Key('inventory.corr.moveTo'),
                   isExpanded: true,
@@ -505,6 +506,7 @@ class _CorrectStockScreenState extends ConsumerState<CorrectStockScreen> {
                   ],
                   onChanged: (String? v) => setState(() => _moveTo = v),
                 ),
+                const SizedBox(height: TpSpace.md),
                 TextField(
                   key: const Key('inventory.corr.moveQty'),
                   controller: _moveQty,

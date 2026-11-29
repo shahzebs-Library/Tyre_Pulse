@@ -186,7 +186,10 @@ class _StockCorrectionCardState extends ConsumerState<StockCorrectionCard> {
                       ?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
-              _StatusPill(status: r.status, copy: copy),
+              // Every card in this queue is waiting; the pill speaks only
+              // when a request has been decided.
+              if (r.status != 'submitted')
+                _StatusPill(status: r.status, copy: copy),
             ],
           ),
           if (r.itemCode != null && r.itemName != null)

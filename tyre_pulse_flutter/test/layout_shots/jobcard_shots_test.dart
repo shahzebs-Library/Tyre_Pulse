@@ -49,7 +49,8 @@ void main() {
         jobCardIssueRepositoryProvider.overrideWithValue(_Repo()),
         inventoryIdFactoryProvider.overrideWithValue(() => 'k'),
       ],
-      home: () => const JobCardIssueScreen(item: _line, move: JobCardMove.issue),
+      home: () =>
+          const JobCardIssueScreen(item: _line, move: JobCardMove.issue),
       interact: (WidgetTester t) async {
         await t.enterText(
             find.byKey(const Key('inventory.jc.jobCard')), 'GCKR/JC/1/0826');

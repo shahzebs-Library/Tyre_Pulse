@@ -190,7 +190,8 @@ void main() {
     );
     expect(
       find.text(
-        '1 lines are still on this phone. Send them before you finish '
+        // Singular copy since the "1 lines" fix (finishUnsent_one).
+        '1 line is still on this phone. Send it before you finish '
         'counting.',
       ),
       findsWidgets,

@@ -110,7 +110,6 @@ final class _ChecklistDraftFake implements ChecklistDraftRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-
 void main() {
   setUpAll(loadShotFonts);
 

@@ -198,5 +198,22 @@
     "saving": "Saving...",
     "save": "Save",
     "cancel": "Cancel"
+  },
+  "incoming": {
+    "title": "On order and on the way",
+    "loading": "Loading orders and transfers",
+    "loadFailed": "Orders and transfers could not be loaded.",
+    "retry": "Retry",
+    "none": "Nothing on order or on the way.",
+    "onOrder": "On order",
+    "onTheWay": "On the way",
+    "nextExpected": "Next expected",
+    "expected": "Expected",
+    "late": "Late",
+    "ordered": "Ordered",
+    "noExpectedDate": "No expected date recorded",
+    "dispatched": "Sent",
+    "noExpectedArrival": "No expected arrival recorded",
+    "fromTo": "{from} to {to}"
   }
 }

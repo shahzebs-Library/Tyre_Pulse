@@ -15,6 +15,7 @@ import { formatMoney, formatQty, formatTotals } from '../../lib/inventory/invent
 import { toUserMessage } from '../../lib/inventory/errorText'
 import { useInvQuery, ErrorNote, NotSetUp, Note, StatusPill, Field, alignNumeric, ExplainedKpi } from './InvUi'
 import { RequestApprovalButton, ApprovalState } from './ApprovalsPanel'
+import StoragePhotoThumbs from './StoragePhotoThumbs'
 
 const STATUS_TONE = { match: 'good', over: 'warning', short: 'bad', not_counted: 'muted', unexpected: 'warning' }
 
@@ -52,6 +53,9 @@ export default function AuditReconciliation({ audit, can, userId, people = [], o
     { key: 'counted_qty', header: t('inventory.recon.counted'), numeric: true, cell: (r) => formatQty(r.counted_qty) },
     { key: 'variance', header: t('inventory.recon.variance'), numeric: true, cell: (r) => (r.variance === null ? <span className="cc-na">{t('wmsfloor.common.na')}</span> : `${r.variance > 0 ? '+' : ''}${formatQty(r.variance)}`) },
     ...(showValue ? [{ key: 'value_impact', header: t('inventory.recon.valueImpact'), numeric: true, cell: (r) => formatMoney(r.value_impact, r.currency) }] : []),
+    { key: 'photos', header: t('inventory.photos.column'), cell: (r) => (r.photos?.length
+      ? <StoragePhotoThumbs refs={r.photos} label={r.item_code || r.serial_no || t('inventory.photos.countPhoto')} />
+      : <span className="cc-na">{t('wmsfloor.common.na')}</span>) },
     { key: 'round', header: t('inventory.recon.round'), numeric: true, cell: (r) => r.round ?? <span className="cc-na">{t('wmsfloor.common.na')}</span> },
     { key: 'status', header: t('inventory.common.status'), cell: (r) => <StatusPill value={r.status} tone={STATUS_TONE[r.status]} label={t(`inventory.recon.status.${r.status}`)} /> },
     { key: 'recount', header: t('inventory.recon.recount'), cell: (r) => (needsRecount(r) ? <StatusPill value="yes" tone="warning" label={t('inventory.recon.recountNeeded')} /> : null) },

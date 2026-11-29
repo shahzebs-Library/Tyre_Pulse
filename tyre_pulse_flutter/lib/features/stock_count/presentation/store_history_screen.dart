@@ -24,6 +24,7 @@ import 'package:tyre_pulse/features/stock_count/presentation/stock_movement_page
 import 'package:tyre_pulse/features/stock_count/presentation/stock_movement_widgets.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/store_history_copy.dart';
 import 'package:tyre_pulse/features/stock_count/stock_count_providers.dart';
+import 'package:tyre_pulse/features/stock_count/store_item_providers.dart';
 
 class StoreHistoryScreen extends ConsumerStatefulWidget {
   const StoreHistoryScreen({this.stockId, this.itemLabel, super.key});
@@ -263,6 +264,14 @@ class _StoreHistoryScreenState extends ConsumerState<StoreHistoryScreen> {
             balance: balances[i],
             copy: copy,
             showItem: widget.stockId == null,
+            onRequestCorrection: canRequestMovementCorrection(
+              rows[i],
+              ref.watch(stockUserIdProvider),
+            )
+                ? () => unawaited(
+                      requestMovementCorrection(context, rows[i], copy),
+                    )
+                : null,
           ),
         ),
         const SizedBox(height: TpSpace.sm),

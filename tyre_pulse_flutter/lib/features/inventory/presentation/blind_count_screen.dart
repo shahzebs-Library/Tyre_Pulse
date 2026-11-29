@@ -21,11 +21,14 @@ import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/features/inventory/data/count_finisher.dart';
 import 'package:tyre_pulse/features/inventory/data/count_line_queue.dart';
 import 'package:tyre_pulse/features/inventory/data/count_submitter.dart';
+import 'package:tyre_pulse/features/inventory/data/entry_correction_repository.dart'
+    show EntryCorrectionTarget;
 import 'package:tyre_pulse/features/inventory/domain/count_models.dart';
 import 'package:tyre_pulse/features/inventory/domain/count_session.dart';
 import 'package:tyre_pulse/features/inventory/domain/finish_counting.dart';
 import 'package:tyre_pulse/features/inventory/inventory_providers.dart';
 import 'package:tyre_pulse/features/inventory/presentation/count_line_sheet.dart';
+import 'package:tyre_pulse/features/inventory/presentation/entry_correction_sheet.dart';
 import 'package:tyre_pulse/features/inventory/presentation/inventory_copy.dart';
 import 'package:tyre_pulse/features/inventory/presentation/inventory_widgets.dart';
 
@@ -648,6 +651,17 @@ class _LineTile extends StatelessWidget {
   final InventoryCopy copy;
   final VoidCallback? onTap;
 
+  Future<void> _requestCorrection(BuildContext context) async {
+    final num? recorded = line.confirmedZero ? 0 : line.countedQty;
+    await showEntryCorrectionSheet(
+      context: context,
+      target: EntryCorrectionTarget.countLine,
+      targetClientUuid: line.clientUuid,
+      subject: line.serialNo ?? line.scannedCode,
+      recordedQty: recorded,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -656,33 +670,61 @@ class _LineTile extends StatelessWidget {
         : line.countedQty == null
             ? copy('notCountedYet')
             : '${line.countedQty}';
-    return ListTile(
+    final List<String> photos = <String>[
+      ...line.photoRefs,
+      ...line.photoPaths,
+    ];
+    final bool submitted = line.state == CountLineState.submitted;
+    return Column(
       key: Key('inventory.line.${line.clientUuid}'),
-      minTileHeight: inventoryTouchTarget,
-      contentPadding: EdgeInsets.zero,
-      title: Text(line.serialNo ?? line.scannedCode),
-      subtitle: Text(
-        <String>[
-          qty,
-          copy('condition_${line.condition.wire}'),
-          if (line.unexpected) copy('unexpected'),
-          if (line.photoPaths.isNotEmpty || line.photoRefs.isNotEmpty)
-            copy.count(
-              'photosN',
-              line.photoPaths.length + line.photoRefs.length,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        ListTile(
+          minTileHeight: inventoryTouchTarget,
+          contentPadding: EdgeInsets.zero,
+          title: Text(line.serialNo ?? line.scannedCode),
+          subtitle: Text(
+            <String>[
+              qty,
+              copy('condition_${line.condition.wire}'),
+              if (line.unexpected) copy('unexpected'),
+              if (photos.isNotEmpty) copy.count('photosN', photos.length),
+              if (line.rejectReason != null) line.rejectReason!,
+            ].join(' · '),
+          ),
+          trailing: Text(
+            copy('state_${line.state.name}'),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: line.state == CountLineState.rejected
+                  ? theme.colorScheme.error
+                  : null,
             ),
-          if (line.rejectReason != null) line.rejectReason!,
-        ].join(' · '),
-      ),
-      trailing: Text(
-        copy('state_${line.state.name}'),
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: line.state == CountLineState.rejected
-              ? theme.colorScheme.error
-              : null,
+          ),
+          onTap: onTap,
         ),
-      ),
-      onTap: onTap,
+        if (photos.isNotEmpty) ...<Widget>[
+          InventoryPhotoStrip(
+            key: Key('inventory.line.photos.${line.clientUuid}'),
+            photos: photos,
+            fileNameStem: 'count_${line.scannedCode}',
+            size: 48,
+          ),
+          const SizedBox(height: TpSpace.xs),
+        ],
+        if (submitted)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: Key('inventory.line.correct.${line.clientUuid}'),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, inventoryTouchTarget),
+              ),
+              onPressed: () => unawaited(_requestCorrection(context)),
+              icon: const Icon(Icons.edit_note_rounded),
+              label: Text(copy('corr_action')),
+            ),
+          ),
+      ],
     );
   }
 }

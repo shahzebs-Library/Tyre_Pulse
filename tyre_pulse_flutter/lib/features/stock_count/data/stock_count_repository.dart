@@ -99,11 +99,11 @@ final class DefaultStockCountRepository
             var query = _client.from(SupabaseTables.stockRecords).select(
                   'id,site,description,stock_qty,min_level,critical_level,'
                   'stock_status,updated_at,country,item_id,location_id,'
-                  'qty_reserved,condition,ownership,uom,'
+                  'qty_reserved,condition,ownership,uom,tyre_size,brand,'
                   // Both foreign keys are single (stock_records_location_fk,
                   // stock_records_item_id_fkey), so the embeds are unambiguous.
                   'location:inventory_locations(code),'
-                  'item:material_master(item_code)',
+                  'item:material_master(item_code,barcode)',
                 );
             if (scope.isNotEmpty && scope != 'All') {
               query = query.or('country.eq.$scope,country.is.null');
@@ -169,6 +169,9 @@ StockItem _fromRow(Map<String, dynamic> row) => StockItem(
       uom: _text(row['uom']),
       locationCode: _embedded(row['location'], 'code'),
       itemCode: _embedded(row['item'], 'item_code'),
+      tyreSize: _text(row['tyre_size']),
+      brand: _text(row['brand']),
+      barcode: _embedded(row['item'], 'barcode'),
     );
 
 /// A PostgREST to-one embed is a map (or null when the FK is null or the row

@@ -13,6 +13,7 @@ import 'package:tyre_pulse/features/inventory/data/count_draft_store.dart';
 import 'package:tyre_pulse/features/inventory/data/count_finisher.dart';
 import 'package:tyre_pulse/features/inventory/data/count_photo_capture.dart';
 import 'package:tyre_pulse/features/inventory/data/count_submitter.dart';
+import 'package:tyre_pulse/features/inventory/data/entry_correction_repository.dart';
 import 'package:tyre_pulse/features/inventory/data/inventory_audit_repository.dart';
 import 'package:tyre_pulse/features/inventory/data/inventory_transfer_repository.dart';
 import 'package:tyre_pulse/features/inventory/data/job_card_issue_repository.dart';
@@ -49,6 +50,14 @@ final Provider<InventoryAuditRepository> inventoryAuditRepositoryProvider =
 final Provider<InventoryTransferRepository>
     inventoryTransferRepositoryProvider = Provider<InventoryTransferRepository>(
   (Ref ref) => SupabaseInventoryTransferRepository(
+    ref.watch(supabaseClientProvider),
+  ),
+);
+
+/// "Request correction" on a sent count line or a posted movement (online).
+final Provider<EntryCorrectionRepository> entryCorrectionRepositoryProvider =
+    Provider<EntryCorrectionRepository>(
+  (Ref ref) => SupabaseEntryCorrectionRepository(
     ref.watch(supabaseClientProvider),
   ),
 );

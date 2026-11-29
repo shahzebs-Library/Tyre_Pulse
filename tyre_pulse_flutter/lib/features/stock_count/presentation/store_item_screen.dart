@@ -23,6 +23,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
@@ -36,6 +37,7 @@ import 'package:tyre_pulse/features/inventory/presentation/inventory_copy.dart';
 import 'package:tyre_pulse/features/inventory/presentation/transfers_screen.dart';
 import 'package:tyre_pulse/features/scanning/presentation/asset_camera_scanner_dialog.dart';
 import 'package:tyre_pulse/features/stock_count/data/store_item_repository.dart';
+import 'package:tyre_pulse/features/stock_count/domain/stock_incoming.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_item.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_movement.dart';
 import 'package:tyre_pulse/features/stock_count/domain/store_item_card.dart';
@@ -478,6 +480,10 @@ class _StoreItemScreenState extends ConsumerState<StoreItemScreen> {
               : null,
         ),
         _Bins(card: card, copy: copy),
+        if ((card.itemId ?? '').isNotEmpty) ...<Widget>[
+          section(copy('incoming')),
+          _Incoming(itemId: card.itemId!, copy: copy, uom: card.uom),
+        ],
         section(
           copy('partNumbers'),
           action: linked && perms.canPropose
@@ -579,7 +585,19 @@ class _StoreItemScreenState extends ConsumerState<StoreItemScreen> {
         resolveBalances(rows, currentQuantity: widget.item.quantity);
     return <Widget>[
       for (int i = 0; i < rows.length; i++) ...<Widget>[
-        StockMovementTile(movement: rows[i], balance: balances[i], copy: copy),
+        StockMovementTile(
+          movement: rows[i],
+          balance: balances[i],
+          copy: copy,
+          onRequestCorrection: canRequestMovementCorrection(
+            rows[i],
+            ref.watch(stockUserIdProvider),
+          )
+              ? () => unawaited(
+                    requestMovementCorrection(context, rows[i], copy),
+                  )
+              : null,
+        ),
         const SizedBox(height: TpSpace.sm),
       ],
     ];
@@ -836,6 +854,177 @@ class _Bins extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// On order (open purchase order lines with the order's expected delivery
+/// date) and on the way (transfers dispatched, not yet received).
+class _Incoming extends ConsumerWidget {
+  const _Incoming({required this.itemId, required this.copy, this.uom});
+  final String itemId;
+  final StoreItemCopy copy;
+  final String? uom;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    final String locale = Localizations.localeOf(context).toLanguageTag();
+    String day(DateTime d) => DateFormat.yMMMd(locale).format(d);
+    String qty(num q) => uom == null ? formatQty(q) : '${formatQty(q)} $uom';
+    final AsyncValue<StockIncoming> state =
+        ref.watch(stockIncomingProvider(itemId));
+    return TpCard(
+      key: const Key('storeItem.incoming'),
+      padding: const EdgeInsets.all(TpSpace.md),
+      child: state.when(
+        loading: () => const Padding(
+          padding: EdgeInsets.all(TpSpace.sm),
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        ),
+        error: (Object e, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              e is SupabaseFailure && e.isConnectivity
+                  ? copy('incomingOffline')
+                  : copy('incomingFailed'),
+              key: const Key('storeItem.incoming.error'),
+            ),
+            TextButton(
+              onPressed: () => ref.invalidate(stockIncomingProvider(itemId)),
+              child: Text(copy('retry')),
+            ),
+          ],
+        ),
+        data: (StockIncoming inc) {
+          if (inc.isEmpty) {
+            return Text(
+              copy('incomingNone'),
+              key: const Key('storeItem.incoming.none'),
+              style: TextStyle(color: palette.textSecondary),
+            );
+          }
+          final DateTime today = DateTime.now();
+          final DateTime? next = inc.nextExpected;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Wrap(
+                spacing: TpSpace.lg,
+                runSpacing: TpSpace.xs,
+                children: <Widget>[
+                  Text(
+                    '${copy('onOrder')}: ${qty(inc.onOrder)}',
+                    key: const Key('storeItem.onOrder'),
+                    style: text.titleSmall,
+                  ),
+                  Text(
+                    '${copy('onTheWay')}: ${qty(inc.onTheWay)}',
+                    key: const Key('storeItem.onTheWay'),
+                    style: text.titleSmall,
+                  ),
+                  if (next != null)
+                    Text('${copy('nextArrival')}: ${day(next)}'),
+                ],
+              ),
+              for (final IncomingOrderLine o in inc.orders) ...<Widget>[
+                const Divider(),
+                Row(
+                  key: Key('storeItem.order.${o.lineId}'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(
+                      Icons.local_shipping_outlined,
+                      size: 20,
+                      color: palette.textSecondary,
+                    ),
+                    const SizedBox(width: TpSpace.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            <String?>[o.poNumber, o.supplier]
+                                .whereType<String>()
+                                .join(' · '),
+                            style: text.titleSmall,
+                          ),
+                          Text(
+                            o.expectedDate == null
+                                ? <String>[
+                                    if (o.orderDate != null)
+                                      '${copy('ordered')}: ${day(o.orderDate!)}',
+                                    copy('noExpectedDate'),
+                                  ].join(' · ')
+                                : '${copy('expected')}: ${day(o.expectedDate!)}'
+                                    '${o.overdue(today) ? ' · ${copy('overdue')}' : ''}',
+                            style: text.bodySmall?.copyWith(
+                              color: o.overdue(today)
+                                  ? Theme.of(context).colorScheme.error
+                                  : palette.textSecondary,
+                            ),
+                          ),
+                          if (o.site != null)
+                            Text(
+                              o.site!,
+                              style: text.bodySmall
+                                  ?.copyWith(color: palette.textSecondary),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Text(formatQty(o.qtyOpen), style: text.titleMedium),
+                  ],
+                ),
+              ],
+              for (final IncomingTransferLine t in inc.transfers) ...<Widget>[
+                const Divider(),
+                Row(
+                  key: Key('storeItem.transfer.${t.lineId}'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(
+                      Icons.swap_horiz_rounded,
+                      size: 20,
+                      color: palette.textSecondary,
+                    ),
+                    const SizedBox(width: TpSpace.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            <String?>[
+                              t.ref,
+                              if (t.fromSite != null || t.toSite != null)
+                                copy('fromTo')
+                                    .replaceAll('%a', t.fromSite ?? '-')
+                                    .replaceAll('%b', t.toSite ?? '-'),
+                            ].whereType<String>().join(' · '),
+                            style: text.titleSmall,
+                          ),
+                          Text(
+                            <String>[
+                              if (t.dispatchedAt != null)
+                                '${copy('dispatched')}: ${day(t.dispatchedAt!)}',
+                              copy('noExpectedArrival'),
+                            ].join(' · '),
+                            style: text.bodySmall
+                                ?.copyWith(color: palette.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(formatQty(t.qtyInTransit), style: text.titleMedium),
+                  ],
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }

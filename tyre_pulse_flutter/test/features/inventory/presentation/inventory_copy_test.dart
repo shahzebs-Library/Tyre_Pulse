@@ -97,10 +97,13 @@ void main() {
       // + 21 capture-mockup keys (connection pill, location bar, photo
       // slots, classification claim) + 36 issue / return against a job
       // card keys (jc_*, incl. 4 reservation lines) + 54 store keeper
-      // receive-goods keys (sr_*).
-      expect(c.length, 315, reason: lang);
+      // receive-goods keys (sr_*) + 1 offline delivery-note photo key
+      // (sr_photoKept), 1 remove-photo key and 20 "Request correction"
+      // keys (corr_*).
+      expect(c.length, 337, reason: lang);
+      expect(c.keys.where((String k) => k.startsWith('corr_')).length, 20);
       expect(c.keys.where((String k) => k.startsWith('jc_')).length, 36);
-      expect(c.keys.where((String k) => k.startsWith('sr_')).length, 54);
+      expect(c.keys.where((String k) => k.startsWith('sr_')).length, 55);
       expect(c.keys.where((String k) => k.startsWith('pi_')).length, 89);
       expect(c['submitQueued'], contains('%n'), reason: lang);
       expect(

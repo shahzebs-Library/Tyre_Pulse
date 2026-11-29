@@ -22,6 +22,7 @@ import 'package:tyre_pulse/features/inventory/presentation/my_audits_screen.dart
 import 'package:tyre_pulse/features/inventory/presentation/physical_inventory_screen.dart';
 import 'package:tyre_pulse/features/inventory/presentation/store_receipt_screen.dart';
 import 'package:tyre_pulse/features/inventory/presentation/transfers_screen.dart';
+import 'package:tyre_pulse/features/scanning/presentation/asset_camera_scanner_dialog.dart';
 import 'package:tyre_pulse/features/stock_count/data/stock_count_recorder.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_item.dart';
 import 'package:tyre_pulse/features/stock_count/domain/store_item_card.dart';
@@ -43,6 +44,36 @@ class StockCountScreen extends ConsumerStatefulWidget {
 class _StockCountScreenState extends ConsumerState<StockCountScreen> {
   final TextEditingController _search = TextEditingController();
   StockCountFilter _filter = StockCountFilter.all;
+
+  /// The search term sent to the serial / barcode lookup: set after a short
+  /// pause in typing (so each keystroke is not a server read), or at once
+  /// for a scan.
+  String _codeTerm = '';
+  Timer? _codeDebounce;
+
+  void _searchChanged(String value) {
+    setState(() {});
+    _codeDebounce?.cancel();
+    final String t = value.trim();
+    if (t.length < 4) {
+      if (_codeTerm.isNotEmpty) setState(() => _codeTerm = '');
+      return;
+    }
+    _codeDebounce = Timer(const Duration(milliseconds: 450), () {
+      if (mounted) setState(() => _codeTerm = t);
+    });
+  }
+
+  Future<void> _scanSearch() async {
+    final String? code = await showAssetCameraScanner(context);
+    if (code == null || !mounted) return;
+    _codeDebounce?.cancel();
+    setState(() {
+      _search.text = code.trim();
+      _codeTerm = code.trim();
+    });
+  }
+
   String? _busyId;
 
   @override
@@ -310,6 +341,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
 
   @override
   void dispose() {
+    _codeDebounce?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -479,6 +511,10 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
     final int low = rows.where((StockItem row) => row.needsReorder).length;
     final int stale = rows.where((StockItem row) => !counted(row)).length;
     final String term = _search.text.trim().toLowerCase();
+    final bool lookingUp =
+        _codeTerm.isNotEmpty && _codeTerm.toLowerCase() == term;
+    final AsyncValue<StockCodeMatch>? code =
+        lookingUp ? ref.watch(stockCodeMatchProvider(_codeTerm)) : null;
     final List<StockItem> visible = rows.where((StockItem row) {
       final bool filterMatch = switch (_filter) {
         StockCountFilter.all => true,
@@ -486,13 +522,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
         StockCountFilter.stale => !counted(row),
       };
       if (!filterMatch) return false;
-      if (term.isEmpty) return true;
-      return <String?>[
-        row.description,
-        row.site,
-        row.locationCode,
-        row.itemCode,
-      ].any((String? v) => (v ?? '').toLowerCase().contains(term));
+      return stockRowMatchesSearch(row, term, codeMatch: code?.value);
     }).toList(growable: false);
 
     return RefreshIndicator(
@@ -548,18 +578,49 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
             onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-            onChanged: (_) => setState(() {}),
+            onChanged: _searchChanged,
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search_rounded),
-              hintText: copy('search'),
-              suffixIcon: term.isEmpty
-                  ? null
-                  : IconButton(
-                      onPressed: () => setState(_search.clear),
+              hintText: copy('searchCodes'),
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (term.isNotEmpty)
+                    IconButton(
+                      key: const Key('stock.search.clear'),
+                      tooltip: copy('clearSearch'),
+                      onPressed: () => setState(() {
+                        _codeDebounce?.cancel();
+                        _search.clear();
+                        _codeTerm = '';
+                      }),
                       icon: const Icon(Icons.close_rounded),
                     ),
+                  IconButton(
+                    key: const Key('stock.search.scan'),
+                    tooltip: copy('scanCode'),
+                    onPressed: () => unawaited(_scanSearch()),
+                    icon: const Icon(Icons.qr_code_scanner_rounded),
+                  ),
+                ],
+              ),
             ),
           ),
+          if (code != null && code.isLoading) ...<Widget>[
+            const SizedBox(height: TpSpace.xs),
+            Text(
+              copy('lookingUpCode'),
+              key: const Key('stock.search.lookingUp'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ] else if (code != null && code.hasError) ...<Widget>[
+            const SizedBox(height: TpSpace.xs),
+            Text(
+              copy('codeLookupOffline'),
+              key: const Key('stock.search.lookupFailed'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
           const SizedBox(height: TpSpace.sm),
           // Chips, not a segmented bar: at large text each label wraps
           // inside its own chip instead of being clipped by the bar.
@@ -589,7 +650,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
               child: TpEmptyState(
                 icon: Icons.inventory_2_outlined,
                 title: copy('empty'),
-                message: copy('emptyBody'),
+                message: term.isEmpty ? copy('emptyBody') : copy('noCodeMatch'),
               ),
             )
           else

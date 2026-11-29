@@ -1,6 +1,7 @@
 import DateField from '../components/ui/DateField'
 import { classifyMovement } from '../lib/stockLedger'
 import StockMovementsPanel from '../components/stock/StockMovementsPanel'
+import StockIncomingPanel from '../components/stock/StockIncomingPanel'
 import ReorderLevelsPanel from '../components/stock/ReorderLevelsPanel'
 import { useSearchParams } from 'react-router-dom'
 import InventoryHub from '../components/inventory/InventoryHub'
@@ -1494,6 +1495,10 @@ function StockRegisterView({ embedded = false }) {
                 </div>
               )}
             </div>
+
+            {historyFor.item_id && (
+              <StockIncomingPanel itemId={historyFor.item_id} uom={historyFor.uom} />
+            )}
 
             {/* Quick adjustment form */}
             {adjForm && (

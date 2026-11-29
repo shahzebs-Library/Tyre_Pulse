@@ -338,6 +338,30 @@ export function reverseMovement({ movementId, reason }, idempotencyKey) {
   return rpcWrite('inv_reverse_movement', { movement_id: movementId, reason }, idempotencyKey)
 }
 
+// ── Correction requests on sent counts / posted movements ───────────────────
+// inventory_entry_corrections (migration 20261129120000, AUTHORED, NOT APPLIED
+// at the time of writing): the counter ASKS, a different approver decides. The
+// entry itself is never edited; the stock is corrected through recount,
+// discrepancy review or a reversal. Until the migration is applied the read
+// reports not_provisioned.
+
+const ENTRY_CORRECTION_COLS = 'id, target_kind, target_id, country, site, item_id, audit_id, stock_id, recorded_qty, proposed_qty, reason, status, requested_by, requested_at, decided_by, decided_at, decision_note'
+
+export function listEntryCorrections({ page, pageSize, country, site, status } = {}) {
+  return pagedRead('inventory_entry_corrections', ENTRY_CORRECTION_COLS, {
+    page, pageSize, order: 'requested_at', ascending: false,
+    build: (q) => {
+      q = applySite(applyCountry(q, country), site)
+      if (status && status !== 'all') q = q.eq('status', status)
+      return q
+    },
+  })
+}
+
+export function decideEntryCorrection({ id, decision, note }, idempotencyKey) {
+  return rpcWrite('inv_entry_correction_decide', { id, decision, note: note || null }, idempotencyKey)
+}
+
 // ── Physical audits ──────────────────────────────────────────────────────────
 
 const AUDIT_COLS = 'id, ref, audit_type, site, country, scope, status, counter_id, recount_counter_id, reviewer_id, approver_id, created_by, due_at, instructions, snapshot_at, cutoff_seq, created_at, updated_at'
@@ -450,7 +474,7 @@ export async function loadReconciliation(auditId) {
   try {
     const [snap, counts] = await Promise.all([
       read('inventory_audit_snapshot_lines', `id, audit_id, location_id, item_id, description, serial_no:serial, expected_qty, expected_cost:unit_cost, expected_value, currency, ${EMBED}`),
-      read('inventory_count_lines', `id, audit_id, location_id, item_id, serial_no:serial, counted_qty, confirmed_zero, condition, remarks, counter_id, counted_at, round, unexpected, late, ${EMBED}`),
+      read('inventory_count_lines', `id, audit_id, location_id, item_id, serial_no:serial, counted_qty, confirmed_zero, condition, remarks, photos, counter_id, counted_at, round, unexpected, late, ${EMBED}`),
     ])
     return { status: 'ok', snapshot: snap.rows.map(flattenEmbed), counts: counts.rows.map(flattenEmbed), truncated: snap.truncated || counts.truncated }
   } catch (err) {

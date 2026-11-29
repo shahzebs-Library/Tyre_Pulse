@@ -26,6 +26,7 @@ import 'package:tyre_pulse/features/stock_count/presentation/stock_movement_widg
 import 'package:tyre_pulse/features/stock_count/presentation/store_history_copy.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/store_history_screen.dart';
 import 'package:tyre_pulse/features/stock_count/stock_count_providers.dart';
+import 'package:tyre_pulse/features/stock_count/store_item_providers.dart';
 
 /// Error shown for a failed ledger read, keeping the connectivity /
 /// permission meaning of a [SupabaseFailure].
@@ -214,7 +215,19 @@ class _StockItemDetailScreenState extends ConsumerState<StockItemDetailScreen> {
         resolveBalances(rows, currentQuantity: _item.quantity);
     return <Widget>[
       for (int i = 0; i < rows.length; i++) ...<Widget>[
-        StockMovementTile(movement: rows[i], balance: balances[i], copy: copy),
+        StockMovementTile(
+          movement: rows[i],
+          balance: balances[i],
+          copy: copy,
+          onRequestCorrection: canRequestMovementCorrection(
+            rows[i],
+            ref.watch(stockUserIdProvider),
+          )
+              ? () => unawaited(
+                    requestMovementCorrection(context, rows[i], copy),
+                  )
+              : null,
+        ),
         const SizedBox(height: TpSpace.sm),
       ],
       if (_pager.error != null)

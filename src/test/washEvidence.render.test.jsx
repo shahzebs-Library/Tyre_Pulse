@@ -4,6 +4,7 @@ import { describe, it, expect, vi } from 'vitest'
 import WashDetailsForm from '../components/washing/WashDetailsForm'
 import WashRecordViewer from '../components/washing/WashRecordViewer'
 import { emptyWashDetails } from '../lib/washDetails'
+vi.mock('../contexts/LanguageContext', async (importOriginal) => (await import('./helpers/washingLanguageMock.js')).washingLanguage(importOriginal))
 vi.mock('../lib/api/washRecords',()=>({listWashCorrections:vi.fn(async()=>[])}))
 vi.mock('../lib/storageRefs',()=>({resolveStorageUrl:vi.fn(async()=>null)}))
 

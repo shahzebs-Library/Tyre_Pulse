@@ -2,6 +2,10 @@ import { formatCurrencyCompact, formatDate } from './formatters.js'
 import { configBool, configNum } from './api/systemConfig.js'
 import { assertExportAllowed } from './exportCapability.js'
 import { loadAutoTable } from './pdfEngine'
+import { prepareExportLocale, exportIsRtl, exportLang, exportToday, xt, xp, xc } from './exportLocale.js'
+import { arabicCellHook, hasArabic } from './pdfArabic.js'
+import { localisePdfDoc } from './pdfLocale.js'
+export { localisePdfDoc }
 import { sanitizeCell, safeAoa } from './csvSafe.js'
 // One definition of how a signer is named on a document: "Full Name (EMP-ID)",
 // never a raw login email and never a UUID. Every sign-off render in this file
@@ -181,6 +185,27 @@ const P = {
 function pct(n, total) { return total > 0 ? Math.round((n / total) * 100) : 0 }
 const fmtCurr = (n, currency = 'SAR') => formatCurrencyCompact(n, currency)
 const nowStr  = () => formatDate(new Date(), 'All')
+// Date printed on a PDF built in the user's language (see localisePdfDoc).
+const nowFor  = (doc) => (doc?.__tpLocalised ? exportToday(nowStr()) : nowStr())
+
+// Translated headers can collapse two English labels into one Arabic word;
+// json_to_sheet keys rows by header, so keep every header distinct.
+function _uniqueLabels(list) {
+  const seen = new Map()
+  return list.map((h) => {
+    const base = String(h ?? '')
+    const n = (seen.get(base) || 0) + 1
+    seen.set(base, n)
+    return n === 1 ? base : `${base} (${n})`
+  })
+}
+
+/** A translated sheet name Excel accepts (31 chars, no : \\ / ? * [ ]). */
+function _sheetName(name, fallback) {
+  const n = String(name || '').replace(/[:\\/?*[\]]/g, ' ').trim().slice(0, 31)
+  return n || fallback
+}
+
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
 
@@ -403,31 +428,42 @@ function _pageHeader(doc, title, subtitle, company = '', opts = {}) {
     doc.setFontSize(7.5)
     doc.setFont('helvetica', 'bold')
     doc.setTextColor(...P.ghost)
-    doc.text((company || 'FLEET OPERATIONS').toUpperCase(), tx, 9, { charSpace: 0.5 })
+    const eyebrow = company || (doc.__tpLocalised ? xt('common.fleetOps') : 'FLEET OPERATIONS')
+    if (doc.__tpLocalised && exportIsRtl()) doc.text(hasArabic(eyebrow) ? eyebrow : eyebrow.toUpperCase(), pw - MX, 9, { align: 'right' })
+    else doc.text(hasArabic(eyebrow) ? eyebrow : eyebrow.toUpperCase(), tx, 9, hasArabic(eyebrow) ? {} : { charSpace: 0.5 })
   }
 
   // Report title - large bold ink
   doc.setFontSize(15)
   doc.setFont('helvetica', 'bold')
   doc.setTextColor(...P.ink)
-  doc.text(title, tx, 17)
+  const rtlDoc = doc.__tpLocalised && exportIsRtl()
+  if (rtlDoc) {
+    // Arabic/Urdu read from the right: title on the right, dates on the left.
+    doc.text(xp(title), pw - MX, 17, { align: 'right' })
+  } else {
+    doc.text(doc.__tpLocalised ? xp(title) : title, tx, 17)
+  }
 
   // Period/subtitle + generated date - right column
   if (subtitle) {
     doc.setFontSize(8)
     doc.setFont('helvetica', 'normal')
     doc.setTextColor(...P.iron)
-    doc.text(subtitle, pw - MX, 10, { align: 'right' })
+    if (rtlDoc) doc.text(subtitle, tx, 10)
+    else doc.text(subtitle, pw - MX, 10, { align: 'right' })
   }
   doc.setFontSize(7)
   doc.setFont('helvetica', 'normal')
   doc.setTextColor(...P.mist)
-  doc.text(`Generated ${nowStr()}`, pw - MX, subtitle ? 15.5 : 12, { align: 'right' })
+  if (rtlDoc) doc.text(xt('common.generated', { date: nowFor(doc) }), tx, subtitle ? 15.5 : 12)
+  else doc.text(doc.__tpLocalised ? xt('common.generated', { date: nowFor(doc) }) : `Generated ${nowFor(doc)}`, pw - MX, subtitle ? 15.5 : 12, { align: 'right' })
 
   // Short accent underline beneath the title + full-width hairline base rule
   doc.setDrawColor(...accent)
   doc.setLineWidth(0.9)
-  doc.line(tx, 20.2, tx + 26, 20.2)
+  if (rtlDoc) doc.line(pw - MX - 26, 20.2, pw - MX, 20.2)
+  else doc.line(tx, 20.2, tx + 26, 20.2)
   doc.setDrawColor(...P.silver)
   doc.setLineWidth(0.25)
   doc.line(0, HEADER_BOTTOM, pw, HEADER_BOTTOM)
@@ -443,9 +479,9 @@ function _pageFooter(doc, page, total, company = '', opts = {}) {
   doc.setFontSize(6.8)
   doc.setFont('helvetica', 'normal')
   doc.setTextColor(...P.ghost)
-  const left = (opts.footerText || `${company || 'Fleet Operations Report'}  |  Confidential, for internal distribution only`).replace(/\bconfidinetial\b/gi, 'Confidential')
+  const left = (opts.footerText || (doc.__tpLocalised ? xt('common.footer', { company: company || xt('common.fleetOpsReport') }) : `${company || 'Fleet Operations Report'}  |  Confidential, for internal distribution only`)).replace(/\bconfidinetial\b/gi, 'Confidential')
   doc.text(left, MX, ph - 5.5)
-  doc.text(total ? `Page ${page} of ${total}` : `Page ${page}`, pw - MX, ph - 5.5, { align: 'right' })
+  doc.text(doc.__tpLocalised ? (total ? xt('common.pageOf', { page, total }) : xt('common.page', { page })) : (total ? `Page ${page} of ${total}` : `Page ${page}`), pw - MX, ph - 5.5, { align: 'right' })
 }
 
 // Resolve a tenant-branding object into PDF drawing inputs (accent rgb + logo
@@ -515,7 +551,12 @@ function _kpiBox(doc, x, y, w, h, value, label, subtext, accentRgb) {
   doc.setFontSize(6.3)
   doc.setFont('helvetica', 'bold')
   doc.setTextColor(...P.ghost)
-  doc.text(String(label ?? '').toUpperCase(), x + 5, y + 6.5, { charSpace: 0.4 })
+  {
+    const lbl = String(label ?? '')
+    // Letter spacing splits Arabic joins, so Arabic labels print plain.
+    if (hasArabic(lbl)) doc.text(lbl, x + 5, y + 6.5)
+    else doc.text(lbl.toUpperCase(), x + 5, y + 6.5, { charSpace: 0.4 })
+  }
   // Value - big bold number in a deepened accent tone; shrink to fit width
   const vSize = v.length > 14 ? 10.5 : v.length > 10 ? 12.5 : v.length > 7 ? 15 : 18
   doc.setFontSize(vSize)
@@ -699,18 +740,23 @@ function _drawTyreDiagram(doc, layout, tyreConditions, originX, originY, scale) 
 export async function exportToExcel(rows, columns, headers, filename = 'export', sheetName = 'Data', opts = {}) {
   await ensureXlsx()
   rows = guardExport(rows, filename)
+  await prepareExportLocale()
+  const rtl = exportIsRtl()
+  const isEn = exportLang() === 'en'
+  headers = _uniqueLabels(headers.map(h => xp(h)))
   const currency = opts.currency || 'SAR'
   const wb = XLSX.utils.book_new()
+  if (rtl) wb.Workbook = { Views: [{ RTL: true }] }
 
   // ── Sheet 1: Summary (analytical, built from the loaded/filtered rows) ──
   if (rows.length > 0) {
     const aoa = []
-    aoa.push([opts.title || filename])
-    aoa.push(['Generated', nowStr()])
-    if (opts.dateRange) aoa.push(['Date range', opts.dateRange])
-    if (opts.company)   aoa.push(['Organisation', opts.company])
-    if (opts.meta) Object.entries(opts.meta).forEach(([k, v]) => aoa.push([k, v]))
-    aoa.push(['Total records', rows.length])
+    aoa.push([xp(opts.title || filename)])
+    aoa.push([xt('common.generatedLabel'), nowStr()])
+    if (opts.dateRange) aoa.push([xt('common.dateRange'), opts.dateRange])
+    if (opts.company)   aoa.push([xt('common.organisation'), opts.company])
+    if (opts.meta) Object.entries(opts.meta).forEach(([k, v]) => aoa.push([xp(k), xc(String(v ?? ''))]))
+    aoa.push([xt('common.totalRecords'), rows.length])
     aoa.push([])
 
     const riskKey = columns.find(k => /risk/i.test(k))
@@ -721,18 +767,18 @@ export async function exportToExcel(rows, columns, headers, filename = 'export',
     const numKeys = columns.filter(k => _colIsNumeric(rows, k))
 
     if (riskKey) {
-      aoa.push(['Risk Distribution']); aoa.push(['Level', 'Count', '% of total'])
-      _countBy(rows, riskKey).forEach(([k, c]) => aoa.push([k, c, `${pct(c, rows.length)}%`]))
+      aoa.push([xt('common.riskDistribution')]); aoa.push([xt('common.level'), xt('common.count'), xt('common.pctOfTotal')])
+      _countBy(rows, riskKey).forEach(([k, c]) => aoa.push([xc(k), c, `${pct(c, rows.length)}%`]))
       aoa.push([])
     }
     if (catKey && catKey !== riskKey) {
       const hdr = headers[columns.indexOf(catKey)] || catKey
-      aoa.push([`${hdr} Breakdown (Top 15)`]); aoa.push([hdr, 'Count', '% of total'])
-      _countBy(rows, catKey).slice(0, 15).forEach(([k, c]) => aoa.push([k, c, `${pct(c, rows.length)}%`]))
+      aoa.push([xt('common.breakdownTop', { label: hdr, n: 15 })]); aoa.push([hdr, xt('common.count'), xt('common.pctOfTotal')])
+      _countBy(rows, catKey).slice(0, 15).forEach(([k, c]) => aoa.push([xc(k), c, `${pct(c, rows.length)}%`]))
       aoa.push([])
     }
     if (numKeys.length) {
-      aoa.push(['Numeric Summary']); aoa.push(['Metric', 'Total', 'Average'])
+      aoa.push([xt('common.numericSummary')]); aoa.push([xt('common.metric'), xt('common.total'), xt('common.average')])
       numKeys.slice(0, 8).forEach(k => {
         const hdr = headers[columns.indexOf(k)] || k
         const tot = _sumBy(rows, k)
@@ -745,11 +791,11 @@ export async function exportToExcel(rows, columns, headers, filename = 'export',
 
     const wsSum = XLSX.utils.aoa_to_sheet(_sanitizeAoa(aoa))
     wsSum['!cols'] = [{ wch: 34 }, { wch: 22 }, { wch: 14 }]
-    XLSX.utils.book_append_sheet(wb, wsSum, 'Summary')
+    XLSX.utils.book_append_sheet(wb, wsSum, isEn ? 'Summary' : _sheetName(xt('common.summary'), 'Summary'))
   }
 
   // ── Sheet 2: Data (frozen header + auto-filter) ──
-  const displayRows = rows.map(r => Object.fromEntries(columns.map((col, i) => [headers[i], r[col] ?? ''])))
+  const displayRows = rows.map(r => Object.fromEntries(columns.map((col, i) => [headers[i], typeof r[col] === 'string' ? xc(r[col]) : (r[col] ?? '')])))
   const safeRows = displayRows.map(r => _sanitizeRowObject(r, headers))
   const ws = XLSX.utils.json_to_sheet(safeRows, { header: headers })
   ws['!cols'] = headers.map((h) => {
@@ -758,7 +804,7 @@ export async function exportToExcel(rows, columns, headers, filename = 'export',
   })
   ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, displayRows.length), c: Math.max(0, headers.length - 1) } }) }
   ws['!freeze'] = { xSplit: 0, ySplit: 1, topLeftCell: 'A2', activePane: 'bottomLeft', state: 'frozen' }
-  XLSX.utils.book_append_sheet(wb, ws, sheetName)
+  XLSX.utils.book_append_sheet(wb, ws, isEn ? sheetName : _sheetName(xp(sheetName), sheetName))
 
   XLSX.writeFile(wb, `${filename}.xlsx`)
 }
@@ -786,14 +832,16 @@ export async function exportSheetsToExcel(sheets, filename = 'export', opts = {}
   await ensureXlsx()
   const list = (Array.isArray(sheets) ? sheets : []).filter((s) => s && s.name)
   if (!list.length) return false
+  await prepareExportLocale()
   const wb = XLSX.utils.book_new()
+  if (exportIsRtl()) wb.Workbook = { Views: [{ RTL: true }] }
 
   // Excel forbids : \ / ? * [ ] in a sheet name and caps it at 31 characters,
   // and silently rejects the whole workbook rather than telling you which name
   // broke it. Duplicates are suffixed for the same reason.
   const used = new Set()
   const safeName = (raw) => {
-    let n = String(raw).replace(/[:\\/?*[\]]/g, ' ').trim().slice(0, 31) || 'Sheet'
+    let n = String(xp(String(raw ?? ''))).replace(/[:\\/?*[\]]/g, ' ').trim().slice(0, 31) || 'Sheet'
     if (used.has(n)) {
       let i = 2
       while (used.has(`${n.slice(0, 28)} ${i}`)) i += 1
@@ -805,27 +853,27 @@ export async function exportSheetsToExcel(sheets, filename = 'export', opts = {}
 
   // ── Contents: what is in here, and what each sheet rests on ──
   const aoa = []
-  aoa.push([opts.title || filename])
-  aoa.push(['Generated', nowStr()])
-  if (opts.company) aoa.push(['Organisation', opts.company])
-  if (opts.dateRange) aoa.push(['Date range', opts.dateRange])
-  if (opts.meta) Object.entries(opts.meta).forEach(([k, v]) => aoa.push([k, v]))
+  aoa.push([xp(opts.title || filename)])
+  aoa.push([xt('common.generatedLabel'), nowStr()])
+  if (opts.company) aoa.push([xt('common.organisation'), opts.company])
+  if (opts.dateRange) aoa.push([xt('common.dateRange'), opts.dateRange])
+  if (opts.meta) Object.entries(opts.meta).forEach(([k, v]) => aoa.push([xp(k), xc(String(v ?? ''))]))
   aoa.push([])
-  aoa.push(['Sheet', 'Rows', 'What it covers'])
+  aoa.push([xt('common.sheet'), xt('common.rows'), xt('common.whatItCovers')])
   list.forEach((s) => aoa.push([
     safeName(s.name),
     Array.isArray(s.rows) ? s.rows.length : 0,
-    s.note || '',
+    s.note ? xp(s.note) : '',
   ]))
   used.clear()
   if (Array.isArray(opts.notes) && opts.notes.length) {
     aoa.push([])
-    aoa.push(['What these figures rest on'])
-    opts.notes.filter(Boolean).forEach((n) => aoa.push([String(n)]))
+    aoa.push([xt('common.figuresRestOn')])
+    opts.notes.filter(Boolean).forEach((n) => aoa.push([xp(String(n))]))
   }
   const wsC = XLSX.utils.aoa_to_sheet(_sanitizeAoa(aoa))
   wsC['!cols'] = [{ wch: 26 }, { wch: 10 }, { wch: 90 }]
-  XLSX.utils.book_append_sheet(wb, wsC, safeName('Contents'))
+  XLSX.utils.book_append_sheet(wb, wsC, safeName(exportLang() === 'en' ? 'Contents' : xt('common.contents')))
 
   for (const s of list) {
     const name = safeName(s.name)
@@ -833,21 +881,21 @@ export async function exportSheetsToExcel(sheets, filename = 'export', opts = {}
     const columns = Array.isArray(s.columns) && s.columns.length
       ? s.columns
       : [...new Set(rows.flatMap((r) => Object.keys(r || {})))]
-    const headers = Array.isArray(s.headers) && s.headers.length === columns.length
+    const headers = _uniqueLabels((Array.isArray(s.headers) && s.headers.length === columns.length
       ? s.headers
-      : columns
+      : columns).map((h) => xp(String(h))))
 
     if (!rows.length) {
       const ws = XLSX.utils.aoa_to_sheet(_sanitizeAoa([
-        [s.name],
-        [s.emptyNote || 'Nothing to report for this selection.'],
+        [xp(String(s.name))],
+        [s.emptyNote ? xp(s.emptyNote) : xt('common.nothingToReport')],
       ]))
       ws['!cols'] = [{ wch: 90 }]
       XLSX.utils.book_append_sheet(wb, ws, name)
       continue
     }
 
-    const display = rows.map((r) => Object.fromEntries(columns.map((c, i) => [headers[i], r[c] ?? ''])))
+    const display = rows.map((r) => Object.fromEntries(columns.map((c, i) => [headers[i], typeof r[c] === 'string' ? xc(r[c]) : (r[c] ?? '')])))
     const safeRows = display.map((r) => _sanitizeRowObject(r, headers))
     const ws = XLSX.utils.json_to_sheet(safeRows, { header: headers })
     ws['!cols'] = headers.map((h) => {
@@ -935,6 +983,9 @@ export async function exportToPdf(rows, columns, title, filename = 'report', ori
   const doc = new jsPDF({ orientation, unit: 'mm', format: 'a4' })
   const PW  = doc.internal.pageSize.width
   rows = guardExport(rows, filename)
+  const loc = await localisePdfDoc(doc, rows)
+  // Headers in the user's language; keys stay English for the analysis below.
+  columns = columns.map(c => ({ ...c, header: xp(c.header) }))
   const currency = opts.currency || 'SAR'
   const brand = await _pdfBrand(opts.branding)
   const hdrOpts = { accent: brand.accent, logoData: brand.logoData }
@@ -943,13 +994,14 @@ export async function exportToPdf(rows, columns, title, filename = 'report', ori
   // own row list uses it to say so, because "500 records" in a document built
   // from 1,200 filtered rows reads as the whole filtered set to anyone holding
   // the file after the screen is gone.
-  const scopeNote = opts.subtitleNote ? ` | ${opts.subtitleNote}` : ''
+  const scopeNote = opts.subtitleNote ? ` | ${xp(opts.subtitleNote)}` : ''
+  const recordsLabel = (n) => xt('common.records', { n: n.toLocaleString() })
 
   // ── EMPTY STATE: never emit a bare table ──
   if (rows.length === 0) {
-    _pageHeader(doc, title, `0 records | ${nowStr()}`, company, hdrOpts)
-    _emptyStatePanel(doc, 'No records for the selected filters',
-      opts.emptyHint || 'Adjust the date range or country filter and export again.')
+    _pageHeader(doc, title, `${recordsLabel(0)} | ${nowFor(doc)}`, company, hdrOpts)
+    _emptyStatePanel(doc, xt('common.noRecords'),
+      opts.emptyHint ? xp(opts.emptyHint) : xt('common.noRecordsHint'))
     _pageFooter(doc, 1, 1, company, ftrOpts)
     if (opts.returnBase64) return doc.output('datauristring').split(',')[1]
     doc.save(`${filename}.pdf`)
@@ -976,24 +1028,24 @@ export async function exportToPdf(rows, columns, title, filename = 'report', ori
 
   // ── PAGE 1: ANALYTICAL SUMMARY ──
   if (showSummary) {
-    _pageHeader(doc, title, `${rows.length.toLocaleString()} records${scopeNote} | ${nowStr()}`, company, hdrOpts)
+    _pageHeader(doc, title, `${recordsLabel(rows.length)}${scopeNote} | ${nowFor(doc)}`, company, hdrOpts)
     let y = 30
 
     // KPI cards
-    const cards = [{ v: rows.length.toLocaleString(), l: 'Total Records', rgb: P.indigo }]
+    const cards = [{ v: rows.length.toLocaleString(), l: xt('common.totalRecords'), rgb: P.indigo }]
     let critN = 0, highN = 0
     if (riskCol) {
       const rc  = _countBy(rows, riskCol.key)
       const get = lvl => rc.find(([k]) => k.toLowerCase() === lvl)?.[1] || 0
       critN = get('critical'); highN = get('high')
-      cards.push({ v: critN, l: 'Critical', rgb: P.crimson })
-      cards.push({ v: highN, l: 'High Risk', rgb: P.scarlet })
+      cards.push({ v: critN, l: xc('Critical'), rgb: P.crimson })
+      cards.push({ v: highN, l: xt('common.highRisk'), rgb: P.scarlet })
     }
-    if (catCol) cards.push({ v: _countBy(rows, catCol.key).length, l: `Distinct ${catCol.header}`, rgb: P.violet })
+    if (catCol) cards.push({ v: _countBy(rows, catCol.key).length, l: xt('common.distinct', { label: catCol.header }), rgb: P.violet })
     if (costCol) {
       const tot = _sumBy(rows, costCol.key)
-      cards.push({ v: fmtCurr(tot, currency), l: `Total ${costCol.header}`, rgb: P.gold })
-      cards.push({ v: fmtCurr(tot / Math.max(1, rows.length), currency), l: `Avg ${costCol.header}`, rgb: P.emerald })
+      cards.push({ v: fmtCurr(tot, currency), l: xt('common.totalOf', { label: costCol.header }), rgb: P.gold })
+      cards.push({ v: fmtCurr(tot / Math.max(1, rows.length), currency), l: xt('common.avgOf', { label: costCol.header }), rgb: P.emerald })
     }
     const cardsRow = cards.slice(0, 6)
     const cw = (PW - 28 - (cardsRow.length - 1) * 4) / cardsRow.length
@@ -1007,9 +1059,9 @@ export async function exportToPdf(rows, columns, title, filename = 'report', ori
 
     // Left chart: category breakdown
     if (catCol) {
-      const cats = _countBy(rows, catCol.key).slice(0, 8)
+      const cats = _countBy(rows, catCol.key).slice(0, 8).map(([k, c]) => [xc(k), c])
       doc.setFontSize(10); doc.setFont('helvetica', 'bold'); doc.setTextColor(...P.ink)
-      doc.text(`${catCol.header} Breakdown (Top ${cats.length})`, 14, y)
+      doc.text(xt('common.breakdownTop', { label: catCol.header, n: cats.length }), 14, y)
       _hBarChart(doc, 14, chartY, half, chartH, cats, P.indigo)
     }
     // Right chart: risk distribution, else cost-by-category, else numeric top contributors
@@ -1018,39 +1070,41 @@ export async function exportToPdf(rows, columns, title, filename = 'report', ori
       const order = ['Critical', 'High', 'Medium', 'Low']
       const rc = _countBy(rows, riskCol.key)
       const entries = order.map(o => [o, rc.find(([k]) => k.toLowerCase() === o.toLowerCase())?.[1] || 0]).filter(e => e[1] > 0)
+      const riskName = new Map(entries.map(([o]) => [xc(o), o]))
       doc.setFontSize(10); doc.setFont('helvetica', 'bold'); doc.setTextColor(...P.ink)
-      doc.text('Risk Distribution', rx, y)
-      _hBarChart(doc, rx, chartY, half, chartH, entries, lbl => _RISK_RGB_PDF[String(lbl).toLowerCase()] || P.ghost)
+      doc.text(xt('common.riskDistribution'), rx, y)
+      _hBarChart(doc, rx, chartY, half, chartH, entries.map(([o, c]) => [xc(o), c]), lbl => _RISK_RGB_PDF[String(riskName.get(lbl) || lbl).toLowerCase()] || P.ghost)
     } else if (costCol && catCol) {
-      const byCat = _sumByGroup(rows, catCol.key, costCol.key).slice(0, 8)
+      const byCat = _sumByGroup(rows, catCol.key, costCol.key).slice(0, 8).map(([k, v]) => [xc(k), v])
       doc.setFontSize(10); doc.setFont('helvetica', 'bold'); doc.setTextColor(...P.ink)
-      doc.text(`${costCol.header} by ${catCol.header} (Top ${byCat.length})`, rx, y)
+      doc.text(xt('common.byTop', { a: costCol.header, b: catCol.header, n: byCat.length }), rx, y)
       _hBarChart(doc, rx, chartY, half, chartH, byCat, P.gold, v => fmtCurr(v, currency))
     } else if (numCols.length > 1) {
       const alt = numCols.find(c => c.key !== costCol?.key)
       if (alt && catCol) {
-        const byCat = _sumByGroup(rows, catCol.key, alt.key).slice(0, 8)
+        const byCat = _sumByGroup(rows, catCol.key, alt.key).slice(0, 8).map(([k, v]) => [xc(k), v])
         doc.setFontSize(10); doc.setFont('helvetica', 'bold'); doc.setTextColor(...P.ink)
-        doc.text(`${alt.header} by ${catCol.header}`, rx, y)
+        doc.text(xt('common.by', { a: alt.header, b: catCol.header }), rx, y)
         _hBarChart(doc, rx, chartY, half, chartH, byCat, P.violet)
       }
     }
 
     // Auto narrative
     let ny = chartY + chartH + 8
-    const bits = [`Dataset contains ${rows.length.toLocaleString()} records.`]
-    if (riskCol && (critN + highN) > 0) bits.push(`${critN} critical and ${highN} high-risk items require attention (${pct(critN + highN, rows.length)}% of total).`)
+    const bits = [xt('common.datasetContains', { n: rows.length.toLocaleString() })]
+    if (riskCol && (critN + highN) > 0) bits.push(xt('common.needsAttention', { crit: critN, high: highN, pct: pct(critN + highN, rows.length) }))
     if (catCol) {
       const top = _countBy(rows, catCol.key)[0]
-      if (top) bits.push(`${top[0]} leads ${catCol.header.toLowerCase()} with ${top[1]} records (${pct(top[1], rows.length)}%).`)
+      if (top) bits.push(xt('common.leads', { top: xc(top[0]), label: loc.lang === 'en' ? catCol.header.toLowerCase() : catCol.header, n: top[1], pct: pct(top[1], rows.length) }))
     }
-    if (costCol) bits.push(`Total ${costCol.header.toLowerCase()} is ${fmtCurr(_sumBy(rows, costCol.key), currency)}.`)
+    if (costCol) bits.push(xt('common.totalIs', { label: loc.lang === 'en' ? costCol.header.toLowerCase() : costCol.header, value: fmtCurr(_sumBy(rows, costCol.key), currency) }))
     const narr = doc.splitTextToSize(bits.join(' '), PW - 36)
     doc.setFillColor(...P.offWhite); doc.setDrawColor(...P.silver); doc.setLineWidth(0.3)
     doc.roundedRect(14, ny, PW - 28, narr.length * 4.4 + 8, 2, 2, 'FD')
     doc.setFillColor(...brand.accent); doc.roundedRect(14, ny, 3, narr.length * 4.4 + 8, 1.5, 1.5, 'F')
     doc.setFontSize(8); doc.setFont('helvetica', 'normal'); doc.setTextColor(...P.steel)
-    doc.text(narr, 20, ny + 6)
+    if (loc.rtl) doc.text(narr, PW - 20, ny + 6, { align: 'right' })
+    else doc.text(narr, 20, ny + 6)
 
     _pageFooter(doc, 1, null, company, ftrOpts)
     doc.addPage()
@@ -1061,7 +1115,7 @@ export async function exportToPdf(rows, columns, title, filename = 'report', ori
   // its own page above the data table. Purely additive: callers that omit
   // opts.leadImage are unaffected.
   if (opts.leadImage) {
-    _pageHeader(doc, title, `Visualization | ${nowStr()}`, company, hdrOpts)
+    _pageHeader(doc, title, `${xt('common.visualization')} | ${nowFor(doc)}`, company, hdrOpts)
     try {
       const props = doc.getImageProperties(opts.leadImage)
       const maxW = PW - 28
@@ -1074,7 +1128,7 @@ export async function exportToPdf(rows, columns, title, filename = 'report', ori
       doc.addImage(opts.leadImage, 'PNG', (PW - iw) / 2, 33, iw, ih, undefined, 'FAST')
       if (opts.leadImageCaption) {
         doc.setFontSize(8); doc.setFont('helvetica', 'normal'); doc.setTextColor(...P.steel)
-        doc.text(String(opts.leadImageCaption), PW / 2, 33 + ih + 9, { align: 'center', maxWidth: maxW })
+        doc.text(xp(String(opts.leadImageCaption)), PW / 2, 33 + ih + 9, { align: 'center', maxWidth: maxW })
       }
     } catch { /* bad image data - skip the visualization page gracefully */ }
     _pageFooter(doc, doc.internal.getNumberOfPages(), null, company, ftrOpts)
@@ -1094,13 +1148,14 @@ export async function exportToPdf(rows, columns, title, filename = 'report', ori
       ..._tableTheme(brand.accent),
       startY: 28,
       margin: { left: MX, right: MX, top: 28 },
-      head: [et.columns.map(c => c.header)],
+      head: [et.columns.map(c => xp(c.header))],
       body: et.rows.map(r => et.columns.map(c => {
         const v = r[c.key]
-        return v == null || v === '' ? '' : String(v)
+        return v == null || v === '' ? '' : xc(String(v))
       })),
+      didParseCell: arabicCellHook,
       didDrawPage: () => {
-        _pageHeader(doc, title, `${et.title || 'Summary'} | ${nowStr()}`, company, hdrOpts)
+        _pageHeader(doc, title, `${et.title ? xp(et.title) : xt('common.summary')} | ${nowFor(doc)}`, company, hdrOpts)
         _pageFooter(doc, doc.internal.getNumberOfPages(), null, company, ftrOpts)
       },
     })
@@ -1108,6 +1163,9 @@ export async function exportToPdf(rows, columns, title, filename = 'report', ori
   }
 
   // ── DATA TABLE (operational detail) ──
+  // Right-to-left readers start at the right edge: the first column is printed
+  // last so it lands on the right.
+  if (loc.rtl) columns = [...columns].reverse()
   const usableW = orientation === 'landscape' ? 269 : 182
   const colW = columns.map(c => {
     const k = (c.key ?? '').toLowerCase(), h = (c.header ?? '').toLowerCase()
@@ -1138,19 +1196,20 @@ export async function exportToPdf(rows, columns, title, filename = 'report', ori
     body: rows.map(r => columns.map((c, i) => {
       const v = r[c.key]
       if (fmtColIdx.has(i) && v !== '' && v != null && _parseNum(v) != null) return _fmtThousands(v)
-      return String(v ?? '')
+      return xc(String(v ?? ''))
     })),
     columnStyles: Object.fromEntries(scaledW.map((w, i) => [i, { cellWidth: w, ...(numColIdx.has(i) ? { halign: 'right' } : {}) }])),
-    didParseCell: riskIdx >= 0 ? (data) => {
-      if (data.section !== 'body' || data.column.index !== riskIdx) return
-      const v = String(data.cell.raw ?? '').trim().toLowerCase()
+    didParseCell: (data) => {
+      arabicCellHook(data)
+      if (riskIdx < 0 || data.section !== 'body' || data.column.index !== riskIdx) return
+      const v = String(rows[data.row.index]?.[columns[riskIdx].key] ?? data.cell.raw ?? '').trim().toLowerCase()
       if (v === 'critical') { data.cell.styles.fillColor = P.rCream; data.cell.styles.textColor = P.crimson; data.cell.styles.fontStyle = 'bold' }
       else if (v === 'high') { data.cell.styles.fillColor = P.oCream; data.cell.styles.textColor = P.scarlet }
       else if (v === 'medium') { data.cell.styles.fillColor = P.yCream; data.cell.styles.textColor = P.ochre }
       else if (v === 'low') { data.cell.styles.fillColor = P.eCream; data.cell.styles.textColor = P.emerald }
-    } : undefined,
+    },
     didDrawPage: () => {
-      _pageHeader(doc, title, `${rows.length.toLocaleString()} records${scopeNote} | ${nowStr()}`, company, hdrOpts)
+      _pageHeader(doc, title, `${recordsLabel(rows.length)}${scopeNote} | ${nowFor(doc)}`, company, hdrOpts)
       _pageFooter(doc, doc.internal.getNumberOfPages(), null, company, ftrOpts)
     },
   })

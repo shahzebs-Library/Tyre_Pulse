@@ -13,6 +13,20 @@ import GENERATED_MEMORY from '../locales/legacy-ar-memory.json'
 const ATTRS = ['placeholder', 'title', 'aria-label']
 const originals = new WeakMap()
 
+// Placeholders that only ever hold a number match digits only, so "{n} days"
+// cannot swallow "Overdue days".
+const NUMERIC_SLOTS = new Set(['n', 'count', 'pct', 'days', 'months', 'km', 'qty', 'page', 'pages', 'total', 'shown', 'linked', 'year', 'hours', 'minutes', 'percent', 'num', 'number'])
+
+// A template whose fixed words are too few ("{currency} {value}", "{from} to
+// {to}", "({serial})") would match unrelated screen text and reorder it, so it
+// is used only when every free placeholder is numeric or it has real words.
+function safeTemplate(source) {
+  const letters = source.replace(/\{\w+\}/g, '').replace(/[^A-Za-z]/g, '').length
+  const free = [...source.matchAll(/\{(\w+)\}/g)].some((m) => !NUMERIC_SLOTS.has(m[1]))
+  if (!free) return letters >= 1
+  return letters >= 8
+}
+
 function buildMemory() {
   const exact = new Map()
   const templates = []
@@ -20,11 +34,12 @@ function buildMemory() {
     exact.set(source, target)
     exact.set(source.toLowerCase(), target)
     if (!source.includes('{')) continue
+    if (!safeTemplate(source)) continue
     const names = []
     const escaped = source.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       .replace(/\\\{(\w+)\\\}/g, (_, name) => {
         names.push(name)
-        return '(.+?)'
+        return NUMERIC_SLOTS.has(name) ? '([\\d.,%+\\-]+)' : '(.+?)'
       })
     templates.push({ regex: new RegExp(`^${escaped}$`, 'i'), names, target })
   }
@@ -51,6 +66,18 @@ export function translateLegacyText(value) {
   const leading = value.match(/^\s*/)?.[0] || ''
   const trailing = value.match(/\s*$/)?.[0] || ''
   return `${leading}${translated}${trailing}`
+}
+
+/**
+ * Exact phrase lookup only (no {placeholder} templates). Used for data cells in
+ * exports, where a template such as "{n} records" must never rewrite a value.
+ */
+export function translateLegacyExact(value) {
+  if (typeof value !== 'string') return value
+  const trimmed = value.trim()
+  if (!trimmed || !/[A-Za-z]/.test(trimmed)) return value
+  const translated = memory.exact.get(trimmed) || memory.exact.get(trimmed.toLowerCase())
+  return translated || value
 }
 
 function localiseTextNode(node, enabled) {

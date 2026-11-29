@@ -87,12 +87,14 @@ export default function AuditReconciliation({ audit, can, userId, people = [], o
           </button>
         </div>
       </div>
-      {/* Wide on a phone: the table scrolls in its own box (photos sit right
-          after the item so they are in view without scrolling). */}
-      <div className="inv-scroll">
+      {/* Wide screens get the table; below 600px each line is a stacked card,
+          so the photos and every figure are in view without sideways scroll. */}
+      <div className="inv-scroll inv-recon-table">
         <KitTable compact columns={alignNumeric(columns)} rows={visible} loading={q.loading && !q.data}
           empty={rows.length ? t('inventory.recon.noExceptions') : t('inventory.recon.noLines')} />
       </div>
+      <ReconCards rows={visible} columns={columns} loading={q.loading && !q.data}
+        empty={rows.length ? t('inventory.recon.noExceptions') : t('inventory.recon.noLines')} />
 
       {can('recount') && recountRows.length > 0 && (
         <div className="inv-note warn">
@@ -122,5 +124,42 @@ export default function AuditReconciliation({ audit, can, userId, people = [], o
       )}
       {err && <ErrorNote error={err} />}
     </div>
+  )
+}
+
+/**
+ * Phone layout of the reconciliation lines: one card per line with the item
+ * and status on top, then the count photos and each figure as a labelled row. Built from the same column definitions as the table so the two never
+ * show different values.
+ */
+function ReconCards({ rows, columns, loading, empty }) {
+  const head = new Set(['item_code', 'status'])
+  const byKey = Object.fromEntries(columns.map((c) => [c.key, c]))
+  const rest = columns.filter((c) => !head.has(c.key))
+  if (loading) return <p className="inv-recon-cards cc-card-sub" aria-busy="true">...</p>
+  if (!rows.length) return <p className="inv-recon-cards cc-card-sub">{empty}</p>
+  return (
+    <ul className="inv-recon-cards">
+      {rows.map((r) => (
+        <li key={r.key} className="inv-recon-card">
+          <div className="inv-recon-card-head">
+            <strong>{byKey.item_code.cell(r)}</strong>
+            {byKey.status.cell(r)}
+          </div>
+          <dl>
+            {rest.map((c) => {
+              const v = c.cell(r)
+              if (v === null || v === undefined || v === false) return null
+              return (
+                <div key={c.key} className={c.key === 'photos' ? 'is-wide' : c.numeric ? 'is-num' : undefined}>
+                  <dt>{c.header}</dt>
+                  <dd>{v}</dd>
+                </div>
+              )
+            })}
+          </dl>
+        </li>
+      ))}
+    </ul>
   )
 }

@@ -125,6 +125,14 @@ String workOrderWorkTypeOptionLabel(AppLocalizations l10n, String type) {
 /// The translated option label for one of [kWorkOrderPriorities], for the
 /// create sheet's picker only. Falls back to [priority] itself for the
 /// same reason as [workOrderWorkTypeOptionLabel].
+String _canonicalPriority(String raw) {
+  final String t = raw.trim().toLowerCase();
+  for (final String p in const <String>['Low', 'Medium', 'High', 'Critical']) {
+    if (p.toLowerCase() == t) return p;
+  }
+  return raw;
+}
+
 String workOrderPriorityOptionLabel(AppLocalizations l10n, String priority) {
   switch (priority) {
     case 'Low':
@@ -181,7 +189,12 @@ class WorkOrderPriorityChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return TpStatusChip(
       status: workOrderToneToStatus(workOrderPriorityTone(priority)),
-      label: priority,
+      // The four fixed priorities read in the user's language; any other
+      // stored value is shown as recorded.
+      label: workOrderPriorityOptionLabel(
+        AppLocalizations.of(context),
+        _canonicalPriority(priority),
+      ),
       isCompact: isCompact,
     );
   }

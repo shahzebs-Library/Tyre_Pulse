@@ -139,7 +139,7 @@ class _AccidentDetailScreenState extends ConsumerState<AccidentDetailScreen> {
     final String statusToken = record.displayStatus.trim().isNotEmpty
         ? record.displayStatus
         : record.workflowStage ?? '';
-    final String statusLabel = humaniseAccidentToken(statusToken);
+    final String statusLabel = accidentTokenText(context, statusToken);
     final TextStyle? muted = Theme.of(context)
         .textTheme
         .bodySmall

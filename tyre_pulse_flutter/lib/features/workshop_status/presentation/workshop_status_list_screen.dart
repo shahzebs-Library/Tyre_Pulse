@@ -17,6 +17,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/router/routes.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
@@ -348,7 +349,9 @@ class _RecordTile extends StatelessWidget {
       if (!record.isReleased)
         stage == null ? copy('noStage') : copy.vocabLabel(stage),
       if (daysTone != TpStatus.warning && daysTone != TpStatus.critical)
-        days == null ? copy('daysUnknown') : '$days ${copy('daysDown')}',
+        days == null
+            ? copy('daysUnknown')
+            : AppLocalizations.of(context).workshopStatusDaysDown(days),
     ].join(' · ');
     final bool hasBadge = record.isReleased ||
         daysTone == TpStatus.warning ||
@@ -409,7 +412,8 @@ class _RecordTile extends StatelessWidget {
                           daysTone == TpStatus.critical)
                         TpStatusChip(
                           status: daysTone,
-                          label: '$days ${copy('daysDown')}',
+                          label: AppLocalizations.of(context)
+                              .workshopStatusDaysDown(days!),
                           isCompact: true,
                         ),
                       if (fresh != WorkshopFreshness.today)

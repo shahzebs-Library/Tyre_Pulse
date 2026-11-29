@@ -170,10 +170,13 @@ class _AccidentDashboardScreenState
         item.referenceNo,
         item.location,
         item.accidentType,
+        accidentTokenText(context, item.accidentType),
         humaniseAccidentToken(item.accidentType),
         item.displayStatus,
+        accidentTokenText(context, item.displayStatus),
         humaniseAccidentToken(item.displayStatus),
         item.severity,
+        accidentTokenText(context, item.severity),
         humaniseAccidentToken(item.severity),
         accidentSeverityLevel(mockCopy, item.severity),
         item.reporterName,
@@ -417,7 +420,7 @@ class _AccidentRow extends StatelessWidget {
     final bool closed = accidentRecordIsClosed(item);
     final String statusLabel = closed
         ? closedLabel
-        : _humanisedOr(item.displayStatus, notRecordedLabel);
+        : _humanisedOr(context, item.displayStatus, notRecordedLabel);
     final TpStatus statusTone =
         closed ? TpStatus.ok : _shown(accidentTone(item.displayStatus));
     final bool hasSeverity = item.severity?.trim().isNotEmpty ?? false;
@@ -427,7 +430,7 @@ class _AccidentRow extends StatelessWidget {
         rawSeverity == TpStatus.ok ? TpStatus.unknown : _shown(rawSeverity);
     final String reference = _joined(<String?>[item.reference, item.site]);
     final String kind = _joined(<String?>[
-      humaniseAccidentToken(item.accidentType),
+      accidentTokenText(context, item.accidentType),
       item.location,
     ]);
     final TextStyle? muted =
@@ -631,8 +634,8 @@ class _StatusStrip extends StatelessWidget {
   }
 }
 
-String _humanisedOr(String? token, String fallback) {
-  final String label = humaniseAccidentToken(token);
+String _humanisedOr(BuildContext context, String? token, String fallback) {
+  final String label = accidentTokenText(context, token);
   return label.isEmpty ? fallback : label;
 }
 

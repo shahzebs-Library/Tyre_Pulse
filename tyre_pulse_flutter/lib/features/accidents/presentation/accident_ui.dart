@@ -13,7 +13,6 @@ import 'package:tyre_pulse/core/errors/app_error.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/storage/private_storage_reference_resolver.dart';
 import 'package:tyre_pulse/features/accidents/accidents_providers.dart';
-import 'package:tyre_pulse/features/accidents/domain/accident_models.dart';
 import 'package:tyre_pulse/features/accidents/presentation/accident_copy.dart';
 
 AppError accidentAppError(Object error, AccidentCopy copy) => switch (error) {
@@ -166,7 +165,7 @@ String workstreamLabel(AccidentCopy copy, String key) => switch (key) {
       'handover' => copy('wsHandover'),
       'finance' => copy('wsFinance'),
       'corrective' => copy('wsCorrective'),
-      _ => humaniseAccidentToken(key),
+      _ => accidentTokenLabel(copy, key),
     };
 
 enum AccidentProgressState { done, current, pending, unknown }

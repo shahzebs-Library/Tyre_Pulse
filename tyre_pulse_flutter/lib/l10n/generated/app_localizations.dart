@@ -16899,8 +16899,8 @@ abstract class AppLocalizations {
   /// A number of days, e.g. '3.5 days'.
   ///
   /// In en, this message translates to:
-  /// **'{count} days'**
-  String accidentTasksDays(String count);
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String accidentTasksDays(num count);
 
   /// Less than a day.
   ///
@@ -18419,6 +18419,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Type the quantity or use - and +'**
   String get piQtyTypeHint;
+
+  /// Workshop status: how many days the vehicle has been down.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day down} other{{count} days down}}'**
+  String workshopStatusDaysDown(int count);
+
+  /// PM plan: days past its due date.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day overdue} other{{count} days overdue}}'**
+  String pmDaysOverdue(int count);
+
+  /// PM plan: days until it is due.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day left} other{{count} days left}}'**
+  String pmDaysLeft(int count);
+
+  /// Handover saved offline; photos upload later.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The handover is saved. 1 photo will upload when the connection allows.} other{The handover is saved. {count} photos will upload when the connection allows.}}'**
+  String handoverSavedPhotosLater(int count);
 }
 
 class _AppLocalizationsDelegate

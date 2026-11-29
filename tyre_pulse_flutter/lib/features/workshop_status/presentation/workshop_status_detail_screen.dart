@@ -15,6 +15,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
@@ -624,7 +625,9 @@ class _Summary extends StatelessWidget {
           const SizedBox(height: TpSpace.sm),
           // Days down is a plain fact; a badge only when it needs action.
           Text(
-            days == null ? copy('daysUnknown') : '$days ${copy('daysDown')}',
+            days == null
+                ? copy('daysUnknown')
+                : AppLocalizations.of(context).workshopStatusDaysDown(days),
             style: text.bodyMedium,
           ),
           if (fresh != WorkshopFreshness.today) ...<Widget>[

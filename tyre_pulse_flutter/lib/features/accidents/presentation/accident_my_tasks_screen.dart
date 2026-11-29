@@ -148,7 +148,10 @@ class _List extends ConsumerWidget {
   static List<Widget> _cards(List<AccidentTask> tasks) => <Widget>[
         for (int i = 0; i < tasks.length; i++) ...<Widget>[
           if (i > 0) const SizedBox(height: TpSpace.sm),
-          _TaskRow(task: tasks[i]),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: TpSpace.lg),
+            child: _TaskRow(task: tasks[i]),
+          ),
         ],
       ];
 }
@@ -168,37 +171,89 @@ class _TaskRow extends StatelessWidget {
         workstreamLabel(AccidentCopy.of(context), task.workstreamKey);
     // A step with no target is a plain fact: said in quiet text, not a tag.
     final bool tagged = sla.status != TpStatus.unknown;
-    return QueueListRow(
+    final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    final TextStyle? muted =
+        text.bodySmall?.copyWith(color: palette.textSecondary);
+    final String where = <String>[
+      if (task.assetNo != null) TpDirection.isolateLtr(task.assetNo!),
+      if (task.site != null) TpDirection.isolateLtr(task.site!),
+    ].join(' • ');
+    final List<String> lines = <String>[
+      if (tagged) step else '$step • ${sla.label}',
+      if (where.isNotEmpty) where,
+      // Its own line: a Latin asset code in the same line would let the
+      // bidi algorithm split "2 days" apart in Arabic.
+      l10n.accidentTasksInStep(accidentTaskDaysLabel(l10n, task.daysInStep)),
+      if (!task.assignedToMe && task.ownerRole != null)
+        accidentTaskRoleLabel(l10n, task.ownerRole!),
+    ];
+    // Same card shape as the accident register (owner, 2026-11-29): title
+    // and due date, quiet facts, then the one chip line at the bottom.
+    return Material(
       key: AccidentMyTasksScreenKeys.row(task.workstreamId),
-      icon: Icons.assignment_outlined,
-      // The tag carries the colour; the leading mark stays neutral.
-      status: TpStatus.unknown,
-      title: task.referenceNo == null
-          ? step
-          : l10n.accidentTasksCase(TpDirection.isolateLtr(task.referenceNo!)),
-      titleMaxLines: 2,
-      time: due == null ? null : l10n.accidentTasksDue(due),
-      tags: <Widget>[
-        if (tagged) QueueStatusTag(label: sla.label, status: sla.status),
-      ],
-      details: <String>[
-        if (tagged) step else '$step • ${sla.label}',
-        <String>[
-          if (task.assetNo != null) TpDirection.isolateLtr(task.assetNo!),
-          if (task.site != null) TpDirection.isolateLtr(task.site!),
-        ].join(' • '),
-        // Its own line: a Latin asset code in the same line would let the
-        // bidi algorithm split "2 days" apart in Arabic.
-        l10n.accidentTasksInStep(
-          accidentTaskDaysLabel(l10n, task.daysInStep),
+      color: palette.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(TpRadius.lg),
+        side: BorderSide(color: palette.border, width: TpBorderWidth.hairline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push(
+          AccidentCaseRoute(accidentId: AccidentId(task.accidentId)).location,
         ),
-        if (!task.assignedToMe && task.ownerRole != null)
-          accidentTaskRoleLabel(l10n, task.ownerRole!),
-      ],
-      isFirst: true,
-      showDivider: false,
-      onTap: () => context.push(
-        AccidentCaseRoute(accidentId: AccidentId(task.accidentId)).location,
+        child: Padding(
+          padding: const EdgeInsets.all(TpSpace.md),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            task.referenceNo == null
+                                ? step
+                                : l10n.accidentTasksCase(
+                                    TpDirection.isolateLtr(task.referenceNo!),
+                                  ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              height: 1.2,
+                            ),
+                          ),
+                        ),
+                        if (due != null) ...<Widget>[
+                          const SizedBox(width: TpSpace.sm),
+                          Text(l10n.accidentTasksDue(due), style: muted),
+                        ],
+                      ],
+                    ),
+                    for (final String line in lines) ...<Widget>[
+                      const SizedBox(height: TpSpace.xs),
+                      Text(line, style: muted),
+                    ],
+                    if (tagged) ...<Widget>[
+                      const SizedBox(height: TpSpace.sm),
+                      QueueStatusTag(label: sla.label, status: sla.status),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: TpSpace.xs),
+              Padding(
+                padding: const EdgeInsets.only(top: TpSpace.xs),
+                child: Icon(Icons.chevron_right, color: palette.textMuted),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -240,8 +295,8 @@ String accidentTaskRoleLabel(AppLocalizations l10n, String stored) {
 String accidentTaskDaysLabel(AppLocalizations l10n, num? days) {
   if (days == null || days < 1) return l10n.accidentTasksToday;
   final num rounded = (days * 10).round() / 10;
-  final String text = rounded == rounded.roundToDouble()
-      ? rounded.toInt().toString()
-      : rounded.toString();
-  return l10n.accidentTasksDays(text);
+  // A whole number is passed as an int so it reads "3 days", not "3.0".
+  return l10n.accidentTasksDays(
+    rounded == rounded.roundToDouble() ? rounded.toInt() : rounded,
+  );
 }

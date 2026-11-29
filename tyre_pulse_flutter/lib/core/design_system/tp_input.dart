@@ -91,9 +91,15 @@ class TpInput extends StatelessWidget {
             Flexible(child: Text(label, style: text.labelMedium)),
             if (isRequired) ...<Widget>[
               const SizedBox(width: TpSpace.xs),
+              // A quiet hint until the field is in error (the form shows
+              // errorText once it is submitted or validated): red before
+              // anyone has typed reads as a fault that does not exist yet.
               Text(
                 l10n.fieldRequired,
-                style: text.labelSmall?.copyWith(color: palette.critical.base),
+                style: text.labelSmall?.copyWith(
+                  color:
+                      hasError ? palette.critical.base : palette.textSecondary,
+                ),
               ),
             ],
           ],

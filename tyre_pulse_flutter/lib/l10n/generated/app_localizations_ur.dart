@@ -9706,8 +9706,14 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
-  String accidentTasksDays(String count) {
-    return '$count دن';
+  String accidentTasksDays(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دن',
+      one: '1 دن',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -10658,4 +10664,49 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get piQtyTypeHint => 'مقدار لکھیں یا - اور + استعمال کریں';
+
+  @override
+  String workshopStatusDaysDown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دن بند',
+      one: '1 دن بند',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pmDaysOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دن تاخیر',
+      one: '1 دن تاخیر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pmDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دن باقی',
+      one: '1 دن باقی',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handoverSavedPhotosLater(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'ہینڈ اوور محفوظ ہو گیا۔ کنکشن ملنے پر $count تصاویر اپ لوڈ ہوں گی۔',
+      one: 'ہینڈ اوور محفوظ ہو گیا۔ کنکشن ملنے پر 1 تصویر اپ لوڈ ہو گی۔',
+    );
+    return '$_temp0';
+  }
 }

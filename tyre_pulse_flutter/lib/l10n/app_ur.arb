@@ -3797,7 +3797,7 @@
   "accidentTasksNoTarget": "کوئی ہدف نہیں",
   "accidentTasksCase": "کیس {ref}",
   "accidentTasksInStep": "اس مرحلے میں {days}",
-  "accidentTasksDays": "{count} دن",
+  "accidentTasksDays": "{count, plural, =1{1 دن} other{{count} دن}}",
   "accidentTasksToday": "آج",
   "accidentTasksDue": "واجب {time}",
   "accidentTasksSummary": "{open} کھلے، {overdue} تاخیر شدہ",
@@ -4050,5 +4050,9 @@
   "piBrandHint": "پرزے پر موجود برانڈ تلاش کریں یا لکھیں",
   "piBrandNew": "نیا برانڈ",
   "piBrandsFailed": "معلوم برانڈ لوڈ نہیں ہو سکے۔ آپ پھر بھی ایک لکھ سکتے ہیں۔",
-  "piQtyTypeHint": "مقدار لکھیں یا - اور + استعمال کریں"
+  "piQtyTypeHint": "مقدار لکھیں یا - اور + استعمال کریں",
+  "workshopStatusDaysDown": "{count, plural, =1{1 دن بند} other{{count} دن بند}}",
+  "pmDaysOverdue": "{count, plural, =1{1 دن تاخیر} other{{count} دن تاخیر}}",
+  "pmDaysLeft": "{count, plural, =1{1 دن باقی} other{{count} دن باقی}}",
+  "handoverSavedPhotosLater": "{count, plural, =1{ہینڈ اوور محفوظ ہو گیا۔ کنکشن ملنے پر 1 تصویر اپ لوڈ ہو گی۔} other{ہینڈ اوور محفوظ ہو گیا۔ کنکشن ملنے پر {count} تصاویر اپ لوڈ ہوں گی۔}}"
 }

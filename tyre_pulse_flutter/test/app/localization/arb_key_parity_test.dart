@@ -738,10 +738,14 @@ void main() {
     test('en, ar and ur each carry exactly 3039 translatable keys today', () {
       // 3039 + 7 = 3046: the brand picker's Add new brand dialog
       // (storeBrandAdd*). + 7 = 3053: physical inventory item details,
-      // brand picker and typable quantity hint (pi*).
-      expect(_translatableKeys(en).length, 3053);
-      expect(_translatableKeys(ar).length, 3053);
-      expect(_translatableKeys(ur).length, 3053);
+      // brand picker and typable quantity hint (pi*). + 4 = 3057: ICU
+      // plurals for days down (workshopStatusDaysDown), PM days overdue / left
+      // (pmDaysOverdue, pmDaysLeft) and photos saved for later upload
+      // (handoverSavedPhotosLater); accidentTasksDays became a plural in
+      // place (no new key).
+      expect(_translatableKeys(en).length, 3057);
+      expect(_translatableKeys(ar).length, 3057);
+      expect(_translatableKeys(ur).length, 3057);
     });
   });
 

@@ -427,7 +427,7 @@ class _AccidentCaseScreenState extends ConsumerState<AccidentCaseScreen>
             title: Text(workflowCopy(workspace.labelKey)),
             subtitle: workstream == null
                 ? Text(copy('notRecorded'))
-                : Text(humaniseAccidentToken(workstream.status)),
+                : Text(accidentTokenText(context, workstream.status)),
             trailing: TpIcon(workspace.icon),
             onTap: () => Navigator.of(sheetContext).pop(index),
           );

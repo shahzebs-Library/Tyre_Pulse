@@ -1152,9 +1152,9 @@ class _PmPlanRow extends StatelessWidget {
       status: plan.status,
     );
     final String dueLabel = switch (band) {
-      PmDueBand.overdue => '${days!.abs()} ${copy('daysOverdue')}',
-      PmDueBand.dueSoon => '$days ${copy('daysLeft')}',
-      PmDueBand.ok => '$days ${copy('daysLeft')}',
+      PmDueBand.overdue => l10n.pmDaysOverdue(days!.abs()),
+      PmDueBand.dueSoon => l10n.pmDaysLeft(days!),
+      PmDueBand.ok => l10n.pmDaysLeft(days!),
       PmDueBand.none => copy('noDate'),
     };
     final IconData dueIcon = switch (band) {
@@ -1382,7 +1382,7 @@ class _WorkOrderRow extends StatelessWidget {
       null => null,
       < 0 => copy('overdue'),
       0 => copy('dueToday'),
-      _ => '$days ${copy('daysLeft')}',
+      _ => AppLocalizations.of(context).pmDaysLeft(days),
     };
     final String dateText = switch (days) {
       null when opened != null =>

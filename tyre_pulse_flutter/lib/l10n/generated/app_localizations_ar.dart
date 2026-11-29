@@ -9684,8 +9684,17 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String accidentTasksDays(String count) {
-    return '$count يوم';
+  String accidentTasksDays(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count يوم',
+      many: '$count يومًا',
+      few: '$count أيام',
+      two: 'يومان',
+      one: 'يوم واحد',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -10646,4 +10655,60 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get piQtyTypeHint => 'اكتب الكمية أو استخدم - و +';
+
+  @override
+  String workshopStatusDaysDown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'متوقفة $count يوم',
+      many: 'متوقفة $count يومًا',
+      few: 'متوقفة $count أيام',
+      two: 'متوقفة يومين',
+      one: 'متوقفة يومًا واحدًا',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pmDaysOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'متأخر $count يوم',
+      many: 'متأخر $count يومًا',
+      few: 'متأخر $count أيام',
+      two: 'متأخر يومين',
+      one: 'متأخر يومًا واحدًا',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pmDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count يوم متبقٍ',
+      many: '$count يومًا متبقيًا',
+      few: '$count أيام متبقية',
+      two: 'يومان متبقيان',
+      one: 'يوم واحد متبقٍ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handoverSavedPhotosLater(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم حفظ التسليم. سيتم رفع $count صورة عندما يسمح الاتصال.',
+      many: 'تم حفظ التسليم. سيتم رفع $count صورة عندما يسمح الاتصال.',
+      few: 'تم حفظ التسليم. سيتم رفع $count صور عندما يسمح الاتصال.',
+      two: 'تم حفظ التسليم. سيتم رفع صورتين عندما يسمح الاتصال.',
+      one: 'تم حفظ التسليم. سيتم رفع صورة واحدة عندما يسمح الاتصال.',
+    );
+    return '$_temp0';
+  }
 }

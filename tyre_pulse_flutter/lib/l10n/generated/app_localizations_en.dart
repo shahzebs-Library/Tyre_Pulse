@@ -9684,8 +9684,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String accidentTasksDays(String count) {
-    return '$count days';
+  String accidentTasksDays(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -10638,4 +10644,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get piQtyTypeHint => 'Type the quantity or use - and +';
+
+  @override
+  String workshopStatusDaysDown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days down',
+      one: '1 day down',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pmDaysOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days overdue',
+      one: '1 day overdue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pmDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days left',
+      one: '1 day left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handoverSavedPhotosLater(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The handover is saved. $count photos will upload when the connection allows.',
+      one:
+          'The handover is saved. 1 photo will upload when the connection allows.',
+    );
+    return '$_temp0';
+  }
 }

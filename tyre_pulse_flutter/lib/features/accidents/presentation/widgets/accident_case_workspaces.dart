@@ -284,11 +284,11 @@ class AccidentCaseWorkspaceView extends StatelessWidget {
                     _Fact(copy('caseId'), record.reference),
                     _Fact(
                       copy('type'),
-                      humaniseAccidentToken(record.accidentType),
+                      accidentTokenText(context, record.accidentType),
                     ),
                     _Fact(
                       copy('severity'),
-                      humaniseAccidentToken(record.severity),
+                      accidentTokenText(context, record.severity),
                     ),
                     _Fact(
                       copy('incidentDateLabel'),

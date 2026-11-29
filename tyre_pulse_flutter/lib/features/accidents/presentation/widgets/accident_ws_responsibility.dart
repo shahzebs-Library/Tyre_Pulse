@@ -321,7 +321,7 @@ class _AccidentResponsibilityMockWorkspaceState
           'available' || 'received' => copy('received'),
           'pending' => copy('pending'),
           'none' => copy('none'),
-          _ => humaniseAccidentToken(value),
+          _ => accidentTokenText(context, value),
         },
       'taqdeer_required' => copy(value == 'yes' ? 'yes' : 'no'),
       _ => value,
@@ -604,7 +604,7 @@ class _AccidentResponsibilityMockWorkspaceState
     final AppError? error = _error;
     final TextTheme text = Theme.of(context).textTheme;
     final String eyebrow = step == null
-        ? humaniseAccidentToken(_workstreamKey)
+        ? accidentTokenText(context, _workstreamKey)
         : copy.fill('stepOfShort', <String, String>{
             't': '${caseFlow.length}',
             's': accidentVocabLabel(copy, 'flow', step.key, step.label),

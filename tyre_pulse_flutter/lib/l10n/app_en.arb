@@ -9619,12 +9619,12 @@
       }
     }
   },
-  "accidentTasksDays": "{count} days",
+  "accidentTasksDays": "{count, plural, =1{1 day} other{{count} days}}",
   "@accidentTasksDays": {
     "description": "A number of days, e.g. '3.5 days'.",
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "num"
       }
     }
   },
@@ -10626,5 +10626,41 @@
   "piBrandsFailed": "Known brands could not be loaded. You can still type one.",
   "@piBrandsFailed": {},
   "piQtyTypeHint": "Type the quantity or use - and +",
-  "@piQtyTypeHint": {}
+  "@piQtyTypeHint": {},
+  "workshopStatusDaysDown": "{count, plural, =1{1 day down} other{{count} days down}}",
+  "@workshopStatusDaysDown": {
+    "description": "Workshop status: how many days the vehicle has been down.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pmDaysOverdue": "{count, plural, =1{1 day overdue} other{{count} days overdue}}",
+  "@pmDaysOverdue": {
+    "description": "PM plan: days past its due date.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pmDaysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
+  "@pmDaysLeft": {
+    "description": "PM plan: days until it is due.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "handoverSavedPhotosLater": "{count, plural, =1{The handover is saved. 1 photo will upload when the connection allows.} other{The handover is saved. {count} photos will upload when the connection allows.}}",
+  "@handoverSavedPhotosLater": {
+    "description": "Handover saved offline; photos upload later.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

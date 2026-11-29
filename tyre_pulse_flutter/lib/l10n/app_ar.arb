@@ -3797,7 +3797,7 @@
   "accidentTasksNoTarget": "بلا هدف زمني",
   "accidentTasksCase": "الحالة {ref}",
   "accidentTasksInStep": "{days} في هذه الخطوة",
-  "accidentTasksDays": "{count} يوم",
+  "accidentTasksDays": "{count, plural, =1{يوم واحد} =2{يومان} few{{count} أيام} many{{count} يومًا} other{{count} يوم}}",
   "accidentTasksToday": "اليوم",
   "accidentTasksDue": "مستحقة {time}",
   "accidentTasksSummary": "{open} مفتوحة، {overdue} متأخرة",
@@ -4050,5 +4050,9 @@
   "piBrandHint": "ابحث عن العلامة التجارية الموجودة على القطعة أو اكتبها",
   "piBrandNew": "علامة تجارية جديدة",
   "piBrandsFailed": "تعذر تحميل العلامات التجارية المعروفة. لا يزال بإمكانك كتابة واحدة.",
-  "piQtyTypeHint": "اكتب الكمية أو استخدم - و +"
+  "piQtyTypeHint": "اكتب الكمية أو استخدم - و +",
+  "workshopStatusDaysDown": "{count, plural, =1{متوقفة يومًا واحدًا} =2{متوقفة يومين} few{متوقفة {count} أيام} many{متوقفة {count} يومًا} other{متوقفة {count} يوم}}",
+  "pmDaysOverdue": "{count, plural, =1{متأخر يومًا واحدًا} =2{متأخر يومين} few{متأخر {count} أيام} many{متأخر {count} يومًا} other{متأخر {count} يوم}}",
+  "pmDaysLeft": "{count, plural, =1{يوم واحد متبقٍ} =2{يومان متبقيان} few{{count} أيام متبقية} many{{count} يومًا متبقيًا} other{{count} يوم متبقٍ}}",
+  "handoverSavedPhotosLater": "{count, plural, =1{تم حفظ التسليم. سيتم رفع صورة واحدة عندما يسمح الاتصال.} =2{تم حفظ التسليم. سيتم رفع صورتين عندما يسمح الاتصال.} few{تم حفظ التسليم. سيتم رفع {count} صور عندما يسمح الاتصال.} many{تم حفظ التسليم. سيتم رفع {count} صورة عندما يسمح الاتصال.} other{تم حفظ التسليم. سيتم رفع {count} صورة عندما يسمح الاتصال.}}"
 }

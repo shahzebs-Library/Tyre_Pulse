@@ -10,20 +10,23 @@ import 'package:tyre_pulse/features/handover/domain/handover_inspection.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_payload.dart';
 
 final class HandoverFullCopy {
-  factory HandoverFullCopy.of(BuildContext context) => HandoverFullCopy.parse(
-        AppLocalizations.of(context).handoverFullCopyCatalog,
-      );
+  factory HandoverFullCopy.of(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    return HandoverFullCopy.parse(l10n.handoverFullCopyCatalog, l10n: l10n);
+  }
 
-  factory HandoverFullCopy.parse(String catalog) =>
-      HandoverFullCopy._(<String, String>{
+  factory HandoverFullCopy.parse(String catalog, {AppLocalizations? l10n}) =>
+      HandoverFullCopy._(l10n, <String, String>{
         for (final String entry in catalog.split('~'))
           if (entry.indexOf('=') > 0)
             entry.substring(0, entry.indexOf('=')):
                 entry.substring(entry.indexOf('=') + 1),
       });
 
-  HandoverFullCopy._(this.values);
+  HandoverFullCopy._(this._l10n, this.values);
 
+  /// For the plural keys (absent when parsed from a bare catalog in tests).
+  final AppLocalizations? _l10n;
   final Map<String, String> values;
 
   String call(String key) => values[key] ?? key;
@@ -73,6 +76,9 @@ final class HandoverFullCopy {
   String recordsWaiting(int n) => n == 1
       ? call('recordsWaitingOne')
       : call('recordsWaiting').replaceAll('%n%', '$n');
-  String savedPhotosLater(int n) =>
-      call('savedPhotosLater').replaceAll('%n%', '$n');
+
+  /// Plural-aware: reads the ICU plural key, not the catalog's %n% text.
+  String savedPhotosLater(int n) => _l10n == null
+      ? call('savedPhotosLater').replaceAll('%n%', '$n')
+      : _l10n.handoverSavedPhotosLater(n);
 }

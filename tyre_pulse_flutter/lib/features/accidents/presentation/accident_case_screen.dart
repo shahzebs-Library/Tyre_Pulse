@@ -143,7 +143,8 @@ class _AccidentCaseScreenState extends ConsumerState<AccidentCaseScreen>
     final bool hasRecord = _snapshot != null;
     return TpScaffold(
       backFallback: fallback,
-      backgroundColor: TpPalette.of(context).surface,
+      // Grey canvas so each workstream section reads as its own white card.
+      backgroundColor: TpPalette.of(context).background,
       appBar: TpAppBar(
         title: AppLocalizations.of(context).accidentCaseAppBarTitle,
         backFallback: fallback,
@@ -426,7 +427,7 @@ class _AccidentCaseScreenState extends ConsumerState<AccidentCaseScreen>
             title: Text(workflowCopy(workspace.labelKey)),
             subtitle: workstream == null
                 ? Text(copy('notRecorded'))
-                : Text(humaniseAccidentToken(workstream.status)),
+                : Text(accidentTokenText(context, workstream.status)),
             trailing: TpIcon(workspace.icon),
             onTap: () => Navigator.of(sheetContext).pop(index),
           );

@@ -17,6 +17,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/router/routes.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
@@ -174,7 +175,12 @@ class _WorkshopStatusListScreenState
           child: ListView(
             key: WorkshopStatusKeys.list,
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(TpSpace.lg),
+            padding: const EdgeInsets.fromLTRB(
+              TpSpace.lg,
+              TpSpace.md,
+              TpSpace.lg,
+              TpSpace.xxxl,
+            ),
             children: <Widget>[
               const _IntakeEntry(),
               TpSearchField(
@@ -246,7 +252,10 @@ class _WorkshopStatusListScreenState
                     child: _RecordTile(
                       record: r,
                       now: now,
-                      isMine: r.isResponsible(userId),
+                      // Under Mine every row is yours: said by the filter,
+                      // not repeated on each row.
+                      isMine: _scope == WorkshopStatusScope.all &&
+                          r.isResponsible(userId),
                       copy: copy,
                       onTap: () => unawaited(_open(r)),
                     ),
@@ -330,7 +339,24 @@ class _RecordTile extends StatelessWidget {
       if ((record.site ?? '').isNotEmpty) record.site!,
       if ((record.delayReason ?? '').isNotEmpty)
         copy.vocabLabel(record.delayReason!),
+      if (isMine) copy('assignedToYou'),
     ].join(' · ');
+    final TpStatus daysTone = _daysTone(days);
+    // The stage and days down are plain facts on one line. A badge is kept
+    // for what needs action (down 7+ days, not updated) or good news
+    // (released), so the coloured ones stand out.
+    final String facts = <String>[
+      if (!record.isReleased)
+        stage == null ? copy('noStage') : copy.vocabLabel(stage),
+      if (daysTone != TpStatus.warning && daysTone != TpStatus.critical)
+        days == null
+            ? copy('daysUnknown')
+            : AppLocalizations.of(context).workshopStatusDaysDown(days),
+    ].join(' · ');
+    final bool hasBadge = record.isReleased ||
+        daysTone == TpStatus.warning ||
+        daysTone == TpStatus.critical ||
+        fresh != WorkshopFreshness.today;
 
     return TpCard(
       key: WorkshopStatusKeys.row(record.id),
@@ -342,30 +368,22 @@ class _RecordTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Flexible(
-                      child: Text(
-                        record.assetNo ?? copy('noAsset'),
-                        // An asset code is a technical identifier: never
-                        // reordered under a right-to-left locale.
-                        textDirection: TextDirection.ltr,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    if (isMine) ...<Widget>[
-                      const SizedBox(width: TpSpace.sm),
-                      TpStatusChip(
-                        status: TpStatus.info,
-                        label: copy('assignedToYou'),
-                        isCompact: true,
-                      ),
-                    ],
-                  ],
+                Text(
+                  record.assetNo ?? copy('noAsset'),
+                  // An asset code is a technical identifier: never
+                  // reordered under a right-to-left locale.
+                  textDirection: TextDirection.ltr,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                  ),
                 ),
+                if (facts.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: TpSpace.xs),
+                  Text(facts, style: text.bodyMedium),
+                ],
                 if (subtitle.isNotEmpty) ...<Widget>[
                   const SizedBox(height: TpSpace.xs),
                   Text(
@@ -376,41 +394,41 @@ class _RecordTile extends StatelessWidget {
                         text.bodySmall?.copyWith(color: palette.textSecondary),
                   ),
                 ],
-                const SizedBox(height: TpSpace.sm),
-                Wrap(
-                  spacing: TpSpace.sm,
-                  runSpacing: TpSpace.xs,
-                  children: <Widget>[
-                    TpStatusChip(
-                      status: record.isReleased
-                          ? TpStatus.ok
-                          : (stage == null
-                              ? TpStatus.unknown
-                              : TpStatus.neutral),
-                      label: stage == null
-                          ? copy('noStage')
-                          : copy.vocabLabel(stage),
-                      isCompact: true,
-                    ),
-                    TpStatusChip(
-                      status: _daysTone(days),
-                      label: days == null
-                          ? copy('daysUnknown')
-                          : '$days ${copy('daysDown')}',
-                      isCompact: true,
-                    ),
-                    if (fresh != WorkshopFreshness.today)
-                      TpStatusChip(
-                        key: WorkshopStatusKeys.staleBadge(record.id),
-                        status: TpStatus.warning,
-                        label: fresh == WorkshopFreshness.never
-                            ? copy('neverUpdated')
-                            : copy('notUpdatedToday'),
-                        icon: Icons.schedule,
-                        isCompact: true,
-                      ),
-                  ],
-                ),
+                if (hasBadge) ...<Widget>[
+                  const SizedBox(height: TpSpace.sm),
+                  Wrap(
+                    spacing: TpSpace.sm,
+                    runSpacing: TpSpace.xs,
+                    children: <Widget>[
+                      if (record.isReleased)
+                        TpStatusChip(
+                          status: TpStatus.ok,
+                          label: stage == null
+                              ? copy('noStage')
+                              : copy.vocabLabel(stage),
+                          isCompact: true,
+                        ),
+                      if (daysTone == TpStatus.warning ||
+                          daysTone == TpStatus.critical)
+                        TpStatusChip(
+                          status: daysTone,
+                          label: AppLocalizations.of(context)
+                              .workshopStatusDaysDown(days!),
+                          isCompact: true,
+                        ),
+                      if (fresh != WorkshopFreshness.today)
+                        TpStatusChip(
+                          key: WorkshopStatusKeys.staleBadge(record.id),
+                          status: TpStatus.warning,
+                          label: fresh == WorkshopFreshness.never
+                              ? copy('neverUpdated')
+                              : copy('notUpdatedToday'),
+                          icon: Icons.schedule,
+                          isCompact: true,
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

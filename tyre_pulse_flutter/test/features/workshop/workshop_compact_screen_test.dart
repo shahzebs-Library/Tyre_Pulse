@@ -52,10 +52,8 @@ void main() {
     final _WorkshopRepository repository = _WorkshopRepository();
     final GoRouter router = await _pump(tester, repository);
 
-    await tester.tap(find.byIcon(Icons.filter_alt_outlined));
-    await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsOneWidget);
-    await tester.tap(find.text('All').last);
+    // The count strip is the list's only filter (layout pass): tap All.
+    await tester.tap(find.byKey(const Key('workOrders.list.filter.all')));
     await tester.pumpAndSettle();
     expect(find.byKey(WorkOrdersListScreenKeys.row('wo-55')), findsOneWidget);
 

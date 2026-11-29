@@ -384,19 +384,15 @@ class _State extends ConsumerState<AccidentInsuranceClaimMockWorkspace> {
                   ),
             ),
             children: <Widget>[
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.all(color: palette.border),
-                  borderRadius: BorderRadius.circular(TpRadius.md),
-                ),
-                child: Column(
-                  children: <Widget>[
-                    for (int i = 0; i < docs.rows.length; i++) ...<Widget>[
-                      if (i > 0) Divider(height: 1, color: palette.border),
-                      _DocumentRow(row: docs.rows[i]),
-                    ],
+              // A checklist inside the section card, not a second card
+              // nested in it.
+              Column(
+                children: <Widget>[
+                  for (int i = 0; i < docs.rows.length; i++) ...<Widget>[
+                    if (i > 0) Divider(height: 1, color: palette.border),
+                    _DocumentRow(row: docs.rows[i]),
                   ],
-                ),
+                ],
               ),
               if (!docs.isComplete) ...<Widget>[
                 const SizedBox(height: TpSpace.sm),
@@ -885,11 +881,11 @@ class _DocumentRow extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final TpPalette palette = TpPalette.of(context);
     final bool received = row.state == ClaimDocumentState.received;
-    final TpStatusColors tone = received
-        ? palette.ok
-        : row.doc.required
-            ? palette.warning
-            : palette.forStatus(TpStatus.unknown);
+    // Received is good news and says so in green; "Missing" is already
+    // counted in the section's "x of y" line, so each row says it quietly
+    // instead of repeating an amber warning on every line.
+    final Color stateColor =
+        received ? palette.ok.onSoft : palette.textSecondary;
     final String label = row.doc.required
         ? claimDocLabel(l10n, row.doc.key)
         : l10n.accOptionalSuffix(claimDocLabel(l10n, row.doc.key));
@@ -898,37 +894,32 @@ class _DocumentRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: TpSizing.minTouchTarget),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: TpSpace.md,
-            vertical: TpSpace.sm,
-          ),
+          padding: const EdgeInsets.symmetric(vertical: TpSpace.sm),
           child: Row(
             children: <Widget>[
               Icon(
                 claimDocIcon(row.doc.key),
                 size: TpSizing.iconMd,
-                color: palette.primary,
+                color: palette.textSecondary,
               ),
               const SizedBox(width: TpSpace.md),
               Expanded(child: Text(label)),
               const SizedBox(width: TpSpace.sm),
-              // The countable row prints its count alone; the others pair
-              // an icon with the word, so state never rests on colour.
-              if (!(received && row.doc.countable)) ...<Widget>[
+              // The countable row prints its count alone; a received row
+              // pairs a tick with the word, so state never rests on colour.
+              if (received && !row.doc.countable) ...<Widget>[
                 Icon(
-                  received
-                      ? Icons.check_circle_outline_rounded
-                      : Icons.error_outline_rounded,
+                  Icons.check_circle_outline_rounded,
                   size: TpSizing.iconSm,
-                  color: tone.onSoft,
+                  color: stateColor,
                 ),
                 const SizedBox(width: TpSpace.xs),
               ],
               Text(
                 state,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: tone.onSoft,
-                      fontWeight: FontWeight.w700,
+                      color: stateColor,
+                      fontWeight: received ? FontWeight.w700 : FontWeight.w400,
                     ),
               ),
             ],

@@ -124,7 +124,8 @@ void main() {
     expect(find.text('Accident'), findsOneWidget);
     expect(find.text('Mixer 3208'), findsOneWidget);
     expect(find.text('Reported on 11 May 2026'), findsOneWidget);
-    expect(find.text('PROGRESS'), findsOneWidget);
+    // Sentence-case section header, not an uppercase eyebrow (layout pass).
+    expect(find.text('Progress'), findsOneWidget);
     expect(find.text('Register insurance claim'), findsOneWidget);
     expect(find.text('Insurance Team'), findsOneWidget);
     expect(find.text('2026-09-03'), findsOneWidget);

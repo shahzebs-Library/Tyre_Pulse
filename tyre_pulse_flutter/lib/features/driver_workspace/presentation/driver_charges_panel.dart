@@ -17,12 +17,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
+import 'package:tyre_pulse/app/theme/tp_colors.dart';
+import 'package:tyre_pulse/app/theme/tp_spacing.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/documents/document_share.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
 import 'package:tyre_pulse/core/signatures/signature_rules.dart';
 import 'package:tyre_pulse/core/storage/private_storage_reference_resolver.dart';
 import 'package:tyre_pulse/core/storage/storage_providers.dart';
 import 'package:tyre_pulse/features/approvals/presentation/widgets/inspection_approval_signature_pad.dart';
+import 'package:tyre_pulse/features/driver_concerns/presentation/driver_list_ui.dart';
 import 'package:tyre_pulse/features/driver_workspace/data/driver_charge_repository.dart';
 import 'package:tyre_pulse/features/driver_workspace/domain/driver_charge.dart';
 import 'package:tyre_pulse/features/driver_workspace/domain/driver_workspace.dart';
@@ -467,83 +471,113 @@ class _DriverChargesSectionState extends ConsumerState<DriverChargesSection> {
     final List<DriverRow> visible = _status == null
         ? _rows
         : _rows.where((DriverRow r) => r['status'] == _status).toList();
+    final TpPalette palette = TpPalette.of(context);
+    final TextStyle? muted =
+        theme.textTheme.bodySmall?.copyWith(color: palette.textSecondary);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(l10n.driverChargeSectionTitle, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
-        if (outstanding.isNotEmpty)
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: <Widget>[
-              for (final ChargeOutstanding o in outstanding)
-                Chip(label: Text(l10n.driverChargeOutstanding('$o'))),
-            ],
+        DriverSectionHeader(l10n.driverChargeSectionTitle),
+        // What is still owed, per currency (never summed across them): a
+        // plain line, not a chip, so it is not mistaken for a filter.
+        for (final ChargeOutstanding o in outstanding)
+          Padding(
+            padding: const EdgeInsets.only(bottom: TpSpace.sm),
+            child: Text(
+              l10n.driverChargeOutstanding('$o'),
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
           ),
+        // The one filter on the list.
         if (statuses.length > 1)
-          Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            children: <Widget>[
-              ChoiceChip(
-                label: Text(l10n.driverChargeFilterAll),
-                selected: _status == null,
-                onSelected: (_) => setState(() => _status = null),
-              ),
-              for (final String s in statuses)
+          Padding(
+            padding: const EdgeInsets.only(bottom: TpSpace.md),
+            child: Wrap(
+              spacing: TpSpace.sm,
+              runSpacing: TpSpace.xs,
+              children: <Widget>[
                 ChoiceChip(
-                  label: Text(driverChargeStatusLabel(l10n, s)),
-                  selected: _status == s,
-                  onSelected: (_) => setState(() => _status = s),
+                  label: Text(l10n.driverChargeFilterAll),
+                  selected: _status == null,
+                  onSelected: (_) => setState(() => _status = null),
                 ),
-            ],
+                for (final String s in statuses)
+                  ChoiceChip(
+                    label: Text(driverChargeStatusLabel(l10n, s)),
+                    selected: _status == s,
+                    onSelected: (_) => setState(() => _status = s),
+                  ),
+              ],
+            ),
           ),
         if (_loading && _rows.isEmpty) const LinearProgressIndicator(),
         if (_error != null)
-          Card(
-            child: ListTile(
-              leading:
-                  Icon(Icons.error_outline, color: theme.colorScheme.error),
-              title: Text(
-                _errorText(l10n, _error!, l10n.driverChargeLoadError),
-              ),
-              trailing: TextButton(
-                onPressed: _loading ? null : () => _load(reset: true),
-                child: Text(l10n.actionRetry),
+          Padding(
+            padding: const EdgeInsets.only(bottom: TpSpace.sm),
+            child: TpCard(
+              padding: const EdgeInsets.all(TpSpace.md),
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.error_outline, color: palette.critical.base),
+                  const SizedBox(width: TpSpace.md),
+                  Expanded(
+                    child: Text(
+                      _errorText(l10n, _error!, l10n.driverChargeLoadError),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _loading ? null : () => _load(reset: true),
+                    child: Text(l10n.actionRetry),
+                  ),
+                ],
               ),
             ),
           ),
         if (!_loading && _error == null && _rows.isEmpty)
-          Text(l10n.driverChargeNone),
-        for (final DriverRow row in visible)
-          Card(
-            child: ListTile(
-              onTap: () => _open(row),
-              title: Text(
-                '${row['charge_no'] ?? ''} · '
-                '${driverChargeCategoryLabel(l10n, row['category'] as String?)}',
-              ),
-              subtitle: Text(
-                <String>[
-                  formatChargeMoney(row['amount'], row['currency']) ??
-                      l10n.valueUnavailable,
-                  driverChargeStatusLabel(l10n, row['status'] as String?),
-                  if (row['source_label'] != null) '${row['source_label']}',
-                  if (row['asset_no'] != null) '${row['asset_no']}',
-                ].join(' · '),
-              ),
-              trailing: row['status'] == 'notified'
-                  ? Icon(Icons.edit_note, color: theme.colorScheme.primary)
-                  : const Icon(Icons.chevron_right),
-            ),
-          ),
+          Text(l10n.driverChargeNone, style: muted),
+        for (final DriverRow row in visible) _chargeCard(l10n, row),
         if (_hasMore)
           OutlinedButton(
             onPressed: _loading ? null : () => _load(reset: false),
             child: Text(l10n.driverChargeLoadMore),
           ),
       ],
+    );
+  }
+
+  /// One charge: what it is and the amount first, then its number, vehicle
+  /// and source, then a chip only when it waits on the driver or is good
+  /// news. Any other status is quiet text on the meta line.
+  Widget _chargeCard(AppLocalizations l10n, DriverRow row) {
+    final String status =
+        driverChargeStatusLabel(l10n, row['status'] as String?);
+    final TpStatus? tone = switch (row['status']) {
+      'notified' => TpStatus.warning,
+      'waived' || 'cancelled_wrongly_issued' => TpStatus.ok,
+      _ => null,
+    };
+    return DriverListCard(
+      title: driverChargeCategoryLabel(l10n, row['category'] as String?),
+      trailing: Text(
+        formatChargeMoney(row['amount'], row['currency']) ??
+            l10n.valueUnavailable,
+        style: Theme.of(context)
+            .textTheme
+            .bodyLarge
+            ?.copyWith(fontWeight: FontWeight.w800),
+      ),
+      meta: <String>[
+        '${row['charge_no'] ?? ''}',
+        if (row['asset_no'] != null) '${row['asset_no']}',
+        if (row['source_label'] != null) '${row['source_label']}',
+        if (tone == null) status,
+      ].join(' · '),
+      chips: <Widget>[
+        if (tone != null)
+          TpStatusChip(status: tone, label: status, isCompact: true),
+      ],
+      onTap: () => _open(row),
     );
   }
 }
@@ -657,14 +691,10 @@ class _DriverChargeDetailScreenState
       onPopInvokedWithResult: (bool didPop, Object? _) {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.driverChargeDetailTitle(number)),
-          leading: IconButton(
-            tooltip: l10n.actionBack,
-            icon: const BackButtonIcon(),
-            onPressed: () => Navigator.of(context).pop(_changed),
-          ),
+      child: TpScaffold(
+        appBar: TpAppBar(
+          title: l10n.driverChargeDetailTitle(number),
+          onBack: () => Navigator.of(context).pop(_changed),
           actions: <Widget>[
             if (detail != null)
               IconButton(
@@ -672,8 +702,8 @@ class _DriverChargeDetailScreenState
                 onPressed: _sharing ? null : _share,
                 icon: _sharing
                     ? const SizedBox(
-                        width: 18,
-                        height: 18,
+                        width: TpSizing.iconSm,
+                        height: TpSizing.iconSm,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.picture_as_pdf_outlined),
@@ -722,119 +752,137 @@ class _DriverChargeDetailScreenState
         ? Map<String, Object?>.from(c['source_summary']! as Map)
         : null;
 
-    Widget heading(String value) => Padding(
-          padding: const EdgeInsets.only(top: 16, bottom: 6),
-          child: Text(value, style: theme.textTheme.titleMedium),
-        );
+    final TpPalette palette = TpPalette.of(context);
+    final TextStyle? muted =
+        theme.textTheme.bodySmall?.copyWith(color: palette.textSecondary);
+    Widget heading(String value) => DriverSectionHeader(value);
     Widget fact(String label, String value) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
+          padding: const EdgeInsets.only(top: TpSpace.sm),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(label, style: theme.textTheme.labelMedium),
-              Text(value, style: theme.textTheme.bodyLarge),
+              Text(label, style: muted),
+              const SizedBox(height: TpSpace.xs),
+              Text(value, style: theme.textTheme.bodyMedium),
             ],
           ),
         );
+    Widget note(Widget child, {Color? background}) => Padding(
+          padding: const EdgeInsets.only(top: TpSpace.sm),
+          child: TpCard(
+            padding: const EdgeInsets.all(TpSpace.md),
+            background: background,
+            child: child,
+          ),
+        );
+    final String status = driverChargeStatusLabel(l10n, c['status'] as String?);
+    // A chip only when the charge waits on the driver or is good news.
+    final TpStatus? tone = switch (c['status']) {
+      'notified' => TpStatus.warning,
+      'waived' || 'cancelled_wrongly_issued' => TpStatus.ok,
+      _ => null,
+    };
 
     final List<DriverRow> instalments = detail.rows('instalments');
     final DriverRow? appeal = detail.appeal;
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          TpSpace.lg,
+          TpSpace.md,
+          TpSpace.lg,
+          TpSpace.xxxl,
+        ),
         children: <Widget>[
           if (_loading) const LinearProgressIndicator(),
           if (_error != null)
             Text(
               _errorText(l10n, _error!, l10n.driverChargeLoadError),
-              style: TextStyle(color: theme.colorScheme.error),
+              style: TextStyle(color: palette.critical.base),
             ),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    money(c['amount']),
-                    style: theme.textTheme.headlineSmall,
-                  ),
-                  Text(driverChargeStatusLabel(l10n, c['status'] as String?)),
-                  fact(
-                    l10n.driverChargeCategoryLabel,
-                    driverChargeCategoryLabel(l10n, c['category'] as String?),
-                  ),
-                  fact(l10n.driverChargeDeducted, money(c['deducted_amount'])),
-                  fact(
-                    l10n.driverChargeLinkedRecord,
-                    <String>[
-                      driverChargeSourceLabel(
-                        l10n,
-                        c['source_type'] as String?,
-                      ),
-                      if (summary?['label'] != null) '${summary!['label']}',
-                    ].join(' · '),
-                  ),
-                  if (c['source_link_unverified'] == true)
-                    Text(
-                      l10n.driverChargeLinkUnverified,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: theme.colorScheme.error),
+          TpCard(
+            padding: const EdgeInsets.all(TpSpace.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  money(c['amount']),
+                  style: theme.textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: TpSpace.xs),
+                if (tone != null)
+                  TpStatusChip(status: tone, label: status, isCompact: true)
+                else
+                  Text(status, style: muted),
+                fact(
+                  l10n.driverChargeCategoryLabel,
+                  driverChargeCategoryLabel(l10n, c['category'] as String?),
+                ),
+                fact(l10n.driverChargeDeducted, money(c['deducted_amount'])),
+                fact(
+                  l10n.driverChargeLinkedRecord,
+                  <String>[
+                    driverChargeSourceLabel(
+                      l10n,
+                      c['source_type'] as String?,
                     ),
-                  fact(l10n.driverChargeVehicle, text(c['asset_no'])),
-                  fact(
-                    l10n.driverChargeIncident,
-                    driverChargeTime(l10n, c['incident_at']),
+                    if (summary?['label'] != null) '${summary!['label']}',
+                  ].join(' · '),
+                ),
+                if (c['source_link_unverified'] == true)
+                  Text(
+                    l10n.driverChargeLinkUnverified,
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: palette.critical.base),
                   ),
-                  fact(
-                    l10n.driverChargeIssuedAt,
-                    driverChargeTime(l10n, c['created_at']),
-                  ),
-                  fact(
-                    l10n.driverChargeNotifiedAt,
-                    driverChargeTime(l10n, c['notified_at']),
-                  ),
-                ],
-              ),
+                fact(l10n.driverChargeVehicle, text(c['asset_no'])),
+                fact(
+                  l10n.driverChargeIncident,
+                  driverChargeTime(l10n, c['incident_at']),
+                ),
+                fact(
+                  l10n.driverChargeIssuedAt,
+                  driverChargeTime(l10n, c['created_at']),
+                ),
+                fact(
+                  l10n.driverChargeNotifiedAt,
+                  driverChargeTime(l10n, c['notified_at']),
+                ),
+              ],
             ),
           ),
           if (c['status'] == 'finance_approved' &&
               detail.scheduleBlock() != null)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      l10n.driverChargeBlockTitle,
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    Text(_blockText(l10n, detail.scheduleBlock()!)),
-                  ],
-                ),
+            note(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    l10n.driverChargeBlockTitle,
+                    style: theme.textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: TpSpace.xs),
+                  Text(_blockText(l10n, detail.scheduleBlock()!)),
+                ],
               ),
             ),
           if (chargeAwaitsWitness(c))
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(l10n.driverChargeWitnessPending),
-              ),
-            ),
+            note(Text(l10n.driverChargeWitnessPending)),
           if (c['superseded_by_charge_id'] != null)
-            Card(
-              color: theme.colorScheme.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(l10n.driverChargeReplaced),
-              ),
+            note(
+              Text(l10n.driverChargeReplaced),
+              background: palette.critical.soft,
             ),
           for (final String action in actions)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: TpSpace.md),
               child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(TpSizing.controlHeight),
+                ),
                 onPressed: () => _act(action),
                 icon: Icon(
                   switch (action) {
@@ -855,110 +903,125 @@ class _DriverChargeDetailScreenState
             ),
           if (deductionsStarted && detail.appeal == null)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                l10n.driverChargeAppealClosedDeducted,
-                style: theme.textTheme.bodySmall,
-              ),
+              padding: const EdgeInsets.only(top: TpSpace.sm),
+              child: Text(l10n.driverChargeAppealClosedDeducted, style: muted),
             ),
           if (actions.isEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(l10n.driverChargeNoActions),
+              padding: const EdgeInsets.only(top: TpSpace.sm),
+              child: Text(l10n.driverChargeNoActions, style: muted),
             ),
           if (detail.actions.difference(actions).isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                l10n.driverChargeStaffReadOnly,
-                style: theme.textTheme.bodySmall,
-              ),
+              padding: const EdgeInsets.only(top: TpSpace.xs),
+              child: Text(l10n.driverChargeStaffReadOnly, style: muted),
             ),
           heading(l10n.driverChargeBasis),
           Text(text(c['basis'])),
           heading(l10n.driverChargePhotosTitle),
           DriverChargePhotos(photos: detail.photos),
-          const SizedBox(height: 8),
+          const SizedBox(height: TpSpace.sm),
           if (_faultText(l10n, detail) case final String fault)
-            Text(fault, style: theme.textTheme.bodyMedium),
-          Text(_ruleText(l10n, detail), style: theme.textTheme.bodySmall),
+            Padding(
+              padding: const EdgeInsets.only(bottom: TpSpace.xs),
+              child: Text(fault, style: theme.textTheme.bodyMedium),
+            ),
+          Text(_ruleText(l10n, detail), style: muted),
           heading(l10n.driverChargeEvidence),
           if (detail.rows('evidence').isEmpty)
-            Text(l10n.driverChargeNoEvidence),
+            Text(l10n.driverChargeNoEvidence, style: muted),
           for (final DriverRow e in detail.rows('evidence'))
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.attach_file),
-              title: Text(text(e['label'])),
-              subtitle: Text(
-                '${driverWsEvidenceKindLabel(l10n, '${e['kind'] ?? ''}')} · '
-                '${driverChargeTime(l10n, e['created_at'])}',
-              ),
+            DriverListCard(
+              icon: Icons.attach_file,
+              title: text(e['label']),
+              meta:
+                  '${driverWsEvidenceKindLabel(l10n, '${e['kind'] ?? ''}')} · '
+                  '${driverChargeTime(l10n, e['created_at'])}',
             ),
-          heading(l10n.driverChargeSignatures),
-          for (final DriverRow s in detail.rows('signatures'))
-            _SignatureTile(row: s),
+          // Shown only when something was signed: a header over nothing is
+          // filler.
+          if (detail.rows('signatures').isNotEmpty) ...<Widget>[
+            heading(l10n.driverChargeSignatures),
+            for (final DriverRow s in detail.rows('signatures'))
+              _SignatureTile(row: s),
+          ],
           heading(l10n.driverChargeDecisions),
           if (detail.rows('decisions').isEmpty)
-            Text(l10n.driverChargeNoDecisions),
+            Text(l10n.driverChargeNoDecisions, style: muted),
           for (final DriverRow d in detail.rows('decisions'))
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                '${driverWsTermLabel(l10n, '${d['stage'] ?? ''}')} · '
-                '${driverWsTermLabel(l10n, '${d['decision'] ?? ''}')}',
-              ),
-              subtitle: Text(
-                '${text(d['decided_by_name'])} · '
-                '${driverChargeTime(l10n, d['created_at'])}'
-                '${d['reason'] == null || '${d['reason']}'.isEmpty ? '' : '\n${d['reason']}'}',
-              ),
+            DriverListCard(
+              title: '${driverWsTermLabel(l10n, '${d['stage'] ?? ''}')} · '
+                  '${driverWsTermLabel(l10n, '${d['decision'] ?? ''}')}',
+              meta: '${text(d['decided_by_name'])} · '
+                  '${driverChargeTime(l10n, d['created_at'])}',
+              note: d['reason'] == null || '${d['reason']}'.isEmpty
+                  ? null
+                  : '${d['reason']}',
             ),
           heading(l10n.driverChargeAppealTitle),
-          if (appeal == null) Text(l10n.driverChargeNoAppeal),
-          if (appeal != null) ...<Widget>[
-            Text(
-              l10n.driverChargeAppealFiled(
-                driverChargeTime(l10n, appeal['filed_at']),
-              ),
-            ),
-            Text(text(appeal['reason'])),
-            Text(
-              appeal['outcome'] == null
+          if (appeal == null) Text(l10n.driverChargeNoAppeal, style: muted),
+          if (appeal != null)
+            DriverListCard(
+              title: appeal['outcome'] == null
                   ? l10n.driverChargeAppealPending
                   : l10n.driverChargeAppealOutcome(
                       driverWsTermLabel(l10n, '${appeal['outcome']}'),
                     ),
+              meta: l10n.driverChargeAppealFiled(
+                driverChargeTime(l10n, appeal['filed_at']),
+              ),
+              note: text(appeal['reason']),
             ),
-          ],
           heading(l10n.driverChargeSchedule),
-          if (instalments.isEmpty) Text(l10n.driverChargeNoSchedule),
+          if (instalments.isEmpty)
+            Text(l10n.driverChargeNoSchedule, style: muted),
           if (instalments.isNotEmpty && c['schedule_cap_pct'] != null)
-            Text(l10n.driverChargeCapLine('${c['schedule_cap_pct']}')),
-          for (final DriverRow i in instalments)
-            Text(
-              l10n.driverChargeInstalmentLine(
-                '${i['due_month'] ?? ''}'.length >= 7
-                    ? '${i['due_month']}'.substring(0, 7)
-                    : text(i['due_month']),
-                money(i['amount']),
-                driverWsTermLabel(l10n, '${i['status'] ?? ''}'),
+            Padding(
+              padding: const EdgeInsets.only(bottom: TpSpace.xs),
+              child: Text(
+                l10n.driverChargeCapLine('${c['schedule_cap_pct']}'),
+                style: muted,
               ),
             ),
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            title: Text(l10n.driverChargeTimeline),
-            children: <Widget>[
-              for (final DriverRow e in detail.rows('events'))
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    '${text(e['actor_name'])} · '
-                    '${driverWsTermLabel(l10n, '${e['action'] ?? ''}')}',
-                  ),
-                  subtitle: Text(driverChargeTime(l10n, e['created_at'])),
+          for (final DriverRow i in instalments)
+            Padding(
+              padding: const EdgeInsets.only(bottom: TpSpace.xs),
+              child: Text(
+                l10n.driverChargeInstalmentLine(
+                  '${i['due_month'] ?? ''}'.length >= 7
+                      ? '${i['due_month']}'.substring(0, 7)
+                      : text(i['due_month']),
+                  money(i['amount']),
+                  driverWsTermLabel(l10n, '${i['status'] ?? ''}'),
                 ),
-            ],
+              ),
+            ),
+          const SizedBox(height: TpSpace.xl),
+          TpCard(
+            padding: EdgeInsets.zero,
+            // Its own Material so the tile's ink shows on the card colour.
+            child: Theme(
+              data: theme.copyWith(dividerColor: Colors.transparent),
+              child: Material(
+                type: MaterialType.transparency,
+                child: ExpansionTile(
+                  tilePadding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: TpSpace.md,
+                  ),
+                  title: Text(l10n.driverChargeTimeline),
+                  children: <Widget>[
+                    for (final DriverRow e in detail.rows('events'))
+                      ListTile(
+                        title: Text(
+                          '${text(e['actor_name'])} · '
+                          '${driverWsTermLabel(l10n, '${e['action'] ?? ''}')}',
+                        ),
+                        subtitle: Text(driverChargeTime(l10n, e['created_at'])),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -974,9 +1037,10 @@ class _SignatureTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final String? image = row['signature'] as String?;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: TpSpace.sm),
+      child: TpCard(
+        padding: const EdgeInsets.all(TpSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[

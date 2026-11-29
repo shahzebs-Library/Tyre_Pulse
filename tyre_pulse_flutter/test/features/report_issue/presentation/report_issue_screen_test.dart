@@ -90,32 +90,20 @@ void main() {
     final repository = _FakeDefectRepository();
     await _pump(tester, repository);
 
+    // The route's asset and site are shown once, in the locked card; the
+    // read-only fields that repeated them were removed (layout pass,
+    // owner 2026-11-29: each fact once per screen).
+    final Finder locked = find.byKey(const Key('reportIssue.lockedContext'));
     expect(
-      tester
-          .widget<TextField>(find.byKey(const Key('reportIssue.asset')))
-          .controller!
-          .text,
-      'PUMP-208',
+      find.descendant(of: locked, matching: find.text('PUMP-208')),
+      findsOneWidget,
     );
     expect(
-      tester
-          .widget<TextField>(find.byKey(const Key('reportIssue.site')))
-          .controller!
-          .text,
-      'Qiddiya G2',
+      find.descendant(of: locked, matching: find.text('Qiddiya G2')),
+      findsOneWidget,
     );
-    expect(
-      tester
-          .widget<TextField>(find.byKey(const Key('reportIssue.asset')))
-          .readOnly,
-      isTrue,
-    );
-    expect(
-      tester
-          .widget<TextField>(find.byKey(const Key('reportIssue.site')))
-          .readOnly,
-      isTrue,
-    );
+    expect(find.byKey(const Key('reportIssue.asset')), findsNothing);
+    expect(find.byKey(const Key('reportIssue.site')), findsNothing);
 
     await tester.enterText(
       find.byKey(const Key('reportIssue.title')),

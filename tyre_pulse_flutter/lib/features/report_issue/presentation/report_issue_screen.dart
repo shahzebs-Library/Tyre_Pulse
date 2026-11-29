@@ -94,6 +94,14 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
   Widget build(BuildContext context) {
     final ReportIssueCopy copy = ReportIssueCopy.of(context);
     final String fallback = TpBackFallbacks.forRoute(widget.route);
+    final String lockedAsset =
+        widget.route.assetNo == null ? '' : _asset.text.trim();
+    final String lockedSite =
+        widget.route.siteName == null ? '' : _site.text.trim();
+    int sectionNo = 0;
+    // In Arabic the dot sits to the left of the number (".1"), the normal
+    // right-to-left list order.
+    String section(String label) => '${++sectionNo}. $label';
     return TpScaffold(
       backFallback: fallback,
       appBar: TpAppBar(
@@ -121,7 +129,7 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           TpSpace.lg,
-          TpSpace.lg,
+          TpSpace.md,
           TpSpace.lg,
           TpSpace.xxxl,
         ),
@@ -139,48 +147,41 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
                   ),
                   const SizedBox(height: TpSpace.lg),
                 ],
-                AnimatedBuilder(
-                  animation: Listenable.merge(<Listenable>[_asset, _site]),
-                  builder: (BuildContext context, Widget? child) {
-                    if (_asset.text.trim().isEmpty &&
-                        _site.text.trim().isEmpty) {
-                      return const SizedBox.shrink();
-                    }
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: TpSpace.lg),
-                      child: _SelectedAssetSummary(
-                        label: copy('asset'),
-                        assetNo: _asset.text.trim(),
-                        site: _site.text.trim(),
-                      ),
-                    );
-                  },
-                ),
-                _FieldLabel(copy('category')),
+                // The asset and site the route locked are said once, in
+                // this card; their read-only fields are not repeated below
+                // (owner, 2026-11-29: each fact once per screen).
+                if (lockedAsset.isNotEmpty || lockedSite.isNotEmpty) ...<Widget>[
+                  _SelectedAssetSummary(
+                    key: const Key('reportIssue.lockedContext'),
+                    label: copy('asset'),
+                    assetNo: lockedAsset,
+                    site: lockedSite,
+                  ),
+                  const SizedBox(height: TpSpace.xl),
+                ],
+                // One numbered section per question, one field per line.
+                _SectionHeader(section(copy('category')), first: true),
                 _IssueCategoryGrid(
                   selected: _category,
                   copy: copy,
                   onSelected: (String value) =>
                       _change(() => _category = value),
                 ),
-                const SizedBox(height: TpSpace.lg),
-                _FieldLabel(copy('problem')),
+                _SectionHeader(section(copy('problem'))),
                 TextField(
                   key: const Key('reportIssue.title'),
                   controller: _title,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(hintText: copy('problemHint')),
                 ),
-                const SizedBox(height: TpSpace.lg),
-                _FieldLabel(copy('priority')),
+                _SectionHeader(section(copy('priority'))),
                 _PriorityChoice(
                   value: _priority,
                   copy: copy,
                   onChanged: (String priority) =>
                       _change(() => _priority = priority),
                 ),
-                const SizedBox(height: TpSpace.lg),
-                _FieldLabel(copy('operation')),
+                _SectionHeader(section(copy('operation'))),
                 _OperationChoice(
                   value: _operation,
                   copy: copy,
@@ -189,70 +190,35 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
                 ),
                 if (_operation == 'restricted') ...<Widget>[
                   const SizedBox(height: TpSpace.md),
-                  _LabeledInput(
-                    label: copy('restriction'),
-                    hint: copy('restriction'),
+                  // The words were both the label and the hint; said once.
+                  TextField(
+                    key: const Key('reportIssue.restriction'),
                     controller: _restriction,
-                    keyName: 'restriction',
+                    decoration:
+                        InputDecoration(hintText: copy('restriction')),
                   ),
                 ],
-                const SizedBox(height: TpSpace.lg),
-                LayoutBuilder(
-                  builder: (BuildContext context, BoxConstraints constraints) {
-                    final bool stacked = constraints.maxWidth < 520;
-                    final List<Widget> fields = <Widget>[
-                      Expanded(
-                        child: _LabeledInput(
-                          label: copy('site'),
-                          hint: copy('siteHint'),
-                          controller: _site,
-                          keyName: 'site',
-                          readOnly: widget.route.siteName != null,
-                        ),
-                      ),
-                      Expanded(
-                        child: _LabeledInput(
-                          label: copy('asset'),
-                          hint: copy('assetHint'),
-                          controller: _asset,
-                          keyName: 'asset',
-                          readOnly: widget.route.assetNo != null,
-                        ),
-                      ),
-                    ];
-                    if (!stacked) {
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          fields[0],
-                          const SizedBox(width: TpSpace.md),
-                          fields[1],
-                        ],
-                      );
-                    }
-                    return Column(
-                      children: <Widget>[
-                        _LabeledInput(
-                          label: copy('site'),
-                          hint: copy('siteHint'),
-                          controller: _site,
-                          keyName: 'site',
-                          readOnly: widget.route.siteName != null,
-                        ),
-                        const SizedBox(height: TpSpace.lg),
-                        _LabeledInput(
-                          label: copy('asset'),
-                          hint: copy('assetHint'),
-                          controller: _asset,
-                          keyName: 'asset',
-                          readOnly: widget.route.assetNo != null,
-                        ),
-                      ],
-                    );
-                  },
+                if (widget.route.siteName == null) ...<Widget>[
+                  _SectionHeader(section(copy('site'))),
+                  TextField(
+                    key: const Key('reportIssue.site'),
+                    controller: _site,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(hintText: copy('siteHint')),
+                  ),
+                ],
+                if (widget.route.assetNo == null) ...<Widget>[
+                  _SectionHeader(section(copy('asset'))),
+                  TextField(
+                    key: const Key('reportIssue.asset'),
+                    controller: _asset,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(hintText: copy('assetHint')),
+                  ),
+                ],
+                _SectionHeader(
+                  section('${copy('details')} ${copy('optional')}'),
                 ),
-                const SizedBox(height: TpSpace.lg),
-                _FieldLabel('${copy('details')} ${copy('optional')}'),
                 TextField(
                   key: const Key('reportIssue.details'),
                   controller: _details,
@@ -260,9 +226,9 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
                   maxLines: 7,
                   decoration: InputDecoration(hintText: copy('detailsHint')),
                 ),
-                const SizedBox(height: TpSpace.lg),
-                _FieldLabel('${copy('photos')} ${copy('optional')}'),
-                const SizedBox(height: TpSpace.sm),
+                _SectionHeader(
+                  section('${copy('photos')} ${copy('optional')}'),
+                ),
                 _PhotoStrip(
                   photos: _photos,
                   addLabel: copy('addPhoto'),
@@ -272,21 +238,40 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
                   onRemove: (int index) =>
                       _change(() => _photos.removeAt(index)),
                 ),
-                const SizedBox(height: TpSpace.lg),
-                SwitchListTile.adaptive(
-                  key: const Key('reportIssue.createWorkOrder'),
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(copy('requestWorkOrder')),
-                  value: _requestWorkOrder,
-                  onChanged: (bool value) =>
-                      _change(() => _requestWorkOrder = value),
-                ),
-                TpCard(
-                  padding: EdgeInsets.zero,
-                  child: TpActionRow(
-                    icon: Icons.groups_2_outlined,
-                    label: copy('notifyTeam'),
-                    showDivider: false,
+                const SizedBox(height: TpSpace.xl),
+                // Who is told is quiet help text under the switch, not a
+                // second card.
+                // A Material card (not a DecoratedBox) so the tile's ink
+                // shows; same radius and hairline as TpCard.
+                Material(
+                  color: TpPalette.of(context).surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(TpRadius.lg),
+                    side: BorderSide(
+                      color: TpPalette.of(context).border,
+                      width: TpBorderWidth.hairline,
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: SwitchListTile.adaptive(
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: TpSpace.md),
+                    key: const Key('reportIssue.createWorkOrder'),
+                    title: Text(
+                      copy('requestWorkOrder'),
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    subtitle: Text(
+                      copy('notifyTeam'),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: TpPalette.of(context).textSecondary,
+                          ),
+                    ),
+                    value: _requestWorkOrder,
+                    onChanged: (bool value) =>
+                        _change(() => _requestWorkOrder = value),
                   ),
                 ),
                 const SizedBox(height: TpSpace.xxl),
@@ -633,20 +618,22 @@ class _SubmittedSyncStatus extends ConsumerWidget {
   }
 }
 
-class _FieldLabel extends StatelessWidget {
-  const _FieldLabel(this.text);
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.text, {this.first = false});
   final String text;
+  final bool first;
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: TpSpace.sm),
+        padding: EdgeInsets.only(
+          top: first ? 0 : TpSpace.xl,
+          bottom: TpSpace.sm,
+        ),
         child: Text(
           text,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: TpPalette.of(context).textSecondary,
-                fontWeight: FontWeight.w600,
-                height: 16 / 12,
-                letterSpacing: 0.2,
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: TpPalette.of(context).text,
+                fontWeight: FontWeight.w700,
               ),
         ),
       );
@@ -899,11 +886,14 @@ class _OperationChoice extends StatelessWidget {
 
 class _SelectedAssetSummary extends StatelessWidget {
   const _SelectedAssetSummary({
+    super.key,
     required this.label,
     required this.assetNo,
     required this.site,
   });
 
+  /// Read aloud with the card ("Asset"); the card itself shows only the
+  /// asset (bold) and the site (quiet) with a lock: they cannot change here.
   final String label;
   final String assetNo;
   final String site;
@@ -911,102 +901,59 @@ class _SelectedAssetSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
-    return TpCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: TpSpace.lg,
-        vertical: TpSpace.md,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(
-                Icons.directions_car_filled_outlined,
-                size: 20,
-                color: palette.primary,
-              ),
-              const SizedBox(width: TpSpace.sm),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: palette.textMuted,
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-              const Spacer(),
-              Icon(
-                Icons.lock_outline_rounded,
-                size: 17,
-                color: palette.textMuted,
-              ),
-            ],
-          ),
-          const SizedBox(height: TpSpace.sm),
-          if (assetNo.isNotEmpty)
-            Text(
-              assetNo,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: palette.text,
-                    fontWeight: FontWeight.w700,
-                    height: 22 / 16,
-                  ),
+    final TextTheme text = Theme.of(context).textTheme;
+    return Semantics(
+      label: label,
+      child: TpCard(
+        padding: const EdgeInsets.all(TpSpace.md),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              Icons.directions_car_filled_outlined,
+              size: TpSizing.iconLg,
+              color: palette.textSecondary,
             ),
-          if (site.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 2),
-            Text(
-              site,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: palette.textMuted,
-                    fontWeight: FontWeight.w600,
-                    height: 16 / 12,
-                    letterSpacing: 0.2,
-                  ),
+            const SizedBox(width: TpSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (assetNo.isNotEmpty)
+                    Text(
+                      assetNo,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodyLarge?.copyWith(
+                        color: palette.text,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
+                      ),
+                    ),
+                  if (assetNo.isNotEmpty && site.isNotEmpty)
+                    const SizedBox(height: TpSpace.xs),
+                  if (site.isNotEmpty)
+                    Text(
+                      site,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall?.copyWith(
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: TpSpace.sm),
+            Icon(
+              Icons.lock_outline_rounded,
+              size: TpSizing.iconMd,
+              color: palette.textSecondary,
             ),
           ],
-        ],
+        ),
       ),
     );
   }
-}
-
-class _LabeledInput extends StatelessWidget {
-  const _LabeledInput({
-    required this.label,
-    required this.hint,
-    required this.controller,
-    required this.keyName,
-    this.readOnly = false,
-  });
-
-  final String label;
-  final String hint;
-  final TextEditingController controller;
-  final String keyName;
-  final bool readOnly;
-
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          _FieldLabel(label),
-          TextField(
-            key: Key('reportIssue.$keyName'),
-            controller: controller,
-            readOnly: readOnly,
-            decoration: InputDecoration(
-              hintText: hint,
-              suffixIcon: readOnly
-                  ? const Icon(Icons.lock_outline_rounded, size: 18)
-                  : null,
-            ),
-          ),
-        ],
-      );
 }
 
 class _PhotoStrip extends StatelessWidget {

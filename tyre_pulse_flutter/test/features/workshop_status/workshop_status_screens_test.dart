@@ -111,7 +111,8 @@ void main() {
     expect(find.byKey(WorkshopStatusKeys.row('r2')), findsNothing);
     // Never updated by a person: flagged.
     expect(find.byKey(WorkshopStatusKeys.staleBadge('r1')), findsOneWidget);
-    expect(find.text('6 days down'), findsOneWidget);
+    // Stage and days down now share one plain line (layout pass).
+    expect(find.textContaining('6 days down'), findsOneWidget);
 
     await tester.tap(find.text('All'));
     await tester.pumpAndSettle();

@@ -215,7 +215,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the case headline is the reference and asset in headlineSmall',
+  testWidgets('the case headline is the reference and asset in titleLarge',
       (WidgetTester tester) async {
     await _pump(tester, AccidentCaseWorkspace.insurance);
     final Text headline =
@@ -226,7 +226,9 @@ void main() {
         find.byKey(const Key('accident.case.headline')),
       ),
     );
-    expect(headline.style?.fontSize, theme.textTheme.headlineSmall?.fontSize);
+    // The header is a card now (layout pass): its title uses the same
+    // titleLarge as the accident overview card's case number.
+    expect(headline.style?.fontSize, theme.textTheme.titleLarge?.fontSize);
     expect(headline.style?.fontWeight, FontWeight.w800);
   });
 }

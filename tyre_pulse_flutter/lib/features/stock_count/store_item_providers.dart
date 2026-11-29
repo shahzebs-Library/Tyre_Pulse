@@ -92,7 +92,9 @@ String stockFacesKey(Iterable<StockItem> items) {
 ///
 /// Kept for the session (not auto-disposed): reopening Stock Count must not
 /// re-read every photo and part number of a large register. Pull to refresh
-/// and any change saved on an item card invalidate it.
+/// and any change saved on an item card invalidate it, and sign-out
+/// (`afterSignOutProvider` in `main.dart`) drops it so the next account on
+/// the same phone never sees the previous person's cached photos.
 final stockItemFacesProvider =
     FutureProvider.family<Map<String, StockItemFace>, String>(
   (Ref ref, String key) {

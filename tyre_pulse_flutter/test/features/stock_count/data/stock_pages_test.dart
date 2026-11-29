@@ -80,4 +80,44 @@ void main() {
       throwsStateError,
     );
   });
+
+  test('a failure on a page after the short page does not fail the load',
+      () async {
+    // Pages start at 10, 20, 30, 40 in one batch; 20 is short, 30 fails.
+    final List<Map<String, dynamic>> all = await fetchStockPages(
+      (int from, int to) async {
+        if (from == 30) throw StateError('speculative page failed');
+        return from == 20 ? rows(4) : rows(10);
+      },
+      pageSize: 10,
+      parallel: 4,
+    );
+    expect(all, hasLength(24));
+  });
+
+  test('the first failure in page order is the one rethrown', () async {
+    await expectLater(
+      fetchStockPages(
+        (int from, int to) async {
+          if (from == 0) return rows(10);
+          if (from == 10) {
+            // Page order first, but it finishes LAST.
+            await Future<void>.delayed(const Duration(milliseconds: 30));
+            throw StateError('page-10');
+          }
+          if (from == 20) throw StateError('page-20');
+          return rows(10);
+        },
+        pageSize: 10,
+        parallel: 4,
+      ),
+      throwsA(
+        isA<StateError>().having(
+          (StateError e) => e.message,
+          'message',
+          'page-10',
+        ),
+      ),
+    );
+  });
 }

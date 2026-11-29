@@ -42,17 +42,35 @@ Future<List<Map<String, dynamic>>> fetchStockPages(
       for (int i = 0; i < parallel && from + i * pageSize < maxRows; i++)
         from + i * pageSize,
     ];
-    final List<List<Map<String, dynamic>>> pages =
-        await Future.wait(<Future<List<Map<String, dynamic>>>>[
-      for (final int s in starts) readPage(s, s + pageSize - 1),
+    // Settle every speculative page before reading any of them, then walk
+    // the results in page order. A page past the short (last) page carries
+    // nothing the list needs, so its failure must not fail a complete load;
+    // and when a needed page did fail, the error reported is the first one
+    // in page order, not whichever request happened to finish first.
+    final List<_SettledPage> pages = await Future.wait(<Future<_SettledPage>>[
+      for (final int s in starts)
+        readPage(s, s + pageSize - 1).then<_SettledPage>(
+          (List<Map<String, dynamic>> rows) => (rows: rows, error: null),
+          onError: (Object error, StackTrace stack) =>
+              (rows: null, error: (error, stack)),
+        ),
     ]);
-    for (final List<Map<String, dynamic>> page in pages) {
-      all.addAll(page);
-      if (page.length < pageSize) return all;
+    for (final _SettledPage page in pages) {
+      final (Object, StackTrace)? failure = page.error;
+      if (failure != null) Error.throwWithStackTrace(failure.$1, failure.$2);
+      final List<Map<String, dynamic>> rows = page.rows!;
+      all.addAll(rows);
+      if (rows.length < pageSize) return all;
     }
     from = starts.last + pageSize;
   }
 }
+
+/// One speculative page once it has settled: its rows, or why it failed.
+typedef _SettledPage = ({
+  List<Map<String, dynamic>>? rows,
+  (Object, StackTrace)? error,
+});
 
 abstract interface class StockCountRepository {
   Future<List<StockItem>> list({String? country});

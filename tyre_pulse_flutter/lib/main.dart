@@ -84,6 +84,8 @@ import 'package:tyre_pulse/features/search/'
     'global_search_screen_registrations.dart';
 import 'package:tyre_pulse/features/stock_count/'
     'stock_count_screen_registrations.dart';
+import 'package:tyre_pulse/features/stock_count/store_item_providers.dart'
+    show stockItemFacesProvider;
 import 'package:tyre_pulse/features/tasks/tasks_screen_registrations.dart';
 import 'package:tyre_pulse/features/tyre_exchange/'
     'tyre_exchange_screen_registrations.dart';
@@ -233,9 +235,14 @@ Future<void> main() async {
           (Ref ref) => ref.read(pushCoordinatorProvider).onSigningOut,
         ),
         // Wipe the signed-out person's offline work-assignment cache.
+        // Also drop the session-long stock photo/brand cache, so the next
+        // account on this phone never sees the previous person's items.
         afterSignOutProvider.overrideWith(
-          (Ref ref) =>
-              WorkforceAssignmentCache(ref.read(secureStoreProvider)).clear,
+          (Ref ref) => () async {
+            ref.invalidate(stockItemFacesProvider);
+            await WorkforceAssignmentCache(ref.read(secureStoreProvider))
+                .clear();
+          },
         ),
         // `accessStateProvider`'s own doc says it "must be overridden at the
         // composition root, once the repository that loads them exists" - it

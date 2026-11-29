@@ -174,7 +174,7 @@ class _InspectionApprovalSignaturePadState
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(TpRadius.md),
-              border: Border.all(color: palette.border),
+              border: Border.all(color: palette.controlBorder),
             ),
             child: ApprovalSignaturePreview(
               // Handles both stored shapes - a `<svg>` document (Expo pads)
@@ -206,7 +206,7 @@ class _InspectionApprovalSignaturePadState
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(TpRadius.md),
-            border: Border.all(color: palette.border),
+            border: Border.all(color: palette.controlBorder),
           ),
           child: Signature(
             controller: _controller,

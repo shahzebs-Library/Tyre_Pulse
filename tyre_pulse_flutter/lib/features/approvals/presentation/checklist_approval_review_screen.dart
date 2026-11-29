@@ -812,11 +812,6 @@ class _ApprovalSummaryDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final TpPalette palette = TpPalette.of(context);
-    final String? submitted = _formatDateTime(item.submittedAt);
-    final String? filledBy = (item.printedName?.trim().isNotEmpty ?? false)
-        ? item.printedName!.trim()
-        : null;
-    final bool operatorSigned = item.signatureData?.trim().isNotEmpty ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -842,43 +837,8 @@ class _ApprovalSummaryDetails extends StatelessWidget {
         const SizedBox(height: TpSpace.xs),
         if (item.site != null)
           _SummaryRow(icon: Icons.place_outlined, text: item.site!),
-        _SummaryRow(
-          icon: Icons.event_outlined,
-          text: submitted == null
-              ? l10n.valueUnavailable
-              : l10n.clMockSubmittedOn(submitted),
-        ),
-        _SummaryRow(
-          icon: Icons.person_outline_rounded,
-          text: l10n.clMockFilledBy(
-            filledBy == null
-                ? l10n.valueUnavailable
-                : TpDirection.isolateLtr(filledBy),
-          ),
-        ),
-        if (operatorSigned)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 24, top: 2),
-            child: Row(
-              children: <Widget>[
-                Flexible(
-                  child: Text(
-                    l10n.clMockOperatorSignatureCaptured,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(color: palette.textSecondary),
-                  ),
-                ),
-                const SizedBox(width: TpSpace.xs),
-                Icon(
-                  Icons.check_circle_outline_rounded,
-                  size: 16,
-                  color: palette.ok.base,
-                ),
-              ],
-            ),
-          ),
+        // Who filled it and when are on the progress ladder below, and the
+        // operator signature in the evidence strip: said once, there.
       ],
     );
   }

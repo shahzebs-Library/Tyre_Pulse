@@ -1062,7 +1062,10 @@ class _SummaryCard extends StatelessWidget {
                             fontWeight: FontWeight.w800,
                           ),
                     ),
-                    if (identity.isNotEmpty) ...<Widget>[
+                    // The app bar already names the asset and type; only
+                    // without an asset number does the bar fall back.
+                    if (identity.isNotEmpty &&
+                        (item.assetNo?.trim().isEmpty ?? true)) ...<Widget>[
                       const SizedBox(height: 2),
                       TpIdentifierText(
                         identity,

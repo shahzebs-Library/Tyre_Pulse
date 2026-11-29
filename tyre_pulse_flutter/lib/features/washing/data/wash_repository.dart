@@ -46,6 +46,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tyre_pulse/core/database/dao/queue_dao.dart'
     show QueuedMediaAttachment;
 import 'package:tyre_pulse/core/network/settle_all.dart';
+import 'package:tyre_pulse/core/network/supabase_error_mapper.dart'
+    show SupabaseFailure;
 import 'package:tyre_pulse/core/network/supabase_gateway.dart';
 import 'package:tyre_pulse/core/network/supabase_tables.dart';
 import 'package:tyre_pulse/core/sync/command_registry.dart';
@@ -71,6 +73,40 @@ const String _washBaseColumns = 'id,asset_no,vehicle_type,wash_date,wash_time,'
 /// that has not received that migration yet.
 const String _washVerificationColumns =
     ',verification_status,verified_by,verified_at,verification_note,next_wash_due';
+
+/// PostgREST codes for a column the server does not carry yet.
+const Set<String> _washMissingColumnCodes = <String>{
+  '42703', // undefined_column
+  'PGRST204', // column not in the schema cache
+};
+
+/// True only when the read was refused because a column does not exist on
+/// this database (a server without the verification migration). A missing
+/// TABLE, a permission refusal or a network failure is NOT this.
+bool isWashMissingColumn(Object error) {
+  final String? code = switch (error) {
+    SupabaseFailure(:final String? code) => code,
+    PostgrestException(:final String? code) => code,
+    _ => null,
+  };
+  return _washMissingColumnCodes.contains((code ?? '').trim().toUpperCase());
+}
+
+/// Runs [read] with the [full] column list and, only when that is refused
+/// for a missing column, once more with [base]. Every other failure is
+/// rethrown, so verification data is never silently dropped.
+Future<({String columns, T rows})> readWithWashColumnFallback<T>(
+  Future<T> Function(String columns) read, {
+  required String full,
+  required String base,
+}) async {
+  try {
+    return (columns: full, rows: await read(full));
+  } on Object catch (error) {
+    if (!isWashMissingColumn(error)) rethrow;
+    return (columns: base, rows: await read(base));
+  }
+}
 
 /// Roles allowed to verify a wash. Mirrors `wash_verifier_role()` in the
 /// migration above; the server re-checks every call.
@@ -227,16 +263,19 @@ final class SupabaseWashRepository
         );
 
     // The first page doubles as the column probe: when the verification
-    // columns are not on this database yet the read is refused, and it is
-    // asked again with the base columns. That saves the separate one-row
+    // columns are not on this database yet the read is refused as a missing
+    // column, and it is asked again with the base columns. Any other failure
+    // (offline, permission, timeout) is reported, never hidden behind a
+    // quieter read that drops the verification data. That saves the separate one-row
     // probe round trip the history used to pay on every open.
-    List<Map<String, dynamic>> first;
-    try {
-      first = await page(columns, 0, _washPageSize - 1);
-    } on Object {
-      columns = _washBaseColumns;
-      first = await page(columns, 0, _washPageSize - 1);
-    }
+    final ({String columns, List<Map<String, dynamic>> rows}) probe =
+        await readWithWashColumnFallback<List<Map<String, dynamic>>>(
+      (String select) => page(select, 0, _washPageSize - 1),
+      full: columns,
+      base: _washBaseColumns,
+    );
+    columns = probe.columns;
+    final List<Map<String, dynamic>> first = probe.rows;
 
     // Fetch complete history; never derive due status or staff totals from a
     // silent 200-row cap. Bound runaway history explicitly. Pages are the

@@ -232,10 +232,14 @@ Future<void> main() async {
         beforeSignOutProvider.overrideWith(
           (Ref ref) => ref.read(pushCoordinatorProvider).onSigningOut,
         ),
-        // Wipe the signed-out person's offline work-assignment cache.
+        // Wipe the signed-out person's offline work-assignment cache and
+        // forget the signed photo links minted for them.
         afterSignOutProvider.overrideWith(
-          (Ref ref) =>
-              WorkforceAssignmentCache(ref.read(secureStoreProvider)).clear,
+          (Ref ref) => () async {
+            ref.invalidate(privateStorageImageUrlProvider);
+            await WorkforceAssignmentCache(ref.read(secureStoreProvider))
+                .clear();
+          },
         ),
         // `accessStateProvider`'s own doc says it "must be overridden at the
         // composition root, once the repository that loads them exists" - it

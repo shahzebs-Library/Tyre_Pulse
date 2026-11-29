@@ -74,6 +74,43 @@ void main() {
     expect(attempts, 2);
   });
 
+  test(
+      'invalidating the family (as sign-out does) drops kept links, so '
+      'the next person mints their own', () async {
+    int signed = 0;
+    final ProviderContainer container = ProviderContainer(
+      overrides: [
+        privateStorageReferenceResolverProvider.overrideWithValue(
+          PrivateStorageReferenceResolver(
+            (String bucket, String path, int expiresIn) async =>
+                'https://signed.test/$path?n=${++signed}',
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    Future<String> open() async {
+      final ProviderSubscription<AsyncValue<String>> view = container.listen(
+        privateStorageImageUrlProvider(reference),
+        (_, __) {},
+      );
+      final String url = await container
+          .read(privateStorageImageUrlProvider(reference).future);
+      view.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      return url;
+    }
+
+    final String first = await open();
+    container.invalidate(privateStorageImageUrlProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final String second = await open();
+
+    expect(signed, 2);
+    expect(second, isNot(first));
+  });
+
   test('the reuse window ends before the link itself expires', () {
     expect(
       privateStorageImageUrlReuse.inSeconds,

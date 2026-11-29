@@ -45,9 +45,10 @@ final Provider<PrivateStorageReferenceResolver>
   ),
 );
 
-/// How long a minted photo link is reused after the last screen showing it
-/// closes: one minute short of the link's own lifetime, so a reused link is
-/// never handed out after it has expired.
+/// How long a minted photo link is kept, counted from the moment it was
+/// minted (not from when the last screen showing it closed): one minute
+/// short of the link's own lifetime, so a kept link is never handed out
+/// after it has expired.
 const Duration privateStorageImageUrlReuse =
     Duration(seconds: privateStorageSignedUrlTtlSeconds - 60);
 
@@ -58,6 +59,10 @@ const Duration privateStorageImageUrlReuse =
 /// asked the server for a NEW link, and a new link is a new image to the
 /// app's image cache, so the same photo was signed and downloaded again
 /// each time. A failed signing is not kept: the next view asks again.
+///
+/// Signed links belong to the person who minted them: sign-out invalidates
+/// the whole family (`afterSignOutProvider` in `main.dart`), so the next
+/// account on the same phone never reuses them.
 final privateStorageImageUrlProvider =
     FutureProvider.autoDispose.family<String, String>(
   (ref, reference) async {

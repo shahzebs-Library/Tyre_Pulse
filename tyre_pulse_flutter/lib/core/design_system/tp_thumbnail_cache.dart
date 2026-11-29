@@ -8,24 +8,36 @@
 /// actually needs, so a screen of thumbnails opens and scrolls without the
 /// stall.
 ///
-/// The width is the LONGER side of the tile in physical pixels. With
-/// `BoxFit.cover` the decoded width then always covers the tile for a
-/// portrait or square photo, and a landscape photo in a square tile, so no
-/// thumbnail looks softer than before on the phone it is shown on.
+/// Only the width is bounded, so the decoder keeps the photo's own aspect
+/// ratio. For `BoxFit.cover` the decoded image must cover the tile on BOTH
+/// axes. A portrait photo is covered when its width covers the tile width; a
+/// landscape photo decodes shorter than it is wide, so its HEIGHT is the side
+/// that runs short. The width is therefore the larger of the tile width and
+/// the tile height times [tpThumbnailMaxLandscapeAspect] (16:9, the widest
+/// photo a phone camera takes), in physical pixels. A 4:3 or 16:9 landscape
+/// photo in a square tile then still fills it without upscaling; only a
+/// panorama wider than 16:9 would decode slightly short.
 library;
 
 import 'package:flutter/widgets.dart';
 
+/// The widest landscape aspect ratio a decoded thumbnail is sized to cover.
+const double tpThumbnailMaxLandscapeAspect = 16 / 9;
+
 /// Physical-pixel decode width for a thumbnail of [width] x [height]
-/// logical pixels, or null when the size is not known (unbounded layout),
-/// in which case the image is decoded as before.
+/// logical pixels ([height] defaults to [width], a square tile), or null
+/// when the size is not known (unbounded layout), in which case the image is
+/// decoded as before.
 int? tpThumbnailCacheWidth(
   BuildContext context,
   double width, [
   double? height,
 ]) {
-  final double side = height == null || height < width ? width : height;
-  if (!side.isFinite || side <= 0) return null;
+  final double h = height ?? width;
+  final double coverWidth = width > h * tpThumbnailMaxLandscapeAspect
+      ? width
+      : h * tpThumbnailMaxLandscapeAspect;
+  if (!coverWidth.isFinite || coverWidth <= 0) return null;
   final double ratio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
-  return (side * ratio).ceil();
+  return (coverWidth * ratio).ceil();
 }

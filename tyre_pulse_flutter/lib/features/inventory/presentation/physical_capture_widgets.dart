@@ -3,9 +3,8 @@
 /// matched-item card, a big quantity stepper, a condition chip grid and the
 /// labelled photo-evidence slots.
 ///
-/// Colour comes only from [TpPalette]: `primary` is the safety yellow on the
-/// night-shift (dark) theme and fleet green on daylight, so the mockup's
-/// yellow accent appears where the mockup shows it without a second palette.
+/// Colour comes only from [TpPalette]: `primary` is fleet green in light and
+/// dark, the same as every other screen.
 library;
 
 import 'dart:async';

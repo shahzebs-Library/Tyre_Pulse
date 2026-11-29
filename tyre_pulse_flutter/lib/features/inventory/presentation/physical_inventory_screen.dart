@@ -24,7 +24,6 @@ import 'package:tyre_pulse/features/inventory/domain/physical_capture.dart';
 import 'package:tyre_pulse/features/inventory/inventory_providers.dart';
 import 'package:tyre_pulse/features/inventory/physical_inventory_providers.dart';
 import 'package:tyre_pulse/features/inventory/presentation/inventory_copy.dart';
-import 'package:tyre_pulse/features/inventory/presentation/inventory_theme.dart';
 import 'package:tyre_pulse/features/inventory/presentation/inventory_widgets.dart';
 import 'package:tyre_pulse/features/inventory/presentation/physical_capture_widgets.dart';
 
@@ -493,8 +492,6 @@ class _PhysicalInventoryScreenState
               ),
               if (_bin != null) ...<Widget>[
                 const SizedBox(height: TpSpace.md),
-                // Material button, not TpButton.secondary: that one inks its
-                // label with the accent, which is yellow here.
                 OutlinedButton.icon(
                   key: const Key('pi.clearBin'),
                   style: OutlinedButton.styleFrom(
@@ -513,19 +510,12 @@ class _PhysicalInventoryScreenState
         ),
       );
 
-  /// The context under the scoped inventory theme, so a bottom sheet opened
-  /// from this screen captures the same yellow accent.
+  /// The screen's context, so a bottom sheet opened from it reads the same
+  /// theme.
   BuildContext? _themedContext;
 
   @override
-  Widget build(BuildContext context) {
-    // Owner mockup: the same safety-yellow accent in light and dark, scoped
-    // to this screen only (the rest of the light app stays fleet green).
-    return Theme(
-      data: inventoryThemeFor(Theme.of(context).brightness),
-      child: Builder(builder: _buildScreen),
-    );
-  }
+  Widget build(BuildContext context) => _buildScreen(context);
 
   Widget _buildScreen(BuildContext context) {
     _themedContext = context;

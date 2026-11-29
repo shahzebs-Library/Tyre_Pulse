@@ -491,7 +491,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               decoration: BoxDecoration(
                 // Fresh mint: the band fades from a soft mint into the page,
                 // so the top of Home has no hard edge. Dark keeps a neutral
-                // surface fade; its soft primary is the night-shift yellow.
+                // surface fade; its soft primary is the night-shift green.
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,

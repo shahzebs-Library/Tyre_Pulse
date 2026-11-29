@@ -11,8 +11,8 @@
 ///
 /// The neutral/status scale remains aligned with the production field app.
 /// The interaction accents match the approved Tyre Pulse mobile family:
-/// fleet green on daylight surfaces and safety yellow on night-shift
-/// surfaces.
+/// fleet green on daylight surfaces and a brighter green (dark ink on fills)
+/// on night-shift surfaces. Yellow is a brand mark only, never an accent.
 library;
 
 import 'package:flutter/material.dart';
@@ -108,7 +108,7 @@ class TpPalette {
     textSecondary: Color(0xFF2F3A45),
     textMuted: Color(0xFF5A6470),
     textInverse: Color(0xFFFFFFFF),
-    primary: Color(0xFF0B8A4C),
+    primary: Color(0xFF0A7F46),
     primaryDark: Color(0xFF096B3C),
     primarySoft: Color(0xFFE3F4EA),
     onPrimary: Color(0xFFFFFFFF),
@@ -236,14 +236,14 @@ class TpPalette {
     textSecondary: Color(0xFFCDD2D9),
     textMuted: Color(0xFF9CA4AF),
     textInverse: Color(0xFF15181C),
-    primary: Color(0xFFFFD400),
-    primaryDark: Color(0xFFEAB308),
-    primarySoft: Color(0xFF332A00),
-    onPrimary: Color(0xFF181200),
+    primary: Color(0xFF22C55E),
+    primaryDark: Color(0xFF16A34A),
+    primarySoft: Color(0xFF14301F),
+    onPrimary: Color(0xFF04140A),
     border: Color(0xFF343A42),
     borderStrong: Color(0xFF454C55),
     controlBorder: Color(0xFF7D8692),
-    focus: Color(0xFFFFD400),
+    focus: Color(0xFF4ADE80),
     overlay: Color(0xB30B0D10),
     ok: TpStatusColors(
       base: Color(0xFF22C55E),

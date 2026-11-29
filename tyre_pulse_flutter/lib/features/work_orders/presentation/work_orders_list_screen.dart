@@ -438,7 +438,7 @@ class _WorkOrderRow extends StatelessWidget {
                     key: WorkOrdersListScreenKeys.advance(item.id),
                     label: next == kWorkOrderStatusInProgress
                         ? l10n.workOrderAdvanceToInProgress
-                        : l10n.workOrderAdvanceToCompleted,
+                        : l10n.workOrderMarkComplete,
                     isBusy: isAdvancing,
                     onPressed: onAdvance,
                   ),

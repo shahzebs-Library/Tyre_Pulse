@@ -2308,6 +2308,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get workOrderAdvanceToCompleted => 'مکمل';
 
   @override
+  String get workOrderMarkComplete => 'مکمل نشان زد کریں';
+
+  @override
   String get workOrderStatusQueuedMessage =>
       'حالت کی تازہ کاری محفوظ ہو گئی۔ یہ خودکار طور پر مطابقت پذیر ہو جائے گی۔';
 

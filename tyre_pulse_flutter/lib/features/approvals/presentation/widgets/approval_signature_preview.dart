@@ -44,6 +44,9 @@ class ApprovalSignaturePreview extends StatelessWidget {
               errorBuilder: (context, error, stackTrace) => fallback,
             );
     }
+    // No signature: the one-line note, not a tall empty box that reads as a
+    // signature pad to someone who may not sign.
+    if (identical(preview, fallback)) return fallback;
     return height == null ? preview : SizedBox(height: height, child: preview);
   }
 }

@@ -2304,6 +2304,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get workOrderAdvanceToCompleted => 'مكتمل';
 
   @override
+  String get workOrderMarkComplete => 'تحديد كمكتمل';
+
+  @override
   String get workOrderStatusQueuedMessage =>
       'تم حفظ تحديث الحالة. ستتم مزامنته تلقائيًا.';
 

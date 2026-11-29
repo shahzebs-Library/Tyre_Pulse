@@ -70,7 +70,10 @@ class ApprovalDecisionBar extends StatelessWidget {
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
-    final bool fits = painter.width + _buttonChrome <= width;
+    // A margin for glyph shaping (Arabic/Urdu run wider than the painter's
+    // estimate on device): a label that only just fits was cut on a phone
+    // ("Approve and ..."), so such a pair stacks instead.
+    final bool fits = painter.width * 1.08 + _buttonChrome + 8 <= width;
     painter.dispose();
     return fits;
   }

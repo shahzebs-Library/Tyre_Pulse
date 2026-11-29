@@ -506,7 +506,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               child: _Band(
                 color: Colors.transparent,
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 12, 18),
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 12, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
@@ -569,7 +569,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             _Band(
               color: palette.background,
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+              // Tight to the start band above: the gap there read as an empty hole.
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
@@ -1540,9 +1541,11 @@ class _HeaderIconButton extends StatelessWidget {
                 children: <Widget>[
                   TpIcon(icon, size: 24, color: palette.text),
                   if (badge != null)
+                    // Inside the button's own corner, so the count is
+                    // never cut by the screen edge or the header row.
                     PositionedDirectional(
-                      top: -6,
-                      end: -6,
+                      top: 3,
+                      end: 3,
                       child: Container(
                         constraints: const BoxConstraints(minWidth: 18),
                         height: 18,
@@ -1558,9 +1561,11 @@ class _HeaderIconButton extends StatelessWidget {
                         ),
                         child: Text(
                           badge,
+                          // "99+" reads left to right in Arabic too.
+                          textDirection: TextDirection.ltr,
                           style: TextStyle(
                             color: palette.critical.onBase,
-                            fontSize: 9,
+                            fontSize: 10,
                             height: 1,
                             fontWeight: FontWeight.w900,
                           ),

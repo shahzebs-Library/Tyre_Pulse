@@ -672,6 +672,7 @@
   "workOrderPriorityCritical": "حرجة",
   "workOrderAdvanceToInProgress": "قيد التنفيذ",
   "workOrderAdvanceToCompleted": "مكتمل",
+  "workOrderMarkComplete": "تحديد كمكتمل",
   "workOrderStatusQueuedMessage": "تم حفظ تحديث الحالة. ستتم مزامنته تلقائيًا.",
   "workOrderDetailTitle": "أمر العمل",
   "workOrderNotFoundTitle": "أمر العمل غير موجود",

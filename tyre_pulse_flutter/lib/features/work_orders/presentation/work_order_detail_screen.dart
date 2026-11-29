@@ -177,7 +177,7 @@ class _WorkOrderDetailScreenState extends ConsumerState<WorkOrderDetailScreen> {
             key: WorkOrderDetailScreenKeys.bottomAction,
             label: next == kWorkOrderStatusInProgress
                 ? l10n.workOrderAdvanceToInProgress
-                : l10n.workOrderAdvanceToCompleted,
+                : l10n.workOrderMarkComplete,
             isBusy: _advancing,
             isFullWidth: true,
             onPressed: _advancing ? null : _advance,
@@ -479,10 +479,6 @@ class _DetailTab extends StatelessWidget {
             _FieldRow(
               label: l10n.workOrderFieldWorkOrderNo,
               value: item.workOrderNo,
-            ),
-            _FieldRow(
-              label: l10n.workOrderFieldWorkType,
-              value: workOrderWorkTypeLabel(l10n, item.workType),
             ),
             _FieldRow(label: l10n.workOrderFieldCountry, value: item.country),
           ],

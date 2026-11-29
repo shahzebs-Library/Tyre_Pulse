@@ -2295,6 +2295,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workOrderAdvanceToCompleted => 'Completed';
 
   @override
+  String get workOrderMarkComplete => 'Mark complete';
+
+  @override
   String get workOrderStatusQueuedMessage =>
       'Status update saved. It will sync automatically.';
 

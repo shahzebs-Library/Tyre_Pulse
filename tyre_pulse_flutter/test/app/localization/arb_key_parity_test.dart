@@ -731,12 +731,14 @@ void main() {
     // per-area picker (washView*, washArea*, washWaterless, washVehicle*),
     // the bay / odometer inputs, the In Progress / Completed choice and the
     // washing checklist form strings.
-    // 3037 + 1 = 3038: stockBrandCopyCatalog, the brand picker and genuine
+    // 3038 + 1 = 3039: workOrderMarkComplete (the advance button says the
+    // action, "Mark complete", not the status). Earlier: 3037 + 1 = 3038:
+    // stockBrandCopyCatalog, the brand picker and genuine
     // marks on Stock Count (one catalog key).
-    test('en, ar and ur each carry exactly 3038 translatable keys today', () {
-      expect(_translatableKeys(en).length, 3038);
-      expect(_translatableKeys(ar).length, 3038);
-      expect(_translatableKeys(ur).length, 3038);
+    test('en, ar and ur each carry exactly 3039 translatable keys today', () {
+      expect(_translatableKeys(en).length, 3039);
+      expect(_translatableKeys(ar).length, 3039);
+      expect(_translatableKeys(ur).length, 3039);
     });
   });
 

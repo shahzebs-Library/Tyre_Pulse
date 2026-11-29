@@ -672,6 +672,7 @@
   "workOrderPriorityCritical": "نازک",
   "workOrderAdvanceToInProgress": "جاری ہے",
   "workOrderAdvanceToCompleted": "مکمل",
+  "workOrderMarkComplete": "مکمل نشان زد کریں",
   "workOrderStatusQueuedMessage": "حالت کی تازہ کاری محفوظ ہو گئی۔ یہ خودکار طور پر مطابقت پذیر ہو جائے گی۔",
   "workOrderDetailTitle": "ورک آرڈر",
   "workOrderNotFoundTitle": "ورک آرڈر نہیں ملا",

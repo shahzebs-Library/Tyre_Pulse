@@ -4132,6 +4132,12 @@ abstract class AppLocalizations {
   /// **'Completed'**
   String get workOrderAdvanceToCompleted;
 
+  /// Button that moves an in-progress work order to Completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark complete'**
+  String get workOrderMarkComplete;
+
   /// No description provided for @workOrderStatusQueuedMessage.
   ///
   /// In en, this message translates to:

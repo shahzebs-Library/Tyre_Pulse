@@ -1800,6 +1800,10 @@
   },
   "workOrderAdvanceToCompleted": "Completed",
   "@workOrderAdvanceToCompleted": {},
+  "workOrderMarkComplete": "Mark complete",
+  "@workOrderMarkComplete": {
+    "description": "Button that moves an in-progress work order to Completed."
+  },
   "workOrderStatusQueuedMessage": "Status update saved. It will sync automatically.",
   "@workOrderStatusQueuedMessage": {},
   "workOrderDetailTitle": "Work order",

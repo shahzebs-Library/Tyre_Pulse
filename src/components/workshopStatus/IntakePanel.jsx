@@ -23,13 +23,15 @@ import { toUserMessage } from '../../lib/safeError'
 import { getCurrentUserId } from '../../lib/api/workshopStatusNotifications'
 import {
   listIntake, confirmIntake, returnIntake, setIntakeOutcome, releaseIntake, setIntakeJobCard,
-  listRoster, listRosterCandidates, saveRosterEntry, listAnomalies, listIntakeSheets, registerIntakeSheet,
+  listRoster, listRosterCandidates, saveRosterEntry, listAnomalies, listIntakeSheets, registerIntakeSheet, listRegisterSites, lookupOpenItems,
 } from '../../lib/api/workshopIntake'
 import {
-  groupIntake, mergePolled, cursorOf, canConfirm, reasonOk, assetKey,
+  groupIntake, mergePolled, cursorOf, canConfirm, reasonOk, assetKey, profileSites, rosterProblem,
   JOB_OUTCOMES, RELEASE_DISPOSITIONS, SHIFTS,
 } from '../../lib/workshopStatus/intake'
 import IntakeSheetGrid from './IntakeSheetGrid'
+import PersonPicker from './PersonPicker'
+import SiteMultiPicker from './SiteMultiPicker'
 import './workshopStatus.css'
 import './activeVehicles.css'
 import './intake.css'
@@ -297,7 +299,21 @@ function ListView({ groups, permissions, loading, k, onDone }) {
   const [form, setForm] = useState({})
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const open = (kind, r) => { setAct({ kind, r }); setForm({ outcome: r.job_outcome || 'rescheduled', reason: '', date: r.rescheduled_for || '', disposition: 'repair_completed', job: '' }); setErr('') }
+  const [jobOpts, setJobOpts] = useState({ state: 'idle', list: [] })
+  const open = (kind, r) => {
+    setAct({ kind, r }); setForm({ outcome: r.job_outcome || 'rescheduled', reason: '', date: r.rescheduled_for || '', disposition: 'repair_completed', job: '' }); setErr('')
+    if (kind === 'job') {
+      // The job card is chosen from the vehicle's open work orders, not typed.
+      setJobOpts({ state: 'loading', list: [] })
+      lookupOpenItems({ country: r.country, assets: [r.asset_no] })
+        .then(({ items }) => {
+          const list = (items.get(assetKey(r.asset_no)) || []).filter((x) => x.source === 'work_order' && x.job_card_ref)
+          setJobOpts({ state: 'ready', list })
+          if (list.length) setForm((f) => ({ ...f, job: list[0].job_card_ref }))
+        })
+        .catch(() => setJobOpts({ state: 'error', list: [] }))
+    }
+  }
   const submit = async () => {
     setBusy(true); setErr('')
     try {
@@ -372,9 +388,19 @@ function ListView({ groups, permissions, loading, k, onDone }) {
           </label>
         )}
         {act?.kind === 'job' ? (
-          <label className="wks-intake-field">{k('jobCard')}
-            <input value={form.job} onChange={(e) => setForm({ ...form, job: e.target.value })} />
-          </label>
+          jobOpts.state === 'loading' ? <div className="wks-state" role="status"><Loader2 size={16} className="wks-spin" aria-hidden="true" /> {k('loading')}</div>
+            : jobOpts.list.length ? (
+              <label className="wks-intake-field">{k('jobCard')}
+                <select value={form.job} onChange={(e) => setForm({ ...form, job: e.target.value })}>
+                  {jobOpts.list.map((o) => <option key={o.id} value={o.job_card_ref}>{o.job_card_ref}{o.complaint ? ` . ${o.complaint}` : ''}</option>)}
+                </select>
+              </label>
+            ) : (
+              <label className="wks-intake-field">{k('jobCard')}
+                <input value={form.job} onChange={(e) => setForm({ ...form, job: e.target.value })} />
+                <span className="wks-intake-note">{k(jobOpts.state === 'error' ? 'list.jobCardLookupFailed' : 'list.noOpenJobCard')}</span>
+              </label>
+            )
         ) : act && (
           <label className="wks-intake-field">{k('reason')}
             <textarea rows={3} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
@@ -388,39 +414,72 @@ function ListView({ groups, permissions, loading, k, onDone }) {
 function RosterView({ country, k }) {
   const [rows, setRows] = useState([])
   const [people, setPeople] = useState([])
+  const [sites, setSites] = useState([])
   const [state, setState] = useState('loading')
   const [err, setErr] = useState('')
-  const [form, setForm] = useState({ site: '', user_id: '', shift_name: 'day', role: 'primary' })
+  const [msg, setMsg] = useState('')
+  const [form, setForm] = useState({ sites: [], user_id: '', shift_name: 'day', role: 'primary' })
   const [busy, setBusy] = useState(false)
   const load = useCallback(async () => {
     setState('loading'); setErr('')
     try {
-      const [r, p] = await Promise.all([listRoster({ country }), listRosterCandidates().catch(() => [])])
-      setRows(r); setPeople(p); setState('ready')
+      const [r, p, s] = await Promise.all([listRoster({ country }), listRosterCandidates().catch(() => []), listRegisterSites({ country })])
+      setRows(r); setPeople(p); setSites(s); setState('ready')
     } catch (e) { setErr(toUserMessage(e, k('roster.loadError'))); setState('error') }
   }, [country, k])
-  useEffect(() => { load() }, [load])
-  const save = async (row) => {
-    setBusy(true); setErr('')
-    try { await saveRosterEntry(row); await load(); setForm((f) => ({ ...f, user_id: '' })) } catch (e) { setErr(toUserMessage(e, k('roster.saveError'))) } finally { setBusy(false) }
+  useEffect(() => { if (country) load() }, [load, country])
+  const registerNames = useMemo(() => sites.map((s) => s.name), [sites])
+  const person = useMemo(() => people.find((p) => p.id === form.user_id) || null, [people, form.user_id])
+  const fromProfile = useMemo(() => (person ? profileSites(person, registerNames) : null), [person, registerNames])
+  // A chosen person's sites come from their profile; the picker then adjusts them.
+  const choosePerson = (id) => {
+    const p = people.find((x) => x.id === id)
+    const ps = p ? profileSites(p, registerNames) : { sites: [] }
+    setForm((f) => ({ ...f, user_id: id, sites: ps.sites }))
   }
-  const bySite = useMemo(() => {
-    const m = new Map()
-    for (const r of rows) { const key = `${r.country}|${r.site}`; if (!m.has(key)) m.set(key, []); m.get(key).push(r) }
-    return [...m.entries()]
-  }, [rows])
+  const problem = rosterProblem({ userId: form.user_id, sites: form.sites }, { people, registerNames })
+  const saveAll = async () => {
+    if (problem) { setErr(k(`roster.problem.${problem}`)); return }
+    setBusy(true); setErr(''); setMsg('')
+    const failed = []
+    for (const site of form.sites) {
+      try { await saveRosterEntry({ country, site, user_id: form.user_id, shift_name: form.shift_name, role: form.role }) } catch (e) { failed.push(`${site}: ${toUserMessage(e, k('roster.saveError'))}`) }
+    }
+    await load()
+    if (failed.length) setErr(failed.join(' | '))
+    else { setMsg(k('roster.saved', { n: form.sites.length })); setForm((f) => ({ ...f, user_id: '', sites: [] })) }
+    setBusy(false)
+  }
+  const remove = async (r) => {
+    setBusy(true); setErr('')
+    try { await saveRosterEntry({ ...r, active: false }); await load() } catch (e) { setErr(toUserMessage(e, k('roster.saveError'))) } finally { setBusy(false) }
+  }
+  const noSite = useMemo(() => people.filter((p) => { const ps = profileSites(p, registerNames); return !ps.all && !ps.sites.length }).length, [people, registerNames])
+  const noEmp = useMemo(() => people.filter((p) => !p.employee_id).length, [people])
   if (!country) return <div className="wks-banner warn" role="status"><AlertTriangle size={17} aria-hidden="true" /><p>{k('sheet.pickCountry')}</p></div>
   return (
     <>
       <p className="wks-muted"><Users size={14} aria-hidden="true" /> {k('roster.lead', { day: `${SHIFTS.day.start}-${SHIFTS.day.end}`, night: `${SHIFTS.night.start}-${SHIFTS.night.end}` })}</p>
-      <form className="wks-intake-roster-form" onSubmit={(e) => { e.preventDefault(); save({ ...form, country, site: form.site.trim() }) }}>
-        <label className="wks-intake-field">{k('roster.site')}<input value={form.site} onChange={(e) => setForm({ ...form, site: e.target.value })} required /></label>
-        <label className="wks-intake-field">{k('roster.person')}
-          <select value={form.user_id} onChange={(e) => setForm({ ...form, user_id: e.target.value })} required>
-            <option value="">{k('roster.choose')}</option>
-            {people.map((p) => <option key={p.id} value={p.id}>{p.name}{p.role ? ` (${p.role})` : ''}</option>)}
-          </select>
-        </label>
+      <form className="wks-intake-roster-form" onSubmit={(e) => { e.preventDefault(); saveAll() }}>
+        <PersonPicker label={k('roster.person')} people={people} value={form.user_id} onChange={choosePerson} k={k} disabled={busy} />
+        <div className="wks-roster-sites">
+          <SiteMultiPicker
+            label={k('roster.sites')}
+            sites={sites}
+            value={form.sites}
+            onChange={(v) => setForm((f) => ({ ...f, sites: v }))}
+            k={k}
+            disabled={busy || !form.user_id}
+          />
+          {fromProfile && (
+            <span className="wks-intake-note">
+              {fromProfile.all ? k('roster.profileAll')
+                : fromProfile.sites.length ? k('roster.profileSites', { list: fromProfile.sites.join(', ') })
+                  : k('roster.profileNone')}
+              {fromProfile.unknown.length > 0 && ` ${k('roster.profileUnknown', { list: fromProfile.unknown.join(', ') })}`}
+            </span>
+          )}
+        </div>
         <label className="wks-intake-field">{k('roster.shift')}
           <select value={form.shift_name} onChange={(e) => setForm({ ...form, shift_name: e.target.value })}>
             {Object.keys(SHIFTS).map((s) => <option key={s} value={s}>{k(`roster.shifts.${s}`)}</option>)}
@@ -431,29 +490,35 @@ function RosterView({ country, k }) {
             <option value="primary">{k('roster.primary')}</option><option value="backup">{k('roster.backup')}</option>
           </select>
         </label>
-        <button type="submit" className="cc-btn wks-tap" disabled={busy || !form.site.trim() || !form.user_id}>{busy && <Loader2 size={14} className="wks-spin" aria-hidden="true" />} {k('roster.add')}</button>
+        <button type="submit" className="cc-btn wks-tap" disabled={busy || Boolean(problem)}>{busy && <Loader2 size={14} className="wks-spin" aria-hidden="true" />} {k('roster.add', { n: form.sites.length })}</button>
       </form>
+      {state === 'ready' && (noSite > 0 || noEmp > 0) && (
+        <p className="wks-intake-warn" role="status">{k('roster.dataGaps', { site: noSite, emp: noEmp })}</p>
+      )}
+      {msg && <div className="wks-banner ok" role="status"><CheckCircle2 size={17} aria-hidden="true" className="wks-ico-good" /><p>{msg}</p></div>}
       {err && <div className="wks-banner bad" role="alert"><AlertTriangle size={17} aria-hidden="true" /><p>{err}</p></div>}
       {state === 'loading' ? <div className="cc-skel" style={{ height: 80 }} role="status" aria-label={k('loading')} />
-        : !rows.length ? <div className="wks-empty"><h2 className="wks-h">{k('roster.emptyTitle')}</h2><p className="wks-muted">{k('roster.emptyBody')}</p></div>
-          : (
-            <div className="wks-av-table-wrap">
-              <table className="wks-av-table" aria-label={k('views.roster')}>
-                <thead><tr><th scope="col">{k('roster.site')}</th><th scope="col">{k('roster.shift')}</th><th scope="col">{k('roster.person')}</th><th scope="col">{k('roster.role')}</th><th scope="col"><span className="wks-sr">{k('actions')}</span></th></tr></thead>
-                <tbody>
-                  {bySite.flatMap(([, list]) => list.map((r) => (
-                    <tr key={r.id}>
-                      <th scope="row">{r.site}</th>
-                      <td>{k(`roster.shifts.${r.shift_name}`)} <span className="wks-muted">{r.shift_start ? `${r.shift_start.slice(0, 5)}-${(r.shift_end || '').slice(0, 5)}` : ''}</span></td>
-                      <td>{r.name || k('unknownPerson')}</td>
-                      <td>{k(`roster.${r.role}`)}</td>
-                      <td><button type="button" className="cc-btn-ghost wks-tap" disabled={busy} onClick={() => save({ ...r, active: false })}>{k('roster.remove')}</button></td>
-                    </tr>
-                  )))}
-                </tbody>
-              </table>
-            </div>
-          )}
+        : state === 'error' ? <button type="button" className="cc-btn-ghost wks-tap" onClick={load}><RotateCcw size={14} aria-hidden="true" /> {k('retry')}</button>
+          : !rows.length ? <div className="wks-empty"><h2 className="wks-h">{k('roster.emptyTitle')}</h2><p className="wks-muted">{k('roster.emptyBody')}</p></div>
+            : (
+              <div className="wks-av-table-wrap">
+                <table className="wks-av-table" aria-label={k('views.roster')}>
+                  <thead><tr><th scope="col">{k('roster.site')}</th><th scope="col">{k('roster.shift')}</th><th scope="col">{k('roster.person')}</th><th scope="col">{k('roster.empCode')}</th><th scope="col">{k('roster.role')}</th><th scope="col"><span className="wks-sr">{k('actions')}</span></th></tr></thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.id}>
+                        <th scope="row">{r.site}</th>
+                        <td>{k(`roster.shifts.${r.shift_name}`)} <span className="wks-muted">{r.shift_start ? `${r.shift_start.slice(0, 5)}-${(r.shift_end || '').slice(0, 5)}` : ''}</span></td>
+                        <td>{r.name || k('unknownPerson')}</td>
+                        <td><bdi dir="ltr" className="wks-mono">{r.employee_id || k('roster.noEmpCode')}</bdi></td>
+                        <td>{k(`roster.${r.role}`)}</td>
+                        <td><button type="button" className="cc-btn-ghost wks-tap" disabled={busy} onClick={() => remove(r)}>{k('roster.remove')}</button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
     </>
   )
 }
@@ -497,6 +562,8 @@ function SheetsView({ country, k }) {
   const [name, setName] = useState('')
   const [site, setSite] = useState('')
   const [made, setMade] = useState('')
+  const [siteList, setSiteList] = useState([])
+  useEffect(() => { if (country) listRegisterSites({ country }).then(setSiteList).catch(() => setSiteList([])) }, [country])
   const load = useCallback(async () => {
     setState('loading')
     try { setRows(await listIntakeSheets()); setState('ready') } catch (e) { setErr(toUserMessage(e, k('sheets.loadError'))); setState('error') }
@@ -513,7 +580,12 @@ function SheetsView({ country, k }) {
       {country && (
         <form className="wks-intake-roster-form" onSubmit={add}>
           <label className="wks-intake-field">{k('sheets.name')}<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
-          <label className="wks-intake-field">{k('sheets.defaultSite')}<input value={site} onChange={(e) => setSite(e.target.value)} /></label>
+          <label className="wks-intake-field">{k('sheets.defaultSite')}
+            <select value={site} onChange={(e) => setSite(e.target.value)}>
+              <option value="">{k('sheets.noDefaultSite')}</option>
+              {siteList.map((x) => <option key={x.id} value={x.name}>{x.name}</option>)}
+            </select>
+          </label>
           <button type="submit" className="cc-btn wks-tap" disabled={!name.trim()}>{k('sheets.register')}</button>
         </form>
       )}

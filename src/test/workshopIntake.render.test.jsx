@@ -19,6 +19,8 @@ const api = vi.hoisted(() => ({
   setIntakeJobCard: vi.fn(), listRoster: vi.fn(async () => []), listRosterCandidates: vi.fn(async () => []),
   saveRosterEntry: vi.fn(), listAnomalies: vi.fn(async () => []), listIntakeSheets: vi.fn(async () => []),
   registerIntakeSheet: vi.fn(), lookupFleet: vi.fn(async () => new Map()), upsertIntakeRows: vi.fn(),
+  listRegisterSites: vi.fn(async () => []), lookupOpenItems: vi.fn(async () => ({ items: new Map(), unavailable: [] })),
+  listFleetGaps: vi.fn(async () => ({ rows: [], truncated: false })),
 }))
 vi.mock('../lib/api/workshopIntake', () => api)
 
@@ -83,5 +85,39 @@ describe('IntakePanel waiting view', () => {
   it('denies without permission', () => {
     render(<IntakePanel permissions={{}} permState="ready" />)
     expect(screen.getByText(intakeEn.deniedTitle)).toBeTruthy()
+  })
+})
+
+describe('IntakePanel sheet: only the asset code is typed', () => {
+  it('fills plate, site and the open item, shows the source and sends a valid payload', async () => {
+    window.localStorage.clear()
+    api.listRegisterSites.mockResolvedValue([{ id: 's1', name: 'DIRIYAH-G2' }, { id: 's2', name: 'NHC' }])
+    api.lookupFleet.mockResolvedValue(new Map([['TM410', { id: 'f1', asset_no: 'TM410', registration_no: '', vehicle_type: 'TR-MIXER', make: 'Sany', site: 'DIRIYAH-G2' }]]))
+    api.lookupOpenItems.mockResolvedValue({ items: new Map([['TM410', [{ id: 'wo:w', source: 'work_order', ref: 'GCKR/JC/1819/1126', complaint: 'Mixer Accelerator cable', job_card_ref: 'GCKR/JC/1819/1126', work_type: 'Repair', priority: 'Medium', at: '2026-11-16' }]]]), unavailable: [] })
+    api.upsertIntakeRows.mockResolvedValue({ new: 1, updated: 0, unchanged: 0, already_listed: 0, invalid: 0, released: 0, rows: [] })
+    render(<IntakePanel permissions={{ view: true, intake: true }} permState="ready" initialView="sheet" />)
+    const asset = await screen.findByLabelText('Asset code 1')
+    fireEvent.change(asset, { target: { value: 'tm410' } })
+    await screen.findByText('Plate missing in fleet register', {}, { timeout: 3000 })
+    await screen.findByText('From work order GCKR/JC/1819/1126')
+    const complaint = screen.getByLabelText('Complaint 1')
+    expect(complaint.value).toBe('Mixer Accelerator cable')
+    expect(complaint.readOnly).toBe(true)
+    expect(screen.getByLabelText('Workshop site 1').value).toBe('DIRIYAH-G2')
+    fireEvent.click(screen.getByRole('button', { name: /Send to supervisor \(1\)/ }))
+    await waitFor(() => expect(api.upsertIntakeRows).toHaveBeenCalled())
+    const [p] = api.upsertIntakeRows.mock.calls[0][0].rows
+    expect(p).toMatchObject({ asset_no: 'tm410', complaint: 'Mixer Accelerator cable', job_card_ref: 'GCKR/JC/1819/1126', work_type: 'Repair', priority: 'Medium' })
+    expect(p).not.toHaveProperty('site') // register site: the server fills it itself
+    expect(p.production_out_at).toMatch(/Z$/)
+  })
+
+  it('a vehicle not in the fleet register cannot be sent', async () => {
+    window.localStorage.clear()
+    api.lookupFleet.mockResolvedValue(new Map())
+    render(<IntakePanel permissions={{ view: true, intake: true }} permState="ready" initialView="sheet" />)
+    fireEvent.change(await screen.findByLabelText('Asset code 1'), { target: { value: 'ZZ999' } })
+    await screen.findByText('Not in the fleet register', {}, { timeout: 3000 })
+    expect(screen.getByRole('button', { name: /Send to supervisor \(0\)/ })).toBeDisabled()
   })
 })

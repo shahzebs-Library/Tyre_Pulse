@@ -76,6 +76,39 @@ final class _FakeIntake implements WorkshopIntakeRepository {
   }
 
   @override
+  Future<IntakeVehicleLookup> lookupVehicle({
+    required String country,
+    required String assetNo,
+  }) async {
+    if (assetNo != 'TM701') {
+      return const IntakeVehicleLookup(sites: <String>['NHC', 'DHAHBAN']);
+    }
+    return IntakeVehicleLookup(
+      vehicle: const IntakeFleetVehicle(
+        assetNo: 'TM701',
+        type: 'TR-MIXER',
+        make: 'Sany',
+        site: 'NHC',
+      ),
+      items: intakeOpenItems(
+        workOrders: <Map<String, dynamic>>[
+          <String, dynamic>{
+            'id': 'w1',
+            'asset_no': 'TM701',
+            'work_order_no': 'GCKR/JC/1819/1126',
+            'work_type': 'Repair',
+            'priority': 'Medium',
+            'status': 'In Progress',
+            'description': 'Mixer Accelerator cable',
+            'opened_at': '2026-11-16T00:00:00Z',
+          },
+        ],
+      ),
+      sites: const <String>['NHC', 'DHAHBAN'],
+    );
+  }
+
+  @override
   Future<Object?> confirm(List<String> ids) async {
     confirmed.add(ids);
     return <String, Object?>{
@@ -254,7 +287,11 @@ void main() {
       ),
       'tm 701',
     );
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
+    expect(find.text('Plate: Plate missing in fleet register'), findsOneWidget);
+    expect(find.text('Work order GCKR/JC/1819/1126'), findsOneWidget);
+
     await tester.scrollUntilVisible(
       find.byKey(WorkshopIntakeKeys.send),
       200,
@@ -265,6 +302,83 @@ void main() {
     expect(repo.added.single['asset_no'], 'TM701');
     expect(repo.added.single['country'], 'KSA');
     expect(repo.added.single['key'], startsWith('phone-'));
+    // Filled from the open work order, not typed; the register site is left
+    // for the server to fill.
+    expect(repo.added.single['complaint'], 'Mixer Accelerator cable');
+    expect(repo.added.single['job_card_ref'], 'GCKR/JC/1819/1126');
+    expect(repo.added.single['priority'], 'Medium');
+    expect(repo.added.single.containsKey('site'), isFalse);
+  });
+
+  testWidgets('a code not in the fleet register is refused on the phone', (
+    WidgetTester tester,
+  ) async {
+    final _FakeIntake repo = _FakeIntake(
+      perms: const WorkshopIntakePermissions(intake: true),
+    );
+    await _pump(tester, repo);
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(WorkshopIntakeKeys.asset),
+        matching: find.byType(TextField),
+      ),
+      'ZZ999',
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(find.text('Not in the fleet register'), findsOneWidget);
+    await tester.tap(find.byKey(WorkshopIntakeKeys.send));
+    await tester.pumpAndSettle();
+    expect(repo.added, isEmpty);
+  });
+
+  test('open items: newest first, converted repair request shown once', () {
+    final List<IntakeOpenItem> items = intakeOpenItems(
+      repairs: <Map<String, dynamic>>[
+        <String, dynamic>{
+          'id': 1,
+          'rfr_no': 'RFR-1',
+          'status': 'submitted',
+          'fault_category': 'Brakes',
+          'description': 'noise',
+          'priority': 'high',
+          'reported_at': '2026-11-20',
+        },
+        <String, dynamic>{
+          'id': 2,
+          'rfr_no': 'RFR-2',
+          'status': 'acknowledged',
+          'work_order_no': 'JC-9',
+          'reported_at': '2026-11-27',
+        },
+        <String, dynamic>{
+          'id': 3,
+          'status': 'rejected',
+          'reported_at': '2026-11-28',
+        },
+      ],
+      workOrders: <Map<String, dynamic>>[
+        <String, dynamic>{
+          'id': 'w',
+          'work_order_no': 'JC-9',
+          'status': 'In Progress',
+          'work_type': 'Repair',
+          'opened_at': '2026-11-16',
+        },
+        <String, dynamic>{
+          'id': 'x',
+          'work_order_no': 'JC-1',
+          'status': 'Closed',
+          'opened_at': '2026-11-28',
+        },
+      ],
+    );
+    expect(items.map((IntakeOpenItem i) => i.id).toList(), <String>[
+      'rr:1',
+      'wo:w',
+    ]);
+    expect(items.first.complaint, 'Brakes: noise');
+    expect(items.first.priority, 'High');
   });
 
   testWidgets('no permission shows the denied state',

@@ -77,14 +77,14 @@
   "sheet": {
     "title": "Vehicle intake sheet",
     "pickCountry": "Choose one country at the top of the page first. Vehicles are entered per country.",
-    "hint": "Type one vehicle per row, or paste rows copied from Excel or Google Sheets. Plate and type fill in from the fleet register.",
+    "hint": "Type or paste only the asset codes. Plate, type, site, complaint, job card, work type and priority come from the system.",
     "addRow": "Add row",
     "send": "Send to supervisor ({n})",
     "sendError": "The vehicles could not be sent.",
     "problems": "Rows that need fixing before they can be sent: {n}",
     "fleetError": "Plate and type could not be looked up. You can still send; the server checks the vehicle.",
-    "pasted": "{n} rows pasted.",
-    "pastedWithHeader": "{n} rows pasted, columns matched by their headers.",
+    "pasted": "{n} asset codes pasted.",
+    "pastedWithHeader": "{n} asset codes pasted (taken from the asset column).",
     "result": "{added} new, {updated} updated, {same} unchanged, {listed} already in the workshop, {bad} not valid.",
     "remove": "Remove row {n}",
     "actions": "Actions",
@@ -98,7 +98,8 @@
       "work_type": "Work type",
       "priority": "Priority",
       "production_out_at": "Production out",
-      "remarks": "Remarks"
+      "remarks": "Remarks",
+      "make": "Make / model"
     },
     "opt": {
       "Repair": "Repair",
@@ -115,12 +116,14 @@
     },
     "err": {
       "assetMissing": "Enter the asset code",
-      "assetUnknown": "Not in this country's fleet",
+      "assetUnknown": "Not in the fleet register",
       "alreadyListed": "Already in the workshop list",
       "badPriority": "Low, Medium, High or Critical",
       "badWorkType": "Choose a work type",
       "badDate": "Not a date",
-      "futureDate": "In the future"
+      "futureDate": "In the future",
+      "checking": "Checking the fleet register...",
+      "siteUnknown": "Not in the site register"
     },
     "out": {
       "new": "Sent",
@@ -129,6 +132,41 @@
       "already_listed": "Already listed",
       "invalid": "Not valid",
       "released": "Already released"
+    },
+    "plateMissing": "Plate missing in fleet register",
+    "typeMissing": "Type missing in fleet register",
+    "lookingUp": "Looking up the vehicles...",
+    "sitesError": "The site register could not be loaded. Sites cannot be changed until it loads.",
+    "itemsUnavailable": "Could not read: {list}. Those fields can be typed for now.",
+    "src": {
+      "repair_request": "repair requests",
+      "corrective_action": "open defects",
+      "work_order": "open work orders"
+    },
+    "from": {
+      "repair_request": "From repair request {ref}",
+      "corrective_action": "From defect: {ref}",
+      "work_order": "From work order {ref}"
+    },
+    "pickItem": "Open item for row {n}",
+    "noItem": "None, type it",
+    "typeInstead": "Type instead",
+    "useItem": "Use {item}",
+    "noOpenItems": "No open repair request, defect or work order",
+    "siteChanged": "Changed from register site {site}",
+    "gapsExport": "Vehicles missing plate/type",
+    "gapsNone": "Every active vehicle of this country has a plate and a type.",
+    "gapsExported": "{n} vehicles exported. Fill them in the fleet register.",
+    "gapsExportedCapped": "The first {n} vehicles exported (list capped). Fill them in the fleet register.",
+    "gapsError": "The list could not be made.",
+    "gapCols": {
+      "country": "Country",
+      "asset_no": "Asset code",
+      "site": "Site",
+      "make": "Make",
+      "registration_no": "Plate",
+      "vehicle_type": "Vehicle type",
+      "missing": "Missing"
     }
   },
   "waiting": {
@@ -158,7 +196,9 @@
     "jobTitle": "Job card for {asset}",
     "newDate": "New date",
     "howLeft": "How the vehicle left",
-    "outcomeNote": "The vehicle stays in the list until it is released."
+    "outcomeNote": "The vehicle stays in the list until it is released.",
+    "noOpenJobCard": "This vehicle has no open work order in the system yet. Type the job card number from the ERP.",
+    "jobCardLookupFailed": "The work orders could not be read. Type the job card number."
   },
   "roster": {
     "lead": "Who confirms the vehicles of each site. Day shift {day}, night shift {night} (site time). Off shift, the vehicle goes to the other supervisor, then the area manager.",
@@ -169,7 +209,7 @@
     "role": "Role",
     "primary": "Main",
     "backup": "Backup",
-    "add": "Add to roster",
+    "add": "Add to roster ({n} sites)",
     "remove": "Remove",
     "loadError": "Could not load the roster.",
     "saveError": "The roster could not be saved.",
@@ -179,7 +219,31 @@
       "day": "Day",
       "night": "Night",
       "all": "All day"
-    }
+    },
+    "sites": "Sites covered",
+    "searchSite": "Search a site",
+    "profileAll": "Profile: all sites. Choose the sites this person covers.",
+    "profileSites": "From the profile: {list}",
+    "profileNone": "The profile has no site. Choose the sites.",
+    "profileUnknown": "Not in the site register: {list}",
+    "saved": "Saved for {n} sites.",
+    "empCode": "Employee code",
+    "noEmpCode": "No employee code",
+    "dataGaps": "People to fix in their profile: {site} with no site, {emp} with no employee code.",
+    "change": "Change",
+    "searchPerson": "Search by name, username or employee code",
+    "noPerson": "Nobody matches",
+    "morePeople": "{n} more, narrow the search",
+    "problem": {
+      "pickPerson": "Choose a person from the list.",
+      "personUnknown": "That person is not in the list.",
+      "pickSites": "Choose at least one site.",
+      "siteUnknown": "A chosen site is not in the site register."
+    },
+    "chosenSites": "Chosen sites",
+    "removeSite": "Remove {site}",
+    "noSite": "No site matches",
+    "sitesChosen": "{n} sites chosen"
   },
   "checks": {
     "lead": "Patterns worth a look. A flag is not proof of anything; open the vehicle history before acting.",
@@ -219,6 +283,7 @@
     "live": "Sending",
     "id": "Sheet id",
     "lastSeen": "Last contact {time}, {n} rows",
-    "never": "Never sent anything yet"
+    "never": "Never sent anything yet",
+    "noDefaultSite": "No default site"
   }
 }

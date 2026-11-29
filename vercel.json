@@ -136,6 +136,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "claude/intake-asset-only": false,
       "claude/owner-batch-1126": false,
       "claude/wms-wp0-register": false,
       "claude/live-test-fixes": false,

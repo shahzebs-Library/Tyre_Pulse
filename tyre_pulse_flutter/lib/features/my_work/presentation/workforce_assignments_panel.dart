@@ -9,6 +9,9 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
+import 'package:tyre_pulse/app/theme/tp_colors.dart';
+import 'package:tyre_pulse/app/theme/tp_spacing.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/features/my_work/data/queued_workforce_transition.dart';
 import 'package:tyre_pulse/features/my_work/data/workforce_assignment_evidence.dart';
 import 'package:tyre_pulse/features/my_work/data/workforce_assignment_view.dart';
@@ -73,65 +76,84 @@ class WorkforceAssignmentsPanel extends ConsumerWidget {
     final AsyncValue<WorkforceAssignmentViewState> state =
         ref.watch(workforceAssignmentViewsProvider);
     final TasksCopy copy = TasksCopy.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
+    // A section like the rest of My tasks: a plain header, then one card per
+    // assignment (or one card saying why there is nothing to list).
+    Widget panel(Widget child) => TpCard(
+          padding: const EdgeInsets.all(TpSpace.md),
+          child: child,
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.only(bottom: TpSpace.sm),
+          child: Semantics(
+            header: true,
+            child: Text(
               copy('wfTitle'),
-              style: Theme.of(context).textTheme.titleMedium,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 8),
-            state.when(
-              loading: () => const Center(
-                child: CircularProgressIndicator(
-                  key: WorkforceAssignmentsPanelKeys.loading,
-                ),
-              ),
-              error: (Object error, StackTrace stack) => Column(
-                key: WorkforceAssignmentsPanelKeys.error,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(copy('wfLoadError')),
-                  TextButton(
-                    key: WorkforceAssignmentsPanelKeys.retry,
-                    onPressed: () {
-                      ref
-                        ..invalidate(workforceAssignmentsProvider)
-                        ..invalidate(workforceQueuedProvider);
-                    },
-                    child: Text(copy('retry')),
-                  ),
-                ],
-              ),
-              data: (WorkforceAssignmentViewState data) => data.views.isEmpty
-                  ? Column(
-                      key: WorkforceAssignmentsPanelKeys.empty,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        if (data.offline) _offlineNote(context),
-                        Text(copy('wfEmpty')),
-                      ],
-                    )
-                  : Column(
-                      children: <Widget>[
-                        if (data.offline) _offlineNote(context),
-                        for (final WorkforceAssignmentView view in data.views)
-                          _AssignmentTile(
-                            view: view,
-                            evidenceCounts: ref
-                                .watch(workforceEvidenceCountsProvider)
-                                .value,
-                            offline: data.offline,
-                          ),
-                      ],
-                    ),
-            ),
-          ],
+          ),
         ),
-      ),
+        state.when(
+          loading: () => panel(
+            const Center(
+              child: CircularProgressIndicator(
+                key: WorkforceAssignmentsPanelKeys.loading,
+              ),
+            ),
+          ),
+          error: (Object error, StackTrace stack) => panel(
+            Row(
+              key: WorkforceAssignmentsPanelKeys.error,
+              children: <Widget>[
+                Expanded(child: Text(copy('wfLoadError'))),
+                const SizedBox(width: TpSpace.sm),
+                TextButton(
+                  key: WorkforceAssignmentsPanelKeys.retry,
+                  onPressed: () {
+                    ref
+                      ..invalidate(workforceAssignmentsProvider)
+                      ..invalidate(workforceQueuedProvider);
+                  },
+                  child: Text(copy('retry')),
+                ),
+              ],
+            ),
+          ),
+          data: (WorkforceAssignmentViewState data) => data.views.isEmpty
+              ? panel(
+                  Column(
+                    key: WorkforceAssignmentsPanelKeys.empty,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      if (data.offline) _offlineNote(context),
+                      Text(copy('wfEmpty')),
+                    ],
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    if (data.offline) _offlineNote(context),
+                    for (int i = 0; i < data.views.length; i++) ...<Widget>[
+                      if (i > 0) const SizedBox(height: TpSpace.sm),
+                      panel(
+                        _AssignmentTile(
+                          view: data.views[i],
+                          evidenceCounts:
+                              ref.watch(workforceEvidenceCountsProvider).value,
+                          offline: data.offline,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+      ],
     );
   }
 
@@ -213,60 +235,67 @@ class _AssignmentTile extends StatelessWidget {
     ];
     final String? recordLabel =
         workforceRecordLabel(l10n, a.operationalRecordTable);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
+    final TextStyle? muted = Theme.of(context)
+        .textTheme
+        .bodySmall
+        ?.copyWith(color: TpPalette.of(context).textSecondary);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          view.assignment.title,
+          style: Theme.of(context)
+              .textTheme
+              .bodyLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: TpSpace.xs),
+        Text(
+          '${view.assignment.site ?? copy('wfSiteUnspecified')} · '
+          '${_localised(copy, 'wfS_', view.displayStatus, workforceStatusLabel(view.displayStatus))} · '
+          '${_localised(copy, 'wfP_', view.assignment.priority, view.assignment.priority)}',
+          style: muted,
+        ),
+        if (details.isNotEmpty)
           Text(
-            view.assignment.title,
-            style: Theme.of(context).textTheme.titleSmall,
+            details.join(' · '),
+            key: WorkforcePanelKeys.details(id),
+            style: muted,
           ),
+        if (recordLabel != null)
           Text(
-            '${view.assignment.site ?? copy('wfSiteUnspecified')} · '
-            '${_localised(copy, 'wfS_', view.displayStatus, workforceStatusLabel(view.displayStatus))} · '
-            '${_localised(copy, 'wfP_', view.assignment.priority, view.assignment.priority)}',
+            a.needsOperationalRecord
+                ? l10n.wfRecordNeeded(recordLabel)
+                : l10n.wfRecordLinked(recordLabel),
+            key: WorkforcePanelKeys.recordHint(id),
+            style: Theme.of(context).textTheme.bodySmall,
           ),
-          if (details.isNotEmpty)
-            Text(
-              details.join(' · '),
-              key: WorkforcePanelKeys.details(id),
-            ),
-          if (recordLabel != null)
-            Text(
-              a.needsOperationalRecord
-                  ? l10n.wfRecordNeeded(recordLabel)
-                  : l10n.wfRecordLinked(recordLabel),
-              key: WorkforcePanelKeys.recordHint(id),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          _EvidenceRow(
-            assignment: a,
-            count: evidenceCounts?[id],
-            offline: offline,
+        _EvidenceRow(
+          assignment: a,
+          count: evidenceCounts?[id],
+          offline: offline,
+        ),
+        if (view.hasPending)
+          Padding(
+            key: WorkforcePanelKeys.pending(id),
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(l10n.wfPendingSync),
           ),
-          if (view.hasPending)
-            Padding(
-              key: WorkforcePanelKeys.pending(id),
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(l10n.wfPendingSync),
-            ),
-          for (final QueuedWorkforceTransition entry in view.rejected)
-            _RejectedNotice(entry: entry, assignmentId: id),
-          if (view.actions.isNotEmpty)
-            Wrap(
-              spacing: 8,
-              children: <Widget>[
-                for (final WorkforceAction action in view.actions)
-                  TextButton(
-                    key: WorkforcePanelKeys.action(id, action),
-                    onPressed: () => _submit(context, view, action),
-                    child: Text(workforceActionLabel(l10n, action)),
-                  ),
-              ],
-            ),
-        ],
-      ),
+        for (final QueuedWorkforceTransition entry in view.rejected)
+          _RejectedNotice(entry: entry, assignmentId: id),
+        if (view.actions.isNotEmpty)
+          Wrap(
+            spacing: TpSpace.sm,
+            children: <Widget>[
+              for (final WorkforceAction action in view.actions)
+                TextButton(
+                  key: WorkforcePanelKeys.action(id, action),
+                  onPressed: () => _submit(context, view, action),
+                  child: Text(workforceActionLabel(l10n, action)),
+                ),
+            ],
+          ),
+      ],
     );
   }
 

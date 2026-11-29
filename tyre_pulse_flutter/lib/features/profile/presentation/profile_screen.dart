@@ -926,7 +926,6 @@ class _ProfileStatusStrip extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final TpPalette palette = TpPalette.of(context);
     final int? pending = pendingSync.asData?.value;
-    final int? unreadCount = unread.asData?.value;
 
     return TpCard(
       key: ProfileScreenKeys.status,
@@ -936,10 +935,8 @@ class _ProfileStatusStrip extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
-          final int tiles = (assigned != null ? 1 : 0) +
-              2 +
-              (assigned == null ? 1 : 0) +
-              (profileStale ? 1 : 0);
+          final int tiles =
+              (assigned != null ? 1 : 0) + 2 + (profileStale ? 1 : 0);
           final bool stacked = constraints.maxWidth / tiles < 136;
           return IntrinsicHeight(
             child: Row(
@@ -1005,26 +1002,8 @@ class _ProfileStatusStrip extends StatelessWidget {
                     ),
                   ),
                 ),
-                // The bell in the app bar already carries the unread count; the
-                // tile only keeps its place when there is no assigned-work tile.
-                if (assigned == null) ...<Widget>[
-                  VerticalDivider(
-                    width: 1,
-                    thickness: 1,
-                    color: palette.border,
-                  ),
-                  Expanded(
-                    child: _ProfileStatusItem(
-                      icon: Icons.notifications_none_rounded,
-                      value: _countText(unread),
-                      label: NotificationsCopy.of(context)('title'),
-                      tone: (unreadCount ?? 0) > 0
-                          ? palette.critical
-                          : palette.info,
-                      stacked: stacked,
-                    ),
-                  ),
-                ],
+                // No notifications tile: the bell in the app bar carries the
+                // unread count, so the strip does not say it a second time.
                 if (profileStale) ...<Widget>[
                   VerticalDivider(
                     width: 1,
@@ -1276,8 +1255,6 @@ class _SettingsColumn extends StatelessWidget {
     final String countries = _countryScopeLabel(profile, l10n);
     final bool countriesKnown = profile.countryScope.seesAllCountries ||
         profile.countryScope.namedCountries.isNotEmpty;
-    final int? pending = pendingSync.asData?.value;
-    final int? draftCount = drafts.asData?.value;
     final String locale = Localizations.localeOf(context).toLanguageTag();
     final bool signatureUnknown = savedSignature.hasError ||
         savedSignature.asData?.value.status == SavedSignatureStatus.unavailable;
@@ -1403,48 +1380,9 @@ class _SettingsColumn extends StatelessWidget {
           ],
         ),
         const SizedBox(height: TpSpace.lg),
-        _SettingsSection(
-          title: l10n.profileSectionOffline,
-          rows: <Widget>[
-            _SettingsRow(
-              key: ProfileScreenKeys.pendingSyncRow,
-              icon: Icons.cloud_sync_outlined,
-              tone: pending == null
-                  ? palette.neutral
-                  : pending == 0
-                      ? palette.ok
-                      : palette.warning,
-              label: l10n.homeSyncStatLabel,
-              value: pending == null
-                  ? l10n.valueUnavailable
-                  : pending == 0
-                      ? l10n.syncAllSynced
-                      : l10n.syncPendingChanges(pending),
-              valueColor: pending == null
-                  ? palette.textMuted
-                  : pending == 0
-                      ? palette.ok.base
-                      : palette.warning.base,
-              onTap: onOpenSyncQueue,
-            ),
-            _SettingsRow(
-              key: ProfileScreenKeys.offlineDraftsRow,
-              icon: Icons.description_outlined,
-              tone: (draftCount ?? 0) > 0 ? palette.warning : palette.neutral,
-              label: l10n.clMockOfflineDrafts,
-              value: draftCount == null
-                  ? l10n.valueUnavailable
-                  : l10n.clMockDraftsStored(draftCount),
-              valueColor: draftCount == null
-                  ? palette.textMuted
-                  : draftCount > 0
-                      ? palette.warning.base
-                      : null,
-              onTap: onOpenDrafts,
-            ),
-          ],
-        ),
-        const SizedBox(height: TpSpace.lg),
+        // No "Offline & data" rows here: pending sync and drafts are counted
+        // once, in the status strip at the top, whose tiles open the same
+        // sheets (owner, 2026-11-29: say each fact once per screen).
         _SettingsSection(
           title: l10n.problemReportSectionHelp,
           rows: <Widget>[

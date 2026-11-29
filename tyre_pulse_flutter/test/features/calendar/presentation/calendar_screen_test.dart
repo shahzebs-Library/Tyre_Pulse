@@ -80,7 +80,8 @@ void main() {
       findsNothing,
     );
     // Only the plan carries a real time.
-    expect(find.text('1:00 PM'), findsOneWidget);
+    // The time leads the card's one meta line (time · asset · site).
+    expect(find.textContaining('1:00 PM'), findsOneWidget);
     expect(find.text('Start inspection'), findsOneWidget);
     expect(find.byKey(MyWorkKeys.approvals), findsOneWidget);
     expect(tester.takeException(), isNull);

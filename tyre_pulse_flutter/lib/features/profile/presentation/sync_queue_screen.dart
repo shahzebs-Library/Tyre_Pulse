@@ -320,37 +320,28 @@ class _SyncQueueScreenState extends ConsumerState<SyncQueueScreen>
       child: ListView(
         padding: const EdgeInsets.all(TpSpace.lg),
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: TpStatCard.count(
-                  key: SyncQueueScreenKeys.statPending,
-                  label: l10n.syncQueueStatPending,
-                  count: pending,
-                  status: pending > 0 ? TpStatus.warning : TpStatus.ok,
-                  icon: Icons.cloud_upload_outlined,
-                ),
+          // One summary card with three equal cells (the three separate
+          // stat cards came out at three different heights).
+          _QueueSummary(
+            cells: <_QueueCell>[
+              _QueueCell(
+                key: SyncQueueScreenKeys.statPending,
+                label: l10n.syncQueueStatPending,
+                count: pending,
+                status: pending > 0 ? TpStatus.warning : null,
               ),
-              const SizedBox(width: TpSpace.sm),
-              Expanded(
-                child: TpStatCard.count(
-                  key: SyncQueueScreenKeys.statAttention,
-                  label: l10n.syncQueueStatAttention,
-                  count: attention,
-                  status: attention > 0 ? TpStatus.critical : TpStatus.ok,
-                  icon: Icons.error_outline_rounded,
-                ),
+              _QueueCell(
+                key: SyncQueueScreenKeys.statAttention,
+                label: l10n.syncQueueStatAttention,
+                count: attention,
+                status: attention > 0 ? TpStatus.critical : null,
               ),
-              const SizedBox(width: TpSpace.sm),
-              Expanded(
-                child: TpStatCard.count(
-                  key: SyncQueueScreenKeys.statSent,
-                  label: l10n.syncQueueStatSent,
-                  caption: l10n.syncQueueStatSentCaption,
-                  count: sent,
-                  status: TpStatus.ok,
-                  icon: Icons.cloud_done_outlined,
-                ),
+              _QueueCell(
+                key: SyncQueueScreenKeys.statSent,
+                label: l10n.syncQueueStatSent,
+                caption: l10n.syncQueueStatSentCaption,
+                count: sent,
+                status: sent > 0 ? TpStatus.ok : null,
               ),
             ],
           ),
@@ -377,9 +368,15 @@ class _SyncQueueScreenState extends ConsumerState<SyncQueueScreen>
             ),
           ],
           const SizedBox(height: TpSpace.lg),
-          Text(
-            l10n.syncQueueSectionItems,
-            style: Theme.of(context).textTheme.titleSmall,
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.syncQueueSectionItems,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
           ),
           const SizedBox(height: TpSpace.sm),
           for (final SyncQueueEntry entry in items) ...<Widget>[
@@ -460,12 +457,17 @@ class _SyncQueueItemCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: TpSpace.sm),
-              TpStatusChip(
-                status: syncQueueStateTone(entry.state),
-                label: syncQueueStateLabel(l10n, entry.state),
-                isCompact: true,
-              ),
+              // "Waiting to send" is the normal state and is counted once in
+              // the summary; a row is tagged only when it needs action or has
+              // news (sending, retrying, on hold, needs attention, sent).
+              if (entry.state != SyncQueueItemState.waiting) ...<Widget>[
+                const SizedBox(width: TpSpace.sm),
+                TpStatusChip(
+                  status: syncQueueStateTone(entry.state),
+                  label: syncQueueStateLabel(l10n, entry.state),
+                  isCompact: true,
+                ),
+              ],
             ],
           ),
           const SizedBox(height: TpSpace.xs),
@@ -558,4 +560,100 @@ String? _showablePhotoError(String? raw) {
   if (message == null || message.isEmpty) return null;
   if (message.length > 240 || isLeakyMessage(message)) return null;
   return message;
+}
+
+final class _QueueCell {
+  const _QueueCell({
+    required this.key,
+    required this.label,
+    required this.count,
+    this.caption,
+    this.status,
+  });
+
+  final Key key;
+  final String label;
+  final int count;
+  final String? caption;
+
+  /// Colour for the count only when it means something (null = plain).
+  final TpStatus? status;
+}
+
+class _QueueSummary extends StatelessWidget {
+  const _QueueSummary({required this.cells});
+
+  final List<_QueueCell> cells;
+
+  @override
+  Widget build(BuildContext context) {
+    final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    return TpCard(
+      padding: EdgeInsets.zero,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int i = 0; i < cells.length; i++) ...<Widget>[
+              if (i > 0)
+                VerticalDivider(
+                  width: TpBorderWidth.hairline,
+                  thickness: TpBorderWidth.hairline,
+                  color: palette.border,
+                ),
+              Expanded(
+                child: Semantics(
+                  label: '${cells[i].count} ${cells[i].label}',
+                  excludeSemantics: true,
+                  child: Padding(
+                    key: cells[i].key,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: TpSpace.sm,
+                      vertical: TpSpace.md,
+                    ),
+                    // Centred, so a cell with a caption and one without
+                    // still line up across the strip.
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        Text(
+                          '${cells[i].count}',
+                          style: text.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: cells[i].status == null
+                                ? palette.text
+                                : palette.forStatus(cells[i].status!).base,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: TpSpace.xs),
+                        Text(
+                          cells[i].label,
+                          textAlign: TextAlign.center,
+                          style: text.bodySmall?.copyWith(
+                            color: palette.textSecondary,
+                          ),
+                        ),
+                        if (cells[i].caption != null)
+                          Text(
+                            cells[i].caption!,
+                            textAlign: TextAlign.center,
+                            style: text.labelSmall?.copyWith(
+                              color: palette.textMuted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }

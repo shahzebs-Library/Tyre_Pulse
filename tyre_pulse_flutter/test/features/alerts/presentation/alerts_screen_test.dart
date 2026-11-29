@@ -137,7 +137,7 @@ void main() {
     expect(find.text('No alerts match this filter.'), findsOneWidget);
   });
 
-  testWidgets('the header filter action opens a working filter sheet', (
+  testWidgets('the counted tabs are the only filter on the screen', (
     WidgetTester tester,
   ) async {
     await _pump(
@@ -146,14 +146,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('alerts.filter.action')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('alerts.sheet.warnings')), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('alerts.sheet.warnings')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Wheel Loader 509'), findsOneWidget);
-    expect(find.textContaining('Mixer 2841'), findsNothing);
+    // The header filter sheet repeated the tabs; it is gone (owner,
+    // 2026-11-29: one filter control per screen).
+    expect(find.byKey(const Key('alerts.filter.action')), findsNothing);
+    // Each tab carries its own count.
+    final Finder critical = find.byKey(const Key('alerts.filter.critical'));
+    expect(
+      find.descendant(of: critical, matching: find.text('1')),
+      findsOneWidget,
+    );
+    final Finder all = find.byKey(const Key('alerts.filter.all'));
+    expect(find.descendant(of: all, matching: find.text('2')), findsOneWidget);
   });
 
   testWidgets('loading, empty and localized error states stay distinct', (
@@ -240,11 +243,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final Finder selectedTab = find.byKey(const Key('alerts.filter.all'));
-    final Material tabSurface = tester.widget<Material>(
-      find.ancestor(of: selectedTab, matching: find.byType(Material)).first,
+    // The chosen tab is tinted and underlined in the brand green, the same
+    // strip Stock Count uses.
+    final DecoratedBox selected = tester.widget<DecoratedBox>(
+      find.byKey(const Key('alerts.filter.all.selected')),
     );
-    expect(tabSurface.color, TpPalette.dark.primary);
+    final BoxDecoration decoration = selected.decoration as BoxDecoration;
+    expect(
+      (decoration.border! as Border).bottom.color,
+      TpPalette.dark.primary,
+    );
     expect(find.byKey(const Key('alerts.list')), findsOneWidget);
     expect(tester.takeException(), isNull);
     await expectLater(

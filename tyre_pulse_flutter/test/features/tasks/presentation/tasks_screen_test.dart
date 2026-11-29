@@ -130,8 +130,9 @@ void main() {
     expect(y('Record odometer and hours'), lessThan(y('Work orders')));
     expect(find.textContaining('WO-2026-1184'), findsOneWidget);
 
-    // Date-only due: late by days, and no invented clock time.
-    expect(find.text('Overdue by'), findsOneWidget);
+    // Date-only due: late by days, and no invented clock time. The row sits
+    // under the "Overdue" header, so it does not repeat "Overdue by".
+    expect(find.text('Overdue by'), findsNothing);
     expect(find.text('2 days'), findsOneWidget);
     expect(find.text('8/18 answered'), findsOneWidget);
     expect(find.text('Draft saved'), findsOneWidget);
@@ -213,6 +214,7 @@ void main() {
       node(TasksScreenKeys.todayTab),
       matchesSemantics(
         label: 'Assigned',
+        value: '5',
         isButton: true,
         hasSelectedState: true,
         isSelected: true,
@@ -226,6 +228,7 @@ void main() {
       node(TasksScreenKeys.completedTab),
       matchesSemantics(
         label: 'Completed',
+        value: '1',
         isButton: true,
         hasSelectedState: true,
         isInMutuallyExclusiveGroup: true,
@@ -241,6 +244,7 @@ void main() {
       node(TasksScreenKeys.completedTab),
       matchesSemantics(
         label: 'Completed',
+        value: '1',
         isButton: true,
         hasSelectedState: true,
         isSelected: true,

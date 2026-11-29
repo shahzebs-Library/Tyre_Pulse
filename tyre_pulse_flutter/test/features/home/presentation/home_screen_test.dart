@@ -292,12 +292,13 @@ void main() {
 
       expect(find.text('Inspection Approvals'), findsOneWidget);
       expect(find.text('3 awaiting sign-off'), findsOneWidget);
+      // "3 awaiting sign-off" says it once; no "Awaiting signature" chip.
       expect(
         find.descendant(
           of: approvalsRow,
           matching: find.text('Awaiting signature'),
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
         find.descendant(of: approvalsRow, matching: find.text('25m ago')),
@@ -433,17 +434,25 @@ void main() {
     expect(find.textContaining('All synced'), findsOneWidget);
   });
 
-  testWidgets('the Pending sync summary tile opens the quick sync sheet', (
+  testWidgets('pending sync is said once, in the header, not as a tile', (
     WidgetTester tester,
   ) async {
-    await _pumpHome(tester, access: _admin);
+    await _pumpHome(
+      tester,
+      access: _admin,
+      pendingSync: const AsyncData<int>(2),
+    );
     await tester.pumpAndSettle();
-    final Finder tile = find.byKey(HomeScreenKeys.summaryTile('sync'));
-    await tester.ensureVisible(tile);
-    await tester.pumpAndSettle();
-    await tester.tap(tile);
-    await tester.pumpAndSettle();
-    expect(find.byType(SyncQueueSheet), findsOneWidget);
+    // Owner, 2026-11-29: the header chip already says how many changes are
+    // waiting; a summary tile repeating it was removed.
+    expect(find.byKey(HomeScreenKeys.summaryTile('sync')), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(HomeScreenKeys.syncStatus),
+        matching: find.text('2 changes waiting to sync'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('an empty queue reads as all synced', (
@@ -1105,23 +1114,21 @@ void main() {
       await tester.pumpAndSettle();
 
       Finder tile(String id) => find.byKey(HomeScreenKeys.summaryTile(id));
-      await tester.ensureVisible(tile('approvals'));
+      await tester.ensureVisible(tile('tyres'));
       expect(
         find.descendant(of: tile('inspections'), matching: find.text('1+')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: tile('sync'), matching: find.text('7')),
         findsOneWidget,
       );
       expect(
         find.descendant(of: tile('tyres'), matching: find.text('1')),
         findsOneWidget,
       );
-      expect(
-        find.descendant(of: tile('approvals'), matching: find.text('9')),
-        findsOneWidget,
-      );
+      // Said once: the header chip carries the queue and Today's work the
+      // approvals row, so neither repeats as a tile.
+      expect(tile('sync'), findsNothing);
+      expect(tile('approvals'), findsNothing);
+      expect(find.text('7 changes waiting to sync'), findsOneWidget);
+      expect(find.text('9 awaiting sign-off'), findsOneWidget);
     });
 
     testWidgets('a failed queue read is said, not shown as zero', (
@@ -1133,8 +1140,7 @@ void main() {
         pendingSync: AsyncError<int>(StateError('x'), StackTrace.empty),
       );
       await tester.pumpAndSettle();
-      final Finder sync = find.byKey(HomeScreenKeys.summaryTile('sync'));
-      await tester.ensureVisible(sync);
+      final Finder sync = find.byKey(HomeScreenKeys.syncStatus);
       expect(
         find.descendant(of: sync, matching: find.text('Could not check')),
         findsOneWidget,

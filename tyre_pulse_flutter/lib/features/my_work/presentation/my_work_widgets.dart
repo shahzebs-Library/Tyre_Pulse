@@ -441,6 +441,12 @@ class _StatCell extends StatelessWidget {
 // The work row
 // ---------------------------------------------------------------------------
 
+/// One piece of work, as its own card (owner, 2026-11-29: every list item
+/// is its own card with space between, never rows glued by dividers).
+///
+/// Top line: the kind icon, the title, the reference and site. Bottom line:
+/// when it is due (or how late) and the one action, with the full card width
+/// so neither the due text nor the button is cut.
 class MyWorkRow extends StatelessWidget {
   const MyWorkRow({
     required this.item,
@@ -450,6 +456,7 @@ class MyWorkRow extends StatelessWidget {
     this.expanded = false,
     this.onToggle,
     this.showDivider = true,
+    this.stateInHeader = false,
     super.key,
   });
 
@@ -463,7 +470,13 @@ class MyWorkRow extends StatelessWidget {
   /// Corrective actions have no screen of their own; their row expands.
   final bool expanded;
   final VoidCallback? onToggle;
+
+  /// Kept for callers; rows are separate cards now, so it draws nothing.
   final bool showDivider;
+
+  /// True when the section header above already names the state ("Overdue",
+  /// "Due today"): the row then does not repeat the word on every card.
+  final bool stateInHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -478,107 +491,120 @@ class MyWorkRow extends StatelessWidget {
         ? () => context.push(action.location)
         : (expandable ? onToggle : null);
     final String? reference = item.reference ?? item.assetNo;
+    final TextStyle? muted =
+        text.bodySmall?.copyWith(color: palette.textSecondary);
+    final String place = <String>[
+      if (item.kind == MyWorkKind.workOrder &&
+          item.reference != null &&
+          item.assetNo != null)
+        item.assetNo!,
+      if (item.site != null) item.site!,
+    ].join(' · ');
 
     return Semantics(
       container: true,
-      child: InkWell(
-        key: MyWorkKeys.item(item.id),
-        onTap: onTap,
-        child: Container(
-          decoration: BoxDecoration(
-            border: showDivider
-                ? Border(bottom: BorderSide(color: palette.border))
-                : null,
+      child: Material(
+        color: palette.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TpRadius.lg),
+          side: BorderSide(
+            color: palette.border,
+            width: TpBorderWidth.hairline,
           ),
-          padding: const EdgeInsets.symmetric(vertical: TpSpace.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: tone.soft,
-                      shape: BoxShape.circle,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: MyWorkKeys.item(item.id),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(TpSpace.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: tone.soft,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        myWorkIcon(item),
+                        color: tone.base,
+                        size: TpSizing.iconMd,
+                      ),
                     ),
-                    child: Icon(myWorkIcon(item), color: tone.base, size: 24),
-                  ),
-                  const SizedBox(width: TpSpace.md),
-                  Expanded(
-                    flex: 5,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(width: TpSpace.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            myWorkTitle(l10n, item),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodyLarge?.copyWith(
+                              color: palette.text,
+                              fontWeight: FontWeight.w700,
+                              height: 1.2,
+                            ),
+                          ),
+                          if (reference != null) ...<Widget>[
+                            const SizedBox(height: TpSpace.xs),
+                            TpIdentifierText(reference, style: muted),
+                          ],
+                          if (place.isNotEmpty) ...<Widget>[
+                            const SizedBox(height: TpSpace.xs),
+                            Text(
+                              place,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: muted,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (onTap != null) ...<Widget>[
+                      const SizedBox(width: TpSpace.xs),
+                      Icon(
+                        expandable && expanded
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.chevron_right_rounded,
+                        color: palette.textMuted,
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: TpSpace.sm),
+                Padding(
+                  // Lines up with the title, past the 40dp icon and its gap.
+                  padding: const EdgeInsetsDirectional.only(start: 52),
+                  // The due text and the action share the line when they
+                  // fit; otherwise the button drops below. Neither is cut.
+                  child: LayoutBuilder(
+                    builder: (BuildContext context, BoxConstraints box) => Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      spacing: TpSpace.sm,
+                      runSpacing: TpSpace.sm,
                       children: <Widget>[
-                        Text(
-                          myWorkTitle(l10n, item),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.titleSmall?.copyWith(
-                            color: palette.text,
-                            fontWeight: FontWeight.w800,
+                        // Bounded, so its own rows can flex inside a Wrap.
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: box.maxWidth),
+                          child: IntrinsicWidth(
+                            child: _DueColumn(
+                              item: item,
+                              now: now,
+                              langs: langs,
+                              stateInHeader: stateInHeader,
+                            ),
                           ),
                         ),
-                        if (reference != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: TpIdentifierText(
-                              reference,
-                              style: text.labelMedium?.copyWith(
-                                color: palette.textSecondary,
-                              ),
-                            ),
-                          ),
-                        if (item.kind == MyWorkKind.workOrder &&
-                            item.reference != null &&
-                            item.assetNo != null)
-                          Text(
-                            item.assetNo!,
-                            style: text.labelSmall
-                                ?.copyWith(color: palette.textSecondary),
-                          ),
-                        if (item.site != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Row(
-                              children: <Widget>[
-                                Icon(
-                                  Icons.location_on_outlined,
-                                  size: TpSizing.iconSm,
-                                  color: palette.textMuted,
-                                ),
-                                const SizedBox(width: 2),
-                                Expanded(
-                                  child: Text(
-                                    item.site!,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: text.labelSmall?.copyWith(
-                                      color: palette.textSecondary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    width: 1,
-                    height: 52,
-                    margin: const EdgeInsets.symmetric(horizontal: TpSpace.sm),
-                    color: palette.border,
-                  ),
-                  Expanded(
-                    flex: 4,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        _DueColumn(item: item, now: now, langs: langs),
-                        if (action != null) ...<Widget>[
-                          const SizedBox(height: TpSpace.xs),
+                        if (action != null)
                           TpButton(
                             key: MyWorkKeys.action(item.id),
                             label: action.label,
@@ -588,21 +614,13 @@ class MyWorkRow extends StatelessWidget {
                                 : TpButtonVariant.secondary,
                             onPressed: () => context.push(action.location),
                           ),
-                        ],
                       ],
                     ),
                   ),
-                  if (onTap != null)
-                    Icon(
-                      expandable && expanded
-                          ? Icons.keyboard_arrow_up_rounded
-                          : Icons.chevron_right_rounded,
-                      color: palette.primaryDark,
-                    ),
-                ],
-              ),
-              if (expandable && expanded) _Details(item: item),
-            ],
+                ),
+                if (expandable && expanded) _Details(item: item),
+              ],
+            ),
           ),
         ),
       ),
@@ -611,11 +629,19 @@ class MyWorkRow extends StatelessWidget {
 }
 
 class _DueColumn extends StatelessWidget {
-  const _DueColumn({required this.item, required this.now, this.langs});
+  const _DueColumn({
+    required this.item,
+    required this.now,
+    this.langs,
+    this.stateInHeader = false,
+  });
 
   final MyWorkItem item;
   final DateTime now;
   final Set<String>? langs;
+
+  /// The section header already says "Overdue" / "Due today".
+  final bool stateInHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -653,30 +679,36 @@ class _DueColumn extends StatelessWidget {
         )
         ..add(Text(l10n.myWorkDraftSaved, style: small(palette.textSecondary)));
     } else if (late != null) {
-      lines
-        ..add(Text(l10n.myWorkOverdueBy, style: small(palette.critical.base)))
-        ..add(big(myWorkLatenessLabel(l10n, late), palette.critical.base));
+      if (!stateInHeader) {
+        lines.add(
+          Text(l10n.myWorkOverdueBy, style: small(palette.critical.base)),
+        );
+      }
+      lines.add(big(myWorkLatenessLabel(l10n, late), palette.critical.base));
     } else if (item.state == MyWorkState.completed) {
       lines.add(Text(l10n.myWorkStateCompleted, style: small(palette.ok.base)));
     } else if (item.dueDay != null) {
       final bool today = item.dueDay == myWorkDay(now);
-      lines.add(
-        Text(
-          today
-              ? l10n.myWorkDueToday
-              : l10n.myWorkDueOn(
-                  MaterialLocalizations.of(context)
-                      .formatShortDate(item.dueDay!),
-                ),
-          style: small(palette.textSecondary),
-        ),
-      );
+      // Under a "Due today" header the word is not repeated on each card.
+      if (!(today && stateInHeader)) {
+        lines.add(
+          Text(
+            today
+                ? l10n.myWorkDueToday
+                : l10n.myWorkDueOn(
+                    MaterialLocalizations.of(context)
+                        .formatShortDate(item.dueDay!),
+                  ),
+            style: small(palette.textSecondary),
+          ),
+        );
+      }
       if (item.dueAt != null) {
         lines.add(big(myWorkTime(context, item.dueAt!), palette.ok.base));
       }
-    } else {
-      lines.add(Text(l10n.myWorkNoDueDate, style: small(palette.textMuted)));
     }
+    // No due date: nothing is shown (a grey "No due date" on a card is
+    // filler, owner 2026-11-29).
     if (item.kind == MyWorkKind.workOrder && item.priority != null) {
       lines.add(
         Text(
@@ -686,15 +718,9 @@ class _DueColumn extends StatelessWidget {
       );
     }
     if (item.kind == MyWorkKind.inspectionPlan) {
+      // A fact about the work, not a status: quiet text, never a chip.
       lines.add(
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: TpStatusChip(
-            status: TpStatus.ok,
-            label: l10n.myWorkTyreWorkflowTag,
-            isCompact: true,
-          ),
-        ),
+        Text(l10n.myWorkTyreWorkflowTag, style: small(palette.textMuted)),
       );
     }
     final Set<String> other = <String>{...?langs}
@@ -722,7 +748,12 @@ class _DueColumn extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
-      children: lines,
+      children: <Widget>[
+        for (int i = 0; i < lines.length; i++) ...<Widget>[
+          if (i > 0) const SizedBox(height: 2),
+          lines[i],
+        ],
+      ],
     );
   }
 }
@@ -740,7 +771,7 @@ class _Details extends StatelessWidget {
         .bodySmall
         ?.copyWith(color: palette.textSecondary);
     return Padding(
-      padding: const EdgeInsetsDirectional.only(start: 60, top: TpSpace.sm),
+      padding: const EdgeInsetsDirectional.only(start: 52, top: TpSpace.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -780,20 +811,30 @@ class MyWorkSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
-    final Color color = tone == TpStatus.neutral
-        ? palette.primaryDark
-        : palette.forStatus(tone).base;
-    return Container(
-      padding: const EdgeInsets.only(top: TpSpace.lg, bottom: TpSpace.xs),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: palette.border)),
-      ),
-      child: Text(
-        count == null ? label : '$label  $count',
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w800,
-            ),
+    // Only a state that needs action carries colour (Overdue); every other
+    // group header is plain text, the same style on every screen.
+    final Color color =
+        tone == TpStatus.critical ? palette.critical.base : palette.text;
+    final TextStyle? style = Theme.of(context).textTheme.titleSmall?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w800,
+        );
+    return Padding(
+      padding: const EdgeInsets.only(top: TpSpace.lg, bottom: TpSpace.sm),
+      child: Semantics(
+        header: true,
+        child: Row(
+          children: <Widget>[
+            Flexible(child: Text(label, style: style)),
+            if (count != null) ...<Widget>[
+              const SizedBox(width: TpSpace.sm),
+              Text(
+                '$count',
+                style: style?.copyWith(color: palette.textSecondary),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -901,31 +942,24 @@ class MyWorkApprovalQueues extends StatelessWidget {
                 .titleSmall
                 ?.copyWith(fontWeight: FontWeight.w800),
           ),
-          const SizedBox(height: TpSpace.sm),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _QueueTile(
-                  key: MyWorkKeys.checklistApprovals,
-                  icon: Icons.fact_check_outlined,
-                  label: l10n.myWorkChecklistApprovals,
-                  count: checklists,
-                  onTap: () =>
-                      context.push(const ChecklistApprovalsRoute().location),
-                ),
-              ),
-              const SizedBox(width: TpSpace.sm),
-              Expanded(
-                child: _QueueTile(
-                  key: MyWorkKeys.inspectionApprovals,
-                  icon: Icons.tire_repair_outlined,
-                  label: l10n.myWorkInspectionApprovals,
-                  count: inspections,
-                  onTap: () =>
-                      context.push(const InspectionApprovalsRoute().location),
-                ),
-              ),
-            ],
+          const SizedBox(height: TpSpace.xs),
+          // One queue per line: side by side, each label wrapped to three
+          // lines on a phone and the count lost its place.
+          _QueueTile(
+            key: MyWorkKeys.checklistApprovals,
+            icon: Icons.fact_check_outlined,
+            label: l10n.myWorkChecklistApprovals,
+            count: checklists,
+            onTap: () => context.push(const ChecklistApprovalsRoute().location),
+          ),
+          Divider(height: TpSpace.xs, color: TpPalette.of(context).border),
+          _QueueTile(
+            key: MyWorkKeys.inspectionApprovals,
+            icon: Icons.tire_repair_outlined,
+            label: l10n.myWorkInspectionApprovals,
+            count: inspections,
+            onTap: () =>
+                context.push(const InspectionApprovalsRoute().location),
           ),
         ],
       ),
@@ -960,26 +994,27 @@ class _QueueTile extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: TpSizing.minTouchTarget),
         child: Row(
           children: <Widget>[
-            TpIcon(icon, color: palette.primaryDark),
+            TpIcon(icon, color: palette.textSecondary),
             const SizedBox(width: TpSpace.xs),
             Expanded(
               child: Text(
                 label,
-                maxLines: 3,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelMedium,
+                style: Theme.of(context).textTheme.bodyMedium,
               ),
             ),
+            const SizedBox(width: TpSpace.sm),
             Text(
               value,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: palette.primaryDark,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: palette.text,
                     fontWeight: FontWeight.w800,
                   ),
             ),
             Icon(
               Icons.chevron_right_rounded,
-              color: palette.primaryDark,
+              color: palette.textMuted,
             ),
           ],
         ),

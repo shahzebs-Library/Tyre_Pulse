@@ -137,7 +137,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           const SizedBox(height: TpSpace.md),
           Row(
             children: <Widget>[
-              TpIcon(Icons.person_outline_rounded, color: palette.ok.base),
+              TpIcon(
+                Icons.person_outline_rounded,
+                color: palette.textSecondary,
+              ),
               const SizedBox(width: TpSpace.xs),
               Expanded(
                 child: Text(
@@ -209,7 +212,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               onRetry: _refresh,
             ),
           ],
-          const SizedBox(height: TpSpace.sm),
+          const SizedBox(height: TpSpace.lg),
           if (dayItems.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: TpSpace.xxl),
@@ -385,111 +388,125 @@ class _TimelineRow extends StatelessWidget {
         ),
     ];
 
+    final String? reference = item.reference ?? item.assetNo;
+    final String meta = <String>[
+      if (item.dueAt != null) myWorkTime(context, item.dueAt!),
+      if (reference != null) reference,
+      if (item.site != null) item.site!,
+    ].join(' · ');
+
+    // A thin rail with one node per item; the node alone carries the state
+    // (overdue, in progress, done, due), so no chip repeats it. Each item is
+    // its own card with a small gap below (owner, 2026-11-29).
     return IntrinsicHeight(
       key: CalendarScreenKeys.item(item.id),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          SizedBox(
-            width: 28,
-            child: Column(
-              children: <Widget>[
-                Container(
-                  width: 2,
-                  height: TpSpace.lg,
-                  color: isFirst ? Colors.transparent : palette.border,
-                ),
-                TpIcon(node, color: c.base, size: TpSizing.iconLg),
-                Expanded(
-                  child: Container(
-                    width: 2,
-                    color: isLast ? Colors.transparent : palette.border,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: TpSpace.sm),
-          SizedBox(
-            width: 76,
-            child: Padding(
-              padding: const EdgeInsets.only(top: TpSpace.md),
+          Semantics(
+            label: myWorkStateLabel(l10n, item.state),
+            child: SizedBox(
+              width: 28,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  if (item.dueAt != null)
-                    Text(
-                      myWorkTime(context, item.dueAt!),
-                      style: text.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                  Container(
+                    width: 2,
+                    height: TpSpace.lg,
+                    color: isFirst ? Colors.transparent : palette.border,
+                  ),
+                  TpIcon(node, color: c.base, size: TpSizing.iconLg),
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      color: isLast ? Colors.transparent : palette.border,
                     ),
-                  const SizedBox(height: 2),
-                  TpStatusChip(
-                    status: tone,
-                    label: myWorkStateLabel(l10n, item.state),
-                    isCompact: true,
                   ),
                 ],
               ),
             ),
           ),
+          const SizedBox(width: TpSpace.sm),
           Expanded(
-            child: InkWell(
-              onTap:
-                  action == null ? null : () => context.push(action.location),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: TpSpace.md),
-                decoration: BoxDecoration(
-                  border: isLast
-                      ? null
-                      : Border(bottom: BorderSide(color: palette.border)),
+            child: Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 0 : TpSpace.sm),
+              child: Material(
+                color: palette.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(TpRadius.lg),
+                  side: BorderSide(
+                    color: palette.border,
+                    width: TpBorderWidth.hairline,
+                  ),
                 ),
-                child: Row(
-                  children: <Widget>[
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: c.soft,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(myWorkIcon(item), color: c.base, size: 20),
-                    ),
-                    const SizedBox(width: TpSpace.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            myWorkTitle(l10n, item),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.titleSmall
-                                ?.copyWith(fontWeight: FontWeight.w800),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: action == null
+                      ? null
+                      : () => context.push(action.location),
+                  child: Padding(
+                    padding: const EdgeInsets.all(TpSpace.md),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: c.soft,
+                            shape: BoxShape.circle,
                           ),
-                          if ((item.reference ?? item.assetNo) != null)
-                            TpIdentifierText(
-                              item.reference ?? item.assetNo!,
-                              style: text.labelMedium
-                                  ?.copyWith(color: palette.textSecondary),
-                            ),
-                          ...detail,
-                          if (action != null) ...<Widget>[
-                            const SizedBox(height: TpSpace.xs),
-                            TpButton(
-                              key: MyWorkKeys.action(item.id),
-                              label: action.label,
-                              isCompact: true,
-                              variant: action.primary
-                                  ? TpButtonVariant.primary
-                                  : TpButtonVariant.secondary,
-                              onPressed: () => context.push(action.location),
-                            ),
-                          ],
-                        ],
-                      ),
+                          child: Icon(
+                            myWorkIcon(item),
+                            color: c.base,
+                            size: TpSizing.iconMd,
+                          ),
+                        ),
+                        const SizedBox(width: TpSpace.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                myWorkTitle(l10n, item),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.bodyLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.2,
+                                ),
+                              ),
+                              if (meta.isNotEmpty) ...<Widget>[
+                                const SizedBox(height: TpSpace.xs),
+                                TpIdentifierText(
+                                  meta,
+                                  style: text.bodySmall?.copyWith(
+                                    color: palette.textSecondary,
+                                  ),
+                                ),
+                              ],
+                              for (final Widget line in detail) ...<Widget>[
+                                const SizedBox(height: TpSpace.xs),
+                                line,
+                              ],
+                              if (action != null) ...<Widget>[
+                                const SizedBox(height: TpSpace.sm),
+                                TpButton(
+                                  key: MyWorkKeys.action(item.id),
+                                  label: action.label,
+                                  isCompact: true,
+                                  variant: action.primary
+                                      ? TpButtonVariant.primary
+                                      : TpButtonVariant.secondary,
+                                  onPressed: () =>
+                                      context.push(action.location),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

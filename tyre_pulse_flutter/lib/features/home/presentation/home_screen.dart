@@ -583,10 +583,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       canSeeTasks: canSeeTasks,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: TpSpace.md),
                   _Entrance(index: 2, child: _TodaysWorkCard(work: work)),
                   if (_showRecent(recent)) ...<Widget>[
-                    const SizedBox(height: 26),
+                    const SizedBox(height: TpSpace.xxl),
                     _HomeSectionHeader(
                       title: l10n.homeRecentInspectionsTitle,
                       action: l10n.homeViewAll,
@@ -595,7 +595,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               context.go(const ActivityHistoryRoute().location)
                           : null,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: TpSpace.md),
                     _RecentAssetsStrip(
                       recent: recent!,
                       onRetry: () => ref.invalidate(homeRecentAssetsProvider),
@@ -607,9 +607,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           : null,
                     ),
                   ],
-                  const SizedBox(height: 26),
+                  const SizedBox(height: TpSpace.xxl),
                   _HomeSectionHeader(title: l10n.homeOperationalSummary),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: TpSpace.md),
                   _OperationalSummary(
                     tiles: _summaryTiles(
                       l10n: l10n,
@@ -618,6 +618,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       pendingSync: pendingSync,
                       alerts: alerts,
                       approvals: approvals,
+                      approvalsInWork: work.rows.any(
+                        (_WorkRowData r) => r.id == 'approvals',
+                      ),
                       store: store,
                       countedToday: countedToday,
                       now: now,
@@ -628,9 +631,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               : null,
                     ),
                   ),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: TpSpace.xxl),
                   _HomeSectionHeader(title: l10n.homeQuickActions),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: TpSpace.md),
                   // Deliberately NOT animated: the grid sits below the fold on
                   // a phone, so a rise nobody sees would only move tap targets
                   // under a finger that arrives early.
@@ -957,7 +960,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       id: 'approvals',
       tone: palette.warning,
       icon: Icons.assignment_turned_in_outlined,
-      tag: l10n.homeAwaitingSignatureTag,
+      // No "Awaiting signature" chip: "3 awaiting sign-off" below already
+      // says it (owner, 2026-11-29: each fact once).
+      tag: '',
       title: l10n.inspectionApprovalsTitle,
       detail: l10n.inspectionApprovalsAwaitingCount(pending.count),
       time: newest == null ? null : _relativeTime(l10n, context, newest, now),
@@ -975,6 +980,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     required AsyncValue<List<TyreAlert>>? alerts,
     required AsyncValue<HomePendingApprovals>? approvals,
     required VoidCallback? onOpenPlan,
+    bool approvalsInWork = false,
     AsyncValue<List<StockItem>>? store,
     Map<String, DateTime> countedToday = const <String, DateTime>{},
     DateTime? now,
@@ -1104,17 +1110,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           },
           onTap: onOpenPlan,
         ),
-      tile<int>(
-        id: 'sync',
-        icon: Icons.sync_rounded,
-        gem: TpGemSpec.pendingSync,
-        tone:
-            (pendingSync.asData?.value ?? 0) > 0 ? palette.warning : palette.ok,
-        label: l10n.homeSyncStatLabel,
-        state: pendingSync,
-        value: (int v) => '$v',
-        onTap: () => unawaited(showSyncQueueSheet(context)),
-      ),
+      // No pending-sync tile: the sync status in the header already says
+      // how many changes are waiting, and opens the same sheet (owner,
+      // 2026-11-29: say each fact once per screen).
       if (alerts != null)
         tile<List<TyreAlert>>(
           id: 'tyres',
@@ -1128,7 +1126,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               v.length >= 300 ? '${v.length}+' : '${v.length}',
           onTap: () => context.push(const AlertsRoute().location),
         ),
-      if (approvals != null)
+      // The approvals count is said once: when Today's work already lists the
+      // approvals row, the tile would only repeat it.
+      if (approvals != null && !approvalsInWork)
         tile<HomePendingApprovals>(
           id: 'approvals',
           icon: Icons.how_to_reg_outlined,
@@ -2007,31 +2007,25 @@ class _TodaysWorkCard extends StatelessWidget {
         ),
     ];
 
-    return DecoratedBox(
+    // One card per row with a small gap between (owner, 2026-11-29: list
+    // items are separate cards, never rows glued by dividers in one block).
+    return Column(
       key: HomeScreenKeys.todaysWork,
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(TpRadius.lg),
-        border: Border.all(color: palette.border),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(TpRadius.lg),
-        child: Column(
-          children: <Widget>[
-            for (int i = 0; i < rows.length; i++)
-              _WorkTimelineRow(
-                key: HomeScreenKeys.workRow(rows[i].id),
-                data: rows[i],
-                isFirst: i == 0,
-                isLast: i == rows.length - 1,
-                // Status rows (loading, empty, unavailable) carry no tag:
-                // the title already says it, and a tag repeating the title
-                // is noise.
-                showTag: work.rows.contains(rows[i]),
-              ),
-          ],
-        ),
-      ),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (int i = 0; i < rows.length; i++) ...<Widget>[
+          if (i > 0) const SizedBox(height: TpSpace.sm),
+          _WorkTimelineRow(
+            key: HomeScreenKeys.workRow(rows[i].id),
+            data: rows[i],
+            isFirst: i == 0,
+            isLast: i == rows.length - 1,
+            // Status rows (loading, empty, unavailable) carry no tag: the
+            // title already says it, and a tag repeating the title is noise.
+            showTag: work.rows.contains(rows[i]) && rows[i].tag.isNotEmpty,
+          ),
+        ],
+      ],
     );
   }
 }
@@ -2059,7 +2053,15 @@ class _WorkTimelineRow extends StatelessWidget {
     return Semantics(
       button: data.onTap != null,
       child: Material(
-        color: Colors.transparent,
+        color: palette.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TpRadius.lg),
+          side: BorderSide(
+            color: palette.border,
+            width: TpBorderWidth.hairline,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: data.onTap,
           splashColor: data.tone.soft,
@@ -2104,21 +2106,13 @@ class _WorkTimelineRow extends StatelessWidget {
                 ),
                 Expanded(
                   child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: isLast
-                          ? null
-                          : Border(
-                              bottom: BorderSide(
-                                color: palette.border.withValues(alpha: 0.8),
-                              ),
-                            ),
-                    ),
+                    decoration: const BoxDecoration(),
                     child: Padding(
                       padding: const EdgeInsetsDirectional.fromSTEB(
                         0,
-                        14,
-                        10,
-                        14,
+                        TpSpace.md,
+                        TpSpace.md,
+                        TpSpace.md,
                       ),
                       child: Row(
                         children: <Widget>[
@@ -2162,7 +2156,7 @@ class _WorkTimelineRow extends StatelessWidget {
                                         ),
                                     ],
                                   ),
-                                  const SizedBox(height: 7),
+                                  const SizedBox(height: TpSpace.xs),
                                 ],
                                 Text(
                                   data.title,
@@ -2175,7 +2169,7 @@ class _WorkTimelineRow extends StatelessWidget {
                                   ),
                                 ),
                                 if (data.detail.isNotEmpty) ...<Widget>[
-                                  const SizedBox(height: 4),
+                                  const SizedBox(height: TpSpace.xs),
                                   Text(
                                     data.detail,
                                     maxLines: 2,
@@ -2186,7 +2180,7 @@ class _WorkTimelineRow extends StatelessWidget {
                                   ),
                                 ],
                                 if (data.secondary != null) ...<Widget>[
-                                  const SizedBox(height: 3),
+                                  const SizedBox(height: TpSpace.xs),
                                   Text(
                                     data.secondary!,
                                     maxLines: 1,
@@ -2469,20 +2463,15 @@ class _DashboardQuickActions extends StatelessWidget {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final int perRow = constraints.maxWidth >= 280 ? 3 : 2;
-        // The last row shares the full width between its own items, so an
-        // odd count never leaves an empty slot beside the final tile.
-        final int fullRowsEnd = (actions.length ~/ perRow) * perRow;
-        final int tail = actions.length - fullRowsEnd;
-        double widthFor(int index) {
-          final int columns = index >= fullRowsEnd && tail > 0
-              ? tail
-              : (actions.length < perRow ? actions.length : perRow);
-          return (constraints.maxWidth - (columns - 1) * 10) / columns;
-        }
+        // Every tile is the same width, a short last row included: one
+        // rhythm across the grid (owner, 2026-11-29), not a wider tail row.
+        final int columns = actions.length < perRow ? actions.length : perRow;
+        double widthFor(int index) =>
+            (constraints.maxWidth - (columns - 1) * TpSpace.sm) / columns;
 
         return Wrap(
-          spacing: 10,
-          runSpacing: 10,
+          spacing: TpSpace.sm,
+          runSpacing: TpSpace.sm,
           children: <Widget>[
             for (int i = 0; i < actions.length; i++)
               SizedBox(
@@ -3159,15 +3148,23 @@ class _OperationalSummary extends StatelessWidget {
       key: HomeScreenKeys.summary,
       builder: (BuildContext context, BoxConstraints constraints) {
         final int columns = constraints.maxWidth >= 560 ? 4 : 2;
-        const double gap = 10;
+        const double gap = TpSpace.sm;
         final double width =
             (constraints.maxWidth - gap * (columns - 1)) / columns;
         return Wrap(
           spacing: gap,
           runSpacing: gap,
           children: <Widget>[
-            for (final _SummaryTileData tile in tiles)
-              SizedBox(width: width, child: _SummaryTile(tile: tile)),
+            // An even grid: a tile left alone on the last row takes the
+            // full row instead of sitting half-width beside a hole.
+            for (int i = 0; i < tiles.length; i++)
+              SizedBox(
+                width:
+                    i == tiles.length - 1 && tiles.length.isOdd && columns == 2
+                        ? constraints.maxWidth
+                        : width,
+                child: _SummaryTile(tile: tiles[i]),
+              ),
           ],
         );
       },

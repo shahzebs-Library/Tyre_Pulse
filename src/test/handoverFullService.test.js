@@ -7,13 +7,37 @@ const h = vi.hoisted(() => {
   class ServiceError extends Error {
     constructor(message, code, cause) { super(message); this.name = 'ServiceError'; this.code = code; this.cause = cause }
   }
-  const state = { known: null, inserts: [], updates: [], selects: [] }
+  const state = { known: null, inserts: [], updates: [], selects: [], upserts: [], saved: new Map() }
   const missing = (keys) => {
     const bad = state.known ? keys.filter((k) => !state.known.has(k)) : []
     return bad.length ? { code: 'PGRST204', message: `Could not find the '${bad[0]}' column of 'handover_reports' in the schema cache` } : null
   }
   const colsOf = (s) => String(s || '').split(',').map((c) => c.trim()).filter(Boolean)
   const from = vi.fn(() => ({
+    // Idempotent save: ON CONFLICT (client_uuid) DO NOTHING returns no row
+    // when the same client_uuid was already saved.
+    upsert: (p, opts) => ({
+      select: (cols) => ({
+        maybeSingle: () => {
+          state.inserts.push(p); state.upserts.push(opts)
+          const err = missing([...Object.keys(p), ...colsOf(cols)])
+          if (err) return Promise.resolve({ data: null, error: err })
+          if (state.saved.has(p.client_uuid)) return Promise.resolve({ data: null, error: null })
+          const row = { id: 'row-1', ...p }
+          state.saved.set(p.client_uuid, row)
+          return Promise.resolve({ data: row, error: null })
+        },
+      }),
+    }),
+    select: () => ({
+      eq: (k, v) => ({
+        single: () => {
+          state.selects.push([k, v])
+          const row = state.saved.get(v)
+          return Promise.resolve(row ? { data: row, error: null } : { data: null, error: { code: 'PGRST116', message: 'no rows' } })
+        },
+      }),
+    }),
     insert: (p) => ({
       select: (cols) => ({
         single: () => {
@@ -62,11 +86,20 @@ const FULL = {
 }
 
 beforeEach(() => {
-  h.state.known = null; h.state.inserts = []; h.state.updates = []
+  h.state.known = null; h.state.inserts = []; h.state.updates = []; h.state.upserts = []; h.state.selects = []; h.state.saved = new Map()
   h.rpc.mockReset()
 })
 
 describe('createHandoverReport on an updated database', () => {
+  it('is idempotent on client_uuid: a retry after a lost response returns the saved row', async () => {
+    const first = await createHandoverReport(FULL)
+    expect(h.state.upserts[0]).toEqual({ onConflict: 'client_uuid', ignoreDuplicates: true })
+    const retry = await createHandoverReport(FULL)
+    expect(retry.id).toBe(first.id)
+    expect(h.state.saved.size).toBe(1)
+    expect(h.state.selects).toEqual([['client_uuid', FULL.client_uuid]])
+  })
+
   it('sends the full-handover fields in one insert', async () => {
     const row = await createHandoverReport(FULL)
     expect(h.state.inserts).toHaveLength(1)

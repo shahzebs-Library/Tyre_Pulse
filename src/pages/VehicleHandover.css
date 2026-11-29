@@ -3,6 +3,10 @@
 .vh-page .cc-hero { min-height: 140px; }
 .vh-page .cc-hero-copy { max-width: 52%; }
 .vh-hero-actions { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+/* Right to left: the title sits on the right, so the picture and the buttons
+   move to the left instead of covering it. */
+[dir="rtl"] .vh-page .cc-hero-img { inset: 0 52% 0 130px; }
+[dir="rtl"] .vh-hero-actions { right: auto; left: 12px; }
 
 .vh-banner { flex-direction: row; align-items: flex-start; gap: 10px; }
 .vh-banner > svg { flex: none; margin-top: 2px; }
@@ -278,3 +282,7 @@ span.vhm-pin { cursor: default; }
   .vh-type-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .vh-sub-label { margin: 4px 0 6px; font-weight: 600; }
+
+@media (max-width: 640px) {
+  [dir="rtl"] .vh-page .cc-hero-img { inset: 0; }
+}

@@ -27,6 +27,7 @@ import {
   PDF_COLORS as P, pdfInspectionKit,
 } from './exportUtils'
 import { resolveStorageUrlMap } from './storageRefs'
+import { hasArabic, enableArabic, arabicCellHook } from './pdfArabic'
 import { rowLocation, formatCoords, openStreetMapUrl } from './handoverAuthorization'
 import {
   HANDOVER_TYPE_LABEL, RECEIVER_DECISION_LABEL, hasFullHandoverColumns, checklistSummary,
@@ -40,6 +41,7 @@ const _date = pdfInspectionKit.date
 const _pill = pdfInspectionKit.pill
 
 const STATUS_META = SPEC.status_words
+const DEFAULT_NOTES_SECTION = { key: 'notes', type: 'notes', title: 'Notes', column: 'notes', empty_text: 'No notes recorded.' }
 
 /** Pixel circles for the markers of one view on a square image of `size`. */
 export function pinGeometry(marks = [], view, size = 600) {
@@ -282,6 +284,11 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
   const mx = SPEC.page.margin
   const W = pw - mx * 2
   const brand = await resolvePdfBrand(opts.branding)
+  // Arabic names, notes, sites and defects need an embedded Arabic font; it is
+  // only fetched when this handover (or the company name) carries Arabic.
+  if (hasArabic(row) || hasArabic(company) || hasArabic(brand.footerText)) {
+    await enableArabic(doc, opts.loadArabicFont ? { loadFont: opts.loadArabicFont } : undefined)
+  }
   const accent = brand.logoData ? brand.accent : P.green
   const TITLE = SPEC.title
   const BOTTOM = ph - 20
@@ -440,6 +447,7 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
       styles: { fontSize: 8.5, cellPadding: 1.8, textColor: P.iron },
       headStyles: { fillColor: P.steel, textColor: P.white, fontStyle: 'bold' },
       margin: { left: mx, right: mx },
+      didParseCell: arabicCellHook,
     })
     y = doc.lastAutoTable.finalY + 8
   }
@@ -580,20 +588,55 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
         styles: { fontSize: 8, cellPadding: 1.6, textColor: P.iron },
         headStyles: { fillColor: P.steel, textColor: P.white, fontStyle: 'bold' },
         margin: { left: mx, right: mx },
+        didParseCell: arabicCellHook,
       })
       y = doc.lastAutoTable.finalY + 6
     }
   }
 
+  // What the handing driver wrote, including the required reason when the
+  // vehicle is marked unfit to drive.
+  const drawNotes = (section) => {
+    const text = blank(row[section.column]) ? '' : String(row[section.column]).trim()
+    const unfit = row.fit_to_drive === false
+    y = ensure(y, 22)
+    y = _section(doc, section.title, y, mx, accent) + 1
+    const rtl = hasArabic(text)
+    doc.setFontSize(8.4); doc.setFont('helvetica', text ? 'normal' : 'italic')
+    const lines = text ? doc.splitTextToSize(text, W - 8) : [section.empty_text]
+    const lead = unfit ? 'Marked NOT fit to drive. Reason:' : ''
+    const lineH = 4.4
+    const h = (lines.length + (lead ? 1 : 0)) * lineH + 5
+    let top = ensure(y, Math.min(h, BOTTOM - 40))
+    doc.setFillColor(...P.offWhite); doc.setDrawColor(...(unfit ? [220, 38, 38] : P.silver)); doc.setLineWidth(unfit ? 0.4 : 0.2)
+    doc.roundedRect(mx, top, W, Math.min(h, BOTTOM - top), 2, 2, 'FD')
+    let ly = top + 5
+    if (lead) {
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(220, 38, 38)
+      doc.text(lead, mx + 4, ly); ly += lineH
+    }
+    doc.setFont('helvetica', text ? 'normal' : 'italic'); doc.setTextColor(...(text ? P.ink : P.mist))
+    for (const line of lines) {
+      if (ly > BOTTOM) { ly = newPage() + 4 }
+      if (rtl) doc.text(line, pw - mx - 4, ly, { align: 'right' })
+      else doc.text(line, mx + 4, ly)
+      ly += lineH
+    }
+    y = Math.max(ly, top + h) + 8
+  }
+
   const DRAW = {
     fields: drawFields, tiles: drawTiles, damage_views: drawDamage,
-    photos: drawPhotos, location: drawLocation, signatures: drawSignatures,
+    photos: drawPhotos, location: drawLocation, notes: drawNotes, signatures: drawSignatures,
   }
   for (const section of SPEC.sections) {
     const draw = DRAW[section.type]
     if (draw) await draw(section)
     // The full-handover checks follow the condition summary.
     if (section.key === 'condition') await drawChecks()
+    // The notes (with the required unfit reason) follow the location even on a
+    // spec without its own notes section.
+    if (section.key === 'location' && !SPEC.sections.some((x) => x.type === 'notes')) drawNotes(DEFAULT_NOTES_SECTION)
   }
 
   // ── Footer every page + verification QR ────────────────────────────────────

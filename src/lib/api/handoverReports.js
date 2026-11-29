@@ -315,7 +315,17 @@ export async function createHandoverReport(values = {}) {
  */
 export async function insertWithFallback(payload) {
   try {
-    return unwrap(await supabase.from('handover_reports').insert(payload).select(ALL_COLS).single())
+    if (!payload.client_uuid) {
+      return unwrap(await supabase.from('handover_reports').insert(payload).select(ALL_COLS).single())
+    }
+    // Idempotent save: a retry after a lost response (same client_uuid) must
+    // return the row already saved, not fail on the unique index (23505).
+    const created = unwrap(await supabase.from('handover_reports')
+      .upsert(payload, { onConflict: 'client_uuid', ignoreDuplicates: true })
+      .select(ALL_COLS).maybeSingle())
+    if (created) return created
+    return unwrap(await supabase.from('handover_reports').select(ALL_COLS)
+      .eq('client_uuid', payload.client_uuid).single())
   } catch (err) {
     if (!isMissingColumn(err)) throw err
   }
@@ -506,6 +516,7 @@ export const RECEIPT_REFUSAL_TEXT = Object.freeze({
   reason_required: 'Give the reason for refusing the vehicle.',
   not_found: 'This handover could not be found.',
   forbidden: 'Only the receiving driver or a supervisor can accept or refuse this handover.',
+  not_signed_yet: 'The handing driver has not signed this handover yet. It can be accepted or refused once they sign.',
   already_decided: 'This handover has already been accepted or refused.',
   review_open_issues: 'Tick that you reviewed the open issues from the previous handover.',
 })

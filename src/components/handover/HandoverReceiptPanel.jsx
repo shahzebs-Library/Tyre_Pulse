@@ -13,6 +13,7 @@ function fmtWhen(v) {
 }
 
 const ELEVATED = new Set(['admin', 'manager', 'director'])
+const REASONS = new Set(['forbidden', 'not_signed_yet', 'review_open_issues', 'reason_required', 'already_decided', 'not_found', 'invalid_decision'])
 
 /**
  * The receiving driver accepts, accepts with notes, or refuses the vehicle.
@@ -49,20 +50,27 @@ export default function HandoverReceiptPanel({ handover, onDecided }) {
   const meta = decisionMeta(decision) || decisionMeta('pending')
   const uid = user?.id || profile?.id || null
   const role = String(profile?.role || '').toLowerCase()
-  const isReceiver = (uid && (handover.to_signed_by === uid || handover.to_driver_id === uid))
-    || (myDriverId && handover.to_driver_id === myDriverId)
-  const canDecide = decision === 'pending' && (isReceiver || ELEVATED.has(role) || profile?.is_super_admin === true)
+  // Mirrors public.handover_is_receiver: the account that signed as receiver,
+  // the account linked (driver_account_links) to the receiving driver, or a
+  // supervisor-level account. to_driver_id is a drivers.id, never a user id.
+  const isReceiver = (uid && handover.to_signed_by === uid)
+    || (myDriverId && handover.to_driver_id && handover.to_driver_id === myDriverId)
+  const allowed = isReceiver || ELEVATED.has(role) || profile?.is_super_admin === true
+  // The server refuses a decision until the handing party has signed.
+  const notSignedYet = !handover.from_signed_at
+  const canDecide = decision === 'pending' && allowed && !notSignedYet
+  const reasonText = (reason) => (REASONS.has(reason) ? h(`reasons.${reason}`) : (RECEIPT_REFUSAL_TEXT[reason] || h('cannotDecide')))
   const needsReview = !!handover.previous_handover_id
 
   const decide = async (choice) => {
     const errs = validateReceiverDecision(choice, note)
-    if (needsReview && !reviewed) errs.push(RECEIPT_REFUSAL_TEXT.review_open_issues)
+    if (needsReview && !reviewed) errs.push(h('reasons.review_open_issues'))
     if (errs.length) { setError(errs.join(' ')); return }
     setBusy(true); setError('')
     try {
       const res = await decideHandoverReceipt(handover.id, { decision: choice, note, reviewedOpenIssues: needsReview ? reviewed : true })
       if (res?.notAvailable) { setHidden(true); return }
-      if (!res?.ok) { setError(RECEIPT_REFUSAL_TEXT[res?.reason] || h('cannotDecide')); return }
+      if (!res?.ok) { setError(reasonText(res?.reason)); return }
       onDecided?.(choice)
     } catch (err) {
       setError(toUserMessage(err, 'Could not record the decision.'))
@@ -104,7 +112,7 @@ export default function HandoverReceiptPanel({ handover, onDecided }) {
                 <button type="button" className="cc-btn-ghost vh-danger" onClick={() => decide('refused')} disabled={busy}><XCircle size={14} aria-hidden="true" /> {h('refuse')}</button>
               </div>
             </>
-          ) : <p className="vh-note">{h('cannotDecide')}</p>}
+          ) : <p className="vh-note">{allowed && notSignedYet ? h('reasons.not_signed_yet') : h('cannotDecide')}</p>}
           {error && <p className="vh-error" role="alert"><AlertTriangle size={14} aria-hidden="true" /> {error}</p>}
         </div>
       )}

@@ -301,7 +301,9 @@ export default function VehicleHandover() {
 
   // ── Wizard state ───────────────────────────────────────────────────────────
   const [step, setStep] = useState(0)
-  const [form, setForm] = useState(EMPTY_WIZARD)
+  // client_uuid is minted ONCE per handover (here and on New handover) so a
+  // retry after a lost response saves the same handover instead of a second one.
+  const [form, setForm] = useState(() => ({ ...EMPTY_WIZARD, client_uuid: newUuid() }))
   const [stepErrors, setStepErrors] = useState([])
   const [asset, setAsset] = useState({ loading: false, row: null, error: '', looked: '' })
   const [hours, setHours] = useState(null)
@@ -506,9 +508,11 @@ export default function VehicleHandover() {
     setSaving(true); setSaveError('')
     let row = null
     try {
+      const uuid = form.client_uuid || newUuid()
+      if (!form.client_uuid) setForm((x) => ({ ...x, client_uuid: uuid }))
       const prevId = issues?.handoverId && /^[0-9a-f-]{36}$/i.test(String(issues.handoverId)) ? issues.handoverId : ''
       const payload = buildHandoverPayload(
-        { ...form, artwork_stem: artStem, signature: null, previous_handover_id: prevId, client_uuid: form.client_uuid || newUuid() },
+        { ...form, artwork_stem: artStem, signature: null, previous_handover_id: prevId, client_uuid: uuid },
         { country: asset.row?.country || activeCountry, site },
       )
       row = await createHandoverReport(payload)
@@ -527,11 +531,15 @@ export default function VehicleHandover() {
         // receiving party can only sign after the handing party.
         const handingMode = signModes[PARTY_HANDING]
         const receivingMode = signModes[PARTY_RECEIVING]
-        if (!cannotSignNow(handingMode)) {
+        // A retry of a save whose response was lost returns the row already
+        // saved; a party who already signed it is not asked to sign again.
+        let handingSigned = !!row.from_signed_at
+        if (!handingSigned && !cannotSignNow(handingMode)) {
           await signHandover(row.id, PARTY_HANDING, { signature: form.sig_handing, name: handingName, location: loc, onBehalf: handingMode === SIGN_ON_BEHALF })
-          if (!cannotSignNow(receivingMode)) {
-            await signHandover(row.id, PARTY_RECEIVING, { signature: form.sig_receiving, name: receivingName, location: loc, onBehalf: receivingMode === SIGN_ON_BEHALF })
-          }
+          handingSigned = true
+        }
+        if (handingSigned && !row.to_signed_at && !cannotSignNow(receivingMode)) {
+          await signHandover(row.id, PARTY_RECEIVING, { signature: form.sig_receiving, name: receivingName, location: loc, onBehalf: receivingMode === SIGN_ON_BEHALF })
         }
         row = (await getHandoverReport(row.id)) || row
       }
@@ -760,7 +768,7 @@ export default function VehicleHandover() {
         />
         <div className="vh-hero-actions">
           <button type="button" className="cc-btn-ghost" onClick={() => startWizard()} disabled={failed}><Plus size={15} aria-hidden="true" /> {h('newHandover')}</button>
-          <button type="button" className="cc-btn-primary" onClick={goComplete} disabled={failed || !!saved}><CheckCircle2 size={15} aria-hidden="true" /> Complete</button>
+          <button type="button" className="cc-btn-primary" onClick={goComplete} disabled={failed || !!saved}><CheckCircle2 size={15} aria-hidden="true" /> {h('ui.complete')}</button>
         </div>
       </div>
 
@@ -795,15 +803,15 @@ export default function VehicleHandover() {
           <Card><Stepper step={step} onJump={jump} labelOf={stepLabel} aria={h('stepsAria')} /></Card>
 
           {saved ? (
-            <Card title="Handover recorded">
+            <Card title={h('ui.recorded')}>
               <div className="vh-done">
                 <CheckCircle2 size={40} aria-hidden="true" />
                 <p><b>{saved.asset_no}</b>, {typeLabel(saved.handover_type)}: {saved.from_driver || 'N/A'} <ArrowRight size={13} aria-hidden="true" /> {saved.to_driver || 'N/A'}.</p>
                 {saved._basic && <p className="vh-note" role="status">{h('basicSaved')}</p>}
-                {saved.document_no && <p>Document no <b>{saved.document_no}</b>{saved.to_signed_at ? ', signed by both drivers and sent for sign-off.' : '.'}</p>}
+                {saved.document_no && <p>{h('ui.documentNo')} <b>{saved.document_no}</b>{saved.to_signed_at ? h('ui.signedBothSent') : '.'}</p>}
                 <div className="vh-actions">
-                  <button type="button" className="cc-btn-ghost" onClick={() => setTab('register')}>View register</button>
-                  <button type="button" className="cc-btn-primary" onClick={() => startWizard(form.handover_type)}><Plus size={14} aria-hidden="true" /> Start another handover</button>
+                  <button type="button" className="cc-btn-ghost" onClick={() => setTab('register')}>{h('ui.viewRegister')}</button>
+                  <button type="button" className="cc-btn-primary" onClick={() => startWizard(form.handover_type)}><Plus size={14} aria-hidden="true" /> {h('ui.startAnother')}</button>
                 </div>
               </div>
             </Card>
@@ -812,33 +820,33 @@ export default function VehicleHandover() {
               {stepKey === 'vehicle' && (
                 <div className="vh-grid">
                   <div className="vh-col">
-                    <Card title="Vehicle Information" sub="Pick the vehicle by asset number; details come from the fleet register.">
+                    <Card title={h('ui.vehicleInfo')} sub={h('ui.vehicleInfoSub')}>
                       <form className="vh-asset-find" onSubmit={(e) => { e.preventDefault(); lookupAsset(form.asset_no) }}>
                         <div className="cc-search">
                           <Search size={15} aria-hidden="true" />
-                          <input aria-label="Asset number" placeholder="Asset number, for example TM514" value={form.asset_no} onChange={(e) => setF('asset_no', e.target.value)} onBlur={() => { if (form.asset_no.trim() && form.asset_no.trim().toUpperCase() !== asset.looked) lookupAsset(form.asset_no) }} />
+                          <input aria-label={h('ui.assetNo')} placeholder={h('ui.assetNoPh')} value={form.asset_no} onChange={(e) => setF('asset_no', e.target.value)} onBlur={() => { if (form.asset_no.trim() && form.asset_no.trim().toUpperCase() !== asset.looked) lookupAsset(form.asset_no) }} />
                         </div>
-                        <button type="submit" className="cc-btn-ghost" disabled={!form.asset_no.trim() || asset.loading}>{asset.loading ? 'Looking up...' : 'Find'}</button>
+                        <button type="submit" className="cc-btn-ghost" disabled={!form.asset_no.trim() || asset.loading}>{asset.loading ? h('ui.lookingUp') : h('ui.find')}</button>
                       </form>
                       {asset.error && <p className="vh-note" role="status">{asset.error}</p>}
                       <div className="vh-vehicle-head">
                         <VehicleThumb row={assetRow || { asset_no: form.asset_no }} size="lg" />
                         <div className="vh-info-grid">
-                          <InfoField label="Fleet no" value={assetRow ? (assetRow.fleet_number || assetRow.asset_no) : null} />
-                          <InfoField label="Make / model" value={assetRow ? [assetRow.make, assetRow.model].filter(Boolean).join(' ') : null} />
-                          <InfoField label="Asset type" value={assetRow?.vehicle_type} />
-                          <InfoField label="Current odometer" value={prev.prevOdometer != null ? `${fmtInt(prev.prevOdometer)} km` : null} />
-                          <InfoField label="Engine hours" value={prev.engineHours != null ? `${fmtInt(prev.engineHours)} h` : null} />
-                          <InfoField label="Current fuel level" value={prev.prevFuel != null ? `${prev.prevFuel}%` : null} />
-                          <InfoField label="Site / location" value={assetRow?.site} />
+                          <InfoField label={h('ui.fleetNo')} value={assetRow ? (assetRow.fleet_number || assetRow.asset_no) : null} />
+                          <InfoField label={h('ui.makeModel')} value={assetRow ? [assetRow.make, assetRow.model].filter(Boolean).join(' ') : null} />
+                          <InfoField label={h('ui.assetType')} value={assetRow?.vehicle_type} />
+                          <InfoField label={h('ui.currentOdometer')} value={prev.prevOdometer != null ? `${fmtInt(prev.prevOdometer)} km` : null} />
+                          <InfoField label={h('ui.engineHours')} value={prev.engineHours != null ? `${fmtInt(prev.engineHours)} h` : null} />
+                          <InfoField label={h('ui.currentFuel')} value={prev.prevFuel != null ? `${prev.prevFuel}%` : null} />
+                          <InfoField label={h('ui.siteLocation')} value={assetRow?.site} />
                           {!assetRow?.site && (
                             <label className="vh-field" data-testid="wizard-site">
-                              <span>Site of this handover</span>
-                              <input className="vh-input" aria-label="Site of this handover" placeholder="For example: JEDDAH" value={form.site || ''} maxLength={80} onChange={(e) => setF('site', e.target.value)} />
-                              <small className="vh-hint">The fleet register has no site for this asset. The handover is only visible to people who cover this site.</small>
+                              <span>{h('ui.siteOfHandover')}</span>
+                              <input className="vh-input" aria-label={h('ui.siteOfHandover')} placeholder={h('ui.sitePh')} value={form.site || ''} maxLength={80} onChange={(e) => setF('site', e.target.value)} />
+                              <small className="vh-hint">{h('ui.siteHint')}</small>
                             </label>
                           )}
-                          <InfoField label="Country" value={assetRow?.country} />
+                          <InfoField label={h('ui.country')} value={assetRow?.country} />
                         </div>
                       </div>
                     </Card>
@@ -877,40 +885,40 @@ export default function VehicleHandover() {
                       )}
                     </Card>
 
-                    <Card title="Driver Information" sub={drivers.error ? drivers.error : undefined}>
+                    <Card title={h('ui.driverInfo')} sub={drivers.error ? drivers.error : undefined}>
                       <div className="vh-form-grid">
                         <label className="cc-field">
                           <span>{checkout ? roleText('receiving') : roleText('handing')}</span>
-                          <input className="vh-input" list="vh-driver-list" placeholder={drivers.loading ? 'Loading drivers...' : 'Search or select driver'} value={form.driver_name} onChange={(e) => pickDriver(e.target.value)} />
+                          <input className="vh-input" list="vh-driver-list" placeholder={drivers.loading ? h('ui.loadingDrivers') : h('ui.searchDriver')} value={form.driver_name} onChange={(e) => pickDriver(e.target.value)} />
                           <datalist id="vh-driver-list">
                             {driverOpts.map((d) => <option key={d.id} value={d.name}>{d.code}</option>)}
                           </datalist>
                         </label>
                         <label className="cc-field">
-                          <span>Contact no</span>
-                          <input className="vh-input" value={form.driver_phone} readOnly placeholder="From the driver register" />
+                          <span>{h('ui.contactNo')}</span>
+                          <input className="vh-input" value={form.driver_phone} readOnly placeholder={h('ui.fromRegister')} />
                         </label>
                         <label className="cc-field">
                           <span>{checkout ? roleText('handing') : roleText('receiving')}</span>
-                          <input className="vh-input" list="vh-driver-list" placeholder="Driver from the register, or a name" value={form.other_party} maxLength={200} onChange={(e) => pickOther(e.target.value)} />
-                          <small className="vh-hint">{form.other_party_id ? 'Matched to the driver register.' : 'Signs the handover as the other party.'}</small>
+                          <input className="vh-input" list="vh-driver-list" placeholder={h('ui.otherPartyPh')} value={form.other_party} maxLength={200} onChange={(e) => pickOther(e.target.value)} />
+                          <small className="vh-hint">{form.other_party_id ? h('ui.matched') : h('ui.otherSigns')}</small>
                         </label>
                         <label className="cc-field">
-                          <span>Handover date and time</span>
+                          <span>{h('ui.handoverAt')}</span>
                           <input className="vh-input" type="datetime-local" value={form.handover_at} onChange={(e) => setF('handover_at', e.target.value)} />
-                          <small className="vh-hint">Leave blank to use now.</small>
+                          <small className="vh-hint">{h('ui.blankNow')}</small>
                         </label>
                         <label className="cc-field">
-                          <span>Report number (optional)</span>
+                          <span>{h('ui.reportNo')}</span>
                           <input className="vh-input" value={form.report_no} maxLength={120} onChange={(e) => setF('report_no', e.target.value)} />
                         </label>
                       </div>
-                      {!drivers.loading && !drivers.error && !driverOpts.length && <p className="vh-note">No drivers in the driver register yet. Type the driver name.</p>}
+                      {!drivers.loading && !drivers.error && !driverOpts.length && <p className="vh-note">{h('ui.noDrivers')}</p>}
                     </Card>
                   </div>
 
                   <div className="vh-col">
-                    <Card title="Condition Overview" sub={artStem ? 'The picture of this vehicle. Damage is marked on it in the Condition Check step.' : 'Choose the vehicle to see its picture. Damage is marked in the Condition Check step.'}>
+                    <Card title={h('ui.conditionOverview')} sub={artStem ? h('ui.conditionOverviewSub') : h('ui.conditionOverviewPick')}>
                       <HandoverDamageMarker stem={artStem} views={artViews} marks={form.marks} compact />
                     </Card>
                   </div>
@@ -1085,8 +1093,8 @@ export default function VehicleHandover() {
               {stepKey === 'damage' && (
                 <div className="vh-grid">
                   <div className="vh-col">
-                    <Card title="Overall condition">
-                      <div className="vh-radio-row four" role="radiogroup" aria-label="Overall condition">
+                    <Card title={h('ui.overallCondition')}>
+                      <div className="vh-radio-row four" role="radiogroup" aria-label={h('ui.overallCondition')}>
                         {CONDITIONS.map((c) => (
                           <label key={c} className={`vh-radio ${form.condition_rating === c ? 'on' : ''}`}>
                             <input type="radio" name="vh-cond" value={c} checked={form.condition_rating === c} onChange={() => setF('condition_rating', c)} />
@@ -1095,8 +1103,8 @@ export default function VehicleHandover() {
                         ))}
                       </div>
                     </Card>
-                    <Card title="Cleanliness">
-                      <div className="vh-radio-row" role="radiogroup" aria-label="Cleanliness">
+                    <Card title={h('ui.cleanliness')}>
+                      <div className="vh-radio-row" role="radiogroup" aria-label={h('ui.cleanliness')}>
                         {CLEANLINESS.map((c) => (
                           <label key={c} className={`vh-radio ${form.cleanliness === c ? 'on' : ''}`}>
                             <input type="radio" name="vh-clean" value={c} checked={form.cleanliness === c} onChange={() => setF('cleanliness', c)} />
@@ -1105,29 +1113,29 @@ export default function VehicleHandover() {
                         ))}
                       </div>
                     </Card>
-                    <Card title={h('damage.photosTitle')} sub="Take or upload photos of the vehicle at handover. They are stored securely with this record.">
+                    <Card title={h('damage.photosTitle')} sub={h('ui.photosSub')}>
                       <div className="vh-photo-grid">
                         {(form.photos || []).map((ref) => (
                           <div key={ref} className="vh-photo-tile">
                             {safeImageSrc(photoPreviews[ref])
-                              ? <img src={safeImageSrc(photoPreviews[ref])} alt="Handover photo" />
+                              ? <img src={safeImageSrc(photoPreviews[ref])} alt={h('ui.handoverPhoto')} />
                               : <span className="vh-photo-pending"><Camera size={18} aria-hidden="true" /></span>}
-                            <button type="button" className="vh-photo-del" onClick={() => removePhoto(ref)} aria-label="Remove photo"><X size={13} /></button>
+                            <button type="button" className="vh-photo-del" onClick={() => removePhoto(ref)} aria-label={h('ui.removePhoto')}><X size={13} /></button>
                           </div>
                         ))}
                         <button type="button" className="vh-photo-add" onClick={() => photoInputRef.current?.click()} disabled={photoBusy}>
                           <Camera size={20} aria-hidden="true" />
-                          <span>{photoBusy ? 'Uploading...' : 'Add photos'}</span>
+                          <span>{photoBusy ? h('ui.uploading') : h('ui.addPhotos')}</span>
                         </button>
-                        <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple hidden aria-label="Add handover photos" onChange={onAddPhotos} />
+                        <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple hidden aria-label={h('ui.addHandoverPhotos')} onChange={onAddPhotos} />
                       </div>
                       {photoError && <p className="vh-note" role="alert">{photoError}</p>}
                     </Card>
                   </div>
                   <div className="vh-col">
                     <Card
-                      title="Mark damage on the vehicle"
-                      sub="Switch sides with the arrows or thumbnails, then click the picture where the damage is. Each marker is numbered."
+                      title={h('ui.markDamage')}
+                      sub={h('ui.markDamageSub')}
                       action={carryMarks.length > 0 && !hasCarried ? <button type="button" className="cc-btn-ghost" onClick={carryOver} data-testid="carry-over"><History size={14} aria-hidden="true" /> {h('damage.carryOver', { count: carryMarks.length })}</button> : undefined}
                     >
                       {hasCarried && <p className="vh-hint">{h('damage.carriedDone')}</p>}
@@ -1178,25 +1186,25 @@ export default function VehicleHandover() {
                 const parties = partiesFor(form.handover_type)
                 const nameOf = (party) => (party === parties.driverParty ? form.driver_name : form.other_party)
                 const pad = (party, key, label) => (
-                  <Card key={party} title={label} sub={nameOf(party) ? `Signed by ${nameOf(party)}` : 'Name this person in the Vehicle Details step.'}>
+                  <Card key={party} title={label} sub={nameOf(party) ? h('ui.signedBy', { name: nameOf(party) }) : h('ui.nameThisPerson')}>
                     {signModes[party] === SIGN_BLOCKED ? (
-                      <p className="vh-note" data-testid={`wizard-blocked-${party}`}>You are the other driver on this handover, so {nameOf(party) || 'this person'} signs later from the saved handover, or a supervisor signs on their behalf.</p>
+                      <p className="vh-note" data-testid={`wizard-blocked-${party}`}>{h('ui.blockedOther', { name: nameOf(party) || h('ui.thisPerson') })}</p>
                     ) : cannotSignNow(signModes[party]) ? (
-                      <p className="vh-note" data-testid={`wizard-other-account-${party}`}>One account cannot give both signatures. After you complete this step, {nameOf(party) || 'this person'} signs from the saved handover with their own account, or a different supervisor signs on their behalf.</p>
+                      <p className="vh-note" data-testid={`wizard-other-account-${party}`}>{h('ui.oneAccount', { name: nameOf(party) || h('ui.thisPerson') })}</p>
                     ) : form[key] ? (
                       <div className="vh-sig">
                         <SignatureView value={form[key]} label={null} name={nameOf(party) || null} />
-                        <button type="button" className="cc-btn-ghost" onClick={() => { setF(key, null); setSignKey((k) => k + 1) }}><PenLine size={14} aria-hidden="true" /> Sign again</button>
+                        <button type="button" className="cc-btn-ghost" onClick={() => { setF(key, null); setSignKey((k) => k + 1) }}><PenLine size={14} aria-hidden="true" /> {h('ui.signAgain')}</button>
                       </div>
                     ) : (
                       <div className="vh-sig-pad">
-                        <SignatureCapture key={`${key}-${signKey}`} label="Sign here" onChange={(svg) => setF(key, svg)} height={150} />
+                        <SignatureCapture key={`${key}-${signKey}`} label={h('ui.signHere')} onChange={(svg) => setF(key, svg)} height={150} />
                       </div>
                     )}
                     {signModes[party] === SIGN_ON_BEHALF && (
                       <label className="vh-check" data-testid={`wizard-on-behalf-${party}`}>
                         <input type="checkbox" checked={!!form[`behalf_${party}`]} onChange={(e) => setF(`behalf_${party}`, e.target.checked)} />
-                        {onBehalfPrompt(nameOf(party))}. This is recorded on the handover. Only a supervisor may do this.
+                        {onBehalfPrompt(nameOf(party))}. {h('ui.onBehalfNote')}
                       </label>
                     )}
                   </Card>
@@ -1204,22 +1212,22 @@ export default function VehicleHandover() {
                 return (
                   <div className="vh-grid">
                     <div className="vh-col">
-                      {pad(PARTY_HANDING, 'sig_handing', 'Handing over signature')}
-                      {pad(PARTY_RECEIVING, 'sig_receiving', 'Receiving signature')}
-                      <p className="vh-hint">Both people sign. The date and time of each signature are recorded by the server when the handover is completed, and the record is locked from then on.</p>
+                      {pad(PARTY_HANDING, 'sig_handing', h('ui.handingSig'))}
+                      {pad(PARTY_RECEIVING, 'sig_receiving', h('ui.receivingSig'))}
+                      <p className="vh-hint">{h('ui.bothSign')}</p>
                     </div>
                     <div className="vh-col">
-                      <Card title="Handover location" sub="Read from this device when the handover is signed.">
+                      <Card title={h('ui.location')} sub={h('ui.locationSub')}>
                         {location.reading ? (
                           <HandoverLocation
                             location={location.reading.status === 'captured' ? { lat: location.reading.lat, lng: location.reading.lng, accuracy: location.reading.accuracy } : null}
                             status={location.reading.status}
-                            label={form.asset_no.trim().toUpperCase() || 'Handover'}
+                            label={form.asset_no.trim().toUpperCase() || h('ui.handover')}
                           />
-                        ) : <p className="vh-note">Location not read yet.</p>}
+                        ) : <p className="vh-note">{h('ui.locationNotRead')}</p>}
                         {location.reading?.message && <p className="vh-hint">{location.reading.message}</p>}
                         <button type="button" className="cc-btn-ghost" onClick={readLocation} disabled={location.busy}>
-                          {location.busy ? 'Reading location...' : location.reading ? 'Read location again' : 'Read location'}
+                          {location.busy ? h('ui.readingLocation') : location.reading ? h('ui.readLocationAgain') : h('ui.readLocation')}
                         </button>
                       </Card>
                     </div>
@@ -1228,31 +1236,31 @@ export default function VehicleHandover() {
               })()}
 
               {stepKey === 'complete' && (
-                <Card title="Review and complete" sub="Check the details, then complete the handover.">
+                <Card title={h('ui.reviewTitle')} sub={h('ui.reviewSub')}>
                   <div className="vh-review">
-                    <InfoField label="Vehicle" value={form.asset_no.trim().toUpperCase()} />
+                    <InfoField label={h('ui.vehicle')} value={form.asset_no.trim().toUpperCase()} />
                     <InfoField label={h('review.type')} value={typeLabel(form.handover_type)} />
                     {typeMeta.needsShift && <InfoField label={h('review.shift')} value={form.shift ? h(`shift.${form.shift}`) : null} />}
                     {typeMeta.needsToSite && <InfoField label={h('review.toSite')} value={form.to_site.trim().toUpperCase() || null} />}
                     <InfoField label={checkout ? roleText('receiving') : roleText('handing')} value={form.driver_name} />
                     <InfoField label={checkout ? roleText('handing') : roleText('receiving')} value={form.other_party} />
-                    <InfoField label="Handover at" value={form.handover_at ? fmtDateTime(form.handover_at) : 'Now'} />
-                    <InfoField label="Odometer" value={num(form.odometer_km) != null ? fmtKm(form.odometer_km) : null} />
-                    <InfoField label="Fuel level" value={num(form.fuel_level_pct) != null ? fmtFuel(form.fuel_level_pct) : null} />
+                    <InfoField label={h('ui.handoverAt')} value={form.handover_at ? fmtDateTime(form.handover_at) : h('ui.now')} />
+                    <InfoField label={h('ui.odometer')} value={num(form.odometer_km) != null ? fmtKm(form.odometer_km) : null} />
+                    <InfoField label={h('ui.fuelLevel')} value={num(form.fuel_level_pct) != null ? fmtFuel(form.fuel_level_pct) : null} />
                     <InfoField label={h('review.adblue')} value={num(form.adblue_pct) != null ? fmtFuel(form.adblue_pct) : null} />
                     <InfoField label={h('review.issuesReviewed')} value={!issues?.hasIssues ? h('review.noIssues') : form.open_issues_reviewed ? h('review.reviewed') : h('review.notReviewed')} />
                     <InfoField label={h('review.checklist')} value={h('review.checklistValue', { ok: csum.ok, defect: csum.defect, na: csum.na })} />
                     <InfoField label={h('review.equipment')} value={eqIssues.missing.length || eqIssues.expired.length ? h('review.missingList', { list: [...eqIssues.missing, ...eqIssues.expired].join(', ') }) : h('review.equipmentAll')} />
                     <InfoField label={h('review.documents')} value={docsMissing.length ? h('review.missingList', { list: docsMissing.join(', ') }) : h('review.documentsAll')} />
                     <InfoField label={h('review.fit')} value={form.fit_to_drive === true ? h('review.yes') : form.fit_to_drive === false ? h('review.no') : h('review.notSet')} />
-                    <InfoField label="Overall condition" value={CONDITION_LABEL[form.condition_rating]} />
-                    <InfoField label="Cleanliness" value={cap(form.cleanliness)} />
-                    <InfoField label="Damage marks" value={String(form.marks.length)} />
-                    <InfoField label="Photos" value={(form.photos || []).length ? `${form.photos.length} added` : null} />
-                    <InfoField label="Handing over signature" value={form.sig_handing ? 'Signed' : 'Not signed'} />
-                    <InfoField label="Receiving signature" value={form.sig_receiving ? 'Signed' : 'Not signed'} />
-                    <InfoField label="Hour meter" value={num(form.hour_meter) != null ? `${fmtInt(num(form.hour_meter))} h` : null} />
-                    <InfoField label="Location" value={location.reading?.status === 'captured' ? 'Recorded' : location.reading ? 'Not available' : 'Read when completed'} />
+                    <InfoField label={h('ui.overallCondition')} value={CONDITION_LABEL[form.condition_rating]} />
+                    <InfoField label={h('ui.cleanliness')} value={cap(form.cleanliness)} />
+                    <InfoField label={h('ui.damageMarks')} value={String(form.marks.length)} />
+                    <InfoField label={h('ui.photos')} value={(form.photos || []).length ? h('ui.photosAdded', { count: form.photos.length }) : null} />
+                    <InfoField label={h('ui.handingSig')} value={form.sig_handing ? h('ui.signed') : h('ui.notSigned')} />
+                    <InfoField label={h('ui.receivingSig')} value={form.sig_receiving ? h('ui.signed') : h('ui.notSigned')} />
+                    <InfoField label={h('ui.hourMeter')} value={num(form.hour_meter) != null ? `${fmtInt(num(form.hour_meter))} h` : null} />
+                    <InfoField label={h('ui.locationShort')} value={location.reading?.status === 'captured' ? h('ui.recordedShort') : location.reading ? h('ui.notAvailable') : h('ui.readWhenCompleted')} />
                   </div>
                   <HandoverDamageMarker stem={artStem} views={artViews} marks={form.marks} compact />
                   {form.notes && <p className="vh-review-notes">{form.notes}</p>}
@@ -1268,12 +1276,12 @@ export default function VehicleHandover() {
               )}
 
               <div className="vh-footer">
-                <button type="button" className="cc-btn-ghost" onClick={() => startWizard(form.handover_type)} disabled={saving}>Cancel</button>
+                <button type="button" className="cc-btn-ghost" onClick={() => startWizard(form.handover_type)} disabled={saving}>{h('ui.cancel')}</button>
                 <div className="vh-actions">
-                  {step > 0 && <button type="button" className="cc-btn-ghost" onClick={back} disabled={saving}><ArrowLeft size={14} aria-hidden="true" /> Back</button>}
+                  {step > 0 && <button type="button" className="cc-btn-ghost" onClick={back} disabled={saving}><ArrowLeft size={14} aria-hidden="true" /> {h('ui.back')}</button>}
                   {step < WIZARD_STEPS.length - 1
                     ? <button type="button" className="cc-btn-primary" onClick={next} disabled={failed}>{h('next', { step: nextLabel })} <ArrowRight size={14} aria-hidden="true" /></button>
-                    : <button type="button" className="cc-btn-primary" onClick={completeHandover} disabled={saving || failed}><CheckCircle2 size={14} aria-hidden="true" /> {saving ? 'Saving...' : 'Complete handover'}</button>}
+                    : <button type="button" className="cc-btn-primary" onClick={completeHandover} disabled={saving || failed}><CheckCircle2 size={14} aria-hidden="true" /> {saving ? h('ui.saving') : h('ui.completeHandover')}</button>}
                 </div>
               </div>
             </>

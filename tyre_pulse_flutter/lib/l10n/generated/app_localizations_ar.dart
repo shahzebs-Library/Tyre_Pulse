@@ -1971,12 +1971,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get washStatusLabel => 'الحالة';
 
   @override
-  String get washStatusInProgress => 'قيد التنفيذ';
-
-  @override
-  String get washStatusCompleted => 'مكتمل';
-
-  @override
   String get washPhotosLabel => 'الصور';
 
   @override
@@ -1996,18 +1990,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get washOperatorHint => 'من قام بغسل المركبة';
-
-  @override
-  String get washBayLabel => 'الحظيرة';
-
-  @override
-  String get washBayHint => 'اختياري';
-
-  @override
-  String get washOdometerLabel => 'عداد المسافات (كم)';
-
-  @override
-  String get washOdometerHint => 'اختياري';
 
   @override
   String get washNotesLabel => 'ملاحظات';
@@ -3029,9 +3011,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get washNotApplicable => 'لا ينطبق';
-
-  @override
-  String get washIssueNote => 'تفاصيل المشكلة / تعليق';
 
   @override
   String get washEvidenceRequired =>
@@ -10033,9 +10012,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get washStepType => 'نوع الغسيل';
 
   @override
-  String get washStepChecklist => 'قائمة الفحص والمواد الكيميائية';
-
-  @override
   String get washStepPhotos => 'الصور';
 
   @override
@@ -10068,7 +10044,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get washMissingType => 'اختر نوع الغسيل';
 
   @override
-  String get washMissingEvidence => 'أكمل تفاصيل قائمة الفحص';
+  String get washMissingEvidence => 'أكمل تفاصيل المواد الكيميائية';
 
   @override
   String washLastWash(String date) {
@@ -10141,25 +10117,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get washTypeWaterlessDesc => 'رشّ ومسح بدون ماء';
 
   @override
-  String washChecklistProgress(int done, int total) {
-    return 'تم فحص $done من $total';
-  }
-
-  @override
-  String washIssuesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count مشكلة',
-      many: '$count مشكلة',
-      few: '$count مشكلات',
-      two: 'مشكلتان',
-      one: 'مشكلة واحدة',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String washProductsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10190,14 +10147,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get washReviewTitle => 'راجع قبل الحفظ';
-
-  @override
-  String get washMoreDetails => 'تفاصيل إضافية (اختياري)';
-
-  @override
-  String washReviewChecklistValue(int checked, int total, String products) {
-    return 'تم فحص $checked من $total · $products';
-  }
 
   @override
   String get washSavedTitle => 'تم حفظ الغسيل';
@@ -10282,92 +10231,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get washChangeVehicle => 'تغيير المركبة';
 
   @override
-  String get washStepAreas => 'ما الذي تم غسله';
+  String get washTypeHint =>
+      'الغسيل يشمل المركبة كاملة دائماً. اختر شامل إذا نُظفت المقصورة من الداخل أيضاً.';
 
   @override
-  String get washAreasHint =>
-      'اضغط على جوانب المركبة في الصورة والأجزاء التي غسلتها.';
+  String get washTypeExteriorHint => 'الجزء الخارجي من المركبة كاملة';
 
   @override
-  String get washMissingAreas => 'اختر ما تم غسله';
-
-  @override
-  String get washAreaExterior => 'الهيكل الخارجي';
-
-  @override
-  String get washAreaExteriorDesc => 'الهيكل والزجاج والأضواء';
-
-  @override
-  String get washAreaEngineBay => 'حجرة المحرك';
-
-  @override
-  String get washAreaEngineBayDesc => 'غسل المحرك وإزالة الشحوم';
-
-  @override
-  String get washAreaUndercarriage => 'أسفل المركبة';
-
-  @override
-  String get washAreaUndercarriageDesc => 'الشاسيه والجزء السفلي';
-
-  @override
-  String get washAreaCabin => 'داخل المقصورة';
-
-  @override
-  String get washAreaCabinDesc => 'المقاعد والأرضية ولوحة القيادة';
-
-  @override
-  String get washAreaTyresRims => 'الإطارات والجنوط';
-
-  @override
-  String get washAreaTyresRimsDesc => 'الإطارات والجنوط وأقواس العجلات';
-
-  @override
-  String get washAreaDrumHopper => 'حلة الخلاطة والقمع';
-
-  @override
-  String get washAreaDrumHopperDesc => 'جسم الحلة والقمع والمزلق';
-
-  @override
-  String get washAreaSteam => 'إزالة الشحوم بالبخار';
-
-  @override
-  String get washAreaSteamDesc => 'بخار ساخن على الشحوم والزيوت';
-
-  @override
-  String get washViewsTitle => 'الجوانب المغسولة';
-
-  @override
-  String get washViewFront => 'الأمام';
-
-  @override
-  String get washViewLeft => 'اليسار';
-
-  @override
-  String get washViewRear => 'الخلف';
-
-  @override
-  String get washViewRight => 'اليمين';
-
-  @override
-  String get washViewTop => 'الأعلى';
-
-  @override
-  String get washViewsAll => 'كل الجوانب';
-
-  @override
-  String washViewsCount(int count, int total) {
-    return '$count من $total جوانب';
-  }
-
-  @override
-  String get washVehiclePictureNone =>
-      'لا توجد صورة لهذا النوع من المركبات بعد. حدّد الجوانب أدناه.';
-
-  @override
-  String get washVehiclePicturePending => 'اختر مركبة لعرض صورتها.';
-
-  @override
-  String get washWaterless => 'غسيل بدون ماء';
+  String get washTypeFullHint =>
+      'الجزء الخارجي من المركبة كاملة والمقصورة من الداخل';
 
   @override
   String get washCostLabel => 'التكلفة';
@@ -10376,15 +10248,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get washCostNoCharge => 'بدون تكلفة · غسيل داخلي';
 
   @override
-  String get washAreasLabel => 'المناطق المغسولة';
-
-  @override
   String washRecordedAsType(String type) {
     return 'يُسجَّل كـ $type';
   }
-
-  @override
-  String get washAreaSelected => 'محدد';
 
   @override
   String get washMissingPhotos => 'التقط صور قبل وبعد';

@@ -1971,12 +1971,6 @@ class AppLocalizationsUr extends AppLocalizations {
   String get washStatusLabel => 'حیثیت';
 
   @override
-  String get washStatusInProgress => 'جاری ہے';
-
-  @override
-  String get washStatusCompleted => 'مکمل';
-
-  @override
   String get washPhotosLabel => 'تصاویر';
 
   @override
@@ -1996,18 +1990,6 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get washOperatorHint => 'گاڑی کس نے دھوئی';
-
-  @override
-  String get washBayLabel => 'بے';
-
-  @override
-  String get washBayHint => 'اختیاری';
-
-  @override
-  String get washOdometerLabel => 'اوڈومیٹر (کلومیٹر)';
-
-  @override
-  String get washOdometerHint => 'اختیاری';
 
   @override
   String get washNotesLabel => 'نوٹس';
@@ -3037,9 +3019,6 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get washNotApplicable => 'لاگو نہیں';
-
-  @override
-  String get washIssueNote => 'مسئلے کی تفصیل / تبصرہ';
 
   @override
   String get washEvidenceRequired =>
@@ -10057,9 +10036,6 @@ class AppLocalizationsUr extends AppLocalizations {
   String get washStepType => 'دھلائی کی قسم';
 
   @override
-  String get washStepChecklist => 'چیک لسٹ اور کیمیکل';
-
-  @override
   String get washStepPhotos => 'تصاویر';
 
   @override
@@ -10092,7 +10068,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get washMissingType => 'دھلائی کی قسم منتخب کریں';
 
   @override
-  String get washMissingEvidence => 'چیک لسٹ کی تفصیلات مکمل کریں';
+  String get washMissingEvidence => 'کیمیکل کی تفصیلات مکمل کریں';
 
   @override
   String washLastWash(String date) {
@@ -10159,22 +10135,6 @@ class AppLocalizationsUr extends AppLocalizations {
   String get washTypeWaterlessDesc => 'پانی کے بغیر اسپرے اور صفائی';
 
   @override
-  String washChecklistProgress(int done, int total) {
-    return '$total میں سے $done چیک';
-  }
-
-  @override
-  String washIssuesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count مسائل',
-      one: '1 مسئلہ',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String washProductsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10203,14 +10163,6 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get washReviewTitle => 'محفوظ کرنے سے پہلے دیکھ لیں';
-
-  @override
-  String get washMoreDetails => 'مزید تفصیلات (اختیاری)';
-
-  @override
-  String washReviewChecklistValue(int checked, int total, String products) {
-    return '$total میں سے $checked چیک · $products';
-  }
 
   @override
   String get washSavedTitle => 'دھلائی محفوظ ہو گئی';
@@ -10289,93 +10241,14 @@ class AppLocalizationsUr extends AppLocalizations {
   String get washChangeVehicle => 'گاڑی تبدیل کریں';
 
   @override
-  String get washStepAreas => 'کیا دھویا گیا';
+  String get washTypeHint =>
+      'دھلائی ہمیشہ پوری گاڑی کی ہوتی ہے۔ اگر کیبن اندر سے بھی صاف کیا گیا ہو تو مکمل چنیں۔';
 
   @override
-  String get washAreasHint =>
-      'تصویر پر گاڑی کی سمتیں اور وہ حصے چنیں جو آپ نے دھوئے۔';
+  String get washTypeExteriorHint => 'پوری گاڑی کا بیرونی حصہ';
 
   @override
-  String get washMissingAreas => 'منتخب کریں کیا دھویا گیا';
-
-  @override
-  String get washAreaExterior => 'بیرونی باڈی';
-
-  @override
-  String get washAreaExteriorDesc => 'باڈی، شیشے اور لائٹس';
-
-  @override
-  String get washAreaEngineBay => 'انجن کا حصہ';
-
-  @override
-  String get washAreaEngineBayDesc => 'انجن کی دھلائی اور چکنائی صاف';
-
-  @override
-  String get washAreaUndercarriage => 'گاڑی کا نچلا حصہ';
-
-  @override
-  String get washAreaUndercarriageDesc => 'چیسس اور نیچے کی باڈی';
-
-  @override
-  String get washAreaCabin => 'کیبن کا اندرونی حصہ';
-
-  @override
-  String get washAreaCabinDesc => 'سیٹیں، فرش اور ڈیش بورڈ';
-
-  @override
-  String get washAreaTyresRims => 'ٹائر اور رمز';
-
-  @override
-  String get washAreaTyresRimsDesc => 'ٹائر، رمز اور پہیوں کی محرابیں';
-
-  @override
-  String get washAreaDrumHopper => 'مکسر ڈرم اور ہاپر';
-
-  @override
-  String get washAreaDrumHopperDesc => 'ڈرم کا خول، ہاپر اور چُوٹ';
-
-  @override
-  String get washAreaSteam => 'بھاپ سے چکنائی صاف';
-
-  @override
-  String get washAreaSteamDesc => 'چکنائی اور تیل پر گرم بھاپ';
-
-  @override
-  String get washViewsTitle => 'دھوئی گئی سمتیں';
-
-  @override
-  String get washViewFront => 'آگے';
-
-  @override
-  String get washViewLeft => 'بائیں';
-
-  @override
-  String get washViewRear => 'پیچھے';
-
-  @override
-  String get washViewRight => 'دائیں';
-
-  @override
-  String get washViewTop => 'اوپر';
-
-  @override
-  String get washViewsAll => 'تمام سمتیں';
-
-  @override
-  String washViewsCount(int count, int total) {
-    return '$total میں سے $count سمتیں';
-  }
-
-  @override
-  String get washVehiclePictureNone =>
-      'اس قسم کی گاڑی کی تصویر ابھی نہیں ہے۔ نیچے سمتیں منتخب کریں۔';
-
-  @override
-  String get washVehiclePicturePending =>
-      'تصویر دیکھنے کے لیے گاڑی منتخب کریں۔';
-
-  @override
-  String get washWaterless => 'بغیر پانی کی دھلائی';
+  String get washTypeFullHint => 'پوری گاڑی کا بیرونی حصہ اور اندر سے کیبن';
 
   @override
   String get washCostLabel => 'لاگت';
@@ -10384,15 +10257,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get washCostNoCharge => 'کوئی خرچ نہیں · اندرونِ ادارہ دھلائی';
 
   @override
-  String get washAreasLabel => 'دھوئے گئے حصے';
-
-  @override
   String washRecordedAsType(String type) {
     return 'بطور $type درج ہوگا';
   }
-
-  @override
-  String get washAreaSelected => 'منتخب';
 
   @override
   String get washMissingPhotos => 'پہلے اور بعد کی تصاویر لیں';

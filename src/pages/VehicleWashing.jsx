@@ -3,7 +3,7 @@
  * schedule them and report on them.
  *
  * Four tabs:
- *   1. Reporting - date-range + site + area + wash-type filters (with quick
+ *   1. Reporting - date-range + site + wash-type filters (with quick
  *      ranges), volume KPI tiles, three charts (monthly trend line, washes by
  *      type doughnut, washes by site bar) and a due-for-wash list.
  *   2. Log - the full record register with its own filters (dates, site, asset,
@@ -53,17 +53,19 @@ import NotInUseNotice from '../components/ui/NotInUseNotice'
 import ReferencePicker from '../components/checklist/ReferencePicker'
 import { useSettings } from '../contexts/SettingsContext'
 import { useAuth } from '../contexts/AuthContext'
+import { useLanguage } from '../contexts/LanguageContext'
+import { washEntryPerson, washLabel } from '../lib/washLabels'
 import { useReportMeta } from '../hooks/useReportMeta'
 import { useFilterState } from '../hooks/useFilterState'
 import {
   listWashRecords, washExportFleet, createWashRecord, deleteWashRecord, uploadWashPhoto,
   correctWashRecord, listWashCorrections, scheduleWash,
-  WASH_TYPES, WASH_STATUSES, WASH_STATUS_CHOICES,
+  WASH_TYPES, WASH_FORM_TYPES, WASH_STATUSES,
 } from '../lib/api/washRecords'
 import { getAssetByNo } from '../lib/api/assets'
 import {
   summarizeWashes, filterWashes, washDue, overdueSchedules, upcomingSchedules,
-  costBasis, formatWashCost, washCompliance, WASH_INTERVAL_DAYS,
+  washCompliance, WASH_INTERVAL_DAYS,
 } from '../lib/washAnalytics'
 import { colorAt, categorical, withAlpha } from '../lib/reportColors'
 import { applyExportPolicy, exportToExcel, reportFileName, reportDateLabel } from '../lib/exportUtils'
@@ -74,7 +76,7 @@ import { washVehicleKey } from '../lib/washReportPdf'
 import { safeImageSrc } from '../lib/safeUrl'
 import { toUserMessage } from '../lib/safeError'
 import { enrichWashPeople } from '../lib/api/washRecords'
-import { entryPerson, emptyWashDetails, staffWashActivity } from '../lib/washDetails'
+import { emptyWashDetails, staffWashActivity, washPhotoEvidence, washPhotosComplete } from '../lib/washDetails'
 import WashDetailsForm from '../components/washing/WashDetailsForm'
 import WashRecordViewer from '../components/washing/WashRecordViewer'
 import { nextWashDueOf } from '../lib/washVerification'
@@ -97,24 +99,32 @@ const WASH_FILTER_DEFAULTS = Object.freeze({
 })
 
 const TABS = [
-  { id: 'reporting', label: 'Reporting', icon: LayoutDashboard },
-  { id: 'register', label: 'Log', icon: ListChecks },
-  { id: 'staff', label: 'Staff activity', icon: BarChart3 },
-  { id: 'schedule', label: 'Schedule', icon: CalendarClock },
-  { id: 'log', label: 'Quick Log', icon: ClipboardList },
+  { id: 'reporting', icon: LayoutDashboard },
+  { id: 'register', icon: ListChecks },
+  { id: 'staff', icon: BarChart3 },
+  { id: 'schedule', icon: CalendarClock },
+  { id: 'log', icon: ClipboardList },
 ]
 /** Tabs only a writer may open. Reporting and Log are read surfaces. */
 const WRITE_TABS = new Set(['log', 'schedule'])
 
+// A wash always covers the whole vehicle, so the form asks only what has a
+// purpose: vehicle, wash type (Exterior or Full), date, operator, site, notes,
+// chemicals and before/after photos. Area, bay, odometer and status are not asked: they were
+// filled on a handful of records, mean nothing for an in-house whole-vehicle
+// wash, and a logged wash is done, so it is saved as Completed. The columns
+// stay in the database and older values still show on the record. The type is
+// left unchosen so it is a deliberate answer, as on the phone.
+// See docs/washing/FIELD_PURPOSE.md.
 const EMPTY_FORM = {
-  asset_no: '', vehicle_type: '', site: '', area: '',
-  wash_date: '', wash_type: 'Full', bay: '', washed_by: '',
-  odometer_km: '', status: 'Completed', notes: '', photos: [],
+  asset_no: '', vehicle_type: '', site: '',
+  wash_date: '', wash_type: '', washed_by: '',
+  status: 'Completed', notes: '', shots: [],
 }
 
 const EMPTY_SCHEDULE = {
-  asset_no: '', vehicle_type: '', site: '', area: '',
-  wash_date: '', wash_type: 'Full', bay: '', notes: '',
+  asset_no: '', vehicle_type: '', site: '',
+  wash_date: '', wash_type: 'Full', notes: '',
 }
 
 const MAX_PHOTOS = 6
@@ -128,20 +138,18 @@ const STATUS_TONE = {
 
 /** Fields the correction dialog can restate, in the order they are shown. */
 const EDIT_FIELDS = [
-  { key: 'wash_date', label: 'Wash date', type: 'date' },
-  { key: 'wash_time', label: 'Wash time', type: 'text', placeholder: 'HH:MM' },
-  { key: 'status', label: 'Status', type: 'select', options: WASH_STATUSES },
-  { key: 'wash_type', label: 'Wash type', type: 'select', options: WASH_TYPES },
-  { key: 'asset_no', label: 'Asset number', type: 'text' },
-  { key: 'vehicle_type', label: 'Vehicle type', type: 'text' },
-  { key: 'site', label: 'Site', type: 'text' },
-  { key: 'area', label: 'Area', type: 'text' },
-  { key: 'bay', label: 'Wash bay', type: 'text' },
-  { key: 'washed_by', label: 'Operator', type: 'text' },
-  { key: 'odometer_km', label: 'Odometer (km)', type: 'number' },
-  { key: 'notes', label: 'Notes', type: 'text' },
+  { key: 'wash_date', label: 'fieldWashDate', type: 'date' },
+  { key: 'wash_time', label: 'fieldWashTime', type: 'text', placeholder: 'HH:MM' },
+  { key: 'status', label: 'fieldStatus', type: 'select', options: WASH_STATUSES, group: 'status' },
+  { key: 'wash_type', label: 'fieldWashType', type: 'select', options: WASH_TYPES, group: 'types' },
+  { key: 'asset_no', label: 'fieldAsset', type: 'text' },
+  { key: 'vehicle_type', label: 'fieldVehicleType', type: 'text' },
+  { key: 'site', label: 'fieldSite', type: 'text' },
+  { key: 'washed_by', label: 'fieldOperator', type: 'text' },
+  { key: 'notes', label: 'fieldNotes', type: 'text' },
 ]
-const EDIT_LABEL = { ...Object.fromEntries(EDIT_FIELDS.map((f) => [f.key, f.label])), wash_details: 'Chemical details' }
+/** Dictionary key (under washing.edit) for each correctable field. */
+const EDIT_LABEL = { ...Object.fromEntries(EDIT_FIELDS.map((f) => [f.key, f.label])), wash_details: 'fieldDetails' }
 
 /** Current local time as HH:MM (auto-captured at save; not user-editable). */
 function nowHHMM() {
@@ -153,23 +161,23 @@ const todayISO = () => {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
-function fmtDate(v) {
-  if (!v) return 'N/A'
+function fmtDate(v, na = 'N/A') {
+  if (!v) return na
   const d = new Date(v)
   return Number.isNaN(d.getTime()) ? String(v).slice(0, 10) : d.toLocaleDateString()
 }
-function fmtNum(v) {
+function fmtNum(v, na = 'N/A') {
   const n = Number(v)
-  return Number.isFinite(n) ? n.toLocaleString() : 'N/A'
+  return Number.isFinite(n) ? n.toLocaleString() : na
 }
-function fmtStamp(v) {
-  if (!v) return 'N/A'
+function fmtStamp(v, na = 'N/A') {
+  if (!v) return na
   const d = new Date(v)
   return Number.isNaN(d.getTime()) ? String(v) : `${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
 }
 /** A stored empty value renders as a word, never as a blank cell. */
-function fmtWas(v) {
-  return v === null || v === undefined || String(v) === '' ? '(blank)' : String(v)
+function fmtWas(v, blank = '(blank)') {
+  return v === null || v === undefined || String(v) === '' ? blank : String(v)
 }
 
 // Date helpers for the quick ranges.
@@ -195,10 +203,18 @@ const AXIS = {
 export default function VehicleWashing() {
   const { activeCountry, activeCurrency } = useSettings()
   const { profile, isSuperAdmin, hasPermission } = useAuth()
+  const { t } = useLanguage()
+  const NA = t('washing.common.na')
+  const statusText = (v) => washLabel(t, 'status', v)
+  const typeText = (v) => washLabel(t, 'types', v)
+  // `t` changes identity whenever a lazy dictionary lands; the loader reads it
+  // through a ref so a language load never triggers a second fetch.
+  const tRef = useRef(t)
+  tRef.current = t
   const canWrite = isSuperAdmin === true || WRITE_ROLES.has(profile?.role)
   const canCreate = canWrite || profile?.role === 'Fleet Supervisor'
   const canReadFleet = hasPermission?.('fleet_master') === true
-  const reportMeta = useReportMeta('Vehicle Washing Report')
+  const reportMeta = useReportMeta(t('washing.page.reportTitle'))
   const [pdfBusy, setPdfBusy] = useState(false)
   const [pdfStatus, setPdfStatus] = useState('')
   const pdfLock = useRef(false)
@@ -230,12 +246,15 @@ export default function VehicleWashing() {
   // Master context (read-only) for the picked asset.
   const [master, setMaster] = useState(null)
 
-  // Photos: form.photos holds tp-storage:// refs; previews holds resolved signed
-  // URLs for the thumbnails (parallel array, keyed by ref).
+  // Photos: form.shots holds { ref, stage, taken_at } with tp-storage:// refs,
+  // exactly like the phone: at least one BEFORE and one AFTER photo, saved as
+  // photos (before then after) + wash_details.photo_evidence. previews holds the
+  // resolved signed URLs for the thumbnails, keyed by ref.
   const [previews, setPreviews] = useState({})
   const [photoBusy, setPhotoBusy] = useState(false)
   const [photoError, setPhotoError] = useState('')
   const photoInputRef = useRef(null)
+  const photoStageRef = useRef('before')
 
   const regFilters = filters
   const setRegFilter = setFilter
@@ -285,7 +304,7 @@ export default function VehicleWashing() {
       if (ticket !== loadTicket.current) return
       setRows([])
       if (isMissingRelation(err)) { setMissing(true); setRows([]) }
-      else setError(toUserMessage(err, 'Could not load wash records.'))
+      else setError(toUserMessage(err, tRef.current('washing.page.loadFailed')))
     } finally {
       if (ticket === loadTicket.current) { setLoading(false); setRefreshing(false) }
     }
@@ -296,9 +315,8 @@ export default function VehicleWashing() {
   // Reporting KPI / chart summary (single pure pass over the reporting filters).
   const summary = useMemo(() => summarizeWashes(rows, filters), [rows, filters])
 
-  // Log register (own filters) + its cost basis.
+  // Log register (own filters).
   const regRows = useMemo(() => filterWashes(rows, regFilters), [rows, regFilters])
-  const regCost = useMemo(() => costBasis(regRows), [regRows])
   // Paged, not capped. The register used to render regRows.slice(0, 500), so
   // wash 501 was unreachable. The downloads still cover the whole filtered set.
 
@@ -315,13 +333,13 @@ export default function VehicleWashing() {
 
   // ── Chart data ────────────────────────────────────────────────────────────
   const trendData = useMemo(() => {
-    const t = summary.monthlyTrend
+    const tr = summary.monthlyTrend
     const accent = colorAt(0)
     return {
-      labels: t.map((b) => b.label),
+      labels: tr.map((b) => b.label),
       datasets: [{
-        label: 'Washes',
-        data: t.map((b) => b.count),
+        label: t('washing.charts.washes'),
+        data: tr.map((b) => b.count),
         borderColor: accent,
         backgroundColor: withAlpha(accent, 0.15),
         pointBackgroundColor: accent,
@@ -330,25 +348,26 @@ export default function VehicleWashing() {
         fill: true,
       }],
     }
-  }, [summary.monthlyTrend])
+  }, [summary.monthlyTrend, t])
 
   const typeData = useMemo(() => {
     const g = summary.byType
     const colors = categorical(g.length)
     return {
-      labels: g.map((x) => x.key),
+      labels: g.map((x) => typeText(x.key)),
       datasets: [{ data: g.map((x) => x.count), backgroundColor: colors, borderColor: colors, borderWidth: 1 }],
     }
-  }, [summary.byType])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summary.byType, t])
 
   const siteCountData = useMemo(() => {
     const g = summary.bySite.slice(0, 12)
     const colors = g.map((_, i) => colorAt(i))
     return {
       labels: g.map((x) => x.key),
-      datasets: [{ label: 'Washes', data: g.map((x) => x.count), backgroundColor: colors, borderColor: colors, borderWidth: 1, borderRadius: 4 }],
+      datasets: [{ label: t('washing.charts.washes'), data: g.map((x) => x.count), backgroundColor: colors, borderColor: colors, borderWidth: 1, borderRadius: 4 }],
     }
-  }, [summary.bySite])
+  }, [summary.bySite, t])
 
   const barOpts = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: AXIS }
   const lineOpts = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: AXIS }
@@ -359,10 +378,10 @@ export default function VehicleWashing() {
 
   // ── Quick ranges ──────────────────────────────────────────────────────────
   const quickRanges = [
-    { id: 'month', label: 'This month', from: firstOfMonth(), to: todayISO() },
-    { id: '30', label: 'Last 30 days', from: daysAgo(30), to: todayISO() },
-    { id: 'year', label: 'This year', from: firstOfYear(), to: todayISO() },
-    { id: 'all', label: 'All', from: '', to: '' },
+    { id: 'month', label: t('washing.ranges.month'), from: firstOfMonth(), to: todayISO() },
+    { id: '30', label: t('washing.ranges.days30'), from: daysAgo(30), to: todayISO() },
+    { id: 'year', label: t('washing.ranges.year'), from: firstOfYear(), to: todayISO() },
+    { id: 'all', label: t('washing.ranges.all'), from: '', to: '' },
   ]
 
   // ── Asset picker: on select, auto-fill vehicle type + site + country from the
@@ -397,58 +416,73 @@ export default function VehicleWashing() {
   }, [])
 
   // ── Photos: validate + upload to the private bucket, storing tp-storage refs ─
+  const pickPhotos = useCallback((stage) => {
+    photoStageRef.current = stage
+    photoInputRef.current?.click()
+  }, [])
+
   const onAddPhotos = useCallback(async (e) => {
     const files = Array.from(e.target?.files || [])
     if (photoInputRef.current) photoInputRef.current.value = ''
     if (!files.length) return
+    const stage = photoStageRef.current === 'after' ? 'after' : 'before'
     setPhotoError('')
     setPhotoBusy(true)
     try {
       let added = 0
       for (const file of files) {
         // Cap using the latest known count to avoid exceeding MAX_PHOTOS.
-        if ((form.photos?.length || 0) + added >= MAX_PHOTOS) break
-        const ref = await uploadWashPhoto(file, (form.photos?.length || 0) + added)
+        if ((form.shots?.length || 0) + added >= MAX_PHOTOS) break
+        const ref = await uploadWashPhoto(file, (form.shots?.length || 0) + added)
         added += 1
         let url = null
         try { url = await resolveStorageUrl(ref) } catch { /* preview best-effort */ }
-        setForm((f) => ({ ...f, photos: [...(f.photos || []), ref] }))
+        // The file's own timestamp is when the photo was taken; fall back to now.
+        const takenAt = Number.isFinite(file.lastModified) && file.lastModified > 0 ? new Date(file.lastModified) : new Date()
+        setForm((f) => ({ ...f, shots: [...(f.shots || []), { ref, stage, taken_at: takenAt.toISOString() }] }))
         setPreviews((p) => ({ ...p, [ref]: url }))
       }
     } catch (err) {
-      setPhotoError(toUserMessage(err, 'Could not add the photo.'))
+      setPhotoError(toUserMessage(err, t('washing.quick.photoFailed')))
     } finally {
       setPhotoBusy(false)
     }
-  }, [form.photos])
+  }, [form.shots, t])
 
   const removePhoto = useCallback((ref) => {
-    setForm((f) => ({ ...f, photos: (f.photos || []).filter((r) => r !== ref) }))
+    setForm((f) => ({ ...f, shots: (f.shots || []).filter((s) => s.ref !== ref) }))
     setPreviews((p) => { const n = { ...p }; delete n[ref]; return n })
   }, [])
 
   const submitForm = useCallback(async (e) => {
     e?.preventDefault?.()
     setFormError(''); setFormOk('')
-    if (!String(form.asset_no || '').trim()) { setFormError('An asset number is required.'); return }
+    if (!String(form.asset_no || '').trim()) { setFormError(t('washing.quick.assetRequired')); return }
+    if (!WASH_FORM_TYPES.includes(form.wash_type)) { setFormError(t('washing.quick.typeRequired')); return }
+    if (!washPhotosComplete(form.shots)) { setFormError(t('washing.quick.photosRequired')); return }
     setSaving(true)
     try {
+      const { shots, ...rest } = form
+      const { photos, photo_evidence } = washPhotoEvidence(shots)
       const created = await createWashRecord({
-        ...form,
+        ...rest,
+        photos,
+        wash_details: { ...(rest.wash_details || emptyWashDetails()), photo_evidence },
+        status: 'Completed',
         wash_date: form.wash_date || todayISO(),
         wash_time: nowHHMM(),               // captured automatically at save
         country: activeCountry !== 'All' ? activeCountry : null,
       })
       if (created) setRows((r) => [created, ...r.filter(x => x.id !== created.id)])
-      setFormOk('Wash logged.')
+      setFormOk(t('washing.quick.ok'))
       resetForm()
       setUpdatedAt(new Date())
     } catch (err) {
-      setFormError(toUserMessage(err, 'Could not log the wash.'))
+      setFormError(toUserMessage(err, t('washing.quick.failed')))
     } finally {
       setSaving(false)
     }
-  }, [form, activeCountry, resetForm])
+  }, [form, activeCountry, resetForm, t])
 
   // ── Schedule a future wash ────────────────────────────────────────────────
   const onSchedAssetPick = useCallback(async (value) => {
@@ -470,8 +504,8 @@ export default function VehicleWashing() {
   const submitSchedule = useCallback(async (e) => {
     e?.preventDefault?.()
     setSchedError(''); setSchedOk('')
-    if (!String(sched.asset_no || '').trim()) { setSchedError('An asset number is required.'); return }
-    if (!sched.wash_date) { setSchedError('Pick the date the wash is planned for.'); return }
+    if (!String(sched.asset_no || '').trim()) { setSchedError(t('washing.schedule.assetRequired')); return }
+    if (!sched.wash_date) { setSchedError(t('washing.schedule.dateRequired')); return }
     setSchedSaving(true)
     try {
       const created = await scheduleWash({
@@ -479,15 +513,15 @@ export default function VehicleWashing() {
         country: activeCountry !== 'All' ? activeCountry : null,
       })
       if (created) setRows((r) => [created, ...r])
-      setSchedOk(`Wash scheduled for ${fmtDate(sched.wash_date)}. It is a plan and is not counted as a wash done.`)
+      setSchedOk(t('washing.schedule.ok', { date: fmtDate(sched.wash_date, NA) }))
       setSched({ ...EMPTY_SCHEDULE })
       setUpdatedAt(new Date())
     } catch (err) {
-      setSchedError(toUserMessage(err, 'Could not schedule the wash.'))
+      setSchedError(toUserMessage(err, t('washing.schedule.failed')))
     } finally {
       setSchedSaving(false)
     }
-  }, [sched, activeCountry])
+  }, [sched, activeCountry, t, NA])
 
   // ── Edit / correct ────────────────────────────────────────────────────────
   const openEdit = useCallback(async (row) => {
@@ -531,9 +565,9 @@ export default function VehicleWashing() {
   const saveCorrection = useCallback(async () => {
     if (!editRow) return
     setEditError(''); setEditOk('')
-    if (!editChanged.length) { setEditError('Nothing has been changed yet.'); return }
+    if (!editChanged.length) { setEditError(t('washing.edit.nothingChanged')); return }
     if (String(editReason || '').trim().length < 4) {
-      setEditError('Give a short reason for the correction. It is stored with the change.')
+      setEditError(t('washing.edit.reasonRequired'))
       return
     }
     setEditSaving(true)
@@ -544,17 +578,17 @@ export default function VehicleWashing() {
       if (!res || res.ok !== true) {
         const reason = res?.reason
         setEditError(
-          reason === 'forbidden' ? 'You do not have permission to correct a wash record.'
-            : reason === 'not_found' ? 'That wash record is no longer available.'
-              : reason === 'unavailable' ? 'Corrections are not enabled on this database yet.'
-                : 'The correction could not be saved.',
+          reason === 'forbidden' ? t('washing.edit.forbidden')
+            : reason === 'not_found' ? t('washing.edit.notFound')
+              : reason === 'unavailable' ? t('washing.edit.unavailable')
+                : t('washing.edit.failed'),
         )
         return
       }
       const updated = { ...editRow, ...patch, ...(res.record || {}) }
       setRows((r) => r.map((x) => (x.id === editRow.id ? updated : x)))
       setEditRow(updated)
-      setEditOk(res.changed === 1 ? '1 field corrected.' : `${res.changed} fields corrected.`)
+      setEditOk(res.changed === 1 ? t('washing.edit.okOne') : t('washing.edit.okMany', { count: res.changed }))
       setEditReason('')
       setUpdatedAt(new Date())
       setCorrectionsState('loading')
@@ -564,11 +598,11 @@ export default function VehicleWashing() {
         setCorrectionsState('ready')
       } catch { setCorrectionsState('error') }
     } catch (err) {
-      setEditError(toUserMessage(err, 'The correction could not be saved.'))
+      setEditError(toUserMessage(err, t('washing.edit.failed')))
     } finally {
       setEditSaving(false)
     }
-  }, [editRow, editDraft, editChanged, editReason])
+  }, [editRow, editDraft, editChanged, editReason, t])
 
   /**
    * Close a scheduled wash out as done. This is a STATUS CORRECTION through the
@@ -578,8 +612,8 @@ export default function VehicleWashing() {
   const completeSchedule = useCallback(async (row) => {
     await openEdit(row)
     setEditDraft(d => ({ ...d, status: 'Completed', wash_date: todayISO(), wash_time: nowHHMM() }))
-    setEditReason('Scheduled wash carried out')
-  }, [openEdit])
+    setEditReason(t('washing.schedule.completedReason'))
+  }, [openEdit, t])
 
   const doDelete = useCallback(async () => {
     if (!confirmDelete) return
@@ -589,18 +623,19 @@ export default function VehicleWashing() {
       setRows((r) => r.filter((x) => x.id !== confirmDelete.id))
       setConfirmDelete(null)
     } catch (err) {
-      setError(toUserMessage(err, 'Could not delete the record.'))
+      setError(toUserMessage(err, t('washing.delete.failed')))
     } finally {
       setDeleting(false)
     }
-  }, [confirmDelete])
+  }, [confirmDelete, t])
 
   // ── Exports (whatever is filtered on screen) ──────────────────────────────
-  // Cost is carried as the same words the screen shows: "No charge" for a
-  // recorded zero, "Not recorded" for a blank. A downloaded 0 in a money column
-  // reads as a measurement failure in a spreadsheet, which it is not.
-  const EXPORT_COLS = ['wash_date', 'wash_time', 'asset_no', 'vehicle_type', 'wash_type', 'site', 'area', 'bay', 'washed_by', 'status', 'cost', 'entered_by', 'username', 'received_at', 'chemicals']
-  const EXPORT_HEADERS = ['Date', 'Time', 'Asset', 'Vehicle Type', 'Wash Type', 'Site', 'Area', 'Bay', 'Operator', 'Status', 'Cost', 'Entered by', 'Username', 'Received at', 'Chemicals used']
+  // Every column carries something: area, bay and cost are left out because a
+  // wash is the whole vehicle, done in house at no charge, and those fields
+  // were almost never filled (docs/washing/FIELD_PURPOSE.md). The record view
+  // and the vehicle PDF still show an older value when a record has one.
+  const EXPORT_COLS = ['wash_date', 'wash_time', 'asset_no', 'vehicle_type', 'wash_type', 'site', 'washed_by', 'status', 'entered_by', 'username', 'received_at', 'chemicals']
+  const EXPORT_HEADERS = ['hDate', 'hTime', 'hAsset', 'hVehicleType', 'hWashType', 'hSite', 'hOperator', 'hStatus', 'hEnteredBy', 'hUsername', 'hReceived', 'hChemicals'].map((k) => t(`washing.export.${k}`))
   const exportRowsFrom = (list) => (Array.isArray(list) ? list : []).map((r) => ({
     wash_date: r.wash_date ? String(r.wash_date).slice(0, 10) : '',
     wash_time: r.wash_time || '',
@@ -608,28 +643,25 @@ export default function VehicleWashing() {
     vehicle_type: r.vehicle_type || '',
     wash_type: r.wash_type || '',
     site: r.site || '',
-    area: r.area || '',
-    bay: r.bay || '',
     washed_by: r.washed_by || '',
     status: r.status || '',
-    cost: formatWashCost(r.cost),
-    entered_by: entryPerson(r), username: r.entry_username || '', received_at: r.created_at || '',
-    chemicals: r.wash_details?.chemical_status === 'none' ? 'No chemical used' : (r.wash_details?.chemicals || []).map(c => [c.name,c.manufacturer,c.quantity,c.unit,c.dilution,c.sds_url].filter(Boolean).join(' / ')).join('; ') || 'Not recorded',
+    entered_by: washEntryPerson(t, r), username: r.entry_username || '', received_at: r.created_at || '',
+    chemicals: r.wash_details?.chemical_status === 'none' ? t('washing.export.noChemical') : (r.wash_details?.chemicals || []).map(c => [c.name,c.manufacturer,c.quantity,c.unit,c.dilution,c.sds_url].filter(Boolean).join(' / ')).join('; ') || t('washing.common.notRecorded'),
   }))
-  const exportExcel = async (list, label = 'Vehicle Washing') => {
+  const exportExcel = async (list, label = t('washing.export.label')) => {
     if (pdfLock.current) return
-    pdfLock.current = true; setPdfBusy(true); setPdfStatus('Preparing Excel...')
+    pdfLock.current = true; setPdfBusy(true); setPdfStatus(t('washing.export.preparingExcel'))
     try {
-      if (applyExportPolicy(list).length !== list.length) throw new Error('This selection exceeds the export limit. Narrow the filters.')
+      if (applyExportPolicy(list).length !== list.length) throw new Error(t('washing.export.limit'))
       const name = reportFileName(label, reportDateLabel())
-      await exportToExcel(exportRowsFrom(list), EXPORT_COLS, EXPORT_HEADERS, name, 'Washes', { title: label, currency: activeCurrency })
-      setPdfStatus(`Excel saved: ${list.length} matching wash records.`)
-    } catch (err) { setPdfStatus(toUserMessage(err, 'Could not create the Excel file. Please try again.')) }
+      await exportToExcel(exportRowsFrom(list), EXPORT_COLS, EXPORT_HEADERS, name, t('washing.export.sheet'), { title: label, currency: activeCurrency })
+      setPdfStatus(t('washing.export.excelSaved', { count: list.length }))
+    } catch (err) { setPdfStatus(toUserMessage(err, t('washing.export.excelFailed'))) }
     finally { pdfLock.current = false; setPdfBusy(false) }
   }
-  const exportPdf = async (list, label = 'Vehicle Washing', selection = regFilters) => {
+  const exportPdf = async (list, label = t('washing.export.label'), selection = regFilters) => {
     if (pdfLock.current) return
-    pdfLock.current = true; setPdfBusy(true); setPdfStatus('Preparing company logo and vehicle report...')
+    pdfLock.current = true; setPdfBusy(true); setPdfStatus(t('washing.export.preparingPdf'))
     try {
       const { exportVehicleWashPdf } = await import('../lib/washReportPdf')
       let selected = list
@@ -639,106 +671,101 @@ export default function VehicleWashing() {
         selected = list.map(r => ({ ...r, registration_no: identity.get(washVehicleKey(r))?.registration_no, region: identity.get(washVehicleKey(r))?.region }))
       }
       const result = await exportVehicleWashPdf(selected, { ...reportMeta, filters: selection, filename: reportFileName(label, reportDateLabel()),
-        onProgress: (done, total) => setPdfStatus(`Preparing photos ${done} of ${total}...`) })
-      setPdfStatus(`PDF saved: ${result.vehicles} vehicle${result.vehicles === 1 ? '' : 's'}, ${result.totalPhotos - result.missingPhotos} attachments included (content not verified).${result.missingPhotos ? ` ${result.missingPhotos} photos were unavailable and are marked in the report.` : ''}`)
-    } catch (err) { setPdfStatus(toUserMessage(err, 'Could not create the PDF. Please try again.')) }
+        onProgress: (done, total) => setPdfStatus(t('washing.export.photosProgress', { done, total })) })
+      setPdfStatus(t(result.vehicles === 1 ? 'washing.export.pdfSavedOne' : 'washing.export.pdfSavedMany', { vehicles: result.vehicles, attached: result.totalPhotos - result.missingPhotos })
+        + (result.missingPhotos ? t('washing.export.pdfMissing', { missing: result.missingPhotos }) : ''))
+    } catch (err) { setPdfStatus(toUserMessage(err, t('washing.export.pdfFailed'))) }
     finally { pdfLock.current = false; setPdfBusy(false) }
   }
-  const exportVehiclePdf = row => exportPdf(regRows.filter(r => washVehicleKey(r) === washVehicleKey(row)), `Vehicle Washing ${row.asset_no}`, { ...regFilters, assetNo: row.asset_no })
+  const exportVehiclePdf = row => exportPdf(regRows.filter(r => washVehicleKey(r) === washVehicleKey(row)), t('washing.export.vehicleLabel', { asset: row.asset_no }), { ...regFilters, assetNo: row.asset_no })
 
   // Keep the washing register on the shared SaaS table. The final View column
   // is fixed so opening the operational record is always in the same place.
   const washRecordColumns = [
-    { id: 'wash_date', header: 'Date', accessorFn: (row) => row.wash_date || '', size: 110,
-      cell: ({ row }) => <span className="text-[var(--text-secondary)]">{fmtDate(row.original.wash_date)}</span> },
-    { id: 'asset_no', header: 'Asset', accessorFn: (row) => row.asset_no || '', size: 120,
+    { id: 'wash_date', header: t('washing.register.colDate'), accessorFn: (row) => row.wash_date || '', size: 110,
+      cell: ({ row }) => <span className="text-[var(--text-secondary)]">{fmtDate(row.original.wash_date, NA)}</span> },
+    { id: 'asset_no', header: t('washing.register.colAsset'), accessorFn: (row) => row.asset_no || '', size: 120,
       cell: ({ row }) => row.original.asset_no ? (
-        <Link onClick={(event) => event.stopPropagation()} to={`/asset-management/${encodeURIComponent(row.original.asset_no)}`} className="inline-flex items-center gap-1 text-blue-400 hover:text-blue-300">
+        <Link onClick={(event) => event.stopPropagation()} to={`/asset-management/${encodeURIComponent(row.original.asset_no)}`} className="inline-flex items-center gap-1 text-blue-400 hover:text-blue-300" dir="ltr">
           {row.original.asset_no} <ExternalLink size={11} className="opacity-70" />
         </Link>
-      ) : <span className="text-[var(--text-muted)]">N/A</span> },
-    { id: 'wash_type', header: 'Wash type', accessorFn: (row) => row.wash_type || '', size: 140,
-      cell: ({ getValue }) => getValue() || 'N/A' },
-    { id: 'site', header: 'Site', accessorFn: (row) => row.site || '', size: 140,
-      cell: ({ getValue }) => getValue() || 'N/A' },
-    { id: 'area', header: 'Area', accessorFn: (row) => row.area || '', size: 130,
-      cell: ({ getValue }) => getValue() || 'N/A' },
-    { id: 'bay', header: 'Bay', accessorFn: (row) => row.bay || '', size: 100,
-      cell: ({ getValue }) => getValue() || 'N/A' },
-    { id: 'washed_by', header: 'Washed by', accessorFn: (row) => row.washed_by || '', size: 140,
-      cell: ({ getValue }) => getValue() || 'N/A' },
-    { id: 'entered_by', header: 'Entered by', accessorFn: (row) => entryPerson(row), size: 170,
-      cell: ({ row }) => <span>{entryPerson(row.original)}<span className="block text-xs text-[var(--text-muted)]">{fmtStamp(row.original.created_at)}</span></span> },
-    { id: 'cost', header: 'Cost', accessorFn: (row) => Number(row.cost || 0), size: 110,
-      cell: ({ row }) => formatWashCost(row.original.cost), meta: { align: 'right' } },
-    { id: 'photos', header: 'Photos', accessorFn: (row) => Array.isArray(row.photos) ? row.photos.length : 0, size: 90,
+      ) : <span className="text-[var(--text-muted)]">{NA}</span> },
+    { id: 'wash_type', header: t('washing.register.colWashType'), accessorFn: (row) => row.wash_type || '', size: 140,
+      cell: ({ getValue }) => typeText(getValue()) || NA },
+    { id: 'site', header: t('washing.register.colSite'), accessorFn: (row) => row.site || '', size: 140,
+      cell: ({ getValue }) => getValue() || NA },
+    { id: 'washed_by', header: t('washing.register.colWashedBy'), accessorFn: (row) => row.washed_by || '', size: 140,
+      cell: ({ getValue }) => getValue() || NA },
+    { id: 'entered_by', header: t('washing.register.colEnteredBy'), accessorFn: (row) => washEntryPerson(t, row), size: 170,
+      cell: ({ row }) => <span>{washEntryPerson(t, row.original)}<span className="block text-xs text-[var(--text-muted)]">{fmtStamp(row.original.created_at, NA)}</span></span> },
+    { id: 'photos', header: t('washing.register.colPhotos'), accessorFn: (row) => Array.isArray(row.photos) ? row.photos.length : 0, size: 90,
       cell: ({ getValue }) => getValue() > 0 ? <span className="inline-flex items-center gap-1"><ImageIcon size={13} className="opacity-70" /> {getValue()}</span> : <span className="text-[var(--text-muted)]">-</span>, meta: { align: 'center' } },
-    { id: 'status', header: 'Status', accessorFn: (row) => row.status || '', size: 110,
-      cell: ({ row }) => <span className={`inline-block text-[11px] px-2 py-0.5 rounded-full border ${STATUS_TONE[row.original.status] || STATUS_TONE.Cancelled}`}>{row.original.status || 'N/A'}</span> },
-    { id: 'verification', header: 'Check', accessorFn: (row) => row.verification_status || '', size: 110,
+    { id: 'status', header: t('washing.register.colStatus'), accessorFn: (row) => row.status || '', size: 110,
+      cell: ({ row }) => <span className={`inline-block text-[11px] px-2 py-0.5 rounded-full border ${STATUS_TONE[row.original.status] || STATUS_TONE.Cancelled}`}>{statusText(row.original.status) || NA}</span> },
+    { id: 'verification', header: t('washing.register.colCheck'), accessorFn: (row) => row.verification_status || '', size: 110,
       cell: ({ row }) => row.original.verification_status === 'pending'
-        ? <span className="inline-block text-[11px] px-2 py-0.5 rounded-full border border-amber-500/40 text-amber-500">To verify</span>
+        ? <span className="inline-block text-[11px] px-2 py-0.5 rounded-full border border-amber-500/40 text-amber-500">{t('washing.register.toVerify')}</span>
         : row.original.verification_status === 'verified'
-          ? <span className="inline-block text-[11px] px-2 py-0.5 rounded-full border border-emerald-500/40 text-emerald-500">Verified</span>
+          ? <span className="inline-block text-[11px] px-2 py-0.5 rounded-full border border-emerald-500/40 text-emerald-500">{t('washing.register.verified')}</span>
           : row.original.verification_status === 'not_required'
-            ? <span className="inline-block text-[11px] px-2 py-0.5 rounded-full border border-emerald-500/40 text-emerald-500">Supervisor entry</span>
+            ? <span className="inline-block text-[11px] px-2 py-0.5 rounded-full border border-emerald-500/40 text-emerald-500">{t('washing.register.supervisorEntry')}</span>
             : <span className="text-[var(--text-muted)]">-</span> },
-    { id: 'next_wash_due', header: 'Next due', accessorFn: (row) => nextWashDueOf(row) || '', size: 120,
-      cell: ({ getValue }) => getValue() ? fmtDate(getValue()) : 'N/A' },
-    { id: 'vehicle_pdf', header: 'Report', size: 120, enableSorting: false, enableHiding: false,
-      cell: ({ row }) => <button className="btn-secondary text-xs" disabled={pdfBusy || !row.original.asset_no} onClick={(event) => { event.stopPropagation(); exportVehiclePdf(row.original) }} aria-label={`Download PDF for ${row.original.asset_no}`}>PDF + photos</button>, meta: { export: false, pinnable: false } },
-    ...(canWrite ? [{ id: 'actions', header: 'Actions', size: 90, enableSorting: false, enableHiding: false,
+    { id: 'next_wash_due', header: t('washing.register.colNextDue'), accessorFn: (row) => nextWashDueOf(row) || '', size: 120,
+      cell: ({ getValue }) => getValue() ? fmtDate(getValue(), NA) : NA },
+    { id: 'vehicle_pdf', header: t('washing.register.colReport'), size: 120, enableSorting: false, enableHiding: false,
+      cell: ({ row }) => <button className="btn-secondary text-xs" disabled={pdfBusy || !row.original.asset_no} onClick={(event) => { event.stopPropagation(); exportVehiclePdf(row.original) }} aria-label={t('washing.register.pdfFor', { asset: row.original.asset_no })}>{t('washing.register.pdfPhotos')}</button>, meta: { export: false, pinnable: false } },
+    ...(canWrite ? [{ id: 'actions', header: t('washing.register.colActions'), size: 90, enableSorting: false, enableHiding: false,
       cell: ({ row }) => <div className="flex items-center justify-end whitespace-nowrap">
-        <button onClick={(event) => { event.stopPropagation(); openEdit(row.original) }} className="p-1.5 rounded hover:bg-blue-500/10 text-[var(--text-muted)] hover:text-blue-300" title="Edit or correct" aria-label={`Edit wash ${row.original.asset_no}`}><Pencil size={14} /></button>
-        <button onClick={(event) => { event.stopPropagation(); setConfirmDelete(row.original) }} className="p-1.5 rounded hover:bg-red-500/10 text-[var(--text-muted)] hover:text-red-300" title="Delete" aria-label={`Delete wash ${row.original.asset_no}`}><Trash2 size={14} /></button>
+        <button onClick={(event) => { event.stopPropagation(); openEdit(row.original) }} className="p-1.5 rounded hover:bg-blue-500/10 text-[var(--text-muted)] hover:text-blue-300" title={t('washing.register.editTitle')} aria-label={t('washing.register.editAria', { asset: row.original.asset_no })}><Pencil size={14} /></button>
+        <button onClick={(event) => { event.stopPropagation(); setConfirmDelete(row.original) }} className="p-1.5 rounded hover:bg-red-500/10 text-[var(--text-muted)] hover:text-red-300" title={t('washing.register.deleteTitle')} aria-label={t('washing.register.deleteAria', { asset: row.original.asset_no })}><Trash2 size={14} /></button>
       </div>, meta: { export: false, align: 'right', pinnable: false } }] : []),
-    { id: 'view', header: 'View', size: 110, enableSorting: false, enableHiding: false,
-      cell: ({ row }) => <button className="btn-secondary text-xs whitespace-nowrap" onClick={(event) => { event.stopPropagation(); setViewRow(row.original) }} aria-label={`View wash ${row.original.asset_no}`}>View record</button>, meta: { export: false, pinnable: false } },
+    { id: 'view', header: t('washing.register.colView'), size: 110, enableSorting: false, enableHiding: false,
+      cell: ({ row }) => <button className="btn-secondary text-xs whitespace-nowrap" onClick={(event) => { event.stopPropagation(); setViewRow(row.original) }} aria-label={t('washing.register.viewAria', { asset: row.original.asset_no })}>{t('washing.register.viewRecord')}</button>, meta: { export: false, pinnable: false } },
   ]
 
 
   const kpis = [
-    { label: 'Washes performed', value: fmtNum(summary.totalWashes), icon: Droplets, hint: 'Completed washes only. Plans are not counted.' },
-    { label: 'Vehicles washed', value: fmtNum(summary.distinctAssets), icon: Car },
-    { label: 'Sites covered', value: fmtNum(summary.bySite.length), icon: MapPin },
-    { label: 'Wash types used', value: fmtNum(summary.byType.length), icon: Layers },
+    { label: t('washing.kpi.washes'), value: fmtNum(summary.totalWashes, NA), icon: Droplets, hint: t('washing.kpi.washesHint') },
+    { label: t('washing.kpi.vehicles'), value: fmtNum(summary.distinctAssets, NA), icon: Car },
+    { label: t('washing.kpi.sites'), value: fmtNum(summary.bySite.length, NA), icon: MapPin },
+    { label: t('washing.kpi.types'), value: fmtNum(summary.byType.length, NA), icon: Layers },
   ]
 
   const complianceTiles = [
     {
-      label: 'Wash compliance',
-      value: compliance.compliancePct == null ? 'N/A' : `${compliance.compliancePct.toFixed(0)}%`,
+      label: t('washing.kpi.compliance'),
+      value: compliance.compliancePct == null ? NA : `${compliance.compliancePct.toFixed(0)}%`,
       icon: ShieldCheck,
       hint: compliance.tracked
-        ? `${fmtNum(compliance.onInterval)} of ${fmtNum(compliance.tracked)} vehicles washed within ${WASH_INTERVAL_DAYS} days`
-        : 'No vehicle has a completed wash yet',
+        ? t('washing.kpi.complianceHint', { onInterval: fmtNum(compliance.onInterval, NA), tracked: fmtNum(compliance.tracked, NA), days: WASH_INTERVAL_DAYS })
+        : t('washing.kpi.complianceNone'),
     },
-    { label: 'Vehicles overdue', value: fmtNum(compliance.overdue), icon: CalendarClock,
-      hint: compliance.worstDaysOverdue == null ? 'None past their interval' : `Worst: ${fmtNum(compliance.worstDaysOverdue)} days overdue` },
-    { label: 'Planned and not done', value: fmtNum(compliance.scheduledOverdue), icon: CalendarX, hint: 'Scheduled washes whose date has passed' },
-    { label: 'Planned ahead', value: fmtNum(compliance.scheduledUpcoming), icon: CalendarPlus, hint: 'Scheduled for today or later' },
+    { label: t('washing.kpi.overdue'), value: fmtNum(compliance.overdue, NA), icon: CalendarClock,
+      hint: compliance.worstDaysOverdue == null ? t('washing.kpi.overdueNone') : t('washing.kpi.overdueWorst', { days: fmtNum(compliance.worstDaysOverdue, NA) }) },
+    { label: t('washing.kpi.plannedNotDone'), value: fmtNum(compliance.scheduledOverdue, NA), icon: CalendarX, hint: t('washing.kpi.plannedNotDoneHint') },
+    { label: t('washing.kpi.plannedAhead'), value: fmtNum(compliance.scheduledUpcoming, NA), icon: CalendarPlus, hint: t('washing.kpi.plannedAheadHint') },
   ]
 
   const staffColumns = [
-    { id: 'name', header: 'Person', accessorFn: (p) => p.name || '', size: 180,
+    { id: 'name', header: t('washing.staff.colPerson'), accessorFn: (p) => p.name || '', size: 180,
       cell: ({ row }) => <button type="button" className="text-blue-400 underline hover:text-blue-300 text-left min-h-[32px]" onClick={() => { setRegFilter('enteredBy', row.original.id); setTab('register') }}>{row.original.name}</button> },
-    { id: 'entries', header: 'Entries submitted', accessorFn: (p) => p.entries, size: 130, meta: { align: 'right' } },
-    { id: 'vehicles', header: 'Distinct vehicles', accessorFn: (p) => p.vehicles, size: 130, meta: { align: 'right' } },
-    { id: 'completed', header: 'Completed records', accessorFn: (p) => p.completed, size: 140, meta: { align: 'right' } },
-    { id: 'scheduled', header: 'Scheduled records', accessorFn: (p) => p.scheduled, size: 140, meta: { align: 'right' } },
-    { id: 'last', header: 'Last received', accessorFn: (p) => p.last || '', size: 160, cell: ({ row }) => fmtStamp(row.original.last) },
+    { id: 'entries', header: t('washing.staff.colEntries'), accessorFn: (p) => p.entries, size: 130, meta: { align: 'right' } },
+    { id: 'vehicles', header: t('washing.staff.colVehicles'), accessorFn: (p) => p.vehicles, size: 130, meta: { align: 'right' } },
+    { id: 'completed', header: t('washing.staff.colCompleted'), accessorFn: (p) => p.completed, size: 140, meta: { align: 'right' } },
+    { id: 'scheduled', header: t('washing.staff.colScheduled'), accessorFn: (p) => p.scheduled, size: 140, meta: { align: 'right' } },
+    { id: 'last', header: t('washing.staff.colLast'), accessorFn: (p) => p.last || '', size: 160, cell: ({ row }) => fmtStamp(row.original.last, NA) },
   ]
 
   const dueColumns = [
-    { id: 'asset_no', header: 'Asset', accessorFn: (d) => d.asset_no, size: 130,
-      cell: ({ row }) => <Link to={`/asset-management/${encodeURIComponent(row.original.asset_no)}`} className="text-blue-400 hover:text-blue-300">{row.original.asset_no}</Link> },
-    { id: 'site', header: 'Site', accessorFn: (d) => d.site || 'N/A', size: 130 },
-    { id: 'last_wash_date', header: 'Last washed', accessorFn: (d) => d.last_wash_date || '', size: 140,
-      cell: ({ row }) => (row.original.basis === 'never' ? 'Never recorded' : fmtDate(row.original.last_wash_date)) },
-    { id: 'next_due_date', header: 'Due', accessorFn: (d) => d.next_due_date || '', size: 130,
-      cell: ({ row }) => (row.original.next_due_date ? fmtDate(row.original.next_due_date) : 'N/A') },
-    { id: 'days_overdue', header: 'Days overdue', accessorFn: (d) => (d.days_overdue == null ? -1 : d.days_overdue), size: 120, meta: { align: 'right' },
-      cell: ({ row }) => (row.original.days_overdue == null ? 'N/A' : fmtNum(row.original.days_overdue)) },
+    { id: 'asset_no', header: t('washing.due.asset'), accessorFn: (d) => d.asset_no, size: 130,
+      cell: ({ row }) => <Link to={`/asset-management/${encodeURIComponent(row.original.asset_no)}`} className="text-blue-400 hover:text-blue-300" dir="ltr">{row.original.asset_no}</Link> },
+    { id: 'site', header: t('washing.common.site'), accessorFn: (d) => d.site || NA, size: 130 },
+    { id: 'last_wash_date', header: t('washing.due.lastWashed'), accessorFn: (d) => d.last_wash_date || '', size: 140,
+      cell: ({ row }) => (row.original.basis === 'never' ? t('washing.due.neverRecorded') : fmtDate(row.original.last_wash_date, NA)) },
+    { id: 'next_due_date', header: t('washing.due.dueDate'), accessorFn: (d) => d.next_due_date || '', size: 130,
+      cell: ({ row }) => (row.original.next_due_date ? fmtDate(row.original.next_due_date, NA) : NA) },
+    { id: 'days_overdue', header: t('washing.due.daysOverdue'), accessorFn: (d) => (d.days_overdue == null ? -1 : d.days_overdue), size: 120, meta: { align: 'right' },
+      cell: ({ row }) => (row.original.days_overdue == null ? NA : fmtNum(row.original.days_overdue, NA)) },
   ]
 
   const inputCls = 'w-full rounded-lg bg-[var(--input-bg)] border border-[var(--input-border)] px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-blue-500'
@@ -746,15 +773,15 @@ export default function VehicleWashing() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Vehicle Washing"
-        subtitle="Log vehicle washes for quick use and report on them by date range, site, area and wash type. Track wash volume and coverage across the fleet."
+        title={t('washing.page.title')}
+        subtitle={t('washing.page.subtitle')}
         icon={Droplets}
         onRefresh={load}
         refreshing={refreshing}
         updatedAt={updatedAt}
         actions={canCreate && (
           <button onClick={() => setTab('log')} className="btn-primary text-sm inline-flex items-center gap-1.5" disabled={missing}>
-            <Plus size={14} /> Log a wash
+            <Plus size={14} /> {t('washing.page.logWash')}
           </button>
         )}
       />
@@ -767,9 +794,9 @@ export default function VehicleWashing() {
         <Card tone="warn" className="items-start gap-[var(--space-3)]" style={{ flexDirection: 'row' }}>
           <AlertTriangle size={18} className="text-amber-400 mt-0.5 shrink-0" />
           <div>
-            <p className="text-amber-300 font-medium">Vehicle Washing is not enabled on this database yet.</p>
+            <p className="text-amber-300 font-medium">{t('washing.page.notEnabledTitle')}</p>
             <p className="text-[var(--text-muted)] text-sm mt-1">
-              Apply <span className="font-mono text-[var(--text-primary)]">MIGRATIONS_V270_WASH_MODULE.sql</span>, then reload.
+              {t('washing.page.notEnabledApply')} <span className="font-mono text-[var(--text-primary)]" dir="ltr">MIGRATIONS_V270_WASH_MODULE.sql</span> {t('washing.page.notEnabledReload')}
             </p>
           </div>
         </Card>
@@ -778,9 +805,9 @@ export default function VehicleWashing() {
       {error && (
         <Card tone="crit" className="items-start gap-[var(--space-3)]" style={{ flexDirection: 'row' }}>
           <AlertTriangle size={18} className="text-red-400 mt-0.5 shrink-0" />
-          <div className="flex-1 min-w-0"><p className="text-red-300 font-medium">Wash records could not be loaded.</p><p className="text-[var(--text-muted)] text-sm mt-1">{error}</p></div>
+          <div className="flex-1 min-w-0"><p className="text-red-300 font-medium">{t('washing.page.loadFailedTitle')}</p><p className="text-[var(--text-muted)] text-sm mt-1">{error}</p></div>
           <button type="button" onClick={load} disabled={refreshing} className="btn-secondary text-sm inline-flex items-center gap-1.5 min-h-[44px] shrink-0">
-            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} /> Retry
+            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} /> {t('washing.page.retry')}
           </button>
         </Card>
       )}
@@ -790,26 +817,26 @@ export default function VehicleWashing() {
       {!loading && !missing && !error && (
         <NotInUseNotice
           count={rows.length}
-          label="vehicle washes"
-          hint="Records appear once a wash is logged here or from the driver app."
+          label={t('washing.page.notInUseLabel')}
+          hint={t('washing.page.notInUseHint')}
         />
       )}
 
       <DownloadNotice message={pdfStatus} busy={pdfBusy} onDismiss={dismissDownload} />
       {/* Tabs */}
       <div className="flex items-center gap-1 border-b border-[var(--input-border)] overflow-x-auto">
-        {TABS.filter((t) => !WRITE_TABS.has(t.id) || canCreate).map((t) => {
-          const on = tab === t.id
-          const Icon = t.icon
+        {TABS.filter((tb) => !WRITE_TABS.has(tb.id) || canCreate).map((tb) => {
+          const on = tab === tb.id
+          const Icon = tb.icon
           return (
             <button
-              key={t.id}
+              key={tb.id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => setTab(tb.id)}
               aria-current={on ? 'page' : undefined}
               className={`inline-flex items-center gap-1.5 px-4 min-h-[44px] whitespace-nowrap text-sm font-medium border-b-2 -mb-px transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${on ? 'border-blue-500 text-[var(--text-primary)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]'}`}
             >
-              <Icon size={15} /> {t.label}
+              <Icon size={15} /> {t(`washing.tabs.${tb.id}`)}
             </button>
           )
         })}
@@ -832,9 +859,9 @@ export default function VehicleWashing() {
       </Card>}
 
       {tab === 'staff' && <div className="card space-y-4">
-        <h2 className="font-semibold">Entries by person</h2>
-        <p className="text-sm text-[var(--text-muted)]">Each received record counts once. Edits and upload retries do not add entries. These filters are shared with the Log tab.</p>
-        <div><button type="button" className="btn-secondary min-h-[44px] inline-flex items-center gap-1.5" disabled={!regRows.length || pdfBusy} onClick={() => exportExcel(regRows,'Wash staff activity records')}><FileSpreadsheet size={14} /> Export matching entries</button></div>
+        <h2 className="font-semibold">{t('washing.staff.heading')}</h2>
+        <p className="text-sm text-[var(--text-muted)]">{t('washing.staff.intro')}</p>
+        <div><button type="button" className="btn-secondary min-h-[44px] inline-flex items-center gap-1.5" disabled={!regRows.length || pdfBusy} onClick={() => exportExcel(regRows, t('washing.staff.exportLabel'))}><FileSpreadsheet size={14} /> {t('washing.staff.export')}</button></div>
         <EnterpriseTable
           columns={staffColumns}
           data={staffRows}
@@ -844,9 +871,9 @@ export default function VehicleWashing() {
           onRetry={load}
           enableColumnFilters={false}
           enableExport={false}
-          searchPlaceholder="Search people"
+          searchPlaceholder={t('washing.staff.search')}
           initialPageSize={50}
-          emptyMessage={rows.length === 0 ? 'No wash has been recorded yet.' : 'No entries match these filters.'}
+          emptyMessage={rows.length === 0 ? t('washing.staff.emptyNone') : t('washing.staff.emptyFiltered')}
         />
       </div>}
 
@@ -871,7 +898,7 @@ export default function VehicleWashing() {
 
           {/* Compliance: are vehicles washed on their interval. Whole record
               set, never money. N/A when no vehicle has a completed wash. */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Wash compliance">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label={t('washing.kpi.complianceAria')}>
             {complianceTiles.map((k) => {
               const Icon = k.icon
               return (
@@ -890,34 +917,33 @@ export default function VehicleWashing() {
           {/* Plans are shown beside the work, never inside it. */}
           {!loading && (summary.scheduledCount > 0 || summary.missedCount > 0 || summary.cancelledCount > 0) && (
             <p className="text-xs text-[var(--text-muted)]">
-              Also in this range: {fmtNum(summary.scheduledCount)} scheduled, {fmtNum(summary.missedCount)} missed,{' '}
-              {fmtNum(summary.cancelledCount)} cancelled. None of these count as a wash performed.
+              {t('washing.kpi.alsoInRange', { scheduled: fmtNum(summary.scheduledCount, NA), missed: fmtNum(summary.missedCount, NA), cancelled: fmtNum(summary.cancelledCount, NA) })}
             </p>
           )}
 
           {/* Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card>
-              <CardHeader icon={TrendingUp} title="Monthly wash trend" />
+              <CardHeader icon={TrendingUp} title={t('washing.charts.trend')} />
               <div className="h-[240px]">
                 {summary.totalWashes === 0
-                  ? <EmptyChart />
+                  ? <EmptyChart hint={t('washing.charts.empty')} />
                   : <Line data={trendData} options={lineOpts} />}
               </div>
             </Card>
             <Card>
-              <CardHeader icon={PieChart} title="Washes by type" />
+              <CardHeader icon={PieChart} title={t('washing.charts.byType')} />
               <div className="h-[240px]">
                 {summary.byType.length === 0
-                  ? <EmptyChart />
+                  ? <EmptyChart hint={t('washing.charts.empty')} />
                   : <Doughnut data={typeData} options={doughnutOpts} />}
               </div>
             </Card>
             <Card>
-              <CardHeader icon={BarChart3} title="Washes by site" />
+              <CardHeader icon={BarChart3} title={t('washing.charts.bySite')} />
               <div className="h-[240px]">
                 {summary.bySite.length === 0
-                  ? <EmptyChart />
+                  ? <EmptyChart hint={t('washing.charts.empty')} />
                   : <Bar data={siteCountData} options={barOpts} />}
               </div>
             </Card>
@@ -932,16 +958,16 @@ export default function VehicleWashing() {
                 next to the heading rather than being dropped in the migration. */}
             <CardHeader
               icon={CalendarClock}
-              title="Due for a wash"
-              description={`${WASH_INTERVAL_DAYS} day interval, whole fleet history`}
+              title={t('washing.due.title')}
+              description={t('washing.due.basis', { days: WASH_INTERVAL_DAYS })}
             />
             {loading ? (
               <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-9 bg-[var(--input-bg)] rounded animate-pulse" />)}</div>
             ) : dueList.length === 0 ? (
               <p className="text-sm text-[var(--text-muted)] py-4">
                 {rows.length === 0
-                  ? 'Nothing can be judged as due yet because no wash has ever been recorded.'
-                  : 'No vehicle is past its wash interval.'}
+                  ? t('washing.due.noneEver')
+                  : t('washing.due.none')}
               </p>
             ) : (
               <EnterpriseTable
@@ -950,9 +976,9 @@ export default function VehicleWashing() {
                 getRowId={(d) => String(d.asset_no)}
                 enableColumnFilters={false}
                 enableExport={false}
-                searchPlaceholder="Search overdue vehicles"
+                searchPlaceholder={t('washing.due.search')}
                 initialPageSize={50}
-                emptyMessage="No vehicle matches this search."
+                emptyMessage={t('washing.due.noMatch')}
               />
             )}
           </Card>
@@ -963,23 +989,17 @@ export default function VehicleWashing() {
       {tab === 'register' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-[var(--text-muted)]">Every matching record is exported, including plans.</span>
+            <span className="text-xs text-[var(--text-muted)]">{t('washing.register.exportNote')}</span>
             <div className="ms-auto flex flex-wrap gap-2">
-              <button onClick={() => exportExcel(regRows, 'Vehicle Washing Log')} type="button" disabled={pdfBusy || regRows.length === 0} className="inline-flex items-center gap-1.5 px-3 min-h-[44px] text-xs rounded-lg bg-[var(--input-bg)] border border-[var(--input-border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50"><FileSpreadsheet size={14} /> Excel</button>
-              <button onClick={() => exportPdf(regRows, 'Vehicle Washing Log')} type="button" disabled={pdfBusy || regRows.length === 0} className="inline-flex items-center gap-1.5 px-3 min-h-[44px] text-xs rounded-lg bg-[var(--input-bg)] border border-[var(--input-border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50"><FileText size={14} /> PDF</button>
+              <button onClick={() => exportExcel(regRows, t('washing.export.logLabel'))} type="button" disabled={pdfBusy || regRows.length === 0} className="inline-flex items-center gap-1.5 px-3 min-h-[44px] text-xs rounded-lg bg-[var(--input-bg)] border border-[var(--input-border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50"><FileSpreadsheet size={14} /> {t('washing.register.excel')}</button>
+              <button onClick={() => exportPdf(regRows, t('washing.export.logLabel'))} type="button" disabled={pdfBusy || regRows.length === 0} className="inline-flex items-center gap-1.5 px-3 min-h-[44px] text-xs rounded-lg bg-[var(--input-bg)] border border-[var(--input-border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50"><FileText size={14} /> {t('washing.register.pdf')}</button>
             </div>
           </div>
 
-          {/* What the cost column on these records actually says. Washing is not
-              reported as a cost driver anywhere; this is a per-record fact. */}
-          {!loading && regRows.length > 0 && (
-            <p className="text-xs text-[var(--text-muted)]">{regCost.note}</p>
-          )}
-
           <section className="space-y-2" aria-labelledby="wash-records-heading">
             <div className="flex flex-wrap items-center gap-2 px-1">
-              <h2 id="wash-records-heading" className="font-semibold inline-flex items-center gap-2"><ClipboardList size={16} /> Wash records</h2>
-              <span className="text-[11px] text-[var(--text-muted)]">{regRows.length} matched</span>
+              <h2 id="wash-records-heading" className="font-semibold inline-flex items-center gap-2"><ClipboardList size={16} /> {t('washing.register.heading')}</h2>
+              <span className="text-[11px] text-[var(--text-muted)]">{t('washing.register.matched', { count: regRows.length })}</span>
             </div>
             <EnterpriseTable
               className="tp-register-pro"
@@ -998,7 +1018,7 @@ export default function VehicleWashing() {
               initialPageSize={50}
               pageSizeOptions={[25, 50, 100, 200]}
               emptyIcon={<Droplets size={28} className="opacity-50" aria-hidden="true" />}
-              emptyMessage={rows.length === 0 ? 'No wash has been recorded yet. The first one will appear here.' : 'No wash records match the selected filters.'}
+              emptyMessage={rows.length === 0 ? t('washing.register.emptyNone') : t('washing.register.emptyFiltered')}
             />
           </section>
         </div>
@@ -1014,15 +1034,15 @@ export default function VehicleWashing() {
                 its place directly under the heading as CardHeader's description. */}
             <CardHeader
               icon={CalendarPlus}
-              title="Schedule a wash"
-              description="A scheduled wash is a plan for a future date. It is kept as its own record and is never counted as a wash performed."
+              title={t('washing.schedule.title')}
+              description={t('washing.schedule.description')}
             />
 
             {schedOk && (
               <div className="mb-4 rounded-lg border border-emerald-800/50 bg-emerald-500/10 flex items-center gap-2 px-3 py-2">
                 <CheckCircle2 size={15} className="text-emerald-400" />
                 <span className="text-sm text-emerald-200">{schedOk}</span>
-                <button onClick={() => setSchedOk('')} className="ml-auto p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"><X size={14} /></button>
+                <button onClick={() => setSchedOk('')} className="ms-auto p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"><X size={14} /></button>
               </div>
             )}
             {schedError && (
@@ -1034,55 +1054,47 @@ export default function VehicleWashing() {
 
             <form onSubmit={submitSchedule} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="text-xs text-[var(--text-muted)] space-y-1 sm:col-span-2 lg:col-span-3">
-                <span>Asset number <span className="text-red-400">*</span></span>
+                <span>{t('washing.common.assetNumber')} <span className="text-red-400">*</span></span>
                 <ReferencePicker
                   source="asset"
                   value={sched.asset_no}
                   onChange={onSchedAssetPick}
                   country={activeCountry}
-                  placeholder="Search assets by number..."
+                  placeholder={t('washing.common.searchAssets')}
                 />
               </div>
               <label className="text-xs text-[var(--text-muted)] space-y-1">
-                <span>Planned date <span className="text-red-400">*</span></span>
+                <span>{t('washing.schedule.plannedDate')} <span className="text-red-400">*</span></span>
                 <input type="date" value={sched.wash_date} onChange={(e) => setSchedField('wash_date', e.target.value)} className={inputCls} />
               </label>
               <label className="text-xs text-[var(--text-muted)] space-y-1">
-                <span>Wash type</span>
+                <span>{t('washing.common.washType')}</span>
                 <select value={sched.wash_type} onChange={(e) => setSchedField('wash_type', e.target.value)} className={inputCls}>
-                  {WASH_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                  {WASH_FORM_TYPES.map((wt) => <option key={wt} value={wt}>{typeText(wt)}</option>)}
                 </select>
               </label>
               <label className="text-xs text-[var(--text-muted)] space-y-1">
-                <span>Site</span>
-                <input value={sched.site} onChange={(e) => setSchedField('site', e.target.value)} className={inputCls} placeholder="auto-filled from asset" />
+                <span>{t('washing.common.site')}</span>
+                <input value={sched.site} onChange={(e) => setSchedField('site', e.target.value)} className={inputCls} placeholder={t('washing.common.autoFilled')} />
               </label>
               <label className="text-xs text-[var(--text-muted)] space-y-1">
-                <span>Area</span>
-                <input value={sched.area} onChange={(e) => setSchedField('area', e.target.value)} className={inputCls} placeholder="e.g. North yard" />
-              </label>
-              <label className="text-xs text-[var(--text-muted)] space-y-1">
-                <span>Wash bay</span>
-                <input value={sched.bay} onChange={(e) => setSchedField('bay', e.target.value)} className={inputCls} placeholder="e.g. Bay 2" />
-              </label>
-              <label className="text-xs text-[var(--text-muted)] space-y-1">
-                <span>Notes <span className="text-[var(--text-muted)]">(optional)</span></span>
-                <input value={sched.notes} onChange={(e) => setSchedField('notes', e.target.value)} className={inputCls} placeholder="optional" />
+                <span>{t('washing.common.notes')} <span className="text-[var(--text-muted)]">{t('washing.common.optionalParen')}</span></span>
+                <input value={sched.notes} onChange={(e) => setSchedField('notes', e.target.value)} className={inputCls} placeholder={t('washing.common.optional')} />
               </label>
               <div className="sm:col-span-2 lg:col-span-3 flex items-center gap-3 pt-1">
                 <button type="submit" disabled={schedSaving || missing} className="btn-primary text-sm inline-flex items-center gap-1.5 disabled:opacity-60">
-                  {schedSaving ? <Loader2 size={14} className="animate-spin" /> : <CalendarPlus size={14} />} Schedule wash
+                  {schedSaving ? <Loader2 size={14} className="animate-spin" /> : <CalendarPlus size={14} />} {t('washing.schedule.submit')}
                 </button>
-                <button type="button" onClick={() => { setSched({ ...EMPTY_SCHEDULE }); setSchedError(''); setSchedOk('') }} className="text-sm text-[var(--text-muted)] hover:text-[var(--text-secondary)]">Clear</button>
+                <button type="button" onClick={() => { setSched({ ...EMPTY_SCHEDULE }); setSchedError(''); setSchedOk('') }} className="text-sm text-[var(--text-muted)] hover:text-[var(--text-secondary)]">{t('washing.common.clear')}</button>
               </div>
             </form>
           </Card>
 
           <SchedulePanel
-            title="Scheduled and not done"
+            title={t('washing.schedule.missedTitle')}
             emptyText={upcomingPlans.length === 0 && rows.length === 0
-              ? 'No wash has been scheduled yet.'
-              : 'Nothing scheduled has been missed.'}
+              ? t('washing.schedule.noneScheduled')
+              : t('washing.schedule.noneMissed')}
             rows={overduePlans}
             loading={loading}
             lateColumn
@@ -1093,8 +1105,8 @@ export default function VehicleWashing() {
           />
 
           <SchedulePanel
-            title="Upcoming schedules"
-            emptyText="Nothing is scheduled ahead."
+            title={t('washing.schedule.upcomingTitle')}
+            emptyText={t('washing.schedule.noneUpcoming')}
             rows={upcomingPlans}
             loading={loading}
             canWrite={canWrite}
@@ -1109,13 +1121,13 @@ export default function VehicleWashing() {
         // `max-w-*` is not one of the properties Card sets inline, so it still wins.
         // Not clipped: the asset ReferencePicker renders a DOM result list in here.
         <Card className="max-w-4xl">
-          <CardHeader icon={Droplets} title="Log a vehicle wash" />
+          <CardHeader icon={Droplets} title={t('washing.quick.title')} />
 
           {formOk && (
             <div className="mb-4 rounded-lg border border-emerald-800/50 bg-emerald-500/10 flex items-center gap-2 px-3 py-2">
               <CheckCircle2 size={15} className="text-emerald-400" />
               <span className="text-sm text-emerald-200">{formOk}</span>
-              <button onClick={() => setFormOk('')} className="ml-auto p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"><X size={14} /></button>
+              <button onClick={() => setFormOk('')} className="ms-auto p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"><X size={14} /></button>
             </div>
           )}
           {formError && (
@@ -1128,137 +1140,130 @@ export default function VehicleWashing() {
           <form onSubmit={submitForm} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {/* Asset picker (searchable) + read-only master context */}
             <div className="text-xs text-[var(--text-muted)] space-y-1 sm:col-span-2 lg:col-span-3">
-              <span>Asset number <span className="text-red-400">*</span></span>
+              <span>{t('washing.common.assetNumber')} <span className="text-red-400">*</span></span>
               <ReferencePicker
                 source="asset"
                 value={form.asset_no}
                 onChange={onAssetPick}
                 country={activeCountry}
-                placeholder="Search assets by number..."
+                placeholder={t('washing.common.searchAssets')}
               />
               {master && (
                 <p className="text-[11px] text-[var(--text-secondary)] pt-0.5">
-                  Master: {[
+                  {t('washing.quick.master', { details: [
                     master.vehicle_type,
                     [master.make, master.model].filter(Boolean).join(' '),
-                    master.fleet_number ? `Fleet ${master.fleet_number}` : null,
+                    master.fleet_number ? t('washing.quick.fleet', { number: master.fleet_number }) : null,
                     master.site,
-                  ].filter(Boolean).join(' | ') || 'no additional details'}
+                  ].filter(Boolean).join(' | ') || t('washing.quick.masterNone') })}
                 </p>
               )}
             </div>
 
             <label className="text-xs text-[var(--text-muted)] space-y-1">
-              <span>Vehicle type</span>
-              <input value={form.vehicle_type} onChange={(e) => setField('vehicle_type', e.target.value)} className={inputCls} placeholder="auto-filled from asset" />
+              <span>{t('washing.common.vehicleType')}</span>
+              <input value={form.vehicle_type} onChange={(e) => setField('vehicle_type', e.target.value)} className={inputCls} placeholder={t('washing.common.autoFilled')} />
             </label>
             <label className="text-xs text-[var(--text-muted)] space-y-1">
-              <span>Wash type</span>
-              <select value={form.wash_type} onChange={(e) => setField('wash_type', e.target.value)} className={inputCls}>
-                {WASH_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-              </select>
-            </label>
-            <label className="text-xs text-[var(--text-muted)] space-y-1">
-              <span>Status</span>
-              <select value={form.status} onChange={(e) => setField('status', e.target.value)} className={inputCls}>
-                {WASH_STATUS_CHOICES.map((s) => <option key={s} value={s}>{s}</option>)}
+              <span>{t('washing.common.washType')} <span className="text-red-400">*</span></span>
+              <select aria-label={t('washing.common.washType')} value={form.wash_type} onChange={(e) => setField('wash_type', e.target.value)} className={inputCls}>
+                <option value="">{t('washing.quick.choose')}</option>
+                <option value="Exterior">{t('washing.quick.exteriorOption')}</option>
+                <option value="Full">{t('washing.quick.fullOption')}</option>
               </select>
             </label>
 
             <label className="text-xs text-[var(--text-muted)] space-y-1">
-              <span>Wash date</span>
+              <span>{t('washing.quick.washDate')}</span>
               <input type="date" value={form.wash_date} onChange={(e) => setField('wash_date', e.target.value)} className={inputCls} />
             </label>
             <div className="text-xs text-[var(--text-muted)] space-y-1">
-              <span>Wash time</span>
+              <span>{t('washing.quick.washTime')}</span>
               <div className={`${inputCls} flex items-center gap-1.5 text-[var(--text-secondary)]`}>
                 <CheckCircle2 size={13} className="text-[var(--text-muted)]" />
-                Captured automatically at save
+                {t('washing.quick.timeAuto')}
               </div>
             </div>
             <label className="text-xs text-[var(--text-muted)] space-y-1">
-              <span>Operator name <span className="text-[var(--text-muted)]">(optional)</span></span>
-              <input value={form.washed_by} onChange={(e) => setField('washed_by', e.target.value)} className={inputCls} placeholder="who washed the vehicle" />
+              <span>{t('washing.quick.operator')} <span className="text-[var(--text-muted)]">{t('washing.common.optionalParen')}</span></span>
+              <input value={form.washed_by} onChange={(e) => setField('washed_by', e.target.value)} className={inputCls} placeholder={t('washing.quick.operatorPlaceholder')} />
             </label>
 
             <label className="text-xs text-[var(--text-muted)] space-y-1">
-              <span>Site</span>
-              <input value={form.site} onChange={(e) => setField('site', e.target.value)} className={inputCls} placeholder="auto-filled from asset" />
-            </label>
-            <label className="text-xs text-[var(--text-muted)] space-y-1">
-              <span>Area</span>
-              <input value={form.area} onChange={(e) => setField('area', e.target.value)} className={inputCls} placeholder="e.g. North yard" />
-            </label>
-            <label className="text-xs text-[var(--text-muted)] space-y-1">
-              <span>Wash bay</span>
-              <input value={form.bay} onChange={(e) => setField('bay', e.target.value)} className={inputCls} placeholder="e.g. Bay 2" />
-            </label>
-
-            <label className="text-xs text-[var(--text-muted)] space-y-1">
-              <span>Odometer (km) <span className="text-[var(--text-muted)]">(optional)</span></span>
-              <input type="number" min="0" step="any" value={form.odometer_km} onChange={(e) => setField('odometer_km', e.target.value)} className={inputCls} />
+              <span>{t('washing.common.site')}</span>
+              <input value={form.site} onChange={(e) => setField('site', e.target.value)} className={inputCls} placeholder={t('washing.common.autoFilled')} />
             </label>
             <label className="text-xs text-[var(--text-muted)] space-y-1 sm:col-span-2 lg:col-span-2">
-              <span>Notes <span className="text-[var(--text-muted)]">(optional)</span></span>
-              <input value={form.notes} onChange={(e) => setField('notes', e.target.value)} className={inputCls} placeholder="optional" />
+              <span>{t('washing.common.notes')} <span className="text-[var(--text-muted)]">{t('washing.common.optionalParen')}</span></span>
+              <input value={form.notes} onChange={(e) => setField('notes', e.target.value)} className={inputCls} placeholder={t('washing.common.optional')} />
             </label>
 
-            {/* Photos */}
-            <div className="text-xs text-[var(--text-muted)] space-y-2 sm:col-span-2 lg:col-span-3">
-              <span>Photos <span className="text-[var(--text-muted)]">(optional, up to {MAX_PHOTOS})</span></span>
-              <div className="flex flex-wrap items-center gap-2">
-                {(form.photos || []).map((ref) => {
-                  const src = safeImageSrc(previews[ref] || '')
-                  return (
-                    <div key={ref} className="relative w-20 h-20 rounded-lg overflow-hidden border border-[var(--input-border)] bg-[var(--input-bg)]">
-                      {src ? (
-                        <img src={src} alt="Wash" className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center"><ImageIcon size={18} className="text-[var(--text-muted)]" /></div>
+            {/* Photos: before + after, both required (same rule as the phone) */}
+            <div className="text-xs text-[var(--text-muted)] space-y-3 sm:col-span-2 lg:col-span-3">
+              <span>{t('washing.quick.photos')} <span className="text-[var(--text-muted)]">{t('washing.quick.photosHint', { max: MAX_PHOTOS })}</span></span>
+              {[['before', t('washing.quick.before')], ['after', t('washing.quick.after')]].map(([stage, label]) => {
+                const list = (form.shots || []).filter((s) => s.stage === stage)
+                return (
+                  <div key={stage} className="space-y-1.5">
+                    <span className="block text-[11px] font-medium text-[var(--text-secondary)]">{label} <span className="text-red-300">*</span>{list.length === 0 && <span className="ms-1 text-amber-300">{t('washing.quick.required')}</span>}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {list.map(({ ref }) => {
+                        const src = safeImageSrc(previews[ref] || '')
+                        return (
+                          <div key={ref} className="relative w-20 h-20 rounded-lg overflow-hidden border border-[var(--input-border)] bg-[var(--input-bg)]">
+                            {src ? (
+                              <img src={src} alt={label} className="w-full h-full object-cover" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center"><ImageIcon size={18} className="text-[var(--text-muted)]" /></div>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removePhoto(ref)}
+                              className="absolute top-0.5 right-0.5 p-0.5 rounded-full bg-black/55 text-white hover:bg-black/75"
+                              title={t('washing.quick.removePhoto')}
+                              aria-label={t('washing.quick.removePhoto')}
+                            >
+                              <X size={13} />
+                            </button>
+                          </div>
+                        )
+                      })}
+                      {(form.shots?.length || 0) < MAX_PHOTOS && (
+                        <button
+                          type="button"
+                          onClick={() => pickPhotos(stage)}
+                          disabled={photoBusy}
+                          aria-label={stage === 'after' ? t('washing.quick.addAfter') : t('washing.quick.addBefore')}
+                          className="w-20 h-20 rounded-lg border-2 border-dashed border-[var(--input-border)] flex flex-col items-center justify-center gap-1 text-[var(--text-muted)] hover:border-blue-500/50 hover:text-[var(--text-secondary)] disabled:opacity-60"
+                        >
+                          {photoBusy ? <Loader2 size={18} className="animate-spin" /> : <ImagePlus size={18} />}
+                          <span className="text-[10px] text-center px-1">{stage === 'after' ? t('washing.quick.addAfter') : t('washing.quick.addBefore')}</span>
+                        </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => removePhoto(ref)}
-                        className="absolute top-0.5 right-0.5 p-0.5 rounded-full bg-black/55 text-white hover:bg-black/75"
-                        title="Remove photo"
-                      >
-                        <X size={13} />
-                      </button>
                     </div>
-                  )
-                })}
-                {(form.photos?.length || 0) < MAX_PHOTOS && (
-                  <button
-                    type="button"
-                    onClick={() => photoInputRef.current?.click()}
-                    disabled={photoBusy}
-                    className="w-20 h-20 rounded-lg border-2 border-dashed border-[var(--input-border)] flex flex-col items-center justify-center gap-1 text-[var(--text-muted)] hover:border-blue-500/50 hover:text-[var(--text-secondary)] disabled:opacity-60"
-                  >
-                    {photoBusy ? <Loader2 size={18} className="animate-spin" /> : <ImagePlus size={18} />}
-                    <span className="text-[10px]">Add photo</span>
-                  </button>
-                )}
-                <input
-                  ref={photoInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/heic"
-                  multiple
-                  onChange={onAddPhotos}
-                  className="hidden"
-                />
-              </div>
+                  </div>
+                )
+              })}
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/heic"
+                multiple
+                onChange={onAddPhotos}
+                className="hidden"
+              />
               {photoError && <p className="text-[11px] text-red-300">{photoError}</p>}
             </div>
 
             <div className="sm:col-span-2 lg:col-span-3">
-              {rows.some(r=>r.asset_no === form.asset_no && r.wash_date === form.wash_date && r.status === 'Completed') && <p role="status" className="text-sm text-amber-600 mb-3">A completed wash already exists for this vehicle and date. Check the Log before recording a repeat wash.</p>}
-              <p className="text-sm mb-3">Entered by: {profile?.full_name || profile?.username || 'Your signed-in account'}</p><WashDetailsForm value={form.wash_details} onChange={v => setField('wash_details',v)} />
+              {rows.some(r=>r.asset_no === form.asset_no && r.wash_date === form.wash_date && r.status === 'Completed') && <p role="status" className="text-sm text-amber-600 mb-3">{t('washing.quick.duplicate')}</p>}
+              <p className="text-sm mb-3">{t('washing.quick.enteredBy', { name: profile?.full_name || profile?.username || t('washing.quick.yourAccount') })}</p><WashDetailsForm value={form.wash_details} onChange={v => setField('wash_details',v)} />
             </div>
             <div className="sm:col-span-2 lg:col-span-3 flex items-center gap-3 pt-1">
               <button type="submit" disabled={saving || missing} className="btn-primary text-sm inline-flex items-center gap-1.5 disabled:opacity-60">
-                {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Log wash
+                {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} {t('washing.quick.submit')}
               </button>
-              <button type="button" onClick={resetForm} className="text-sm text-[var(--text-muted)] hover:text-[var(--text-secondary)]">Clear</button>
+              <button type="button" onClick={resetForm} className="text-sm text-[var(--text-muted)] hover:text-[var(--text-secondary)]">{t('washing.common.clear')}</button>
             </div>
           </form>
         </Card>
@@ -1270,23 +1275,23 @@ export default function VehicleWashing() {
         open={!!editRow}
         onClose={closeEdit}
         size="xl"
-        title="Edit or correct a wash record"
-        subtitle={editRow ? `${editRow.asset_no || 'Unknown asset'} on ${fmtDate(editRow.wash_date)}` : ''}
+        title={t('washing.edit.title')}
+        subtitle={editRow ? t('washing.edit.subtitle', { asset: editRow.asset_no || t('washing.common.unknownAsset'), date: fmtDate(editRow.wash_date, NA) }) : ''}
         footer={(
           <div className="flex items-center gap-3 w-full">
             <span className="text-xs text-[var(--text-muted)]">
               {editChanged.length === 0
-                ? 'Change a field to record a correction.'
-                : `${editChanged.length} field(s) will be corrected: ${editChanged.map((k) => EDIT_LABEL[k]).join(', ')}.`}
+                ? t('washing.edit.noChange')
+                : t('washing.edit.willChange', { count: editChanged.length, fields: editChanged.map((k) => t(`washing.edit.${EDIT_LABEL[k]}`)).join(', ') })}
             </span>
-            <div className="ml-auto flex items-center gap-2">
-              <button onClick={closeEdit} className="px-3 py-1.5 text-sm rounded-lg bg-[var(--input-bg)] border border-[var(--input-border)] text-[var(--text-secondary)]">Close</button>
+            <div className="ms-auto flex items-center gap-2">
+              <button onClick={closeEdit} className="px-3 py-1.5 text-sm rounded-lg bg-[var(--input-bg)] border border-[var(--input-border)] text-[var(--text-secondary)]">{t('washing.common.close')}</button>
               <button
                 onClick={saveCorrection}
                 disabled={editSaving || editChanged.length === 0}
                 className="btn-primary text-sm inline-flex items-center gap-1.5 disabled:opacity-60"
               >
-                {editSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save correction
+                {editSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} {t('washing.edit.save')}
               </button>
             </div>
           </div>
@@ -1295,8 +1300,7 @@ export default function VehicleWashing() {
         {editRow && (
           <div className="space-y-4">
             <p className="text-xs text-[var(--text-muted)]">
-              The original value is kept. Each change is recorded against this record with your reason, so the
-              history below always shows what the record said before.
+              {t('washing.edit.intro')}
             </p>
             <WashDetailsForm value={editDraft.wash_details} onChange={v => setEditDraft(d => ({ ...d, wash_details: v }))} />
 
@@ -1318,15 +1322,15 @@ export default function VehicleWashing() {
                 const changed = editChanged.includes(f.key)
                 return (
                   <label key={f.key} className="text-xs text-[var(--text-muted)] space-y-1">
-                    <span>{f.label}{changed && <span className="text-amber-400"> (changed)</span>}</span>
+                    <span>{t(`washing.edit.${f.label}`)}{changed && <span className="text-amber-400"> {t('washing.edit.changed')}</span>}</span>
                     {f.type === 'select' ? (
                       <select
                         value={editDraft[f.key] ?? ''}
                         onChange={(e) => setEditDraft((d) => ({ ...d, [f.key]: e.target.value }))}
                         className={inputCls}
                       >
-                        <option value="">Not set</option>
-                        {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
+                        <option value="">{t('washing.edit.notSet')}</option>
+                        {f.options.map((o) => <option key={o} value={o}>{washLabel(t, f.group, o)}</option>)}
                       </select>
                     ) : (
                       <input
@@ -1343,29 +1347,29 @@ export default function VehicleWashing() {
             </div>
 
             <label className="text-xs text-[var(--text-muted)] space-y-1 block">
-              <span>Reason for the correction <span className="text-red-400">*</span></span>
+              <span>{t('washing.edit.reason')} <span className="text-red-400">*</span></span>
               <input
                 value={editReason}
                 onChange={(e) => setEditReason(e.target.value)}
                 className={inputCls}
-                placeholder="e.g. wrong date entered by the operator"
+                placeholder={t('washing.edit.reasonPlaceholder')}
               />
             </label>
 
             <div className="pt-2 border-t border-[var(--input-border)]">
               <div className="flex items-center gap-2 mb-2">
                 <History size={15} className="text-[var(--text-secondary)]" />
-                <h4 className="text-sm font-semibold text-[var(--text-primary)]">Correction history</h4>
+                <h4 className="text-sm font-semibold text-[var(--text-primary)]">{t('washing.edit.history')}</h4>
               </div>
               {correctionsState === 'loading' ? (
-                <p className="text-xs text-[var(--text-muted)]">Loading the history...</p>
+                <p className="text-xs text-[var(--text-muted)]">{t('washing.edit.historyLoading')}</p>
               ) : correctionsState === 'error' ? (
-                <p className="text-xs text-amber-300">The correction history could not be read, so this record may have changes not shown here.</p>
+                <p className="text-xs text-amber-300">{t('washing.edit.historyError')}</p>
               ) : corrections.length === 0 ? (
-                <p className="text-xs text-[var(--text-muted)]">This record has never been corrected.</p>
+                <p className="text-xs text-[var(--text-muted)]">{t('washing.edit.historyNone')}</p>
               ) : (
                 <EnterpriseTable
-                  columns={CORRECTION_COLUMNS}
+                  columns={correctionColumns(t, NA)}
                   data={corrections}
                   getRowId={(c) => String(c.id)}
                   enableGlobalFilter={false}
@@ -1374,7 +1378,7 @@ export default function VehicleWashing() {
                   enableExport={false}
                   initialPageSize={25}
                   maxHeight={320}
-                  emptyMessage="This record has never been corrected."
+                  emptyMessage={t('washing.edit.historyNone')}
                 />
               )}
             </div>
@@ -1389,12 +1393,12 @@ export default function VehicleWashing() {
           open
           onClose={() => { if (!deleting) setConfirmDelete(null) }}
           size="sm"
-          title="Delete wash record"
+          title={t('washing.delete.title')}
           footer={(
             <>
-              <button onClick={() => setConfirmDelete(null)} disabled={deleting} className="px-3 py-1.5 text-sm rounded-lg bg-[var(--input-bg)] border border-[var(--input-border)] text-[var(--text-secondary)]">Cancel</button>
+              <button onClick={() => setConfirmDelete(null)} disabled={deleting} className="px-3 py-1.5 text-sm rounded-lg bg-[var(--input-bg)] border border-[var(--input-border)] text-[var(--text-secondary)]">{t('washing.common.cancel')}</button>
               <button onClick={doDelete} disabled={deleting} className="px-3 py-1.5 text-sm rounded-lg bg-red-600 hover:bg-red-500 text-white inline-flex items-center gap-1.5 disabled:opacity-60">
-                {deleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} Delete
+                {deleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} {t('washing.common.delete')}
               </button>
             </>
           )}
@@ -1402,7 +1406,7 @@ export default function VehicleWashing() {
           <div className="flex items-start gap-2">
             <AlertTriangle size={18} className="text-red-400 mt-0.5 shrink-0" />
             <p className="text-sm text-[var(--text-muted)]">
-              Delete the wash logged for <span className="text-[var(--text-primary)] font-medium">{confirmDelete.asset_no || 'this asset'}</span> on {fmtDate(confirmDelete.wash_date)}? This cannot be undone.
+              {t('washing.delete.confirm', { asset: confirmDelete.asset_no || t('washing.common.thisAsset'), date: fmtDate(confirmDelete.wash_date, NA) })}
             </p>
           </div>
         </Modal>
@@ -1411,14 +1415,14 @@ export default function VehicleWashing() {
   )
 }
 
-const CORRECTION_COLUMNS = [
-  { id: 'field', header: 'Field', accessorFn: (c) => EDIT_LABEL[c.field] || c.field, size: 130 },
-  { id: 'old_value', header: 'Was', accessorFn: (c) => fmtWas(c.old_value), size: 140,
+const correctionColumns = (t, na) => [
+  { id: 'field', header: t('washing.edit.colField'), accessorFn: (c) => (EDIT_LABEL[c.field] ? t(`washing.edit.${EDIT_LABEL[c.field]}`) : c.field), size: 130 },
+  { id: 'old_value', header: t('washing.edit.colWas'), accessorFn: (c) => fmtWas(c.old_value, t('washing.common.blank')), size: 140,
     cell: ({ getValue }) => <span className="text-[var(--text-muted)] line-through">{getValue()}</span> },
-  { id: 'new_value', header: 'Now', accessorFn: (c) => fmtWas(c.new_value), size: 140,
+  { id: 'new_value', header: t('washing.edit.colNow'), accessorFn: (c) => fmtWas(c.new_value, t('washing.common.blank')), size: 140,
     cell: ({ getValue }) => <span className="text-[var(--text-primary)]">{getValue()}</span> },
-  { id: 'reason', header: 'Reason', accessorFn: (c) => c.reason || 'No reason given', size: 180 },
-  { id: 'corrected_at', header: 'When', accessorFn: (c) => c.corrected_at || '', size: 150, cell: ({ row }) => fmtStamp(row.original.corrected_at) },
+  { id: 'reason', header: t('washing.edit.colReason'), accessorFn: (c) => c.reason || t('washing.edit.noReason'), size: 180 },
+  { id: 'corrected_at', header: t('washing.edit.colWhen'), accessorFn: (c) => c.corrected_at || '', size: 150, cell: ({ row }) => fmtStamp(row.original.corrected_at, na) },
 ]
 
 /**
@@ -1427,31 +1431,35 @@ const CORRECTION_COLUMNS = [
  * correction RPC as any other edit, so there is no second write path.
  */
 function SchedulePanel({ title, rows, emptyText, loading, lateColumn = false, canWrite, onComplete, onEdit, tone = 'default' }) {
+  const { t } = useLanguage()
+  const NA = t('washing.common.na')
   // Paged, not capped. This list used to render rows.slice(0, 200).
   const pager = usePagedRows(rows)
+  // Bay is no longer asked; the column appears only when an older plan has one.
+  const anyBay = rows.some((r) => r.bay !== null && r.bay !== undefined && String(r.bay).trim() !== '')
   const columns = [
-    { id: 'wash_date', header: 'Planned date', accessorFn: (r) => r.wash_date || '', size: 130, cell: ({ row }) => fmtDate(row.original.wash_date) },
-    { id: 'asset_no', header: 'Asset', accessorFn: (r) => r.asset_no || '', size: 120,
+    { id: 'wash_date', header: t('washing.schedule.colPlanned'), accessorFn: (r) => r.wash_date || '', size: 130, cell: ({ row }) => fmtDate(row.original.wash_date, NA) },
+    { id: 'asset_no', header: t('washing.schedule.colAsset'), accessorFn: (r) => r.asset_no || '', size: 120,
       cell: ({ row }) => (row.original.asset_no
-        ? <Link to={`/asset-management/${encodeURIComponent(row.original.asset_no)}`} className="text-blue-400 hover:text-blue-300">{row.original.asset_no}</Link>
-        : <span className="text-[var(--text-muted)]">N/A</span>) },
-    { id: 'wash_type', header: 'Type', accessorFn: (r) => r.wash_type || 'N/A', size: 120 },
-    { id: 'site', header: 'Site', accessorFn: (r) => r.site || 'N/A', size: 120 },
-    { id: 'bay', header: 'Bay', accessorFn: (r) => r.bay || 'N/A', size: 90 },
-    ...(lateColumn ? [{ id: 'days_late', header: 'Days late', accessorFn: (r) => r.days_late, size: 100, meta: { align: 'right' }, cell: ({ row }) => fmtNum(row.original.days_late) }] : []),
+        ? <Link to={`/asset-management/${encodeURIComponent(row.original.asset_no)}`} className="text-blue-400 hover:text-blue-300" dir="ltr">{row.original.asset_no}</Link>
+        : <span className="text-[var(--text-muted)]">{NA}</span>) },
+    { id: 'wash_type', header: t('washing.schedule.colType'), accessorFn: (r) => washLabel(t, 'types', r.wash_type) || NA, size: 120 },
+    { id: 'site', header: t('washing.schedule.colSite'), accessorFn: (r) => r.site || NA, size: 120 },
+    ...(anyBay ? [{ id: 'bay', header: t('washing.schedule.colBay'), accessorFn: (r) => r.bay || NA, size: 90 }] : []),
+    ...(lateColumn ? [{ id: 'days_late', header: t('washing.schedule.colDaysLate'), accessorFn: (r) => r.days_late, size: 100, meta: { align: 'right' }, cell: ({ row }) => fmtNum(row.original.days_late, NA) }] : []),
     ...(canWrite ? [{
-      id: 'actions', header: 'Actions', size: 190, enableSorting: false, enableHiding: false, meta: { align: 'right', export: false },
+      id: 'actions', header: t('washing.schedule.colActions'), size: 190, enableSorting: false, enableHiding: false, meta: { align: 'right', export: false },
       cell: ({ row }) => (
         <div className="flex items-center justify-end gap-1 whitespace-nowrap">
           <button
             type="button"
             onClick={() => onComplete?.(row.original)}
             className="px-2 py-1 text-[11px] rounded-lg bg-[var(--input-bg)] border border-[var(--input-border)] text-[var(--text-secondary)] hover:text-emerald-300"
-            title="Record that this wash was carried out"
+            title={t('washing.schedule.markCompletedTitle')}
           >
-            Mark completed
+            {t('washing.schedule.markCompleted')}
           </button>
-          <button type="button" onClick={() => onEdit?.(row.original)} className="p-1.5 rounded hover:bg-blue-500/10 text-[var(--text-muted)] hover:text-blue-300" title="Edit or correct" aria-label={`Edit scheduled wash ${row.original.asset_no || ''}`.trim()}>
+          <button type="button" onClick={() => onEdit?.(row.original)} className="p-1.5 rounded hover:bg-blue-500/10 text-[var(--text-muted)] hover:text-blue-300" title={t('washing.schedule.editTitle')} aria-label={t('washing.schedule.editAria', { asset: row.original.asset_no || '' }).trim()}>
             <Pencil size={14} />
           </button>
         </div>
@@ -1492,7 +1500,7 @@ function SchedulePanel({ title, rows, emptyText, loading, lateColumn = false, ca
   )
 }
 
-function EmptyChart({ hint = 'No data for the selected filters.' }) {
+function EmptyChart({ hint }) {
   return (
     <div className="h-full flex flex-col items-center justify-center text-[var(--text-muted)]">
       <Droplets size={26} className="opacity-40 mb-2" />

@@ -22,11 +22,8 @@ import 'package:tyre_pulse/core/workspace/workspace_context.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/features/washing/data/wash_record.dart';
 import 'package:tyre_pulse/features/washing/data/wash_repository.dart';
-import 'package:tyre_pulse/features/washing/domain/wash_areas.dart';
 import 'package:tyre_pulse/features/washing/domain/wash_details.dart';
 import 'package:tyre_pulse/features/washing/domain/wash_evidence.dart';
-import 'package:tyre_pulse/features/washing/presentation/widgets/wash_area_grid.dart';
-import 'package:tyre_pulse/features/washing/presentation/widgets/wash_vehicle_views.dart';
 import 'package:tyre_pulse/features/washing/washing_providers.dart';
 
 class WashRecordViewer extends ConsumerStatefulWidget {
@@ -234,18 +231,6 @@ class _WashRecordViewerState extends ConsumerState<WashRecordViewer> {
             detail(l.washCapturedOnDevice, wash.capturedAt),
             detail(l.washReceivedAt, wash.createdAt),
             detail(l.washTypeLabel, wash.washType),
-            detail(
-              l.washViewsTitle,
-              washViewsFromDetails(wash.washDetails)
-                  .map((v) => washViewName(l, v))
-                  .join(', '),
-            ),
-            detail(
-              l.washAreasLabel,
-              washAreasFromDetails(wash.washDetails)
-                  .map((a) => washAreaName(l, a))
-                  .join(', '),
-            ),
             detail(l.washCostLabel, l.washCostNoCharge),
             detail(l.washStatusLabel, wash.status),
             if (wash.nextWashDue != null)
@@ -283,9 +268,10 @@ class _WashRecordViewerState extends ConsumerState<WashRecordViewer> {
                     .where((s) => s.isNotEmpty)
                     .join(' · '),
               ),
-            heading(l.washChecklistTitle),
-            if (detailItems(wash.washDetails, 'checklist').isEmpty)
-              Text(l.washNotRecorded),
+            // The checklist is no longer asked for; older records that carry
+            // one still show it, and new ones skip the empty section.
+            if (detailItems(wash.washDetails, 'checklist').isNotEmpty)
+              heading(l.washChecklistTitle),
             for (final c in detailItems(wash.washDetails, 'checklist'))
               detail(
                 washCheckLabel(l, c['label'] as String? ?? ''),

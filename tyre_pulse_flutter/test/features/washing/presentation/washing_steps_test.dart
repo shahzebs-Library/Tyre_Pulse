@@ -17,11 +17,8 @@ import 'package:tyre_pulse/features/inspections/domain/inspection_gps_fix.dart';
 import 'package:tyre_pulse/features/washing/data/wash_photo_capture.dart';
 import 'package:tyre_pulse/features/washing/data/wash_record.dart';
 import 'package:tyre_pulse/features/washing/data/wash_repository.dart';
-import 'package:tyre_pulse/features/washing/domain/wash_areas.dart';
 import 'package:tyre_pulse/features/washing/presentation/wash_history_screen.dart';
 import 'package:tyre_pulse/features/washing/presentation/washing_screen.dart';
-import 'package:tyre_pulse/features/washing/presentation/widgets/wash_area_grid.dart';
-import 'package:tyre_pulse/features/washing/presentation/widgets/wash_vehicle_views.dart';
 import 'package:tyre_pulse/features/washing/washing_providers.dart';
 
 const WorkspaceContext _workspace = WorkspaceContext(
@@ -197,8 +194,8 @@ Future<void> _enterAsset(WidgetTester tester, String asset) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _tapArea(WidgetTester tester, WashArea area) =>
-    _tapKey(tester, WashAreaGrid.tileKey(area));
+Future<void> _pickType(WidgetTester tester, String type) =>
+    _tapKey(tester, WashingScreenKeys.typeOption(type));
 
 Future<void> _addPhoto(WidgetTester tester, Key slot) async {
   final Finder add = find.descendant(
@@ -231,7 +228,7 @@ void main() {
     expect(find.textContaining('Entered by'), findsNothing);
     for (final String title in <String>[
       'Vehicle',
-      'What was washed',
+      'Wash type',
       'Photos',
       'Review and save',
     ]) {
@@ -251,26 +248,47 @@ void main() {
     expect(repo.submitted, isEmpty);
 
     await _enterAsset(tester, 'TM514');
-    expect(_saveLabel(tester), 'Pick what was washed');
+    expect(_saveLabel(tester), 'Choose a wash type');
 
-    await _tapArea(tester, WashArea.exterior);
-    await _tapArea(tester, WashArea.cabin);
+    await _pickType(tester, 'Full');
     expect(find.text('Recorded as Full'), findsOneWidget);
-    // Areas alone are not enough: the audit needs before AND after photos.
+    // The type alone is not enough: the audit needs before AND after photos.
     expect(_saveLabel(tester), 'Take before and after photos');
     await _addPhoto(tester, WashingScreenKeys.beforePhotos);
     expect(_saveLabel(tester), 'Take before and after photos');
     await _addPhoto(tester, WashingScreenKeys.afterPhotos);
     expect(_saveLabel(tester), 'Save Wash');
-
-    // Tapping again un-picks; nothing left means not ready again.
-    await _tapArea(tester, WashArea.exterior);
-    await _tapArea(tester, WashArea.cabin);
-    expect(_saveLabel(tester), 'Pick what was washed');
     expect(repo.submitted, isEmpty);
   });
 
-  testWidgets('saves areas, sides and stamped photo evidence',
+  testWidgets('a wash is the whole vehicle: no sides, parts or extra fields',
+      (WidgetTester tester) async {
+    await _pump(
+      tester,
+      const WashingScreen(route: WashingRoute()),
+      repo: _Repo(),
+      size: const Size(420, 4000),
+    );
+    await _enterAsset(tester, 'TM514');
+    // Only the two recorded wash types are offered.
+    expect(find.byKey(WashingScreenKeys.typeOption('Exterior')), findsOne);
+    expect(find.byKey(WashingScreenKeys.typeOption('Full')), findsOne);
+    expect(find.byKey(WashingScreenKeys.typeOption('Steam')), findsNothing);
+    for (final String gone in <String>[
+      'Wash bay',
+      'Odometer',
+      'In progress',
+      'Waterless',
+      'Front',
+      'Engine bay',
+    ]) {
+      expect(find.textContaining(gone), findsNothing, reason: gone);
+    }
+    expect(find.byType(SwitchListTile), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('saves the type and stamped photo evidence',
       (WidgetTester tester) async {
     final _Repo repo = _Repo();
     final _Camera camera = _Camera();
@@ -288,10 +306,7 @@ void main() {
     );
 
     await _enterAsset(tester, 'TM514');
-    await _tapArea(tester, WashArea.engineBay);
-    await _tapArea(tester, WashArea.drumHopper);
-    await _tapKey(tester, WashVehicleViews.viewKey(WashView.left));
-    await _tapKey(tester, WashVehicleViews.viewKey(WashView.rear));
+    await _pickType(tester, 'Exterior');
     await _addPhoto(tester, WashingScreenKeys.beforePhotos);
     await _addPhoto(tester, WashingScreenKeys.afterPhotos);
     // Camera only: no gallery choice is ever offered.
@@ -306,12 +321,15 @@ void main() {
 
     final SubmitWashInput input = repo.submitted.single;
     expect(input.assetNo, 'TM514');
-    expect(input.washType, 'Engine Bay');
+    expect(input.washType, 'Exterior');
     // Who and where come from the session and the vehicle record.
     expect(input.site, 'DIRIYAH-G1');
     expect(input.washedBy, 'Ahmed Saleh');
     expect(input.vehicleType, 'TR-MIXER');
-    expect(input.status, kWashDefaultStatus);
+    // After photos are taken, so the wash is done when it is logged.
+    expect(input.status, kWashLoggedStatus);
+    expect(input.bay, isNull);
+    expect(input.odometerKm, isNull);
     expect(input.photoLocalPaths, <String>[
       '/no/such/wash_1.jpg',
       '/no/such/wash_2.jpg',
@@ -320,9 +338,9 @@ void main() {
     expect(details['version'], 1);
     expect(details['chemical_status'], 'not_recorded');
     expect(details['chemicals'], isEmpty);
-    expect(details['checklist'], isA<List<dynamic>>());
-    expect(details['areas'], <String>['engine_bay', 'drum_hopper']);
-    expect(details['views'], <String>['left', 'rear']);
+    expect(details['checklist'], isEmpty);
+    expect(details.containsKey('areas'), isFalse);
+    expect(details.containsKey('views'), isFalse);
     expect(details['photo_evidence'], <Map<String, Object?>>[
       <String, Object?>{
         'index': 0,
@@ -377,117 +395,6 @@ void main() {
     );
   });
 
-  testWidgets('waterless switch records a Waterless wash',
-      (WidgetTester tester) async {
-    final _Repo repo = _Repo();
-    await _pump(tester, const WashingScreen(route: WashingRoute()), repo: repo);
-    await _enterAsset(tester, 'TM514');
-    await _tapArea(tester, WashArea.exterior);
-    await _tapKey(tester, WashingScreenKeys.waterless);
-    await _addPhoto(tester, WashingScreenKeys.beforePhotos);
-    await _addPhoto(tester, WashingScreenKeys.afterPhotos);
-    await tester.tap(find.byKey(WashingScreenKeys.save));
-    await tester.pumpAndSettle();
-    expect(repo.submitted.single.washType, 'Waterless');
-  });
-
-  testWidgets('a mixer shows the wash picture, side thumbnails and drum chip',
-      (WidgetTester tester) async {
-    await _pump(
-      tester,
-      const WashingScreen(route: WashingRoute()),
-      repo: _Repo(),
-    );
-    await _enterAsset(tester, 'TM514');
-    expect(
-      find.byKey(WashVehicleViews.pictureKey(WashPictureKind.sample)),
-      findsOneWidget,
-    );
-    final Image picture = tester.widget<Image>(
-      find.byKey(const ValueKey<String>('washing.vehiclePicture.image')),
-    );
-    expect(
-      (picture.image as AssetImage).assetName,
-      'assets/wash_types/exterior.png',
-    );
-    expect(find.byKey(WashAreaGrid.tileKey(WashArea.drumHopper)), findsOne);
-    await _tapKey(tester, WashVehicleViews.allSides);
-    expect(find.text('5 of 5 sides'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a van with its cabin picked shows the interior wash picture',
-      (WidgetTester tester) async {
-    await _pump(
-      tester,
-      const WashingScreen(route: WashingRoute()),
-      repo: _Repo(),
-      vehicleType: 'TOYOTA HIACE',
-    );
-    await _enterAsset(tester, 'BU101');
-    const Key pictureKey = ValueKey<String>('washing.vehiclePicture.image');
-    String shown() =>
-        (tester.widget<Image>(find.byKey(pictureKey)).image as AssetImage)
-            .assetName;
-    expect(shown(), 'assets/wash_vehicles/hiace_van.png');
-    await _tapArea(tester, WashArea.cabin);
-    expect(shown(), 'assets/wash_vehicles/van_interior_wash.png');
-  });
-
-  testWidgets('a class with no sample keeps its plain real photo',
-      (WidgetTester tester) async {
-    await _pump(
-      tester,
-      const WashingScreen(route: WashingRoute()),
-      repo: _Repo(),
-      vehicleType: 'SANY GENERATOR',
-    );
-    await _enterAsset(tester, 'GN101');
-    expect(
-      find.byKey(WashVehicleViews.pictureKey(WashPictureKind.multiView)),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey<String>('washing.vehiclePicture.image')),
-      findsNothing,
-    );
-  });
-
-  testWidgets('an unknown vehicle class falls back without a drum chip',
-      (WidgetTester tester) async {
-    await _pump(
-      tester,
-      const WashingScreen(route: WashingRoute()),
-      repo: _Repo(),
-      vehicleType: 'SPECIAL RIG',
-    );
-    await _enterAsset(tester, 'ZZ900');
-    expect(
-      find.byKey(WashVehicleViews.pictureKey(WashPictureKind.fallback)),
-      findsOneWidget,
-    );
-    expect(
-      find.text('No picture for this vehicle type yet. Mark the sides below.'),
-      findsOneWidget,
-    );
-    expect(find.byKey(WashAreaGrid.tileKey(WashArea.drumHopper)), findsNothing);
-    expect(find.byKey(WashAreaGrid.tileKey(WashArea.engineBay)), findsOne);
-    // Sides can still be marked as plain chips.
-    await _tapKey(tester, WashVehicleViews.viewKey(WashView.front));
-    expect(find.text('1 of 5 sides'), findsOneWidget);
-  });
-
-  testWidgets('review shows the wash costs nothing',
-      (WidgetTester tester) async {
-    await _pump(
-      tester,
-      const WashingScreen(route: WashingRoute()),
-      repo: _Repo(),
-      size: const Size(420, 4000),
-    );
-    expect(find.textContaining('No charge · washed in-house'), findsOneWidget);
-  });
-
   testWidgets('vehicle card shows last wash and overdue from history',
       (WidgetTester tester) async {
     final _Repo repo = _Repo(
@@ -537,7 +444,7 @@ void main() {
     expect(find.text('No wash recorded yet'), findsNothing);
   });
 
-  testWidgets('checklist header counts checked items',
+  testWidgets('chemicals can be recorded and are summarised',
       (WidgetTester tester) async {
     await _pump(
       tester,
@@ -545,15 +452,9 @@ void main() {
       repo: _Repo(),
       size: const Size(420, 4000),
     );
-    expect(find.text('0 of 5 checked'), findsOneWidget);
-    await _tapKey(tester, WashingScreenKeys.checklistSection);
-    final Finder pass = find.byKey(
-      const ValueKey<String>('washing.checkResult.pass'),
-    );
-    await tester.ensureVisible(pass.first);
-    await tester.tap(pass.first);
-    await tester.pumpAndSettle();
-    expect(find.text('1 of 5 checked'), findsWidgets);
+    expect(find.text('0 of 5 checked'), findsNothing);
+    await _tapKey(tester, const ValueKey<String>('washing.chemical.none'));
+    expect(find.text('No chemical used'), findsWidgets);
   });
 
   for (final String lang in <String>['en', 'ar', 'ur']) {

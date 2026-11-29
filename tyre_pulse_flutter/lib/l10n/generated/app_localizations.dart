@@ -3484,18 +3484,6 @@ abstract class AppLocalizations {
   /// **'Status'**
   String get washStatusLabel;
 
-  /// No description provided for @washStatusInProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'In Progress'**
-  String get washStatusInProgress;
-
-  /// No description provided for @washStatusCompleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Completed'**
-  String get washStatusCompleted;
-
   /// No description provided for @washPhotosLabel.
   ///
   /// In en, this message translates to:
@@ -3537,30 +3525,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Who washed the vehicle'**
   String get washOperatorHint;
-
-  /// No description provided for @washBayLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Bay'**
-  String get washBayLabel;
-
-  /// No description provided for @washBayHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional'**
-  String get washBayHint;
-
-  /// No description provided for @washOdometerLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Odometer (km)'**
-  String get washOdometerLabel;
-
-  /// No description provided for @washOdometerHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional'**
-  String get washOdometerHint;
 
   /// No description provided for @washNotesLabel.
   ///
@@ -5451,12 +5415,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not applicable'**
   String get washNotApplicable;
-
-  /// No description provided for @washIssueNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Issue details / comment'**
-  String get washIssueNote;
 
   /// No description provided for @washEvidenceRequired.
   ///
@@ -17491,12 +17449,6 @@ abstract class AppLocalizations {
   /// **'Wash type'**
   String get washStepType;
 
-  /// No description provided for @washStepChecklist.
-  ///
-  /// In en, this message translates to:
-  /// **'Checklist and chemicals'**
-  String get washStepChecklist;
-
   /// No description provided for @washStepPhotos.
   ///
   /// In en, this message translates to:
@@ -17554,7 +17506,7 @@ abstract class AppLocalizations {
   /// No description provided for @washMissingEvidence.
   ///
   /// In en, this message translates to:
-  /// **'Finish the checklist details'**
+  /// **'Finish the chemical details'**
   String get washMissingEvidence;
 
   /// No description provided for @washLastWash.
@@ -17647,18 +17599,6 @@ abstract class AppLocalizations {
   /// **'Spray and wipe, no water'**
   String get washTypeWaterlessDesc;
 
-  /// No description provided for @washChecklistProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'{done} of {total} checked'**
-  String washChecklistProgress(int done, int total);
-
-  /// No description provided for @washIssuesCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 issue} other{{count} issues}}'**
-  String washIssuesCount(int count);
-
   /// No description provided for @washProductsCount.
   ///
   /// In en, this message translates to:
@@ -17694,18 +17634,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check before saving'**
   String get washReviewTitle;
-
-  /// No description provided for @washMoreDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'More details (optional)'**
-  String get washMoreDetails;
-
-  /// No description provided for @washReviewChecklistValue.
-  ///
-  /// In en, this message translates to:
-  /// **'{checked} of {total} checked · {products}'**
-  String washReviewChecklistValue(int checked, int total, String products);
 
   /// No description provided for @washSavedTitle.
   ///
@@ -17821,173 +17749,23 @@ abstract class AppLocalizations {
   /// **'Change vehicle'**
   String get washChangeVehicle;
 
-  /// No description provided for @washStepAreas.
+  /// No description provided for @washTypeHint.
   ///
   /// In en, this message translates to:
-  /// **'What was washed'**
-  String get washStepAreas;
+  /// **'A wash always covers the whole vehicle. Choose Full when the cabin was cleaned inside too.'**
+  String get washTypeHint;
 
-  /// No description provided for @washAreasHint.
+  /// No description provided for @washTypeExteriorHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap the sides on the picture and the parts you washed.'**
-  String get washAreasHint;
+  /// **'Outside of the whole vehicle'**
+  String get washTypeExteriorHint;
 
-  /// No description provided for @washMissingAreas.
+  /// No description provided for @washTypeFullHint.
   ///
   /// In en, this message translates to:
-  /// **'Pick what was washed'**
-  String get washMissingAreas;
-
-  /// No description provided for @washAreaExterior.
-  ///
-  /// In en, this message translates to:
-  /// **'Exterior body'**
-  String get washAreaExterior;
-
-  /// No description provided for @washAreaExteriorDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Body, glass and lights'**
-  String get washAreaExteriorDesc;
-
-  /// No description provided for @washAreaEngineBay.
-  ///
-  /// In en, this message translates to:
-  /// **'Engine bay'**
-  String get washAreaEngineBay;
-
-  /// No description provided for @washAreaEngineBayDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Engine wash and degrease'**
-  String get washAreaEngineBayDesc;
-
-  /// No description provided for @washAreaUndercarriage.
-  ///
-  /// In en, this message translates to:
-  /// **'Undercarriage'**
-  String get washAreaUndercarriage;
-
-  /// No description provided for @washAreaUndercarriageDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Chassis and underbody'**
-  String get washAreaUndercarriageDesc;
-
-  /// No description provided for @washAreaCabin.
-  ///
-  /// In en, this message translates to:
-  /// **'Cabin interior'**
-  String get washAreaCabin;
-
-  /// No description provided for @washAreaCabinDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Seats, floor and dashboard'**
-  String get washAreaCabinDesc;
-
-  /// No description provided for @washAreaTyresRims.
-  ///
-  /// In en, this message translates to:
-  /// **'Tyres and rims'**
-  String get washAreaTyresRims;
-
-  /// No description provided for @washAreaTyresRimsDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Tyres, rims and wheel arches'**
-  String get washAreaTyresRimsDesc;
-
-  /// No description provided for @washAreaDrumHopper.
-  ///
-  /// In en, this message translates to:
-  /// **'Mixer drum and hopper'**
-  String get washAreaDrumHopper;
-
-  /// No description provided for @washAreaDrumHopperDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Drum shell, hopper and chute'**
-  String get washAreaDrumHopperDesc;
-
-  /// No description provided for @washAreaSteam.
-  ///
-  /// In en, this message translates to:
-  /// **'Steam degrease'**
-  String get washAreaSteam;
-
-  /// No description provided for @washAreaSteamDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Hot steam on grease and oil'**
-  String get washAreaSteamDesc;
-
-  /// No description provided for @washViewsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sides washed'**
-  String get washViewsTitle;
-
-  /// No description provided for @washViewFront.
-  ///
-  /// In en, this message translates to:
-  /// **'Front'**
-  String get washViewFront;
-
-  /// No description provided for @washViewLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'Left'**
-  String get washViewLeft;
-
-  /// No description provided for @washViewRear.
-  ///
-  /// In en, this message translates to:
-  /// **'Rear'**
-  String get washViewRear;
-
-  /// No description provided for @washViewRight.
-  ///
-  /// In en, this message translates to:
-  /// **'Right'**
-  String get washViewRight;
-
-  /// No description provided for @washViewTop.
-  ///
-  /// In en, this message translates to:
-  /// **'Top'**
-  String get washViewTop;
-
-  /// No description provided for @washViewsAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All sides'**
-  String get washViewsAll;
-
-  /// No description provided for @washViewsCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} of {total} sides'**
-  String washViewsCount(int count, int total);
-
-  /// No description provided for @washVehiclePictureNone.
-  ///
-  /// In en, this message translates to:
-  /// **'No picture for this vehicle type yet. Mark the sides below.'**
-  String get washVehiclePictureNone;
-
-  /// No description provided for @washVehiclePicturePending.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick a vehicle to see its picture.'**
-  String get washVehiclePicturePending;
-
-  /// No description provided for @washWaterless.
-  ///
-  /// In en, this message translates to:
-  /// **'Waterless wash (no water used)'**
-  String get washWaterless;
+  /// **'Outside of the whole vehicle and the cabin inside'**
+  String get washTypeFullHint;
 
   /// No description provided for @washCostLabel.
   ///
@@ -18001,23 +17779,11 @@ abstract class AppLocalizations {
   /// **'No charge · washed in-house'**
   String get washCostNoCharge;
 
-  /// No description provided for @washAreasLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Washed areas'**
-  String get washAreasLabel;
-
   /// No description provided for @washRecordedAsType.
   ///
   /// In en, this message translates to:
   /// **'Recorded as {type}'**
   String washRecordedAsType(String type);
-
-  /// No description provided for @washAreaSelected.
-  ///
-  /// In en, this message translates to:
-  /// **'Selected'**
-  String get washAreaSelected;
 
   /// No description provided for @washMissingPhotos.
   ///

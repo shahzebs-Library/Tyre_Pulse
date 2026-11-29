@@ -725,10 +725,16 @@ void main() {
     // 3075 + 1 = 3076: handoverFullCopyCatalog, the full vehicle handover
     // (types, shift, previous shift, walk-around, equipment, documents,
     // outcome, receiver accept / refuse, sync status) - one catalog key.
-    test('en, ar and ur each carry exactly 3076 translatable keys today', () {
-      expect(_translatableKeys(en).length, 3076);
-      expect(_translatableKeys(ar).length, 3076);
-      expect(_translatableKeys(ur).length, 3076);
+    // 3076 + 3 - 42 = 3037: washing is always the whole vehicle. Added the
+    // wash type hint and the Exterior / Full descriptions (washTypeHint,
+    // washTypeExteriorHint, washTypeFullHint); removed the per-side and
+    // per-area picker (washView*, washArea*, washWaterless, washVehicle*),
+    // the bay / odometer inputs, the In Progress / Completed choice and the
+    // washing checklist form strings.
+    test('en, ar and ur each carry exactly 3037 translatable keys today', () {
+      expect(_translatableKeys(en).length, 3037);
+      expect(_translatableKeys(ar).length, 3037);
+      expect(_translatableKeys(ur).length, 3037);
     });
   });
 

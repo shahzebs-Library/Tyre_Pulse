@@ -32,31 +32,30 @@
 /// comment in the reference states these were "removed per field
 /// feedback", and this screen carries no input controls for them either.
 ///
-/// # Four numbered steps built around the vehicle's own picture
+/// # Four numbered steps, every field with a purpose
 ///
 /// 1 Vehicle (scan or search; the site comes from the vehicle record and
-/// cannot be typed). 2 What was washed: the vehicle's wash picture (the
-/// owner's illustration for its class, else its plain real fleet photo), the five sides to tap, and small picture
-/// chips for exterior body, engine bay, undercarriage, cabin, tyres and
-/// rims, mixer drum and hopper (mixers and pumps only) and steam degrease.
-/// 3 Photos: at least one before AND one after photo, camera only, each
-/// stamped with its device time and, when the phone can tell, GPS. 4 Review
-/// and save: a dense summary list; checklist and chemicals fold inside it.
-/// The save button is pinned at the bottom and names what is still missing.
+/// cannot be typed). 2 Wash type: a wash always covers the whole vehicle,
+/// so there are no sides or parts to tap; the driver only says Exterior
+/// (outside of the vehicle) or Full (outside plus the cabin inside), the
+/// only two values the fleet records. 3 Photos: at least one before AND one
+/// after photo, camera only, each stamped with its device time and, when the
+/// phone can tell, GPS. 4 Review and save: chemicals used, notes and a dense
+/// summary. The save button is pinned at the bottom and names what is still
+/// missing. See `docs/washing/FIELD_PURPOSE.md` for why bay, odometer,
+/// status, checklist, areas and sides are no longer asked for.
 ///
 /// # Audit evidence
 ///
 /// Who (`created_by` and the profile name as `washed_by`), when (server
 /// `created_at`, device `captured_at`, wash date locked to today) and where
 /// (site from the vehicle record) come from the session and device; the
-/// driver edits none of them. Photo stamps and the washed areas and sides
-/// live inside the existing `wash_details` jsonb (`photo_evidence`, `areas`,
-/// `views`), which the live CHECK accepts with no migration. A saved record
-/// is read-only on the phone (see `WashRecordViewer`).
+/// driver edits none of them. Photo stamps live inside the existing
+/// `wash_details` jsonb (`photo_evidence`). A wash logged here has its after
+/// photos taken, so it is saved as Completed. A saved record is read-only on
+/// the phone (see `WashRecordViewer`).
 ///
-/// `wash_type` is derived from the areas by `washTypeForAreas` and stays one
-/// of the CHECK values. Washing is done in-house at no charge, so the review
-/// shows "No charge" and nothing here treats it as a cost.
+/// Washing is done in-house at no charge; nothing here treats it as a cost.
 library;
 
 import 'dart:async';
@@ -79,25 +78,22 @@ import 'package:tyre_pulse/features/scanning/presentation/asset_camera_scanner_d
 import 'package:tyre_pulse/features/washing/data/wash_photo_capture.dart';
 import 'package:tyre_pulse/features/washing/data/wash_record.dart';
 import 'package:tyre_pulse/features/washing/data/wash_repository.dart';
-import 'package:tyre_pulse/features/washing/domain/wash_areas.dart';
 import 'package:tyre_pulse/features/washing/domain/wash_details.dart';
 import 'package:tyre_pulse/features/washing/domain/wash_evidence.dart';
 import 'package:tyre_pulse/features/washing/domain/wash_insights.dart';
 import 'package:tyre_pulse/features/washing/domain/wash_schedule.dart';
 import 'package:tyre_pulse/features/washing/presentation/wash_history_screen.dart';
-import 'package:tyre_pulse/features/washing/presentation/widgets/wash_area_grid.dart';
 import 'package:tyre_pulse/features/washing/presentation/widgets/wash_details_form.dart';
 import 'package:tyre_pulse/features/washing/presentation/widgets/wash_photo_gallery.dart';
 import 'package:tyre_pulse/features/washing/presentation/widgets/wash_ui.dart';
 import 'package:tyre_pulse/features/washing/presentation/widgets/wash_vehicle_status.dart';
-import 'package:tyre_pulse/features/washing/presentation/widgets/wash_vehicle_views.dart';
 import 'package:tyre_pulse/features/washing/washing_providers.dart';
 import 'package:uuid/uuid.dart';
 
 const Duration _kLookupDebounce = Duration(milliseconds: 350);
 
 /// The steps of the wash form, in screen order.
-enum _WashStep { vehicle, areas, photos, review }
+enum _WashStep { vehicle, type, photos, review }
 
 class WashingScreen extends ConsumerStatefulWidget {
   const WashingScreen({required this.route, super.key});
@@ -117,8 +113,6 @@ class _WashingScreenState extends ConsumerState<WashingScreen> {
   static const Uuid _uuid = Uuid();
 
   final TextEditingController _assetController = TextEditingController();
-  final TextEditingController _bayController = TextEditingController();
-  final TextEditingController _odometerController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
 
   final Map<_WashStep, GlobalKey> _stepKeys = <_WashStep, GlobalKey>{
@@ -129,10 +123,7 @@ class _WashingScreenState extends ConsumerState<WashingScreen> {
   Timer? _lookupDebounce;
   VehicleAsset? _master;
   String? _vehicleType;
-  final Set<WashArea> _areas = <WashArea>{};
-  final Set<WashView> _views = <WashView>{};
-  bool _waterless = false;
-  String _status = kWashDefaultStatus;
+  String? _washType;
   Map<String, dynamic> _washDetails = emptyWashDetails();
   final List<WashShot> _before = <WashShot>[];
   final List<WashShot> _after = <WashShot>[];
@@ -163,8 +154,6 @@ class _WashingScreenState extends ConsumerState<WashingScreen> {
     _lookupDebounce?.cancel();
     _assetController.removeListener(_onAssetChanged);
     _assetController.dispose();
-    _bayController.dispose();
-    _odometerController.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -241,12 +230,7 @@ class _WashingScreenState extends ConsumerState<WashingScreen> {
     if (resolvedType != null &&
         resolvedType.isNotEmpty &&
         (_vehicleType == null || _vehicleType!.trim().isEmpty)) {
-      setState(() {
-        _vehicleType = resolvedType;
-        if (!vehicleHasDrumOrHopper(resolvedType)) {
-          _areas.remove(WashArea.drumHopper);
-        }
-      });
+      setState(() => _vehicleType = resolvedType);
     }
   }
 
@@ -296,33 +280,26 @@ class _WashingScreenState extends ConsumerState<WashingScreen> {
   /// The first thing still stopping a save, or null when the wash can save.
   _WashStep? get _missingStep {
     if (_assetController.text.trim().isEmpty) return _WashStep.vehicle;
-    if (_areas.isEmpty) return _WashStep.areas;
+    if (_washType == null) return _WashStep.type;
     if (!washPhotosComplete(_before, _after)) return _WashStep.photos;
     if (!validWashDetails(_washDetails)) return _WashStep.review;
     return null;
   }
 
-  /// The `wash_type` that will be stored, derived from the marked areas.
-  String? get _washType => washTypeForAreas(_areas, waterless: _waterless);
-
-  /// The `wash_details` payload: checklist/chemicals plus areas and sides.
+  /// The `wash_details` payload: chemicals plus the photo stamps.
   Map<String, dynamic> get _detailsPayload => <String, dynamic>{
-        ...withWashScope(_washDetails, areas: _areas, views: _views),
+        ..._washDetails,
         'photo_evidence': washPhotoEvidence(_before, _after),
       };
 
-  void _toggleArea(WashArea area) => setState(() {
-        if (!_areas.remove(area)) _areas.add(area);
-        if (_attention == _WashStep.areas) _attention = null;
-      });
-
-  void _toggleView(WashView view) => setState(() {
-        if (!_views.remove(view)) _views.add(view);
+  void _pickType(String type) => setState(() {
+        _washType = type;
+        if (_attention == _WashStep.type) _attention = null;
       });
 
   String _missingLabel(AppLocalizations l10n, _WashStep step) => switch (step) {
         _WashStep.vehicle => l10n.washMissingVehicle,
-        _WashStep.areas => l10n.washMissingAreas,
+        _WashStep.type => l10n.washMissingType,
         _WashStep.photos => l10n.washMissingPhotos,
         _ => l10n.washMissingEvidence,
       };
@@ -370,7 +347,7 @@ class _WashingScreenState extends ConsumerState<WashingScreen> {
     }
     final String? washType = _washType;
     if (washType == null) {
-      _showSnack(l10n.washMissingAreas);
+      _showSnack(l10n.washMissingType);
       return;
     }
 
@@ -395,11 +372,7 @@ class _WashingScreenState extends ConsumerState<WashingScreen> {
               country: workspace.activeCountry,
               washedBy: _entryName,
               washType: washType,
-              status: _status,
-              bay: _bayController.text.trim().isEmpty
-                  ? null
-                  : _bayController.text.trim(),
-              odometerKm: _parseNum(_odometerController.text),
+              status: kWashLoggedStatus,
               notes: _notesController.text.trim().isEmpty
                   ? null
                   : _notesController.text.trim(),
@@ -452,16 +425,11 @@ class _WashingScreenState extends ConsumerState<WashingScreen> {
   void _resetForm() {
     _lookupDebounce?.cancel();
     _assetController.clear();
-    _bayController.clear();
-    _odometerController.clear();
     _notesController.clear();
     setState(() {
       _master = null;
       _vehicleType = null;
-      _areas.clear();
-      _views.clear();
-      _waterless = false;
-      _status = kWashDefaultStatus;
+      _washType = null;
       _washDetails = emptyWashDetails();
       _before.clear();
       _after.clear();
@@ -524,21 +492,18 @@ class _WashingScreenState extends ConsumerState<WashingScreen> {
     final String asset = _assetController.text.trim();
 
     final bool vehicleDone = asset.isNotEmpty;
-    final bool areasDone = _areas.isNotEmpty;
+    final bool typeDone = _washType != null;
     final bool detailsValid = validWashDetails(_washDetails);
-    final int checksDone = washChecklistDone(_washDetails);
-    final int checksTotal = detailItems(_washDetails, 'checklist').length;
     final bool photosDone = washPhotosComplete(_before, _after);
     final _WashStep? missing = _missingStep;
     final bool ready = missing == null;
     final String? washType = _washType;
     final int stepsDone = <bool>[
       vehicleDone,
-      areasDone,
+      typeDone,
       photosDone,
       ready,
     ].where((bool v) => v).length;
-    final List<WashArea> offeredAreas = washAreasForVehicle(_vehicleType);
 
     final AssetWashInfo? washInfo =
         asset.isEmpty ? null : assetWashInfo(_history, asset);
@@ -643,57 +608,38 @@ class _WashingScreenState extends ConsumerState<WashingScreen> {
           ),
           const SizedBox(height: TpSpace.md),
           WashStepCard(
-            key: _stepKeys[_WashStep.areas],
+            key: _stepKeys[_WashStep.type],
             number: 2,
-            title: l10n.washStepAreas,
-            state: _stateFor(_WashStep.areas, areasDone),
-            summary: areasDone
+            title: l10n.washStepType,
+            state: _stateFor(_WashStep.type, typeDone),
+            summary: typeDone
                 ? l10n.washRecordedAsType(washTypeName(l10n, washType!))
-                : (_attention == _WashStep.areas
-                    ? l10n.washMissingAreas
-                    : null),
+                : (_attention == _WashStep.type ? l10n.washMissingType : null),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Text(
-                  l10n.washAreasHint,
+                  l10n.washTypeHint,
                   style: Theme.of(context)
                       .textTheme
                       .bodySmall
                       ?.copyWith(color: palette.textSecondary),
                 ),
-                const SizedBox(height: TpSpace.md),
-                WashVehicleViews(
-                  key: WashingScreenKeys.vehicleViews,
-                  master: _master,
-                  assetNo: asset.isEmpty ? null : asset,
-                  vehicleType: _vehicleType,
-                  selected: _views,
-                  onToggle: _toggleView,
-                  areas: _areas,
-                  onSetAll: (bool all) => setState(() {
-                    _views.clear();
-                    if (all) _views.addAll(WashView.values);
-                  }),
-                ),
-                const SizedBox(height: TpSpace.lg),
-                WashAreaGrid(
-                  areas: offeredAreas,
-                  selected: _areas,
-                  onToggle: _toggleArea,
-                ),
                 const SizedBox(height: TpSpace.sm),
-                Material(
-                  type: MaterialType.transparency,
-                  child: SwitchListTile.adaptive(
-                    key: WashingScreenKeys.waterless,
-                    contentPadding: EdgeInsets.zero,
-                    value: _waterless,
-                    title: Text(l10n.washWaterless),
-                    onChanged: (bool v) => setState(() => _waterless = v),
+                for (final String type in kWashFormTypes)
+                  _TypeOption(
+                    key: WashingScreenKeys.typeOption(type),
+                    title: washTypeName(l10n, type),
+                    subtitle: type == 'Full'
+                        ? l10n.washTypeFullHint
+                        : l10n.washTypeExteriorHint,
+                    icon: type == 'Full'
+                        ? Icons.cleaning_services_rounded
+                        : Icons.local_car_wash_rounded,
+                    selected: _washType == type,
+                    onTap: () => _pickType(type),
                   ),
-                ),
               ],
             ),
           ),
@@ -703,8 +649,10 @@ class _WashingScreenState extends ConsumerState<WashingScreen> {
             number: 3,
             title: l10n.washStepPhotos,
             state: _stateFor(_WashStep.photos, photosDone),
-            summary:
-                l10n.washPhotosCount(_photoCount, WashPhotoCapture.maxPhotos),
+            summary: l10n.washPhotosCount(
+              _photoCount,
+              WashPhotoCapture.maxPhotos,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
@@ -758,63 +706,23 @@ class _WashingScreenState extends ConsumerState<WashingScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text(
-                  l10n.washStatusLabel,
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                const SizedBox(height: TpSpace.xs),
-                Wrap(
-                  spacing: TpSpace.sm,
-                  runSpacing: TpSpace.xs,
-                  children: <Widget>[
-                    for (final String status in kWashStatusChoices)
-                      ChoiceChip(
-                        label: Text(_statusLabel(l10n, status)),
-                        selected: _status == status,
-                        onSelected: (_) => setState(() => _status = status),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: TpSpace.md),
-                Text(
-                  l10n.washStepChecklist,
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
                 KeyedSubtree(
-                  key: WashingScreenKeys.checklistSection,
+                  key: WashingScreenKeys.chemicalsSection,
                   child: WashDetailsForm(
                     key: ValueKey(_sessionKey),
                     value: _washDetails,
                     onChanged: (v) => setState(() => _washDetails = v),
                   ),
                 ),
-                _Folded(
-                  title: l10n.washMoreDetails,
-                  children: <Widget>[
-                    TpInput(
-                      label: l10n.washBayLabel,
-                      controller: _bayController,
-                      hint: l10n.washBayHint,
-                    ),
-                    const SizedBox(height: TpSpace.md),
-                    TpInput(
-                      label: l10n.washOdometerLabel,
-                      controller: _odometerController,
-                      hint: l10n.washOdometerHint,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                    ),
-                    const SizedBox(height: TpSpace.md),
-                    TpInput(
-                      label: l10n.washNotesLabel,
-                      controller: _notesController,
-                      hint: l10n.washNotesHint,
-                      maxLines: 3,
-                      textCapitalization: TextCapitalization.sentences,
-                    ),
-                  ],
+                const SizedBox(height: TpSpace.md),
+                TpInput(
+                  label: l10n.washNotesLabel,
+                  controller: _notesController,
+                  hint: l10n.washNotesHint,
+                  maxLines: 3,
+                  textCapitalization: TextCapitalization.sentences,
                 ),
+                const SizedBox(height: TpSpace.md),
                 _ReviewSummary(
                   key: WashingScreenKeys.review,
                   rows: <(IconData, String, String?)>[
@@ -823,63 +731,22 @@ class _WashingScreenState extends ConsumerState<WashingScreen> {
                       l10n.washAssetLabel,
                       asset.isEmpty
                           ? null
-                          : <String?>[asset, _vehicleType]
-                              .whereType<String>()
-                              .join(' · '),
+                          : <String?>[
+                              asset,
+                              _vehicleType,
+                            ].whereType<String>().join(' · '),
                     ),
-                    (
-                      Icons.location_on_outlined,
-                      l10n.washSiteLabel,
-                      _site,
-                    ),
-                    (
-                      Icons.badge_outlined,
-                      l10n.washOperatorLabel,
-                      _entryName,
-                    ),
-                    (
-                      Icons.local_car_wash_rounded,
-                      l10n.washAreasLabel,
-                      _areas.isEmpty
-                          ? null
-                          : <String>[
-                              for (final WashArea a in WashArea.values)
-                                if (_areas.contains(a)) washAreaName(l10n, a),
-                            ].join(', '),
-                    ),
-                    (
-                      Icons.threesixty_rounded,
-                      l10n.washViewsTitle,
-                      _views.isEmpty
-                          ? null
-                          : <String>[
-                              for (final WashView v in WashView.values)
-                                if (_views.contains(v)) washViewName(l10n, v),
-                            ].join(', '),
-                    ),
+                    (Icons.location_on_outlined, l10n.washSiteLabel, _site),
+                    (Icons.badge_outlined, l10n.washOperatorLabel, _entryName),
                     (
                       Icons.category_outlined,
                       l10n.washTypeLabel,
                       washType == null ? null : washTypeName(l10n, washType),
                     ),
                     (
-                      Icons.flag_outlined,
-                      l10n.washStatusLabel,
-                      _statusLabel(l10n, _status),
-                    ),
-                    (
-                      Icons.payments_outlined,
-                      l10n.washCostLabel,
-                      l10n.washCostNoCharge,
-                    ),
-                    (
-                      Icons.fact_check_outlined,
-                      l10n.washStepChecklist,
-                      l10n.washReviewChecklistValue(
-                        checksDone,
-                        checksTotal,
-                        _productsLabel(l10n),
-                      ),
+                      Icons.science_outlined,
+                      l10n.washChemicalUseLabel,
+                      _productsLabel(l10n),
                     ),
                     (
                       Icons.photo_library_outlined,
@@ -908,7 +775,7 @@ class _WashingScreenState extends ConsumerState<WashingScreen> {
       );
     }
     if (status == 'none') return l10n.washNoChemical;
-    return '${l10n.washChemicalUseLabel}: ${l10n.washNotRecorded}';
+    return l10n.washNotRecorded;
   }
 
   static String _todayLabel() {
@@ -925,50 +792,35 @@ class _WashingScreenState extends ConsumerState<WashingScreen> {
     final String m = now.minute.toString().padLeft(2, '0');
     return '$h:$m';
   }
-
-  static String _statusLabel(AppLocalizations l10n, String status) {
-    switch (status) {
-      case 'In Progress':
-        return l10n.washStatusInProgress;
-      case 'Completed':
-        return l10n.washStatusCompleted;
-      default:
-        return status;
-    }
-  }
 }
 
 abstract final class WashingScreenKeys {
-  static const ValueKey<String> scanAsset =
-      ValueKey<String>('washing.scanAsset');
+  static const ValueKey<String> scanAsset = ValueKey<String>(
+    'washing.scanAsset',
+  );
   static const ValueKey<String> save = ValueKey<String>('washing.save');
   static const ValueKey<String> history = ValueKey<String>('washing.history');
   static const ValueKey<String> progress = ValueKey<String>('washing.progress');
   static const ValueKey<String> loggedBy = ValueKey<String>('washing.loggedBy');
-  static const ValueKey<String> vehicleStatus =
-      ValueKey<String>('washing.vehicleStatus');
-  static const ValueKey<String> beforePhotos =
-      ValueKey<String>('washing.beforePhotos');
-  static const ValueKey<String> afterPhotos =
-      ValueKey<String>('washing.afterPhotos');
+  static const ValueKey<String> vehicleStatus = ValueKey<String>(
+    'washing.vehicleStatus',
+  );
+  static const ValueKey<String> beforePhotos = ValueKey<String>(
+    'washing.beforePhotos',
+  );
+  static const ValueKey<String> afterPhotos = ValueKey<String>(
+    'washing.afterPhotos',
+  );
   static const ValueKey<String> review = ValueKey<String>('washing.review');
   static const ValueKey<String> site = ValueKey<String>('washing.site');
-  static const ValueKey<String> vehicleViews =
-      ValueKey<String>('washing.vehicleViews');
-  static const ValueKey<String> waterless =
-      ValueKey<String>('washing.waterless');
-  static const ValueKey<String> checklistSection =
-      ValueKey<String>('washing.checklistSection');
-  static const ValueKey<String> savedSheet =
-      ValueKey<String>('washing.savedSheet');
-}
-
-/// See `meter_log_screen.dart`'s own `_parseNum` - the same contract, kept
-/// as this feature's own copy.
-num? _parseNum(String raw) {
-  final String trimmed = raw.trim();
-  if (trimmed.isEmpty) return null;
-  return num.tryParse(trimmed);
+  static const ValueKey<String> chemicalsSection = ValueKey<String>(
+    'washing.chemicalsSection',
+  );
+  static ValueKey<String> typeOption(String type) =>
+      ValueKey<String>('washing.type.$type');
+  static const ValueKey<String> savedSheet = ValueKey<String>(
+    'washing.savedSheet',
+  );
 }
 
 class _ProgressHeader extends StatelessWidget {
@@ -1153,24 +1005,85 @@ class _PhotoSlot extends StatelessWidget {
 }
 
 /// A folded section inside the review step (more details).
-class _Folded extends StatelessWidget {
-  const _Folded({required this.title, required this.children});
+/// One wash type the driver can pick: a large tappable row with an icon,
+/// the type name and a short plain description of what it covers.
+class _TypeOption extends StatelessWidget {
+  const _TypeOption({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
 
   final String title;
-  final List<Widget> children;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final TpPalette palette = TpPalette.of(context);
     final TextTheme text = Theme.of(context).textTheme;
-    return Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: Material(
-        type: MaterialType.transparency,
-        child: ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          title: Text(title, style: text.labelLarge),
-          childrenPadding: const EdgeInsets.only(bottom: TpSpace.sm),
-          children: children,
+    return Padding(
+      padding: const EdgeInsets.only(top: TpSpace.sm),
+      child: Semantics(
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        child: Material(
+          color: selected ? palette.ok.soft : palette.surfaceAlt,
+          borderRadius: BorderRadius.circular(TpRadius.md),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(TpRadius.md),
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 56),
+              padding: const EdgeInsets.all(TpSpace.md),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(TpRadius.md),
+                border: Border.all(
+                  color: selected ? palette.ok.base : palette.border,
+                  width: selected ? 2 : 1,
+                ),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    icon,
+                    color: selected ? palette.ok.onSoft : palette.primary,
+                  ),
+                  const SizedBox(width: TpSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          title,
+                          style: text.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          subtitle,
+                          style: text.bodySmall?.copyWith(
+                            color: palette.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    selected
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    color: selected ? palette.ok.base : palette.textMuted,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -1383,12 +1296,7 @@ class _WashSavedSheet extends StatelessWidget {
     };
     return SingleChildScrollView(
       key: WashingScreenKeys.savedSheet,
-      padding: const EdgeInsets.fromLTRB(
-        TpSpace.lg,
-        0,
-        TpSpace.lg,
-        TpSpace.lg,
-      ),
+      padding: const EdgeInsets.fromLTRB(TpSpace.lg, 0, TpSpace.lg, TpSpace.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -1422,8 +1330,9 @@ class _WashSavedSheet extends StatelessWidget {
               children: <Widget>[
                 Text(
                   saved.assetNo,
-                  style:
-                      text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                  style: text.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: TpSpace.xs),
                 Wrap(
@@ -1434,13 +1343,15 @@ class _WashSavedSheet extends StatelessWidget {
                     WashTypeChip(type: saved.washType),
                     Text(
                       '${_WashingScreenState._todayLabel()} ${saved.time}',
-                      style: text.bodySmall
-                          ?.copyWith(color: palette.textSecondary),
+                      style: text.bodySmall?.copyWith(
+                        color: palette.textSecondary,
+                      ),
                     ),
                     Text(
                       l10n.washPhotoCountShort(saved.photoCount),
-                      style: text.bodySmall
-                          ?.copyWith(color: palette.textSecondary),
+                      style: text.bodySmall?.copyWith(
+                        color: palette.textSecondary,
+                      ),
                     ),
                   ],
                 ),

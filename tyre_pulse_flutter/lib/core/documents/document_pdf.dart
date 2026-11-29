@@ -73,10 +73,49 @@ PdfPageFormat _format(Map<String, Object?> page) {
 final RegExp _arabicText =
     RegExp('[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]');
 
-/// Right to left for a value written in Arabic script (a driver name, a
-/// note), left to right otherwise. The labels on the paper stay English.
-pw.TextDirection? _dirOf(String text) =>
-    _arabicText.hasMatch(text) ? pw.TextDirection.rtl : null;
+/// How a user-written value is drawn. Arabic-script text (a driver name, a
+/// note, a site) goes right to left AND in the Arabic font itself: through
+/// the plain fallback list the pdf package draws the letters unjoined, and
+/// left to right it draws them as boxes. Everything else is unchanged and
+/// left to right; the paper's labels stay English, like the web.
+({pw.TextDirection? direction, pw.TextStyle style}) pdfTextRun(
+  String text,
+  pw.TextStyle style, {
+  pw.Font? arabicFont,
+}) {
+  if (!_arabicText.hasMatch(text)) {
+    return (direction: null, style: style);
+  }
+  return (
+    direction: pw.TextDirection.rtl,
+    style: arabicFont == null
+        ? style
+        : style.copyWith(
+            font: arabicFont,
+            fontNormal: arabicFont,
+            fontBold: arabicFont,
+            fontItalic: arabicFont,
+            fontBoldItalic: arabicFont,
+          ),
+  );
+}
+
+/// A user-written value as a text widget (see [pdfTextRun]).
+pw.Text pdfUserText(
+  String text,
+  pw.TextStyle style, {
+  pw.Font? arabicFont,
+  int? maxLines,
+}) {
+  final ({pw.TextDirection? direction, pw.TextStyle style}) run =
+      pdfTextRun(text, style, arabicFont: arabicFont);
+  return pw.Text(
+    text,
+    textDirection: run.direction,
+    style: run.style,
+    maxLines: maxLines,
+  );
+}
 
 pw.Widget _gridTable(
   List<List<String>> rows, {
@@ -84,6 +123,7 @@ pw.Widget _gridTable(
   double labelWidth = 0,
   double fontSize = 8,
   Set<int> flagged = const <int>{},
+  pw.Font? arabicFont,
 }) {
   final pw.TextStyle body = pw.TextStyle(fontSize: fontSize, color: _ink);
   return pw.Table(
@@ -122,14 +162,14 @@ pw.Widget _gridTable(
             for (int i = 0; i < rows[r].length; i++)
               pw.Padding(
                 padding: const pw.EdgeInsets.all(4),
-                child: pw.Text(
+                child: pdfUserText(
                   rows[r][i],
-                  textDirection: _dirOf(rows[r][i]),
-                  style: labelWidth > 0 && i == 0
+                  labelWidth > 0 && i == 0
                       ? body.copyWith(fontWeight: pw.FontWeight.bold)
                       : (flagged.contains(r)
                           ? body.copyWith(color: _flagInk)
                           : body),
+                  arabicFont: arabicFont,
                 ),
               ),
           ],
@@ -340,6 +380,7 @@ Future<Uint8List> renderHandoverPdf(
   List<pw.Font> fontFallback = const <pw.Font>[],
   Map<String, Uint8List> photoBytes = const <String, Uint8List>{},
 }) {
+  final pw.Font? arabic = fontFallback.isEmpty ? null : fontFallback.first;
   final pw.Document doc = pw.Document(
     title: model.title,
     theme: pw.ThemeData.withFont(fontFallback: fontFallback),
@@ -396,10 +437,10 @@ Future<Uint8List> renderHandoverPdf(
                       ),
                     ),
                     pw.Expanded(
-                      child: pw.Text(
+                      child: pdfUserText(
                         f[1],
-                        textDirection: _dirOf(f[1]),
-                        style: pw.TextStyle(
+                        arabicFont: arabic,
+                        pw.TextStyle(
                           fontSize: 8.2,
                           fontWeight: pw.FontWeight.bold,
                           color: (f[0] == 'Fit to drive' && f[1] == 'No') ||
@@ -439,7 +480,13 @@ Future<Uint8List> renderHandoverPdf(
             ),
           ),
         ),
-        _gridTable(t.body, head: t.head, fontSize: 7.6, flagged: t.flagged),
+        _gridTable(
+          t.body,
+          head: t.head,
+          fontSize: 7.6,
+          flagged: t.flagged,
+          arabicFont: arabic,
+        ),
       ],
     ];
   }
@@ -449,7 +496,7 @@ Future<Uint8List> renderHandoverPdf(
       case 'fields':
         return <pw.Widget>[
           sectionBar(s.title),
-          card(_gridTable(s.rows, labelWidth: 110)),
+          card(_gridTable(s.rows, labelWidth: 110, arabicFont: arabic)),
         ];
       case 'tiles':
         return <pw.Widget>[
@@ -487,7 +534,12 @@ Future<Uint8List> renderHandoverPdf(
           if (s.rows.isEmpty)
             pw.Text(s.emptyText ?? '', style: const pw.TextStyle(fontSize: 9))
           else
-            _gridTable(s.rows, head: s.tableHead, fontSize: 8),
+            _gridTable(
+              s.rows,
+              head: s.tableHead,
+              fontSize: 8,
+              arabicFont: arabic,
+            ),
         ];
       case 'photos':
         if (s.count == 0) return const <pw.Widget>[];
@@ -531,11 +583,11 @@ Future<Uint8List> renderHandoverPdf(
                   child: image,
                 ),
                 pw.SizedBox(height: 2),
-                pw.Text(
+                pdfUserText(
                   p.caption,
+                  const pw.TextStyle(fontSize: 6.8, color: _ink),
+                  arabicFont: arabic,
                   maxLines: 2,
-                  textDirection: _dirOf(p.caption),
-                  style: const pw.TextStyle(fontSize: 6.8, color: _ink),
                 ),
               ],
             ),
@@ -643,12 +695,13 @@ Future<Uint8List> renderHandoverPdf(
                                 ),
                               ),
                         ),
-                        pw.Text(
+                        pdfUserText(
                           s.blocks[i].name ?? 'Not recorded',
-                          style: const pw.TextStyle(
+                          const pw.TextStyle(
                             fontSize: 8,
                             fontWeight: pw.FontWeight.bold,
                           ),
+                          arabicFont: arabic,
                         ),
                         pw.Text(
                           s.blocks[i].sub,
@@ -690,9 +743,10 @@ Future<Uint8List> renderHandoverPdf(
                   ),
                 ),
                 if ((company ?? '').isNotEmpty)
-                  pw.Text(
+                  pdfUserText(
                     company!,
-                    style: const pw.TextStyle(fontSize: 7.5, color: _ghost),
+                    const pw.TextStyle(fontSize: 7.5, color: _ghost),
+                    arabicFont: arabic,
                   ),
               ],
             ),
@@ -724,9 +778,19 @@ Future<Uint8List> renderHandoverPdf(
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: <pw.Widget>[
-                pw.Text(
-                  '${model.title}${(company ?? '').isEmpty ? '' : '  |  $company'}',
-                  style: const pw.TextStyle(fontSize: 6.8, color: _ghost),
+                pw.Row(
+                  children: <pw.Widget>[
+                    pw.Text(
+                      '${model.title}${(company ?? '').isEmpty ? '' : '  |  '}',
+                      style: const pw.TextStyle(fontSize: 6.8, color: _ghost),
+                    ),
+                    if ((company ?? '').isNotEmpty)
+                      pdfUserText(
+                        company!,
+                        const pw.TextStyle(fontSize: 6.8, color: _ghost),
+                        arabicFont: arabic,
+                      ),
+                  ],
                 ),
                 if (model.lockedNote != null)
                   pw.Text(

@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'package:tyre_pulse/core/documents/document_pdf.dart';
 import 'package:tyre_pulse/core/documents/handover_document.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_approval.dart';
@@ -229,5 +230,22 @@ void main() {
     expect(canRecordReceiptForOthers('fleet_supervisor'), isFalse);
     expect(canRecordReceiptForOthers('driver'), isFalse);
     expect(canRecordReceiptForOthers(null), isFalse);
+  });
+
+  test('an Arabic table cell runs right to left in the Arabic font', () {
+    final pw.Font arabic = pw.Font.times();
+    const pw.TextStyle base = pw.TextStyle(fontSize: 8);
+    final run = pdfTextRun('خدش على الباب', base, arabicFont: arabic);
+    expect(run.direction, pw.TextDirection.rtl);
+    expect(run.style.font, same(arabic));
+    expect(run.style.fontBold, same(arabic));
+    expect(run.style.fontSize, 8);
+
+    final english = pdfTextRun('Door dent', base, arabicFont: arabic);
+    expect(english.direction, isNull);
+    expect(english.style, same(base));
+
+    final pw.Text cell = pdfUserText('أحمد علي', base, arabicFont: arabic);
+    expect(cell.textDirection, pw.TextDirection.rtl);
   });
 }

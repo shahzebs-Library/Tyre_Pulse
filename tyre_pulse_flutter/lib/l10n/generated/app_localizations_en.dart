@@ -10641,4 +10641,63 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileReplayIntro => 'Replay intro';
+
+  @override
+  String get accidentIssueAssetMissing =>
+      'Select a fleet asset or enter an asset number.';
+
+  @override
+  String get accidentIssueSiteRequired => 'Incident site is required.';
+
+  @override
+  String get accidentIssueEventTypeRequired => 'Select an event type.';
+
+  @override
+  String get accidentIssueNarrativeRequired => 'Describe what happened.';
+
+  @override
+  String get accidentIssueFutureIncident =>
+      'Incident date and time cannot be in the future.';
+
+  @override
+  String get accidentIssueDriverNameRequired => 'Driver name is required.';
+
+  @override
+  String get accidentIssueSafetyQuestions =>
+      'Answer every people and safety question.';
+
+  @override
+  String get accidentIssuePassengerCount => 'Record the passenger count.';
+
+  @override
+  String get accidentIssueInjuryDetails =>
+      'Record the injury count and details.';
+
+  @override
+  String get accidentIssueEmergencyDetails =>
+      'Record the emergency response details.';
+
+  @override
+  String get accidentIssueThirdPartyNajmQuestions =>
+      'Answer the third-party and Najm questions.';
+
+  @override
+  String get accidentIssueThirdPartyDetails =>
+      'Record the third party, contact, and vehicle or plate.';
+
+  @override
+  String get accidentIssueThirdPartyInvoice =>
+      'Record the third-party invoice number.';
+
+  @override
+  String get accidentIssueNajmReference => 'Record the Najm reference.';
+
+  @override
+  String accidentIssuePhotosMissing(int count) {
+    return '$count required photograph(s) are still missing.';
+  }
+
+  @override
+  String get tyreActionRotateNeedsIdentityMessage =>
+      'A rotation needs a tyre serial or an asset number.';
 }

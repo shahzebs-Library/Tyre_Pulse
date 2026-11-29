@@ -721,9 +721,9 @@ void main() {
     // 3045 + 10 = 3055: the full "All services" menu (homeMenuButton,
     // homeServicesTitle, search hint/clear/empty and five section headings).
     test('en, ar and ur each carry exactly 3055 translatable keys today', () {
-      expect(_translatableKeys(en).length, 3055);
-      expect(_translatableKeys(ar).length, 3055);
-      expect(_translatableKeys(ur).length, 3055);
+      expect(_translatableKeys(en).length, 3071);
+      expect(_translatableKeys(ar).length, 3071);
+      expect(_translatableKeys(ur).length, 3071);
     });
   });
 

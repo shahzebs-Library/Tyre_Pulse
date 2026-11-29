@@ -18431,6 +18431,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Replay intro'**
   String get profileReplayIntro;
+
+  /// Accident report validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a fleet asset or enter an asset number.'**
+  String get accidentIssueAssetMissing;
+
+  /// Accident report validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Incident site is required.'**
+  String get accidentIssueSiteRequired;
+
+  /// Accident report validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an event type.'**
+  String get accidentIssueEventTypeRequired;
+
+  /// Accident report validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe what happened.'**
+  String get accidentIssueNarrativeRequired;
+
+  /// Accident report validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Incident date and time cannot be in the future.'**
+  String get accidentIssueFutureIncident;
+
+  /// Accident report validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver name is required.'**
+  String get accidentIssueDriverNameRequired;
+
+  /// Accident report validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer every people and safety question.'**
+  String get accidentIssueSafetyQuestions;
+
+  /// Accident report validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the passenger count.'**
+  String get accidentIssuePassengerCount;
+
+  /// Accident report validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the injury count and details.'**
+  String get accidentIssueInjuryDetails;
+
+  /// Accident report validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the emergency response details.'**
+  String get accidentIssueEmergencyDetails;
+
+  /// Accident report validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer the third-party and Najm questions.'**
+  String get accidentIssueThirdPartyNajmQuestions;
+
+  /// Accident report validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the third party, contact, and vehicle or plate.'**
+  String get accidentIssueThirdPartyDetails;
+
+  /// Accident report validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the third-party invoice number.'**
+  String get accidentIssueThirdPartyInvoice;
+
+  /// Accident report validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the Najm reference.'**
+  String get accidentIssueNajmReference;
+
+  /// Accident report validation message.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} required photograph(s) are still missing.'**
+  String accidentIssuePhotosMissing(int count);
+
+  /// Tyre rotation needs a serial or asset number.
+  ///
+  /// In en, this message translates to:
+  /// **'A rotation needs a tyre serial or an asset number.'**
+  String get tyreActionRotateNeedsIdentityMessage;
 }
 
 class _AppLocalizationsDelegate

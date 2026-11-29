@@ -10664,4 +10664,62 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get profileReplayIntro => 'تعارف دوبارہ دیکھیں';
+
+  @override
+  String get accidentIssueAssetMissing =>
+      'بیڑے کا اثاثہ منتخب کریں یا اثاثہ نمبر درج کریں۔';
+
+  @override
+  String get accidentIssueSiteRequired => 'حادثے کی جگہ درکار ہے۔';
+
+  @override
+  String get accidentIssueEventTypeRequired => 'واقعے کی قسم منتخب کریں۔';
+
+  @override
+  String get accidentIssueNarrativeRequired => 'بیان کریں کہ کیا ہوا۔';
+
+  @override
+  String get accidentIssueFutureIncident =>
+      'حادثے کی تاریخ اور وقت مستقبل میں نہیں ہو سکتے۔';
+
+  @override
+  String get accidentIssueDriverNameRequired => 'ڈرائیور کا نام درکار ہے۔';
+
+  @override
+  String get accidentIssueSafetyQuestions =>
+      'افراد اور حفاظت کے تمام سوالات کے جواب دیں۔';
+
+  @override
+  String get accidentIssuePassengerCount => 'مسافروں کی تعداد درج کریں۔';
+
+  @override
+  String get accidentIssueInjuryDetails =>
+      'زخمیوں کی تعداد اور تفصیل درج کریں۔';
+
+  @override
+  String get accidentIssueEmergencyDetails => 'ہنگامی امداد کی تفصیل درج کریں۔';
+
+  @override
+  String get accidentIssueThirdPartyNajmQuestions =>
+      'فریقِ ثالث اور نجم کے سوالات کے جواب دیں۔';
+
+  @override
+  String get accidentIssueThirdPartyDetails =>
+      'فریقِ ثالث، رابطہ، اور گاڑی یا نمبر پلیٹ درج کریں۔';
+
+  @override
+  String get accidentIssueThirdPartyInvoice =>
+      'فریقِ ثالث کا انوائس نمبر درج کریں۔';
+
+  @override
+  String get accidentIssueNajmReference => 'نجم کا حوالہ نمبر درج کریں۔';
+
+  @override
+  String accidentIssuePhotosMissing(int count) {
+    return '$count لازمی تصاویر ابھی باقی ہیں۔';
+  }
+
+  @override
+  String get tyreActionRotateNeedsIdentityMessage =>
+      'روٹیشن کے لیے ٹائر سیریل یا اثاثہ نمبر درکار ہے۔';
 }

@@ -22,6 +22,7 @@ import 'package:tyre_pulse/features/accidents/data/accident_report_repository.da
 import 'package:tyre_pulse/features/accidents/domain/accident_damage_map.dart';
 import 'package:tyre_pulse/features/accidents/domain/accident_report_intake.dart';
 import 'package:tyre_pulse/features/accidents/presentation/accident_copy.dart';
+import 'package:tyre_pulse/features/accidents/presentation/accident_report_issue_text.dart';
 import 'package:tyre_pulse/features/accidents/presentation/accident_ui.dart';
 import 'package:tyre_pulse/features/accidents/presentation/widgets/accident_damage_map_section.dart';
 import 'package:tyre_pulse/features/accidents/presentation/widgets/accident_report_intake_widgets.dart';
@@ -583,7 +584,10 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
     AccidentReportIntakeDraft draft,
     AccidentIntakePage page,
   ) =>
-      draft.validationMessagesFor(page);
+      accidentReportIssueTexts(
+        AppLocalizations.of(context),
+        draft.validationIssuesFor(page),
+      );
 
   Future<void> _saveAndExit() async {
     if (_submitting) return;
@@ -623,7 +627,10 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
 
   Future<void> _submit() async {
     final AccidentReportIntakeDraft draft = _snapshot();
-    final List<String> missing = draft.allValidationMessages;
+    final List<String> missing = accidentReportIssueTexts(
+      AppLocalizations.of(context),
+      draft.allValidationIssues,
+    );
     if (missing.isNotEmpty) {
       _goToStep(
         draft.firstBlockingStep ?? AccidentIntakePage.identifyAsset,
@@ -1365,7 +1372,10 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
     AccidentReportIntakeDraft snapshot,
     List<AccidentEvidenceRequirement> requirements,
   ) {
-    final List<String> missing = snapshot.allValidationMessages;
+    final List<String> missing = accidentReportIssueTexts(
+      AppLocalizations.of(context),
+      snapshot.allValidationIssues,
+    );
     final int photos = snapshot.completedEvidenceCount(requirements);
     final int documents = accidentOptionalDocuments
         .where(

@@ -136,28 +136,14 @@ final class SupabaseTyreServiceEventRepository
     required WorkspaceContext workspace,
     required RecordTyreRotationInput input,
   }) async {
-    final String from = input.fromPosition.trim();
-    final String to = input.toPosition.trim();
-    if (from.isEmpty || to.isEmpty) {
-      throw const AppError(
+    final TyreRotationIssue? issue = tyreRotationIssueFor(input);
+    if (issue != null) {
+      // The screen checks [tyreRotationIssueFor] first and shows ARB text;
+      // this English message is only a last-resort guard.
+      throw AppError(
         kind: AppErrorKind.validation,
-        message: 'Choose the position the tyre was moved to.',
-        technical: 'recordRotation called with a blank from/to position',
-      );
-    }
-    if (from.toUpperCase() == to.toUpperCase()) {
-      throw const AppError(
-        kind: AppErrorKind.validation,
-        message: 'The new position must differ from the current one.',
-        technical: 'recordRotation called with from == to',
-      );
-    }
-    if (_blankToNull(input.tyreSerial) == null &&
-        _blankToNull(input.assetNo) == null) {
-      throw const AppError(
-        kind: AppErrorKind.validation,
-        message: 'A rotation needs a tyre serial or an asset number.',
-        technical: 'recordRotation called with neither serial nor asset',
+        message: issue.englishText,
+        technical: 'recordRotation refused: ${issue.name}',
       );
     }
 
@@ -180,4 +166,35 @@ final class SupabaseTyreServiceEventRepository
     final String day = d.day.toString().padLeft(2, '0');
     return '${d.year}-$m-$day';
   }
+}
+
+/// Why a tyre rotation cannot be recorded. Screens map it to ARB text.
+enum TyreRotationIssue {
+  missingTarget,
+  samePosition,
+  missingIdentity;
+
+  /// English fallback for logs; never shown when the screen maps it.
+  String get englishText => switch (this) {
+        TyreRotationIssue.missingTarget =>
+          'Choose the position the tyre was moved to.',
+        TyreRotationIssue.samePosition =>
+          'The new position must differ from the current one.',
+        TyreRotationIssue.missingIdentity =>
+          'A rotation needs a tyre serial or an asset number.',
+      };
+}
+
+/// The first reason [input] cannot be recorded, or `null` when it can.
+TyreRotationIssue? tyreRotationIssueFor(RecordTyreRotationInput input) {
+  final String from = input.fromPosition.trim();
+  final String to = input.toPosition.trim();
+  if (from.isEmpty || to.isEmpty) return TyreRotationIssue.missingTarget;
+  if (from.toUpperCase() == to.toUpperCase()) {
+    return TyreRotationIssue.samePosition;
+  }
+  final bool noSerial = (input.tyreSerial?.trim() ?? '').isEmpty;
+  final bool noAsset = (input.assetNo?.trim() ?? '').isEmpty;
+  if (noSerial && noAsset) return TyreRotationIssue.missingIdentity;
+  return null;
 }

@@ -4052,5 +4052,21 @@
   "introTagline": "فلیٹ ٹائر آپریشنز",
   "introSkip": "چھوڑیں",
   "introSkipSemantics": "تعارف چھوڑیں",
-  "profileReplayIntro": "تعارف دوبارہ دیکھیں"
+  "profileReplayIntro": "تعارف دوبارہ دیکھیں",
+  "accidentIssueAssetMissing": "بیڑے کا اثاثہ منتخب کریں یا اثاثہ نمبر درج کریں۔",
+  "accidentIssueSiteRequired": "حادثے کی جگہ درکار ہے۔",
+  "accidentIssueEventTypeRequired": "واقعے کی قسم منتخب کریں۔",
+  "accidentIssueNarrativeRequired": "بیان کریں کہ کیا ہوا۔",
+  "accidentIssueFutureIncident": "حادثے کی تاریخ اور وقت مستقبل میں نہیں ہو سکتے۔",
+  "accidentIssueDriverNameRequired": "ڈرائیور کا نام درکار ہے۔",
+  "accidentIssueSafetyQuestions": "افراد اور حفاظت کے تمام سوالات کے جواب دیں۔",
+  "accidentIssuePassengerCount": "مسافروں کی تعداد درج کریں۔",
+  "accidentIssueInjuryDetails": "زخمیوں کی تعداد اور تفصیل درج کریں۔",
+  "accidentIssueEmergencyDetails": "ہنگامی امداد کی تفصیل درج کریں۔",
+  "accidentIssueThirdPartyNajmQuestions": "فریقِ ثالث اور نجم کے سوالات کے جواب دیں۔",
+  "accidentIssueThirdPartyDetails": "فریقِ ثالث، رابطہ، اور گاڑی یا نمبر پلیٹ درج کریں۔",
+  "accidentIssueThirdPartyInvoice": "فریقِ ثالث کا انوائس نمبر درج کریں۔",
+  "accidentIssueNajmReference": "نجم کا حوالہ نمبر درج کریں۔",
+  "accidentIssuePhotosMissing": "{count} لازمی تصاویر ابھی باقی ہیں۔",
+  "tyreActionRotateNeedsIdentityMessage": "روٹیشن کے لیے ٹائر سیریل یا اثاثہ نمبر درکار ہے۔"
 }

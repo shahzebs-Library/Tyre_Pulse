@@ -365,33 +365,37 @@ final class AccidentReportIntakeDraft {
       _text(vehicle?.fleetNumber) ??
       manualAssetNo.trim();
 
-  List<String> validationMessagesFor(AccidentReportStep step) {
-    final List<String> messages = <String>[];
+  /// What still blocks [step], as language-free codes. The screen renders
+  /// them through ARB strings ([accidentReportIssueText]).
+  List<AccidentReportIssue> validationIssuesFor(AccidentReportStep step) {
+    final List<AccidentReportIssue> issues = <AccidentReportIssue>[];
+    void add(AccidentReportIssueCode code) =>
+        issues.add(AccidentReportIssue(code));
     switch (step) {
       case AccidentReportStep.identifyAsset:
         if (effectiveAssetNo.isEmpty) {
-          messages.add('Select a fleet asset or enter an asset number.');
+          add(AccidentReportIssueCode.assetMissing);
         }
       case AccidentReportStep.incident:
         if (effectiveAssetNo.isEmpty) {
-          messages.add('Select a fleet asset or enter an asset number.');
+          add(AccidentReportIssueCode.assetMissing);
         }
         if (incidentSite.trim().isEmpty) {
-          messages.add('Incident site is required.');
+          add(AccidentReportIssueCode.siteRequired);
         }
         if (accidentType.trim().isEmpty) {
-          messages.add('Select an event type.');
+          add(AccidentReportIssueCode.eventTypeRequired);
         }
         if (narrative.trim().isEmpty) {
-          messages.add('Describe what happened.');
+          add(AccidentReportIssueCode.narrativeRequired);
         }
         if (incidentAt
             .isAfter(DateTime.now().add(const Duration(minutes: 1)))) {
-          messages.add('Incident date and time cannot be in the future.');
+          add(AccidentReportIssueCode.futureIncident);
         }
       case AccidentReportStep.peopleAuthority:
         if (driverName.trim().isEmpty) {
-          messages.add('Driver name is required.');
+          add(AccidentReportIssueCode.driverNameRequired);
         }
         if (passengersInvolved == null ||
             injuries == null ||
@@ -399,37 +403,35 @@ final class AccidentReportIntakeDraft {
             vehicleMovable == null ||
             recoveryRequired == null ||
             safeToOperate == null) {
-          messages.add('Answer every people and safety question.');
+          add(AccidentReportIssueCode.safetyQuestions);
         }
         if (passengersInvolved == true && passengerCount.trim().isEmpty) {
-          messages.add('Record the passenger count.');
+          add(AccidentReportIssueCode.passengerCount);
         }
         if (injuries == true &&
             (injuryCount.trim().isEmpty || injuryDetails.trim().isEmpty)) {
-          messages.add('Record the injury count and details.');
+          add(AccidentReportIssueCode.injuryDetails);
         }
         if (emergencyServices == true && emergencyDetails.trim().isEmpty) {
-          messages.add('Record the emergency response details.');
+          add(AccidentReportIssueCode.emergencyDetails);
         }
         if (thirdPartyInvolved == null || najmNotified == null) {
-          messages.add('Answer the third-party and Najm questions.');
+          add(AccidentReportIssueCode.thirdPartyNajmQuestions);
         }
         if (thirdPartyInvolved == true &&
             (thirdPartyName.trim().isEmpty ||
                 thirdPartyContact.trim().isEmpty ||
                 (thirdPartyVehicle.trim().isEmpty &&
                     thirdPartyPlate.trim().isEmpty))) {
-          messages.add(
-            'Record the third party, contact, and vehicle or plate.',
-          );
+          add(AccidentReportIssueCode.thirdPartyDetails);
         }
         if (thirdPartyInvolved == true &&
             thirdPartyInvoiceAvailable == true &&
             thirdPartyInvoiceNumber.trim().isEmpty) {
-          messages.add('Record the third-party invoice number.');
+          add(AccidentReportIssueCode.thirdPartyInvoice);
         }
         if (najmNotified == true && najmReference.trim().isEmpty) {
-          messages.add('Record the Najm reference.');
+          add(AccidentReportIssueCode.najmReference);
         }
       case AccidentReportStep.damage:
         // A near miss or no-damage event legitimately has no damage mark.
@@ -444,7 +446,12 @@ final class AccidentReportIntakeDraft {
             )
             .length;
         if (missing > 0) {
-          messages.add('$missing required photograph(s) are still missing.');
+          issues.add(
+            AccidentReportIssue(
+              AccidentReportIssueCode.photosMissing,
+              count: missing,
+            ),
+          );
         }
       case AccidentReportStep.documents:
         // Supporting documents are optional at intake.
@@ -454,30 +461,42 @@ final class AccidentReportIntakeDraft {
         // legacy driver-statement field are deliberately non-blocking.
         break;
     }
-    return messages;
+    return issues;
   }
 
-  /// Every blocking message once, in page order. The asset message belongs
-  /// to both the identify and incident pages and is de-duplicated here.
-  List<String> get allValidationMessages {
-    final List<String> messages = <String>[];
+  /// Every blocking issue once, in page order. The asset issue belongs to
+  /// both the identify and incident pages and is de-duplicated here.
+  List<AccidentReportIssue> get allValidationIssues {
+    final List<AccidentReportIssue> issues = <AccidentReportIssue>[];
     for (final AccidentReportStep step in AccidentReportStep.values) {
-      for (final String message in validationMessagesFor(step)) {
-        if (!messages.contains(message)) messages.add(message);
+      for (final AccidentReportIssue issue in validationIssuesFor(step)) {
+        if (!issues.contains(issue)) issues.add(issue);
       }
     }
-    return messages;
+    return issues;
   }
+
+  /// [validationIssuesFor] as English text (logs and tests only).
+  List<String> validationMessagesFor(AccidentReportStep step) => <String>[
+        for (final AccidentReportIssue issue in validationIssuesFor(step))
+          issue.englishText,
+      ];
+
+  /// [allValidationIssues] as English text (logs and tests only).
+  List<String> get allValidationMessages => <String>[
+        for (final AccidentReportIssue issue in allValidationIssues)
+          issue.englishText,
+      ];
 
   /// The first page that still blocks submission, if any.
   AccidentReportStep? get firstBlockingStep {
     for (final AccidentReportStep step in AccidentReportStep.values) {
-      if (validationMessagesFor(step).isNotEmpty) return step;
+      if (validationIssuesFor(step).isNotEmpty) return step;
     }
     return null;
   }
 
-  bool get isReadyToSubmit => allValidationMessages.isEmpty;
+  bool get isReadyToSubmit => allValidationIssues.isEmpty;
 
   int completedEvidenceCount(List<AccidentEvidenceRequirement> requirements) =>
       requirements
@@ -793,4 +812,72 @@ VehicleAsset? _vehicleFromJson(Object? raw) {
     registrationNo: _nullableString(raw['registrationNo']),
     year: raw['year'] is num ? (raw['year'] as num).toInt() : null,
   );
+}
+
+/// Why an accident report page cannot move on yet.
+enum AccidentReportIssueCode {
+  assetMissing,
+  siteRequired,
+  eventTypeRequired,
+  narrativeRequired,
+  futureIncident,
+  driverNameRequired,
+  safetyQuestions,
+  passengerCount,
+  injuryDetails,
+  emergencyDetails,
+  thirdPartyNajmQuestions,
+  thirdPartyDetails,
+  thirdPartyInvoice,
+  najmReference,
+  photosMissing,
+}
+
+/// One blocking validation result. [count] is set for [photosMissing].
+final class AccidentReportIssue {
+  const AccidentReportIssue(this.code, {this.count = 0});
+
+  final AccidentReportIssueCode code;
+  final int count;
+
+  /// English wording for logs and tests; screens use ARB strings.
+  String get englishText => switch (code) {
+        AccidentReportIssueCode.assetMissing =>
+          'Select a fleet asset or enter an asset number.',
+        AccidentReportIssueCode.siteRequired => 'Incident site is required.',
+        AccidentReportIssueCode.eventTypeRequired => 'Select an event type.',
+        AccidentReportIssueCode.narrativeRequired => 'Describe what happened.',
+        AccidentReportIssueCode.futureIncident =>
+          'Incident date and time cannot be in the future.',
+        AccidentReportIssueCode.driverNameRequired =>
+          'Driver name is required.',
+        AccidentReportIssueCode.safetyQuestions =>
+          'Answer every people and safety question.',
+        AccidentReportIssueCode.passengerCount => 'Record the passenger count.',
+        AccidentReportIssueCode.injuryDetails =>
+          'Record the injury count and details.',
+        AccidentReportIssueCode.emergencyDetails =>
+          'Record the emergency response details.',
+        AccidentReportIssueCode.thirdPartyNajmQuestions =>
+          'Answer the third-party and Najm questions.',
+        AccidentReportIssueCode.thirdPartyDetails =>
+          'Record the third party, contact, and vehicle or plate.',
+        AccidentReportIssueCode.thirdPartyInvoice =>
+          'Record the third-party invoice number.',
+        AccidentReportIssueCode.najmReference => 'Record the Najm reference.',
+        AccidentReportIssueCode.photosMissing =>
+          '$count required photograph(s) are still missing.',
+      };
+
+  @override
+  bool operator ==(Object other) =>
+      other is AccidentReportIssue &&
+      other.code == code &&
+      other.count == count;
+
+  @override
+  int get hashCode => Object.hash(code, count);
+
+  @override
+  String toString() => 'AccidentReportIssue($code, $count)';
 }

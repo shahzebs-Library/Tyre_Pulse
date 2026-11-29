@@ -4052,5 +4052,21 @@
   "introTagline": "إدارة إطارات الأسطول",
   "introSkip": "تخطي",
   "introSkipSemantics": "تخطي المقدمة",
-  "profileReplayIntro": "إعادة عرض المقدمة"
+  "profileReplayIntro": "إعادة عرض المقدمة",
+  "accidentIssueAssetMissing": "اختر أصلاً من الأسطول أو أدخل رقم الأصل.",
+  "accidentIssueSiteRequired": "موقع الحادث مطلوب.",
+  "accidentIssueEventTypeRequired": "اختر نوع الحدث.",
+  "accidentIssueNarrativeRequired": "صِف ما حدث.",
+  "accidentIssueFutureIncident": "لا يمكن أن يكون تاريخ الحادث ووقته في المستقبل.",
+  "accidentIssueDriverNameRequired": "اسم السائق مطلوب.",
+  "accidentIssueSafetyQuestions": "أجب عن جميع أسئلة الأشخاص والسلامة.",
+  "accidentIssuePassengerCount": "سجّل عدد الركاب.",
+  "accidentIssueInjuryDetails": "سجّل عدد الإصابات وتفاصيلها.",
+  "accidentIssueEmergencyDetails": "سجّل تفاصيل الاستجابة للطوارئ.",
+  "accidentIssueThirdPartyNajmQuestions": "أجب عن أسئلة الطرف الثالث ونجم.",
+  "accidentIssueThirdPartyDetails": "سجّل الطرف الثالث وبيانات الاتصال والمركبة أو اللوحة.",
+  "accidentIssueThirdPartyInvoice": "سجّل رقم فاتورة الطرف الثالث.",
+  "accidentIssueNajmReference": "سجّل مرجع نجم.",
+  "accidentIssuePhotosMissing": "لا تزال {count} من الصور المطلوبة ناقصة.",
+  "tyreActionRotateNeedsIdentityMessage": "يتطلب التدوير الرقم التسلسلي للإطار أو رقم الأصل."
 }

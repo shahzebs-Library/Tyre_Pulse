@@ -10653,4 +10653,60 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get profileReplayIntro => 'إعادة عرض المقدمة';
+
+  @override
+  String get accidentIssueAssetMissing =>
+      'اختر أصلاً من الأسطول أو أدخل رقم الأصل.';
+
+  @override
+  String get accidentIssueSiteRequired => 'موقع الحادث مطلوب.';
+
+  @override
+  String get accidentIssueEventTypeRequired => 'اختر نوع الحدث.';
+
+  @override
+  String get accidentIssueNarrativeRequired => 'صِف ما حدث.';
+
+  @override
+  String get accidentIssueFutureIncident =>
+      'لا يمكن أن يكون تاريخ الحادث ووقته في المستقبل.';
+
+  @override
+  String get accidentIssueDriverNameRequired => 'اسم السائق مطلوب.';
+
+  @override
+  String get accidentIssueSafetyQuestions =>
+      'أجب عن جميع أسئلة الأشخاص والسلامة.';
+
+  @override
+  String get accidentIssuePassengerCount => 'سجّل عدد الركاب.';
+
+  @override
+  String get accidentIssueInjuryDetails => 'سجّل عدد الإصابات وتفاصيلها.';
+
+  @override
+  String get accidentIssueEmergencyDetails => 'سجّل تفاصيل الاستجابة للطوارئ.';
+
+  @override
+  String get accidentIssueThirdPartyNajmQuestions =>
+      'أجب عن أسئلة الطرف الثالث ونجم.';
+
+  @override
+  String get accidentIssueThirdPartyDetails =>
+      'سجّل الطرف الثالث وبيانات الاتصال والمركبة أو اللوحة.';
+
+  @override
+  String get accidentIssueThirdPartyInvoice => 'سجّل رقم فاتورة الطرف الثالث.';
+
+  @override
+  String get accidentIssueNajmReference => 'سجّل مرجع نجم.';
+
+  @override
+  String accidentIssuePhotosMissing(int count) {
+    return 'لا تزال $count من الصور المطلوبة ناقصة.';
+  }
+
+  @override
+  String get tyreActionRotateNeedsIdentityMessage =>
+      'يتطلب التدوير الرقم التسلسلي للإطار أو رقم الأصل.';
 }

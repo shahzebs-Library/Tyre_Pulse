@@ -520,17 +520,27 @@ class _RotateTyreFormState extends ConsumerState<_RotateTyreForm> {
     if (_submitting) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
     final String to = _toController.text.trim();
-    if (to.isEmpty) {
+    final RecordTyreRotationInput input = RecordTyreRotationInput(
+      fromPosition: widget.positionCode,
+      toPosition: to,
+      eventDate: DateTime.now(),
+      assetNo: widget.assetNo,
+      tyreSerial: widget.tyreSerial,
+      site: widget.siteName,
+      notes: _notesController.text,
+    );
+    final TyreRotationIssue? issue = tyreRotationIssueFor(input);
+    if (issue != null) {
       await _showInfo(
         title: l10n.tyreActionRotateToRequiredTitle,
-        message: l10n.tyreActionRotateToRequiredMessage,
-      );
-      return;
-    }
-    if (to.toUpperCase() == widget.positionCode.trim().toUpperCase()) {
-      await _showInfo(
-        title: l10n.tyreActionRotateToRequiredTitle,
-        message: l10n.tyreActionRotateSamePositionMessage,
+        message: switch (issue) {
+          TyreRotationIssue.missingTarget =>
+            l10n.tyreActionRotateToRequiredMessage,
+          TyreRotationIssue.samePosition =>
+            l10n.tyreActionRotateSamePositionMessage,
+          TyreRotationIssue.missingIdentity =>
+            l10n.tyreActionRotateNeedsIdentityMessage,
+        },
       );
       return;
     }
@@ -540,18 +550,9 @@ class _RotateTyreFormState extends ConsumerState<_RotateTyreForm> {
 
     setState(() => _submitting = true);
     try {
-      await ref.read(tyreServiceEventRepositoryProvider).recordRotation(
-            workspace: workspace,
-            input: RecordTyreRotationInput(
-              fromPosition: widget.positionCode,
-              toPosition: to,
-              eventDate: DateTime.now(),
-              assetNo: widget.assetNo,
-              tyreSerial: widget.tyreSerial,
-              site: widget.siteName,
-              notes: _notesController.text,
-            ),
-          );
+      await ref
+          .read(tyreServiceEventRepositoryProvider)
+          .recordRotation(workspace: workspace, input: input);
       if (!mounted) return;
       await _showInfo(
         title: l10n.tyreActionRotateSavedTitle,

@@ -51,6 +51,19 @@ import 'package:tyre_pulse/features/tyres/presentation/serial_search_deps.dart';
 String tyreConditionImageAsset(TyreCondition condition) =>
     'assets/tyre_conditions/${condition.name}.png';
 
+/// Starts decoding every condition picture for [context]'s screen density.
+/// Safe to call more than once; a missing file is ignored (the tile then
+/// falls back to the drawn glyph).
+Future<void> precacheTyreConditionPictures(BuildContext context) =>
+    Future.wait(<Future<void>>[
+      for (final TyreCondition c in TyreCondition.values)
+        precacheImage(
+          AssetImage(tyreConditionImageAsset(c)),
+          context,
+          onError: (Object _, StackTrace? __) {},
+        ),
+    ]);
+
 /// The stored `TyreReadingCondition` value a picker tile writes for
 /// [condition]. The tiles are laid out in [kTyreConditionDisplayOrder]
 /// (Good first, Missing last); the value each one stores never depends on its place.
@@ -166,6 +179,19 @@ class _TyrePositionEditorSheetState
     _notesController = TextEditingController(text: widget.reading.notes ?? '');
     _pressureInput = checkTyrePressure(_pressureController.text);
     _treadInput = checkTyreTread(_treadController.text);
+  }
+
+  bool _picturesWarmed = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Decode the six condition pictures as the sheet opens, so every tile
+    // shows the same realistic tyre picture on its first frame in every
+    // theme and language, instead of a drawn line icon while they load.
+    if (_picturesWarmed) return;
+    _picturesWarmed = true;
+    precacheTyreConditionPictures(context);
   }
 
   @override
@@ -1200,15 +1226,18 @@ class _ConditionPicture extends StatelessWidget {
       height: size,
       fit: BoxFit.contain,
       excludeFromSemantics: true,
-      // The glyph holds the space until the picture has a frame, and stays
-      // when there is no picture yet - never an empty tile.
+      // While the picture is still decoding the tile keeps its space but
+      // stays empty: a flat line icon in its place read as a second picture
+      // set (owner, 2026-11-29). The glyph is only the missing-file fallback.
       frameBuilder: (
         BuildContext context,
         Widget child,
         int? frame,
         bool wasSynchronouslyLoaded,
       ) =>
-          (frame == null && !wasSynchronouslyLoaded) ? glyph : child,
+          (frame == null && !wasSynchronouslyLoaded)
+              ? SizedBox.square(dimension: size)
+              : child,
       errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
           glyph,
     );

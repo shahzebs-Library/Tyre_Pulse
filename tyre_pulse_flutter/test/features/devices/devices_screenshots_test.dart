@@ -136,6 +136,8 @@ void main() {
             simulator: SimulatorDeviceAdapter(delay: Duration.zero),
           ),
           locale: Locale(lang),
+          // Arabic shots are dark, English light: both themes reviewed.
+          theme: lang == 'ar' ? TpTheme.dark : null,
           home: home,
         ),
       ),
@@ -241,6 +243,13 @@ void main() {
           ),
         ),
       );
+      // Decode the condition pictures for real so the shot shows them.
+      await tester.runAsync(
+        () => precacheTyreConditionPictures(
+          tester.element(find.byType(TyrePositionEditorSheet)),
+        ),
+      );
+      await tester.pumpAndSettle();
       await save(tester, '09_tyre_sheet_gauge_buttons_$lang');
       await tester.tap(find.byKey(GaugeReadKeys.readPressure));
       await tester.pumpAndSettle();

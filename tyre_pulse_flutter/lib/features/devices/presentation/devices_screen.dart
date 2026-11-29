@@ -327,8 +327,14 @@ class _DeviceTileState extends ConsumerState<_DeviceTile> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      '${deviceKindLabel(l10n, d.kind)} · '
-                      '${deviceTransportLabel(l10n, d.transport)}',
+                      // The kind is dropped when the device's own name is
+                      // that same kind ("UHF RFID reader · UHF RFID reader").
+                      <String>[
+                        if (deviceKindLabel(l10n, d.kind).toLowerCase() !=
+                            d.name.trim().toLowerCase())
+                          deviceKindLabel(l10n, d.kind),
+                        deviceTransportLabel(l10n, d.transport),
+                      ].join(' · '),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: palette.textSecondary,
                           ),

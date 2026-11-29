@@ -1,5 +1,5 @@
 import { WorkspaceNavigationContext } from '../contexts/WorkspaceNavigationContext'
-import NavEmoji from './ui/NavEmoji'
+import NavIcon from './ui/NavIcon'
 import useAppShellScrollLock from '../hooks/useAppShellScrollLock'
 import { moduleAvailable } from '../lib/workspaceAccess'
 import { Fragment, useState, useEffect, useCallback, useMemo, useRef } from 'react'
@@ -1495,16 +1495,15 @@ export default function Layout({ children }) {
                                 />
                               )}
 
-                              <NavEmoji
-                                path={to}
-                                fallback={Icon}
-                                size={15}
+                              <NavIcon
+                                icon={Icon}
+                                size={13.5}
                                 tile={22}
-                                fallbackProps={{ size: 13.5, strokeWidth: isActive ? 2.2 : 1.8 }}
+                                iconProps={{ strokeWidth: isActive ? 2.2 : 1.8 }}
                                 className={`transition-colors duration-150 ${
                                   isActive
-                                    ? 'text-[var(--accent-icon)]'
-                                    : 'text-gray-600 group-hover:text-gray-300'
+                                    ? 'is-active text-[var(--accent-icon)]'
+                                    : 'text-[var(--panel-ink-3)] group-hover:text-[var(--panel-ink)]'
                                 }`}
                               />
 

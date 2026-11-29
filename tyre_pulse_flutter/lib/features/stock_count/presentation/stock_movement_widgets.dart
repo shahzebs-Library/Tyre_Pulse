@@ -3,7 +3,7 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
@@ -128,6 +128,9 @@ class StockMovementTile extends StatelessWidget {
               Text(
                 signedQty(movement.change),
                 key: Key('stock.movement.change.${movement.id}'),
+                // The sign stays before the number in Arabic ("-2", not
+                // "2-").
+                textDirection: TextDirection.ltr,
                 style: text.titleMedium?.copyWith(
                   color: changeColor,
                   fontWeight: FontWeight.w800,

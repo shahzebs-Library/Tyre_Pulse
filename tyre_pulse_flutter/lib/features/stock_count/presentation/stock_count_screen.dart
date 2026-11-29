@@ -1754,7 +1754,10 @@ class _CountPanelState extends ConsumerState<_CountPanel> {
                   icon: const Icon(Icons.add_circle_outline_rounded),
                 ),
               Text(copy('onHand')),
-              TpStatusChip(status: tpStatus, label: copy(status)),
+              // A status shows only when it needs action (Low / Critical);
+              // "OK" is the normal state and says nothing (owner rule).
+              if (status != 'OK')
+                TpStatusChip(status: tpStatus, label: copy(status)),
               if (counted)
                 TpStatusChip(
                   key: Key('stock.countedToday.${item.id}'),
@@ -1848,32 +1851,49 @@ class _CountPanelState extends ConsumerState<_CountPanel> {
                     },
             ),
             const SizedBox(height: TpSpace.sm),
-            Wrap(
-              spacing: TpSpace.sm,
-              runSpacing: TpSpace.sm,
-              alignment: WrapAlignment.end,
-              children: <Widget>[
-                FilledButton.tonalIcon(
-                  key: Key('stock.matches.${item.id}'),
-                  onPressed: _busy
-                      ? null
-                      : () => _run(widget.onMatches, matching: true),
-                  icon: _matching
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2.2),
-                        )
-                      : const Icon(Icons.check_circle_outline_rounded),
-                  label: Text(copy('matches')),
-                ),
-                OutlinedButton.icon(
-                  key: Key('stock.notMatch.${item.id}'),
-                  onPressed: _busy ? null : () => _run(widget.onCount),
-                  icon: const Icon(Icons.edit_note_rounded),
-                  label: Text(copy('notMatch')),
-                ),
-              ],
+            // Two equal buttons across the card's width, so they line up
+            // with the card's padding instead of floating to one side, and
+            // keep the same height when one label wraps.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      key: Key('stock.matches.${item.id}'),
+                      onPressed: _busy
+                          ? null
+                          : () => _run(widget.onMatches, matching: true),
+                      icon: _matching
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child:
+                                  CircularProgressIndicator(strokeWidth: 2.2),
+                            )
+                          : const Icon(Icons.check_circle_outline_rounded),
+                      label: Text(
+                        copy('matches'),
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: TpSpace.sm),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: Key('stock.notMatch.${item.id}'),
+                      onPressed: _busy ? null : () => _run(widget.onCount),
+                      icon: const Icon(Icons.edit_note_rounded),
+                      label: Text(
+                        copy('notMatch'),
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
           const Divider(height: TpSpace.lg),
@@ -1906,6 +1926,59 @@ class _CountPanelState extends ConsumerState<_CountPanel> {
 
 /// Genuine / Not genuine, both optional: tapping the chosen one again clears
 /// it (not stated).
+/// One of the three genuine answers: equal width, 48dp tall.
+Widget _answer(
+  BuildContext context, {
+  required Key key,
+  required String label,
+  required bool selected,
+  required VoidCallback? onTap,
+}) {
+  final TpPalette palette = TpPalette.of(context);
+  final BorderRadius radius = BorderRadius.circular(TpRadius.sm);
+  return Expanded(
+    child: Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        key: key,
+        color: selected
+            ? palette.primary.withValues(alpha: 0.12)
+            : palette.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: selected ? palette.primary : palette.borderStrong,
+            width: selected ? 1.5 : TpBorderWidth.hairline,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: TpSpace.xs),
+              child: Center(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: selected ? palette.text : palette.textSecondary,
+                        fontWeight:
+                            selected ? FontWeight.w800 : FontWeight.w600,
+                      ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _GenuineChoice extends StatelessWidget {
   const _GenuineChoice({
     required this.keyPrefix,
@@ -1929,47 +2002,37 @@ class _GenuineChoice extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: TpSpace.xs),
-          Wrap(
-            spacing: TpSpace.xs,
-            runSpacing: TpSpace.xs,
+          // One row of three equal answers, so "Not sure" never drops to
+          // its own line on a phone. Labels scale down rather than clip.
+          Row(
             children: <Widget>[
-              ChoiceChip(
+              _answer(
+                context,
                 key: Key('$keyPrefix.yes'),
-                // Compact, no checkmark (the fill shows the choice), so the three
-                // answers share one line on a phone;
-                // the tap target stays 48dp (padded).
-                visualDensity: VisualDensity.compact,
-                showCheckmark: false,
-                label: Text(copy('genuine')),
+                label: copy('genuine'),
                 selected: value == true,
-                onSelected: onChanged == null
+                onTap: onChanged == null
                     ? null
-                    : (bool on) => onChanged!(on ? true : null),
+                    : () => onChanged!(value == true ? null : true),
               ),
-              ChoiceChip(
+              const SizedBox(width: TpSpace.xs),
+              _answer(
+                context,
                 key: Key('$keyPrefix.no'),
-                // Compact, no checkmark (the fill shows the choice), so the three
-                // answers share one line on a phone;
-                // the tap target stays 48dp (padded).
-                visualDensity: VisualDensity.compact,
-                showCheckmark: false,
-                label: Text(copy('notGenuine')),
+                label: copy('notGenuine'),
                 selected: value == false,
-                onSelected: onChanged == null
+                onTap: onChanged == null
                     ? null
-                    : (bool on) => onChanged!(on ? false : null),
+                    : () => onChanged!(value == false ? null : false),
               ),
+              const SizedBox(width: TpSpace.xs),
               // Not stated: never shown as genuine.
-              ChoiceChip(
+              _answer(
+                context,
                 key: Key('$keyPrefix.unknown'),
-                // Compact, no checkmark (the fill shows the choice), so the three
-                // answers share one line on a phone;
-                // the tap target stays 48dp (padded).
-                visualDensity: VisualDensity.compact,
-                showCheckmark: false,
-                label: Text(copy('notSure')),
+                label: copy('notSure'),
                 selected: value == null,
-                onSelected: onChanged == null ? null : (_) => onChanged!(null),
+                onTap: onChanged == null ? null : () => onChanged!(null),
               ),
             ],
           ),

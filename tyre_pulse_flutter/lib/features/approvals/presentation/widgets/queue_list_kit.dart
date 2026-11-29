@@ -7,10 +7,10 @@
 ///
 /// * [QueueSectionHeader] - an open, borderless section title with an
 ///   optional bold green text action (the mock's "View all").
-/// * [QueueListRow] - a compact row that stacks into one grouped card per
-///   section: pastel ringed circle icon, the uppercase status tags on the
-///   first line, a bold title with the time trailing it, secondary
-///   detail lines, a directional chevron and an inset hairline divider.
+/// * [QueueListRow] - one card per row with a small gap between rows:
+///   pastel ringed circle icon, the status tags on the first line, a bold
+///   title with the time trailing it, secondary detail lines and a
+///   directional chevron.
 /// * [QueueStatusTag] - the coloured uppercase tag ("DRAFT", "CRITICAL"),
 ///   with a status dot.
 /// * [QueueFilterChip] - a quiet outlined filter pill, filled green only
@@ -224,6 +224,7 @@ class QueueListRow extends StatelessWidget {
     required this.status,
     required this.title,
     this.tags = const <Widget>[],
+    this.titleTrailing,
     this.time,
     this.details = const <String>[],
     this.titleKey,
@@ -244,6 +245,9 @@ class QueueListRow extends StatelessWidget {
   /// two independent real facts (for example severity and case status).
   final List<Widget> tags;
 
+  /// A small mark drawn right after the title (for example "signed").
+  final Widget? titleTrailing;
+
   /// Trailing top-line time or date, already formatted by the caller.
   final String? time;
 
@@ -257,19 +261,16 @@ class QueueListRow extends StatelessWidget {
   final int? titleMaxLines;
   final VoidCallback? onTap;
 
-  /// `false` marks this row as the last of its group: the grouped card's
-  /// bottom corners round and no divider is drawn under it.
+  /// Kept for callers; rows are separate cards now, so it has no effect.
   final bool showDivider;
 
-  /// The first row of a group rounds the card's top corners.
+  /// Kept for callers; rows are separate cards now, so it has no effect.
   final bool isFirst;
 
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
     final TpStatusColors tone = palette.forStatus(status);
-    final bool isLast = !showDivider;
-    const Radius corner = Radius.circular(TpRadius.lg);
     final TextTheme text = Theme.of(context).textTheme;
     final List<String> lines = <String>[
       for (final String line in details)
@@ -318,17 +319,31 @@ class QueueListRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Expanded(
-                      child: Text(
-                        title,
-                        key: titleKey,
-                        maxLines: titleMaxLines,
-                        overflow: titleMaxLines == null
-                            ? null
-                            : TextOverflow.ellipsis,
-                        style: text.titleSmall?.copyWith(
-                          color: palette.text,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Flexible(
+                            child: Text(
+                              title,
+                              key: titleKey,
+                              maxLines: titleMaxLines,
+                              overflow: titleMaxLines == null
+                                  ? null
+                                  : TextOverflow.ellipsis,
+                              style: text.titleSmall?.copyWith(
+                                color: palette.text,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          if (titleTrailing != null) ...<Widget>[
+                            const SizedBox(width: TpSpace.xs),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: titleTrailing,
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                     if (time != null) ...<Widget>[
@@ -373,54 +388,35 @@ class QueueListRow extends StatelessWidget {
       ),
     );
 
-    // One grouped card per section, built from its rows: the hairline
-    // frame is the card's border (spec section 53 - legible in direct
-    // sun), the rounded ends and a soft lift under the last row give it
-    // the mock's quiet depth without a shadow line at every join.
-    final BorderRadius outerRadius = BorderRadius.vertical(
-      top: isFirst ? corner : Radius.zero,
-      bottom: isLast ? corner : Radius.zero,
-    );
-    final BorderRadius innerRadius = BorderRadius.vertical(
-      top: isFirst ? const Radius.circular(TpRadius.lg - 1) : Radius.zero,
-      bottom: isLast ? const Radius.circular(TpRadius.lg - 1) : Radius.zero,
-    );
-    final Widget body = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        content,
-        if (showDivider)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: TpSpace.md + 44 + TpSpace.md,
-            ),
-            child: Divider(height: 1, thickness: 1, color: palette.border),
-          ),
-      ],
-    );
-
+    // One card per row with a small gap between cards (owner, 2026-11-29:
+    // "every list item is its own card, no cards glued together with
+    // dividers"). The hairline frame is the card's border (spec section 53 -
+    // legible in direct sun). `isFirst` / `showDivider` are kept on the API
+    // so callers stay unchanged; they no longer change the shape.
+    final BorderRadius radius = BorderRadius.circular(TpRadius.lg);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: TpSpace.lg),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: palette.border,
-          borderRadius: outerRadius,
-        ),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(1, isFirst ? 1 : 0, 1, isLast ? 1 : 0),
-          child: Material(
-            color: palette.surface,
-            borderRadius: innerRadius,
-            clipBehavior: Clip.antiAlias,
-            child: onTap == null
-                ? body
-                : Semantics(
-                    button: true,
-                    child: InkWell(onTap: onTap, child: body),
-                  ),
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        TpSpace.lg,
+        0,
+        TpSpace.lg,
+        TpSpace.sm,
+      ),
+      child: Material(
+        color: palette.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: palette.border,
+            width: TpBorderWidth.hairline,
           ),
         ),
+        clipBehavior: Clip.antiAlias,
+        child: onTap == null
+            ? content
+            : Semantics(
+                button: true,
+                child: InkWell(onTap: onTap, child: content),
+              ),
       ),
     );
   }

@@ -196,10 +196,9 @@ class _ChecklistApprovalsQueueScreenState
       // inspection queue.
       backgroundColor: TpPalette.of(context).background,
       appBar: TpAppBar(
+        // No count subtitle: the "All (n)" filter already states it
+        // (owner rule: each fact once per screen).
         title: l10n.checklistApprovalsTitle,
-        subtitle: _loading
-            ? null
-            : l10n.checklistApprovalsAwaitingCount(_items.length),
         backFallback: fallback,
       ),
       body: _body(l10n, visible, mine),
@@ -481,14 +480,21 @@ class _QueueRow extends StatelessWidget {
         : (item.templateName?.trim().isNotEmpty ?? false)
             ? item.templateName!.trim()
             : fallbackTitle;
-    final String place = <String?>[item.site, item.assetNo]
+    final String doc = item.documentNo?.trim() ?? '';
+    final String asset = item.assetNo?.trim() ?? '';
+    // The document number already carries the asset code
+    // (WDC-TM514-2026-0012), so the asset is not repeated beside it.
+    final bool docNamesAsset = asset.isNotEmpty && doc.contains(asset);
+    final String place = <String?>[item.site, if (!docNamesAsset) item.assetNo]
         .where((String? v) => v != null && v.trim().isNotEmpty)
         .map((String? v) => v!.trim())
         .join(' - ');
 
     return QueueListRow(
       icon: Icons.shield_outlined,
-      status: status,
+      // The tag carries the status; the icon stays neutral so colour is
+      // said once per row.
+      status: TpStatus.neutral,
       title: heading,
       titleMaxLines: 2,
       time: _formatDate(item.submittedAt, locale),

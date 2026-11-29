@@ -8,6 +8,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
@@ -241,6 +242,172 @@ class InventoryPhotoStrip extends StatelessWidget {
             value: shown[i],
             fileNameStem: '${fileNameStem}_${i + 1}',
             size: size,
+          ),
+      ],
+    );
+  }
+}
+
+/// The section heading every inventory screen uses: bold title, optional
+/// action on the trailing edge (it drops under the title when both do not
+/// fit, so a long Arabic label never overflows).
+class InventorySectionHeader extends StatelessWidget {
+  const InventorySectionHeader({
+    required this.title,
+    this.action,
+    this.first = false,
+    super.key,
+  });
+
+  final String title;
+  final Widget? action;
+
+  /// The first section on a screen sits closer to the top.
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        top: first ? 0 : TpSpace.lg,
+        bottom: TpSpace.sm,
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        runSpacing: TpSpace.xs,
+        children: <Widget>[
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+          if (action != null) action!,
+        ],
+      ),
+    );
+  }
+}
+
+/// One list item on an inventory screen: its own card with a small gap
+/// under it, the title, short secondary lines with small gaps between them,
+/// an optional trailing value (a quantity) and an optional status that is
+/// shown only when it needs action or is good news (owner rule 2026-11-29).
+class InventoryListCard extends StatelessWidget {
+  const InventoryListCard({
+    required this.title,
+    this.details = const <String>[],
+    this.trailing,
+    this.status,
+    this.footer,
+    this.onTap,
+    super.key,
+  });
+
+  final String title;
+
+  /// Secondary lines; blank ones are skipped.
+  final List<String> details;
+
+  /// A value on the trailing edge, usually a quantity.
+  final Widget? trailing;
+
+  /// A [TpStatusChip], only when the state needs action or is good news.
+  final Widget? status;
+
+  /// Extra content under the text (photos, an action).
+  final Widget? footer;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    final List<String> lines = <String>[
+      for (final String d in details)
+        if (d.trim().isNotEmpty) d.trim(),
+    ];
+    return TpCard(
+      margin: const EdgeInsets.only(bottom: TpSpace.sm),
+      padding: const EdgeInsets.all(TpSpace.md),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      style: text.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    for (final String line in lines) ...<Widget>[
+                      const SizedBox(height: TpSpace.xs),
+                      Text(
+                        line,
+                        style: text.bodySmall
+                            ?.copyWith(color: palette.textSecondary),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (trailing != null) ...<Widget>[
+                const SizedBox(width: TpSpace.sm),
+                trailing!,
+              ],
+            ],
+          ),
+          if (status != null) ...<Widget>[
+            const SizedBox(height: TpSpace.sm),
+            Align(alignment: AlignmentDirectional.centerStart, child: status),
+          ],
+          if (footer != null) ...<Widget>[
+            const SizedBox(height: TpSpace.sm),
+            footer!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A quantity on the trailing edge of an [InventoryListCard]: the number
+/// large, the unit / label small under it.
+class InventoryQtyValue extends StatelessWidget {
+  const InventoryQtyValue({required this.value, this.label, super.key});
+
+  final String value;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: <Widget>[
+        Text(
+          value,
+          style: text.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+          ),
+        ),
+        if (label != null && label!.isNotEmpty)
+          Text(
+            label!,
+            style: text.bodySmall
+                ?.copyWith(color: TpPalette.of(context).textSecondary),
           ),
       ],
     );

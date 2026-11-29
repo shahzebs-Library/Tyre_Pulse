@@ -561,23 +561,23 @@ export default function DailyOps() {
 
       {/* KPI strip */}
       <div className="cc-kpis do-kpis">
-        <Kpi icon={Truck} tone="t-green" loading={loadingFirst} value={kv(kpis.activeVehicles.value)}
+        <Kpi icon={Truck} tone="t-neutral" loading={loadingFirst} value={kv(kpis.activeVehicles.value)}
           display={failed('tyre records') && failed('inspections') ? 'N/A' : undefined}
           label={t('dailyops.live.kpi.activeVehicles')} trend={kpis.activeVehicles.trend}
           title={t('dailyops.live.kpi.activeVehiclesTip')} />
-        <Kpi icon={PlayCircle} tone="t-blue" loading={loadingFirst} value={kv(kpis.jobsInProgress.value)}
+        <Kpi icon={PlayCircle} tone="t-neutral" loading={loadingFirst} value={kv(kpis.jobsInProgress.value)}
           display={wkFail ? 'N/A' : undefined}
           label={<>{t('dailyops.live.kpi.jobsInProgress')}<small className="do-kpi-sub">{t('dailyops.live.kpi.jobsInProgressSub', { count: fmtInt(kpis.workOrdersOpened.value) })}</small></>}
           onClick={() => setJobStatus('In Progress')}
           title={t('dailyops.live.kpi.jobsInProgressTip')} />
-        <Kpi icon={AlertOctagon} tone="t-red" loading={loadingFirst} value={kv(kpis.delayedJobs.value)}
+        <Kpi icon={AlertOctagon} tone={kpis.delayedJobs.value > 0 ? 't-red' : 't-neutral'} loading={loadingFirst} value={kv(kpis.delayedJobs.value)}
           display={wkFail ? 'N/A' : undefined} label={t('dailyops.live.kpi.delayedJobs')} danger={kpis.delayedJobs.value > 0}
           onClick={() => { setJobStatus('delayed'); setExceptionTab('delays') }}
           title={t('dailyops.live.kpi.delayedJobsTip')} />
-        <Kpi icon={AlertTriangle} tone="t-amber" loading={loadingFirst} value={kv(kpis.incidents.value)}
+        <Kpi icon={AlertTriangle} tone={kpis.incidents.value > 0 ? 't-amber' : 't-neutral'} loading={loadingFirst} value={kv(kpis.incidents.value)}
           display={failed('accidents') ? 'N/A' : undefined} label={t('dailyops.live.kpi.incidents')} trend={kpis.incidents.trend} goodWhenUp={false}
           to="/accidents" title={t('dailyops.live.kpi.incidentsTip')} />
-        <Kpi icon={CheckCircle2} tone="t-green" loading={loadingFirst}
+        <Kpi icon={CheckCircle2} tone="t-neutral" loading={loadingFirst}
           display={wkFail ? 'N/A' : fmtPct(kpis.onTime.value)}
           label={<>{t('dailyops.live.kpi.onTime')}<small className="do-kpi-sub">{kpis.onTime.judged ? t('dailyops.live.kpi.onTimeSub', { count: fmtInt(kpis.onTime.judged) }) : t('dailyops.live.kpi.onTimeNone')}</small></>}
           title={t('dailyops.live.kpi.onTimeTip')} />

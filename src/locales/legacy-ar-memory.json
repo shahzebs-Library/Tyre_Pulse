@@ -14678,5 +14678,9 @@
   "to schedule it.": "لجدولتها.",
   "to materialise any that are already due without waiting for the daily run. Assignments appear on the": "لإنشاء أي تكليفات مستحقة دون انتظار التشغيل اليومي. تظهر التكليفات في",
   "workspace.": "مساحة العمل.",
-  "e.g. Weekly steer-tyre safety check": "مثال: فحص سلامة الإطارات الأمامية الأسبوعي"
+  "e.g. Weekly steer-tyre safety check": "مثال: فحص سلامة الإطارات الأمامية الأسبوعي",
+  "Message the Team": "مراسلة الفريق",
+  "Team Operations": "عمليات الفريق",
+  "The running-life service returned nothing.": "لم تُرجع خدمة عمر الإطارات أي بيانات.",
+  "The running-life service could not build this view.": "تعذّر على خدمة عمر الإطارات إنشاء هذا العرض."
 }

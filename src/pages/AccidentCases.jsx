@@ -168,7 +168,12 @@ function KpiTile({ icon: Icon, label, value, sub, tone = 'neutral' }) {
         {Icon && <Icon size={15} className="shrink-0" />}
         <span className="text-xs">{label}</span>
       </div>
-      <p className={`mt-1.5 text-2xl font-semibold tabular-nums ${TONE[tone] || TONE.neutral}`}>{value}</p>
+      {typeof value === 'string' && !/\d/.test(value) ? (
+        // A word state (N/A) is small and muted, never the big number.
+        <p className="mt-1.5 text-sm font-semibold text-[var(--text-muted)]">{value}</p>
+      ) : (
+        <p className={`mt-1.5 text-2xl font-semibold tabular-nums ${TONE[tone] || TONE.neutral}`}>{value}</p>
+      )}
       {sub && <p className="mt-0.5 text-[11px] text-[var(--text-dim)]">{sub}</p>}
     </div>
   )
@@ -449,8 +454,8 @@ export default function AccidentCases() {
       {/* KPI strip */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         <KpiTile icon={Layers} label="Total cases" value={basis.total} />
-        <KpiTile icon={FolderKanban} label="Open" value={basis.open} tone={basis.open > 0 ? 'warn' : 'good'} />
-        <KpiTile icon={CheckCircle2} label="Closed" value={basis.closed} tone="good" />
+        <KpiTile icon={FolderKanban} label="Open" value={basis.open} />
+        <KpiTile icon={CheckCircle2} label="Closed" value={basis.closed} />
         <KpiTile
           icon={Timer}
           label="Avg time to close"
@@ -462,14 +467,14 @@ export default function AccidentCases() {
           label="SLA breach rate"
           value={pct(sla.rate)}
           sub={sla.tracked ? `${sla.breached} of ${sla.tracked} tracked` : 'no SLA-tracked tasks'}
-          tone={sla.rate == null ? 'neutral' : sla.rate > 0.2 ? 'risk' : sla.rate > 0 ? 'warn' : 'good'}
+          tone={sla.rate == null ? 'neutral' : sla.rate > 0.2 ? 'risk' : sla.rate > 0 ? 'warn' : 'neutral'}
         />
         <KpiTile
           icon={RotateCcw}
           label="Reopen rate"
           value={pct(reopen.rate)}
           sub={reopen.total ? `${reopen.reopened} of ${reopen.total} cases` : ''}
-          tone={reopen.rate == null ? 'neutral' : reopen.rate > 0.1 ? 'warn' : 'good'}
+          tone={reopen.rate == null ? 'neutral' : reopen.rate > 0.1 ? 'warn' : 'neutral'}
         />
       </div>
 

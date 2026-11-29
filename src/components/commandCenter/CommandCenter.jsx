@@ -332,7 +332,7 @@ function ComplianceCard({ comp, fleet }) {
           {tiles.map((t) => (
             <Link key={t.key} to={t.to} className="cc-cmp">
               <div className="cc-cmp-top"><span>{t.label}</span><ChevronRight size={13} className="cc-chev" aria-hidden="true" /></div>
-              <div className="cc-cmp-body"><Ring value={t.value} /><div><b>{t.value == null ? na : `${Math.round(t.value)}%`}</b><small>{t.value == null ? p('compliance.notMeasured') : t.note}</small></div></div>
+              <div className="cc-cmp-body"><Ring value={t.value} /><div>{t.value == null ? <small className="cc-cmp-na">{p('compliance.notMeasured')}</small> : <><b>{`${Math.round(t.value)}%`}</b><small>{t.note}</small></>}</div></div>
             </Link>
           ))}
         </div>
@@ -532,12 +532,12 @@ export default function CommandCenter() {
     <div className="cc">
       <Hero fleet={fleet} />
       <div className="cc-kpis">
-        <Kpi icon={Truck} tone="t-green" value={f?.total} label={p('kpi.total')} to="/fleet-master" trend={f?.trend.total} loading={fleet.loading} />
-        <Kpi icon={CheckCircle2} tone="t-green" value={f?.active} label={p('kpi.active')} to="/fleet-master" trend={f?.trend.active} loading={fleet.loading} />
-        <Kpi icon={AlertTriangle} tone="t-amber" value={maint.data?.total} label={p('kpi.maintenanceDue')} to="/pm-programs" loading={maint.loading} />
-        <Kpi icon={AlertOctagon} tone="t-red" danger value={critical} label={p('kpi.criticalTyres')} to="/tyre-lifecycle" loading={tyres.loading} />
-        <Kpi icon={FileWarning} tone="t-green" value={f?.missingSpecs} label={p('kpi.missingSpecs')} to="/fleet-master" loading={fleet.loading} />
-        <Kpi icon={ShieldCheck} tone="t-green" value={f?.noPolicy} label={p('kpi.noPolicy')} to="/fleet-master" loading={fleet.loading} />
+        <Kpi icon={Truck} tone="t-neutral" value={f?.total} label={p('kpi.total')} to="/fleet-master" trend={f?.trend.total} loading={fleet.loading} />
+        <Kpi icon={CheckCircle2} tone="t-neutral" value={f?.active} label={p('kpi.active')} to="/fleet-master" trend={f?.trend.active} loading={fleet.loading} />
+        <Kpi icon={AlertTriangle} tone={maint.data?.total > 0 ? 't-amber' : 't-neutral'} value={maint.data?.total} label={p('kpi.maintenanceDue')} to="/pm-programs" loading={maint.loading} />
+        <Kpi icon={AlertOctagon} tone={critical > 0 ? 't-red' : 't-neutral'} danger value={critical} label={p('kpi.criticalTyres')} to="/tyre-lifecycle" loading={tyres.loading} />
+        <Kpi icon={FileWarning} tone={f?.missingSpecs > 0 ? 't-amber' : 't-neutral'} value={f?.missingSpecs} label={p('kpi.missingSpecs')} to="/fleet-master" loading={fleet.loading} />
+        <Kpi icon={ShieldCheck} tone={f?.noPolicy > 0 ? 't-amber' : 't-neutral'} value={f?.noPolicy} label={p('kpi.noPolicy')} to="/fleet-master" loading={fleet.loading} />
       </div>
       <div className="cc-grid">
         <FleetMap fleet={fleet} maint={maint} tyres={tyres} country={activeCountry} onCountry={(c) => setActiveCountry?.(c)} />

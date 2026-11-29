@@ -1301,15 +1301,15 @@ export default function VehicleHandover() {
       {tab === 'register' && (
         <>
           <div className="cc-kpis vh-kpis">
-            <Kpi icon={ClipboardCheck} tone="t-green" loading={kpiLoading} display={na ? 'N/A' : fmtInt(kpi.totalReports)} label={na ? rg('kpiReports') : rg('kpiReports30', { count: kpi.last30Days })} />
-            <Kpi icon={LogOut} tone="t-amber" loading={kpiLoading} display={na ? 'N/A' : fmtInt(kpi.checkoutCount)} label={rg('kpiCheckouts')} onClick={() => setDirectionFilter('checkout')} />
-            <Kpi icon={LogIn} tone="t-blue" loading={kpiLoading} display={na ? 'N/A' : fmtInt(kpi.checkinCount)} label={rg('kpiCheckins')} onClick={() => setDirectionFilter('checkin')} />
-            <Kpi icon={Car} tone="t-orange" loading={kpiLoading} display={na ? 'N/A' : fmtInt(kpi.stillOut)} label={rg('kpiStillOut')} />
-            <Kpi icon={ShieldAlert} tone="t-red" loading={kpiLoading} display={na ? 'N/A' : fmtRate(kpi.poorRate)} label={na ? rg('kpiPoor') : rg('kpiPoorOf', { poor: kpi.poorConditionCount, rated: kpi.ratedReports })} />
-            <Kpi icon={AlertTriangle} tone="t-amber" loading={kpiLoading} display={na ? 'N/A' : fmtRate(kpi.damageRate)} label={na ? rg('kpiDamage') : rg('kpiDamageLogged', { count: kpi.totalDamages })} onClick={() => setDamagedOnly(true)} />
-            <Kpi icon={UserCheck} tone="t-amber" loading={kpiLoading} display={na || kpi.pendingAcceptance == null ? 'N/A' : fmtInt(kpi.pendingAcceptance)} label={h('register.pendingAcceptance')} onClick={tracksDecisions ? () => setDecisionFilter('pending') : undefined} />
-            <Kpi icon={X} tone="t-red" loading={kpiLoading} display={na || kpi.refused == null ? 'N/A' : fmtInt(kpi.refused)} label={h('register.refused')} onClick={tracksDecisions ? () => setDecisionFilter('refused') : undefined} />
-            <Kpi icon={Wrench} tone="t-red" loading={kpiLoading} display={na || kpi.unfit == null ? 'N/A' : fmtInt(kpi.unfit)} label={h('register.unfit')} onClick={tracksDecisions ? () => setUnfitOnly(true) : undefined} />
+            <Kpi icon={ClipboardCheck} tone="t-neutral" loading={kpiLoading} display={na ? 'N/A' : fmtInt(kpi.totalReports)} label={na ? rg('kpiReports') : rg('kpiReports30', { count: kpi.last30Days })} />
+            <Kpi icon={LogOut} tone="t-neutral" loading={kpiLoading} display={na ? 'N/A' : fmtInt(kpi.checkoutCount)} label={rg('kpiCheckouts')} onClick={() => setDirectionFilter('checkout')} />
+            <Kpi icon={LogIn} tone="t-neutral" loading={kpiLoading} display={na ? 'N/A' : fmtInt(kpi.checkinCount)} label={rg('kpiCheckins')} onClick={() => setDirectionFilter('checkin')} />
+            <Kpi icon={Car} tone="t-neutral" loading={kpiLoading} display={na ? 'N/A' : fmtInt(kpi.stillOut)} label={rg('kpiStillOut')} />
+            <Kpi icon={ShieldAlert} tone={kpi.poorConditionCount > 0 ? 't-red' : 't-neutral'} loading={kpiLoading} display={na ? 'N/A' : fmtRate(kpi.poorRate)} label={na ? rg('kpiPoor') : rg('kpiPoorOf', { poor: kpi.poorConditionCount, rated: kpi.ratedReports })} />
+            <Kpi icon={AlertTriangle} tone={kpi.totalDamages > 0 ? 't-amber' : 't-neutral'} loading={kpiLoading} display={na ? 'N/A' : fmtRate(kpi.damageRate)} label={na ? rg('kpiDamage') : rg('kpiDamageLogged', { count: kpi.totalDamages })} onClick={() => setDamagedOnly(true)} />
+            <Kpi icon={UserCheck} tone={kpi.pendingAcceptance > 0 ? 't-amber' : 't-neutral'} loading={kpiLoading} display={na || kpi.pendingAcceptance == null ? 'N/A' : fmtInt(kpi.pendingAcceptance)} label={h('register.pendingAcceptance')} onClick={tracksDecisions ? () => setDecisionFilter('pending') : undefined} />
+            <Kpi icon={X} tone={kpi.refused > 0 ? 't-red' : 't-neutral'} loading={kpiLoading} display={na || kpi.refused == null ? 'N/A' : fmtInt(kpi.refused)} label={h('register.refused')} onClick={tracksDecisions ? () => setDecisionFilter('refused') : undefined} />
+            <Kpi icon={Wrench} tone={kpi.unfit > 0 ? 't-red' : 't-neutral'} loading={kpiLoading} display={na || kpi.unfit == null ? 'N/A' : fmtInt(kpi.unfit)} label={h('register.unfit')} onClick={tracksDecisions ? () => setUnfitOnly(true) : undefined} />
           </div>
           <div className="vh-kpi-foot">
             <span><Fuel size={13} aria-hidden="true" /> {rg('avgFuel')} <b>{na ? (kpiLoading ? '...' : 'N/A') : fmtRate(kpi.avgFuelPct)}</b></span>

@@ -22,7 +22,8 @@
     "Accidents & Claims": "الحوادث والمطالبات",
     "Finance & Commercial": "المالية والتجارية",
     "Analytics & Reports": "التحليلات والتقارير",
-    "Administration": "الإدارة"
+    "Administration": "الإدارة",
+    "Team Operations": "عمليات الفريق"
   },
   "items": {
     "/": "مركز القيادة",
@@ -149,7 +150,8 @@
     "/repair-requests": "طلبات الإصلاح (RFR)",
     "/board-overview": "نظرة عامة لمجلس الإدارة",
     "/accident-cases": "حالات الحوادث",
-    "/rfid": "سجل RFID"
+    "/rfid": "سجل RFID",
+    "/broadcast": "مراسلة الفريق"
   },
   "parents": {
     "Registry": "السجل",

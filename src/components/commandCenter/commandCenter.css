@@ -122,6 +122,8 @@ button.cc-kpi { text-align: start; font: inherit; color: inherit; }
 /* Keep the trend label clear of the figure: the body reserves its corner. */
 .cc-kpi:has(.cc-kpi-trend) .cc-kpi-body { padding-top: 12px; }
 .cc-kpi-val { font-size: 24px; font-weight: 700; line-height: 1; color: var(--cc-ink); }
+/* A word state (N/A, not measured) is small and muted, not a big number. */
+.cc-kpi-val.is-text { font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--cc-ink-3); }
 .cc-kpi-label { font-size: 12px; color: var(--cc-ink-2); margin-top: 5px; line-height: 1.25; }
 .cc-kpi-trend { position: absolute; inset-inline-end: 10px; top: 8px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 
@@ -186,6 +188,8 @@ button.cc-kpi { text-align: start; font: inherit; color: inherit; }
 .t-red { color: var(--cc-red); background: var(--cc-red-tint); }
 .t-amber { color: var(--cc-amber); background: var(--cc-amber-tint); }
 .t-blue { color: var(--cc-blue); background: var(--cc-blue-tint); }
+/* Neutral: a count that is not a status (total vehicles, nothing flagged). */
+.t-neutral { color: var(--cc-ink-2); background: var(--cc-inner); }
 .t-purple { color: var(--cc-purple); background: var(--cc-purple-tint); }
 .t-orange { color: var(--cc-orange); background: var(--cc-amber-tint); }
 .up-bad, .down-bad { color: var(--cc-red); }
@@ -227,6 +231,7 @@ button.cc-kpi { text-align: start; font: inherit; color: inherit; }
 .cc-cmp-body { display: flex; align-items: center; gap: 10px; margin-top: 7px; }
 .cc-cmp-body b { display: block; font-size: 18px; font-weight: 700; color: var(--cc-ink); line-height: 1.1; }
 .cc-cmp-body small { font-size: 11px; color: var(--cc-ink-3); }
+.cc-cmp-body .cc-cmp-na { font-size: 12px; font-weight: 600; line-height: 1.3; }
 
 /* Charts */
 .cc-headline { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }

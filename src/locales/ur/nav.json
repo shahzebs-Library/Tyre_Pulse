@@ -22,7 +22,8 @@
     "Accidents & Claims": "حادثات اور کلیمز",
     "Finance & Commercial": "مالیات اور تجارت",
     "Analytics & Reports": "تجزیات اور رپورٹس",
-    "Administration": "انتظام"
+    "Administration": "انتظام",
+    "Team Operations": "ٹیم آپریشنز"
   },
   "items": {
     "/": "کمانڈ سینٹر",
@@ -149,7 +150,8 @@
     "/repair-requests": "مرمت کی درخواستیں (RFR)",
     "/board-overview": "بورڈ کا جائزہ",
     "/accident-cases": "حادثات کے کیس",
-    "/rfid": "RFID رجسٹری"
+    "/rfid": "RFID رجسٹری",
+    "/broadcast": "ٹیم کو پیغام"
   },
   "parents": {
     "Registry": "رجسٹری",

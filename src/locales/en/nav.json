@@ -22,7 +22,8 @@
     "Accidents & Claims": "Accidents & Claims",
     "Finance & Commercial": "Finance & Commercial",
     "Analytics & Reports": "Analytics & Reports",
-    "Administration": "Administration"
+    "Administration": "Administration",
+    "Team Operations": "Team Operations"
   },
   "items": {
     "/": "Command Center",
@@ -149,7 +150,8 @@
     "/repair-requests": "Repair Requests (RFR)",
     "/board-overview": "Board Overview",
     "/accident-cases": "Accident Cases",
-    "/rfid": "RFID Registry"
+    "/rfid": "RFID Registry",
+    "/broadcast": "Message the Team"
   },
   "parents": {
     "Registry": "Registry",

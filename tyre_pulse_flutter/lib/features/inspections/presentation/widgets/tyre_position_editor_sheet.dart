@@ -1096,7 +1096,10 @@ class _ConditionTile extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: BorderSide(
-            color: isSelected ? band : band.withValues(alpha: 0.55),
+            // Unselected tiles share one neutral outline; the condition's
+            // colour marks only the chosen one (and its picture), so six
+            // coloured frames no longer compete before anything is picked.
+            color: isSelected ? band : palette.border,
             width: isSelected ? 2.5 : TpBorderWidth.hairline,
           ),
         ),

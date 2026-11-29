@@ -123,12 +123,25 @@ export function Trend({ value, goodWhenUp = true, title: titleProp }) {
  * KPI tile. `display` overrides the formatted value (e.g. "82" or "76%").
  * `emoji` (a Fluent emoji name from the nav sprite) replaces the line icon.
  */
+/**
+ * True when a tile's display is a word state ("N/A", "No upload yet") rather
+ * than a measurement. Those render small and muted, never in the big number
+ * slot and never in a status colour: an unmeasured value is not an alarm.
+ */
+export function isTextState(display) {
+  return typeof display === 'string' && display.trim() !== '' && !/\d/.test(display)
+}
+
 export function Kpi({ icon: Icon, emoji, tone, value, display, label, to, onClick, trend, goodWhenUp, loading, danger, title }) {
+  const shown = display ?? fmtInt(value)
+  const textState = !loading && isTextState(shown)
+  // Colour only for a real status: a red value needs a real, non-zero number.
+  const alarm = danger && !textState && Number(value) > 0
   const body = (
     <>
-      <span className={`cc-kpi-icon ${tone}`}>{emoji ? <EmojiGlyph name={emoji} size={24} /> : <Icon size={21} aria-hidden="true" />}</span>
+      <span className={`cc-kpi-icon ${textState ? 't-neutral' : tone}`}>{emoji ? <EmojiGlyph name={emoji} size={24} /> : <Icon size={21} aria-hidden="true" />}</span>
       <div className="cc-kpi-body">
-        <div className="cc-kpi-val" style={danger ? { color: 'var(--cc-red)' } : undefined}>{loading ? '...' : (display ?? fmtInt(value))}</div>
+        <div className={`cc-kpi-val${textState ? ' is-text' : ''}`} style={alarm ? { color: 'var(--cc-red)' } : undefined}>{loading ? '...' : shown}</div>
         <div className="cc-kpi-label">{label}</div>
       </div>
       <Trend value={trend} goodWhenUp={goodWhenUp} />

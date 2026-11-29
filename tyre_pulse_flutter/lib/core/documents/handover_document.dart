@@ -12,6 +12,118 @@ library;
 
 import 'package:tyre_pulse/core/documents/document_spec_support.dart';
 
+const Map<String, String> _enTemplates = <String, String>{
+  'label_value': '{label}: {value}',
+  'walkaround': 'Walk-around checklist ({ok} OK, {defect} defect, {na} N/A)',
+  'marked': '{n} marked',
+  'photos_count': '{title} ({n})',
+  'photos_of': '{title} ({shown} of {total})',
+  'page': 'Page {n} of {total}',
+  'locked': 'Signed record. Content locked at {at}.',
+  'within': '{coords} (within {m} m)',
+  'captured_at': '{status} at {at}',
+  'behalf': '{sub}, {behalf}',
+  'position_missing': '{view} (position not recorded)',
+  'expired': '{date} (expired)',
+  'km': '{n} km',
+  'hours': '{n} h',
+  'photos_more': '{n} more in the app.',
+  'photos_in_app': '{n} attached. Open the handover in the app to view them.',
+  'footer': '{title}  |  {company}',
+};
+
+/// Arabic and Urdu wording for the handover paper, read from the spec's
+/// `i18n` block (keyed by the English text), mirroring
+/// `src/lib/handoverPdfI18n.js`. English returns every string unchanged.
+final class HandoverI18n {
+  const HandoverI18n._(this.lang, this.rtl, this._strings, this._templates);
+
+  /// Reads [spec]'s `i18n` block for [language] (`ar`, `ur`, else English).
+  factory HandoverI18n.fromSpec(Map<String, Object?> spec, String language) {
+    final String code =
+        language.length >= 2 ? language.substring(0, 2) : language;
+    final Object? raw = spec['i18n'];
+    if (code == 'en' || raw is! Map) {
+      return english;
+    }
+    final Object? rtlList = raw['rtl'];
+    final Object? strings = (raw['strings'] as Map?)?[code];
+    final Map<Object?, Object?> templates =
+        (raw['templates'] as Map?) ?? const <Object?, Object?>{};
+    return HandoverI18n._(
+      code,
+      rtlList is List && rtlList.contains(code),
+      <String, String>{
+        if (strings is Map)
+          for (final MapEntry<Object?, Object?> e in strings.entries)
+            '${e.key}': '${e.value}',
+      },
+      <String, String>{
+        ..._enTemplates,
+        if (templates['en'] case final Map<Object?, Object?> en)
+          for (final MapEntry<Object?, Object?> e in en.entries)
+            '${e.key}': '${e.value}',
+        if (templates[code] case final Map<Object?, Object?> own)
+          for (final MapEntry<Object?, Object?> e in own.entries)
+            '${e.key}': '${e.value}',
+      },
+    );
+  }
+
+  static const HandoverI18n english =
+      HandoverI18n._('en', false, <String, String>{}, _enTemplates);
+
+  final String lang;
+
+  /// True when the paper is laid out right to left (Arabic, Urdu).
+  final bool rtl;
+  final Map<String, String> _strings;
+  final Map<String, String> _templates;
+
+  /// One label or value; unknown text prints as given.
+  String s(String text) =>
+      _strings.containsKey(text) ? pdfArabicSpaces(_strings[text]!) : text;
+
+  /// A table column heading ("No" is the number column there).
+  String column(String text) => text == 'No' && _strings.containsKey('#No')
+      ? pdfArabicSpaces(_strings['#No']!)
+      : s(text);
+
+  /// A sentence template with its placeholders filled.
+  String t(String key, Map<String, Object?> vars) => _space(
+        (_templates[key] ?? key).replaceAllMapped(
+          RegExp(r'\{(\w+)\}'),
+          (Match m) => vars[m[1]] == null ? m[0]! : '${vars[m[1]]}',
+        ),
+      );
+
+  String _space(String text) => lang == 'en' ? text : pdfArabicSpaces(text);
+
+  static final RegExp _position = RegExp(r'^(.*) \(position not recorded\)$');
+  static final RegExp _expired = RegExp(r'^(.*) \(expired\)$');
+  static final RegExp _km = RegExp(r'^(-?[\d,.]+) km$');
+  static final RegExp _hours = RegExp(r'^(-?[\d,.]+) h$');
+
+  /// A printed value: labels, km / hours and the "(position not recorded)"
+  /// and "(expired)" suffixes translate; codes, numbers, dates and user text
+  /// pass through.
+  String cell(String text) {
+    if (lang == 'en') return text;
+    if (_strings.containsKey(text)) return pdfArabicSpaces(_strings[text]!);
+    Match? m = _position.firstMatch(text);
+    if (m != null) {
+      return t('position_missing', <String, Object?>{'view': s(m[1]!)});
+    }
+    m = _expired.firstMatch(text);
+    if (m != null) return t('expired', <String, Object?>{'date': m[1]});
+    m = _km.firstMatch(text);
+    if (m != null) return t('km', <String, Object?>{'n': m[1]});
+    m = _hours.firstMatch(text);
+    if (m != null) return t('hours', <String, Object?>{'n': m[1]});
+    return text;
+  }
+}
+
 const List<String> _gbMonths = <String>[
   'Jan',
   'Feb',
@@ -118,6 +230,7 @@ bool handoverExpiryPassed(Object? expiry, DateTime now) {
 HandoverChecks handoverCheckSections(
   Map<String, Object?> row, {
   required DateTime now,
+  HandoverI18n i18n = HandoverI18n.english,
 }) {
   if (!row.containsKey('receiver_decision')) return const HandoverChecks();
   final String decision = jsTruthy(row['receiver_decision'])
@@ -151,7 +264,7 @@ HandoverChecks handoverCheckSections(
     <String>[
       'Decided',
       jsTruthy(row['receiver_decided_at'])
-          ? _HandoverFormatter(const <String, Object?>{}, null)
+          ? _HandoverFormatter(const <String, Object?>{}, null, rtl: i18n.rtl)
               .when(row['receiver_decided_at'])
           : 'N/A',
     ],
@@ -182,7 +295,11 @@ HandoverChecks handoverCheckSections(
   };
   final List<HandoverCheckTable> tables = <HandoverCheckTable>[
     HandoverCheckTable(
-      title: 'Walk-around checklist ($ok OK, $defect defect, $na N/A)',
+      title: i18n.t('walkaround', <String, Object?>{
+        'ok': ok,
+        'defect': defect,
+        'na': na,
+      }),
       head: const <String>['Item', 'Result', 'Note'],
       body: <List<String>>[
         for (final Map<String, Object?> c in checklist)
@@ -242,7 +359,25 @@ HandoverChecks handoverCheckSections(
       ],
     ),
   ].where((HandoverCheckTable t) => t.body.isNotEmpty).toList();
-  return HandoverChecks(facts: facts, tables: tables);
+  if (i18n.lang == 'en') return HandoverChecks(facts: facts, tables: tables);
+  return HandoverChecks(
+    facts: <List<String>>[
+      for (final List<String> f in facts)
+        <String>[i18n.s(f[0]), i18n.cell(f[1])],
+    ],
+    tables: <HandoverCheckTable>[
+      for (final HandoverCheckTable t in tables)
+        HandoverCheckTable(
+          title: i18n.s(t.title),
+          head: <String>[for (final String h in t.head) i18n.column(h)],
+          body: <List<String>>[
+            for (final List<String> r in t.body)
+              <String>[for (final String c in r) i18n.cell(c)],
+          ],
+          flagged: t.flagged,
+        ),
+    ],
+  );
 }
 
 /// One damage mark as printed in the damage table.
@@ -334,7 +469,12 @@ final class HandoverDocumentModel {
     required this.page,
     required this.fileName,
     this.checks = const HandoverChecks(),
+    this.i18n = HandoverI18n.english,
   });
+
+  /// The paper's language: its words for the renderer's own lines and
+  /// whether the page is laid out right to left.
+  final HandoverI18n i18n;
 
   /// The full-handover checks, printed after the condition summary (as the
   /// web does). Not a spec section, so the parity section keys are unchanged.
@@ -370,7 +510,7 @@ final class HandoverDocumentModel {
       'statusWord': statusWord,
       'detailRows': <List<String>>[
         for (final List<String> r in details?.rows ?? const <List<String>>[])
-          if (r[0] != _statusLabel) r,
+          if (r[0] != i18n.s(_statusLabel)) r,
       ],
       'tiles': section('condition')?.rows ?? const <List<String>>[],
       'location': section('location')?.lines ?? const <String>[],
@@ -442,9 +582,12 @@ HandoverDocumentModel buildHandoverDocument(
   List<HandoverDocumentPhoto> photos = const <HandoverDocumentPhoto>[],
   DateTime? now,
   Duration? utcOffset,
+  String language = 'en',
 }) {
+  final HandoverI18n i18n = HandoverI18n.fromSpec(spec, language);
   final int attached = photoCount == 0 ? photos.length : photoCount;
-  final _HandoverFormatter f = _HandoverFormatter(spec, utcOffset);
+  final _HandoverFormatter f =
+      _HandoverFormatter(spec, utcOffset, rtl: i18n.rtl);
   final String number = handoverDocumentNumber(row);
   final Map<String, Object?> ctx = <String, Object?>{
     'document_no': number,
@@ -459,15 +602,20 @@ HandoverDocumentModel buildHandoverDocument(
       () {
         final Map<String, Object?> line =
             Map<String, Object?>.from(raw! as Map);
-        return '${line['label']}: '
-            '${f.value(line['format'] as String?, f.field(row, line, ctx))}';
+        return i18n.t('label_value', <String, Object?>{
+          'label': i18n.s('${line['label']}'),
+          'value': i18n.cell(
+            f.value(line['format'] as String?, f.field(row, line, ctx)),
+          ),
+        });
       }(),
   ];
   final Map<String, Object?> statusWords =
       Map<String, Object?>.from(spec['status_words']! as Map);
   final Object? status =
       statusWords[jsString(row['approval_status'] ?? '').toLowerCase()];
-  final String statusWord = status is Map ? '${status['word']}' : 'No sign-off';
+  final String statusWord =
+      i18n.s(status is Map ? '${status['word']}' : 'No sign-off');
   final String statusTone = status is Map ? '${status['tone']}' : 'none';
 
   final List<HandoverDocumentSection> sections = <HandoverDocumentSection>[];
@@ -475,7 +623,7 @@ HandoverDocumentModel buildHandoverDocument(
     final Map<String, Object?> s = Map<String, Object?>.from(raw! as Map);
     final String key = '${s['key']}';
     final String type = '${s['type']}';
-    final String title = '${s['title']}';
+    final String title = i18n.s('${s['title']}');
     switch (type) {
       case 'fields':
         sections.add(
@@ -489,10 +637,12 @@ HandoverDocumentModel buildHandoverDocument(
                   final Map<String, Object?> field =
                       Map<String, Object?>.from(fld! as Map);
                   return <String>[
-                    '${field['label']}',
-                    f.value(
-                      field['format'] as String?,
-                      f.field(row, field, ctx),
+                    i18n.s('${field['label']}'),
+                    i18n.cell(
+                      f.value(
+                        field['format'] as String?,
+                        f.field(row, field, ctx),
+                      ),
                     ),
                   ];
                 }(),
@@ -511,8 +661,13 @@ HandoverDocumentModel buildHandoverDocument(
                   final Map<String, Object?> tile =
                       Map<String, Object?>.from(t! as Map);
                   return <String>[
-                    '${tile['label']}',
-                    f.value(tile['format'] as String?, f.field(row, tile, ctx)),
+                    i18n.s('${tile['label']}'),
+                    i18n.cell(
+                      f.value(
+                        tile['format'] as String?,
+                        f.field(row, tile, ctx),
+                      ),
+                    ),
                   ];
                 }(),
             ],
@@ -524,11 +679,19 @@ HandoverDocumentModel buildHandoverDocument(
             key: key,
             type: type,
             title: title,
-            rows: damageRows,
-            tableHead: <String>[
-              for (final Object? c in s['table_columns']! as List) '$c',
+            // The note column (index 4) is the user's own text.
+            rows: <List<String>>[
+              for (final List<String> r in damageRows)
+                <String>[
+                  for (int i = 0; i < r.length; i++)
+                    i == 4 ? r[i] : i18n.cell(r[i]),
+                ],
             ],
-            emptyText: '${s['empty_text']}',
+            tableHead: <String>[
+              for (final Object? c in s['table_columns']! as List)
+                i18n.column('$c'),
+            ],
+            emptyText: i18n.s('${s['empty_text']}'),
           ),
         );
       case 'photos':
@@ -539,7 +702,9 @@ HandoverDocumentModel buildHandoverDocument(
             title: title,
             max: (s['max'] as num?)?.toInt(),
             columns: (s['columns'] as num?)?.toInt(),
-            missingText: s['missing_text'] as String?,
+            missingText: s['missing_text'] == null
+                ? null
+                : i18n.s('${s['missing_text']}'),
             count: attached,
             photos: <HandoverDocumentPhoto>[
               for (final HandoverDocumentPhoto p in photos)
@@ -558,17 +723,26 @@ HandoverDocumentModel buildHandoverDocument(
               '${jsToFixed(loc.lat, 5)}, ${jsToFixed(loc.lng, 5)}';
           lines
             ..add(
-              '$coords${loc.accuracy != null ? ' (within ${loc.accuracy!.round()} m)' : ''}',
+              loc.accuracy != null
+                  ? i18n.t('within', <String, Object?>{
+                      'coords': coords,
+                      'm': loc.accuracy!.round(),
+                    })
+                  : coords,
             )
             ..add(
-              '${statusText['captured']}'
-              '${jsTruthy(row['location_captured_at']) ? ' at ${f.when(row['location_captured_at'])}' : ''}',
+              jsTruthy(row['location_captured_at'])
+                  ? i18n.t('captured_at', <String, Object?>{
+                      'status': i18n.s('${statusText['captured']}'),
+                      'at': f.when(row['location_captured_at']),
+                    })
+                  : i18n.s('${statusText['captured']}'),
             );
           link = handoverMapUrl(loc.lat, loc.lng);
           lines.add(link);
         } else {
           final Object? text = statusText[jsString(row['location_status'])];
-          lines.add(jsTruthy(text) ? '$text' : 'No location recorded');
+          lines.add(i18n.s(jsTruthy(text) ? '$text' : 'No location recorded'));
         }
         sections.add(
           HandoverDocumentSection(
@@ -587,9 +761,9 @@ HandoverDocumentModel buildHandoverDocument(
             key: key,
             type: type,
             title: title,
-            note: s['note'] as String?,
+            note: s['note'] == null ? null : i18n.s('${s['note']}'),
             lines: <String>[if (text.isNotEmpty) text],
-            emptyText: '${s['empty_text'] ?? 'No notes recorded.'}',
+            emptyText: i18n.s('${s['empty_text'] ?? 'No notes recorded.'}'),
           ),
         );
       case 'signatures':
@@ -598,8 +772,8 @@ HandoverDocumentModel buildHandoverDocument(
             key: key,
             type: type,
             title: title,
-            note: s['note'] as String?,
-            blocks: _signatureBlocks(f, row, s),
+            note: s['note'] == null ? null : i18n.s('${s['note']}'),
+            blocks: _signatureBlocks(f, row, s, i18n),
           ),
         );
     }
@@ -611,23 +785,27 @@ HandoverDocumentModel buildHandoverDocument(
       Map<String, Object?>.from(footer['qr']! as Map);
   final String id = jsString(row['id'] ?? '');
   return HandoverDocumentModel(
-    title: '${spec['title']}',
+    title: i18n.s('${spec['title']}'),
     documentNumber: number,
     headerLines: headerLines,
     statusWord: statusWord,
     statusTone: statusTone,
     sections: sections,
     lockedNote: jsTruthy(row['frozen_at'])
-        ? 'Signed record. Content locked at ${f.when(row['frozen_at'])}.'
+        ? i18n.t('locked', <String, Object?>{'at': f.when(row['frozen_at'])})
         : null,
     qrTarget: id.isEmpty ? null : '/handovers?view=${Uri.encodeComponent(id)}',
-    qrCaption: <String>[for (final Object? c in qr['caption']! as List) '$c'],
+    qrCaption: <String>[
+      for (final Object? c in qr['caption']! as List) i18n.s('$c'),
+    ],
     page: Map<String, Object?>.from(spec['page']! as Map),
     fileName: '${spec['file_name']}',
     checks: handoverCheckSections(
       row,
       now: now ?? parseSpecDate(generatedAt) ?? DateTime.now(),
+      i18n: i18n,
     ),
+    i18n: i18n,
   );
 }
 
@@ -635,6 +813,7 @@ List<HandoverSignatureBlock> _signatureBlocks(
   _HandoverFormatter f,
   Map<String, Object?> row,
   Map<String, Object?> section,
+  HandoverI18n i18n,
 ) {
   final bool legacy = section['legacy_block'] != null &&
       !jsTruthy(row['from_signature']) &&
@@ -656,19 +835,30 @@ List<HandoverSignatureBlock> _signatureBlocks(
             ? jsString(named)
             : (jsTruthy(fallback) ? jsString(fallback) : null);
         String sub = jsTruthy(at)
-            ? '${b['at_label'] ?? 'Signed'}: ${f.when(at)}'
-            : (jsTruthy(signature)
-                ? 'Signed'
-                : '${b['pending_text'] ?? 'Not signed'}');
+            ? i18n.t('label_value', <String, Object?>{
+                'label': i18n.s('${b['at_label'] ?? 'Signed'}'),
+                'value': f.when(at),
+              })
+            : i18n.s(
+                jsTruthy(signature)
+                    ? 'Signed'
+                    : '${b['pending_text'] ?? 'Not signed'}',
+              );
         // An on-behalf signature says so on the paper, not only in the data.
         if (jsTruthy(signature) &&
             b['behalf'] != null &&
             row['${b['behalf']}'] == true) {
-          sub =
-              '$sub, ${jsTruthy(b['behalf_text']) ? b['behalf_text'] : 'signed on behalf'}';
+          sub = i18n.t('behalf', <String, Object?>{
+            'sub': sub,
+            'behalf': i18n.s(
+              jsTruthy(b['behalf_text'])
+                  ? '${b['behalf_text']}'
+                  : 'signed on behalf',
+            ),
+          });
         }
         return HandoverSignatureBlock(
-          title: '${b['title']}',
+          title: i18n.s('${b['title']}'),
           signature: jsTruthy(signature) ? jsString(signature) : null,
           name: name,
           sub: sub,
@@ -678,10 +868,14 @@ List<HandoverSignatureBlock> _signatureBlocks(
 }
 
 final class _HandoverFormatter {
-  _HandoverFormatter(this.spec, this.utcOffset);
+  _HandoverFormatter(this.spec, this.utcOffset, {this.rtl = false});
 
   final Map<String, Object?> spec;
   final Duration? utcOffset;
+
+  /// A right-to-left paper prints dates as numbers only (`2026-11-29 12:30`)
+  /// so each value stays one left-to-right run.
+  final bool rtl;
 
   bool blank(Object? v) => v == null || (v is String && v.trim().isEmpty);
 
@@ -703,6 +897,10 @@ final class _HandoverFormatter {
     final DateTime? instant = jsTruthy(v) ? parseSpecDate(v) : null;
     if (instant == null) return 'N/A';
     final (DateTime d, _) = specWallClock(instant, utcOffset);
+    if (rtl) {
+      return '${d.year}-${twoDigits(d.month)}-${twoDigits(d.day)} '
+          '${twoDigits(d.hour)}:${twoDigits(d.minute)}';
+    }
     return '${d.day} ${_gbMonths[d.month - 1]} ${d.year}, '
         '${twoDigits(d.hour)}:${twoDigits(d.minute)}';
   }

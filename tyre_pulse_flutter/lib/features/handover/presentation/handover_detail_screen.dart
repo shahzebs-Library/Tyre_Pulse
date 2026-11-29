@@ -297,6 +297,8 @@ class _HandoverDetailScreenState extends ConsumerState<HandoverDetailScreen> {
       try {
         await shareHandoverAuthorizationPdf(
           record.row,
+          // The paper follows the app language (Arabic and Urdu right to left).
+          language: Localizations.localeOf(context).languageCode,
           photoCount: photos.length,
           damageRows: handoverPaperDamageRows(record.damages),
           photos: photos,

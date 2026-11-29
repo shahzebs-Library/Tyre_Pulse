@@ -165,10 +165,14 @@ Future<Uint8List> buildHandoverAuthorizationPdf(
   String? verifyOrigin,
   DateTime Function() clock = DateTime.now,
   Future<List<pw.Font>> Function()? fontLoader,
+  String language = 'en',
 }) async {
   final Map<String, Object?> spec =
       await loadDocumentSpec(DocumentSpecAssets.handoverAuthorization);
   final DateTime now = clock();
+  final List<pw.Font> fallback = await (fontLoader ?? _fallbackFonts)();
+  // An Arabic or Urdu paper needs the Arabic font; without it the paper
+  // prints in English rather than as unreadable boxes.
   final HandoverDocumentModel model = buildHandoverDocument(
     spec,
     row,
@@ -178,8 +182,9 @@ Future<Uint8List> buildHandoverAuthorizationPdf(
     damageRows: damageRows,
     photos: photos,
     now: now,
+    language: fallback.isEmpty ? 'en' : language,
   );
-  final Future<List<pw.Font>> fonts = (fontLoader ?? _fallbackFonts)();
+  final Future<List<pw.Font>> fonts = Future<List<pw.Font>>.value(fallback);
   final List<String> refs = <String>[
     for (final HandoverDocumentSection s in model.sections)
       for (final HandoverDocumentPhoto p in s.photos) p.ref,
@@ -204,6 +209,7 @@ Future<void> shareHandoverAuthorizationPdf(
   List<HandoverDocumentPhoto> photos = const <HandoverDocumentPhoto>[],
   ChargePhotoLoader? loadPhoto,
   String? verifyOrigin,
+  String language = 'en',
 }) async {
   final Uint8List bytes = await buildHandoverAuthorizationPdf(
     row,
@@ -212,6 +218,7 @@ Future<void> shareHandoverAuthorizationPdf(
     photos: photos,
     loadPhoto: loadPhoto,
     verifyOrigin: verifyOrigin,
+    language: language,
   );
   await Printing.sharePdf(
     bytes: bytes,

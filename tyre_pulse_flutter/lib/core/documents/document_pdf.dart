@@ -15,6 +15,7 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:tyre_pulse/core/documents/charge_document.dart';
+import 'package:tyre_pulse/core/documents/document_spec_support.dart';
 import 'package:tyre_pulse/core/documents/handover_document.dart';
 
 const PdfColor _ink = PdfColor.fromInt(0xFF111827);
@@ -110,7 +111,7 @@ pw.Text pdfUserText(
   final ({pw.TextDirection? direction, pw.TextStyle style}) run =
       pdfTextRun(text, style, arabicFont: arabicFont);
   return pw.Text(
-    text,
+    run.direction == pw.TextDirection.rtl ? pdfArabicSpaces(text) : text,
     textDirection: run.direction,
     style: run.style,
     maxLines: maxLines,
@@ -124,16 +125,30 @@ pw.Widget _gridTable(
   double fontSize = 8,
   Set<int> flagged = const <int>{},
   pw.Font? arabicFont,
+  bool rtl = false,
+  bool equalColumns = false,
+  int flagOffset = 0,
 }) {
   final pw.TextStyle body = pw.TextStyle(fontSize: fontSize, color: _ink);
+  // A right-to-left paper reads its columns from the right: reverse them.
+  if (rtl) {
+    rows = <List<String>>[
+      for (final List<String> r in rows) r.reversed.toList(),
+    ];
+    head = head?.reversed.toList();
+  }
+  final int labelColumn = rtl && rows.isNotEmpty ? rows.first.length - 1 : 0;
   return pw.Table(
     border: pw.TableBorder.all(color: _silver, width: 0.4),
     columnWidths: labelWidth > 0
         ? <int, pw.TableColumnWidth>{
-            0: pw.FixedColumnWidth(labelWidth),
-            1: const pw.FlexColumnWidth(),
+            labelColumn: pw.FixedColumnWidth(labelWidth),
+            1 - labelColumn.clamp(0, 1): const pw.FlexColumnWidth(),
           }
         : null,
+    defaultColumnWidth: equalColumns
+        ? const pw.FlexColumnWidth()
+        : const pw.IntrinsicColumnWidth(),
     children: <pw.TableRow>[
       if (head != null)
         pw.TableRow(
@@ -155,7 +170,7 @@ pw.Widget _gridTable(
         ),
       for (int r = 0; r < rows.length; r++)
         pw.TableRow(
-          decoration: flagged.contains(r)
+          decoration: flagged.contains(r + flagOffset)
               ? const pw.BoxDecoration(color: _flagFill)
               : null,
           children: <pw.Widget>[
@@ -164,9 +179,9 @@ pw.Widget _gridTable(
                 padding: const pw.EdgeInsets.all(4),
                 child: pdfUserText(
                   rows[r][i],
-                  labelWidth > 0 && i == 0
+                  labelWidth > 0 && i == labelColumn
                       ? body.copyWith(fontWeight: pw.FontWeight.bold)
-                      : (flagged.contains(r)
+                      : (flagged.contains(r + flagOffset)
                           ? body.copyWith(color: _flagInk)
                           : body),
                   arabicFont: arabicFont,
@@ -176,6 +191,50 @@ pw.Widget _gridTable(
         ),
     ],
   );
+}
+
+/// A headed table that never leaves its heading alone at the foot of a page:
+/// the heading and the first row move together (a block that cannot split),
+/// the remaining rows follow and may break across pages. Equal column widths
+/// keep the two parts aligned.
+List<pw.Widget> _headedTable(
+  List<List<String>> rows, {
+  required List<String> head,
+  double fontSize = 8,
+  Set<int> flagged = const <int>{},
+  pw.Font? arabicFont,
+  bool rtl = false,
+  pw.Widget? lead,
+}) {
+  final pw.Widget first = _gridTable(
+    rows.isEmpty ? rows : rows.sublist(0, 1),
+    head: head,
+    fontSize: fontSize,
+    flagged: flagged,
+    arabicFont: arabicFont,
+    rtl: rtl,
+    equalColumns: true,
+  );
+  return <pw.Widget>[
+    // Inseparable never splits across pages, so the lead (section title), the
+    // heading and the first row share a page.
+    pw.Inseparable(
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+        children: <pw.Widget>[if (lead != null) lead, first],
+      ),
+    ),
+    if (rows.length > 1)
+      _gridTable(
+        rows.sublist(1),
+        fontSize: fontSize,
+        flagged: flagged,
+        flagOffset: 1,
+        arabicFont: arabicFont,
+        rtl: rtl,
+        equalColumns: true,
+      ),
+  ];
 }
 
 pw.Widget _title(String text, {double size = 11}) => pw.Padding(
@@ -381,9 +440,21 @@ Future<Uint8List> renderHandoverPdf(
   Map<String, Uint8List> photoBytes = const <String, Uint8List>{},
 }) {
   final pw.Font? arabic = fontFallback.isEmpty ? null : fontFallback.first;
+  // An Arabic or Urdu paper is laid out right to left and set in the Arabic
+  // font (which also carries Latin letters and digits for codes and numbers).
+  final HandoverI18n tr = model.i18n;
+  final bool rtl = tr.rtl;
   final pw.Document doc = pw.Document(
     title: model.title,
-    theme: pw.ThemeData.withFont(fontFallback: fontFallback),
+    theme: rtl && arabic != null
+        ? pw.ThemeData.withFont(
+            base: arabic,
+            bold: arabic,
+            italic: arabic,
+            boldItalic: arabic,
+            fontFallback: fontFallback,
+          )
+        : pw.ThemeData.withFont(fontFallback: fontFallback),
   );
   final String? qr = verifyOrigin != null && model.qrTarget != null
       ? '$verifyOrigin${model.qrTarget}'
@@ -391,9 +462,17 @@ Future<Uint8List> renderHandoverPdf(
 
   pw.Widget sectionBar(String title) => pw.Container(
         margin: const pw.EdgeInsets.only(top: 12, bottom: 5),
-        padding: const pw.EdgeInsets.only(left: 6),
-        decoration: const pw.BoxDecoration(
-          border: pw.Border(left: pw.BorderSide(color: _accent, width: 2.5)),
+        padding: rtl
+            ? const pw.EdgeInsets.only(right: 6)
+            : const pw.EdgeInsets.only(left: 6),
+        decoration: pw.BoxDecoration(
+          border: rtl
+              ? const pw.Border(
+                  right: pw.BorderSide(color: _accent, width: 2.5),
+                )
+              : const pw.Border(
+                  left: pw.BorderSide(color: _accent, width: 2.5),
+                ),
         ),
         child: pw.Text(
           title,
@@ -443,9 +522,10 @@ Future<Uint8List> renderHandoverPdf(
                         pw.TextStyle(
                           fontSize: 8.2,
                           fontWeight: pw.FontWeight.bold,
-                          color: (f[0] == 'Fit to drive' && f[1] == 'No') ||
-                                  (f[0] == 'Receiver decision' &&
-                                      f[1] == 'Refused')
+                          color: (f[0] == tr.s('Fit to drive') &&
+                                      f[1] == tr.s('No')) ||
+                                  (f[0] == tr.s('Receiver decision') &&
+                                      f[1] == tr.s('Refused'))
                               ? _flagInk
                               : _ink,
                         ),
@@ -457,7 +537,7 @@ Future<Uint8List> renderHandoverPdf(
           ],
         );
     return <pw.Widget>[
-      sectionBar('Handover checks'),
+      sectionBar(tr.s('Handover checks')),
       card(
         pw.Row(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -468,26 +548,26 @@ Future<Uint8List> renderHandoverPdf(
           ],
         ),
       ),
-      for (final HandoverCheckTable t in c.tables) ...<pw.Widget>[
-        pw.Padding(
-          padding: const pw.EdgeInsets.only(top: 8, bottom: 3),
-          child: pw.Text(
-            t.title,
-            style: const pw.TextStyle(
-              fontSize: 8.6,
-              fontWeight: pw.FontWeight.bold,
-              color: _ink,
-            ),
-          ),
-        ),
-        _gridTable(
+      for (final HandoverCheckTable t in c.tables)
+        ..._headedTable(
           t.body,
           head: t.head,
           fontSize: 7.6,
           flagged: t.flagged,
           arabicFont: arabic,
+          rtl: rtl,
+          lead: pw.Padding(
+            padding: const pw.EdgeInsets.only(top: 8, bottom: 3),
+            child: pw.Text(
+              t.title,
+              style: const pw.TextStyle(
+                fontSize: 8.6,
+                fontWeight: pw.FontWeight.bold,
+                color: _ink,
+              ),
+            ),
+          ),
         ),
-      ],
     ];
   }
 
@@ -496,7 +576,14 @@ Future<Uint8List> renderHandoverPdf(
       case 'fields':
         return <pw.Widget>[
           sectionBar(s.title),
-          card(_gridTable(s.rows, labelWidth: 110, arabicFont: arabic)),
+          card(
+            _gridTable(
+              s.rows,
+              labelWidth: 110,
+              arabicFont: arabic,
+              rtl: rtl,
+            ),
+          ),
         ];
       case 'tiles':
         return <pw.Widget>[
@@ -529,16 +616,23 @@ Future<Uint8List> renderHandoverPdf(
           ),
         ];
       case 'damage_views':
+        final String marked =
+            tr.t('marked', <String, Object?>{'n': s.rows.length});
+        final String title = rtl
+            ? '${s.title}: $marked'
+            : '${s.title}  (${s.rows.length} marked)';
         return <pw.Widget>[
-          sectionBar('${s.title}  (${s.rows.length} marked)'),
-          if (s.rows.isEmpty)
-            pw.Text(s.emptyText ?? '', style: const pw.TextStyle(fontSize: 9))
-          else
-            _gridTable(
+          if (s.rows.isEmpty) ...<pw.Widget>[
+            sectionBar(title),
+            pw.Text(s.emptyText ?? '', style: const pw.TextStyle(fontSize: 9)),
+          ] else
+            ..._headedTable(
               s.rows,
               head: s.tableHead,
               fontSize: 8,
               arabicFont: arabic,
+              rtl: rtl,
+              lead: sectionBar(title),
             ),
         ];
       case 'photos':
@@ -552,7 +646,7 @@ Future<Uint8List> renderHandoverPdf(
           final Uint8List? bytes = photoBytes[p.ref];
           pw.Widget image = pw.Center(
             child: pw.Text(
-              s.missingText ?? 'Could not load',
+              s.missingText ?? tr.s('Could not load'),
               style: const pw.TextStyle(fontSize: 7, color: _ghost),
             ),
           );
@@ -595,10 +689,15 @@ Future<Uint8List> renderHandoverPdf(
         }
 
         return <pw.Widget>[
-          sectionBar('${s.title} (${s.count})'),
+          sectionBar(
+            tr.t('photos_count', <String, Object?>{
+              'title': s.title,
+              'n': s.count,
+            }),
+          ),
           if (s.photos.isEmpty)
             pw.Text(
-              '${s.count} attached. Open the handover in the app to view them.',
+              tr.t('photos_in_app', <String, Object?>{'n': s.count}),
               style: const pw.TextStyle(fontSize: 8, color: _ghost),
             )
           else
@@ -613,7 +712,9 @@ Future<Uint8List> renderHandoverPdf(
             pw.Padding(
               padding: const pw.EdgeInsets.only(top: 3),
               child: pw.Text(
-                '${s.count - s.photos.length} more in the app.',
+                tr.t('photos_more', <String, Object?>{
+                  'n': s.count - s.photos.length,
+                }),
                 style: const pw.TextStyle(fontSize: 7, color: _ghost),
               ),
             ),
@@ -654,7 +755,7 @@ Future<Uint8List> renderHandoverPdf(
           card(
             s.lines.isEmpty
                 ? pw.Text(
-                    s.emptyText ?? 'No notes recorded.',
+                    s.emptyText ?? tr.s('No notes recorded.'),
                     style: const pw.TextStyle(fontSize: 7.5, color: _ghost),
                   )
                 : pdfUserText(
@@ -712,7 +813,7 @@ Future<Uint8List> renderHandoverPdf(
                               ),
                         ),
                         pdfUserText(
-                          s.blocks[i].name ?? 'Not recorded',
+                          s.blocks[i].name ?? tr.s('Not recorded'),
                           const pw.TextStyle(
                             fontSize: 8,
                             fontWeight: pw.FontWeight.bold,
@@ -738,6 +839,7 @@ Future<Uint8List> renderHandoverPdf(
   doc.addPage(
     pw.MultiPage(
       pageFormat: _format(model.page),
+      textDirection: rtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
       header: (pw.Context context) => pw.Container(
         padding: const pw.EdgeInsets.only(bottom: 4),
         margin: const pw.EdgeInsets.only(bottom: 6),
@@ -817,7 +919,10 @@ Future<Uint8List> renderHandoverPdf(
             ),
           ),
           pw.Text(
-            'Page ${context.pageNumber} of ${context.pagesCount}',
+            tr.t('page', <String, Object?>{
+              'n': context.pageNumber,
+              'total': context.pagesCount,
+            }),
             style: const pw.TextStyle(fontSize: 6.8, color: _ghost),
           ),
           if (qr != null) ...<pw.Widget>[

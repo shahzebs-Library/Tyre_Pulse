@@ -30,7 +30,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { exportDailyOpsBriefingPdf, exportToExcel, exportToPdf, reportFileName } from '../lib/exportUtils'
 import Modal from '../components/ui/Modal'
 import {
-  Card, Kpi, Tabs, Donut, KitTable, VehicleThumb, ViewAll, fmtInt, fmtPct,
+  Card, Kpi, Tabs, Donut, KitTable, VehicleThumb, ViewAll, fmtInt, fmtPct, isTextState,
 } from '../components/commandCenter/kit'
 import {
   toIsoDay as fmtDate, addDays, weekRange, prevWeek, inDayRange, onDay, tyreSpend, weekDelta,
@@ -107,7 +107,7 @@ function WeekTile({ curr, prev, label, prefix = '' }) {
   return (
     <div className="do-week-tile">
       <span>{label}</span>
-      <b>{curr == null ? 'N/A' : `${prefix}${Number(curr).toLocaleString()}`}</b>
+      <b className={curr == null ? 'is-text' : undefined}>{curr == null ? 'N/A' : `${prefix}${Number(curr).toLocaleString()}`}</b>
       <small>{note}</small>
     </div>
   )
@@ -680,7 +680,7 @@ export default function DailyOps() {
               <h3>{t('dailyops.live.ops.turnaround')}</h3>
               {loadingFirst ? <div className="cc-skel" style={{ height: 60 }} /> : (
                 <>
-                  <div className="do-big"><Timer size={18} aria-hidden="true" /><b>{wkFail ? 'N/A' : fmtHours(tat.hours)}</b></div>
+                  {(() => { const v = wkFail ? 'N/A' : fmtHours(tat.hours); return <div className="do-big"><Timer size={18} aria-hidden="true" /><b className={isTextState(v) ? 'is-text' : undefined}>{v}</b></div> })()}
                   <p className="do-foot">{wkFail ? t('dailyops.live.ops.woFailed') : tat.n ? `${tat.n === 1 ? t('dailyops.live.ops.tatOne', { count: tat.n }) : t('dailyops.live.ops.tatMany', { count: tat.n })}${tat.trend != null ? t('dailyops.live.ops.tatTrend', { trend: `${tat.trend > 0 ? '+' : ''}${tat.trend}` }) : ''}` : t('dailyops.live.ops.tatNone')}</p>
                 </>
               )}
@@ -689,7 +689,7 @@ export default function DailyOps() {
               <h3>{t('dailyops.live.ops.fleetActivity')}</h3>
               {loadingFirst ? <div className="cc-skel" style={{ height: 60 }} /> : (
                 <>
-                  <div className="do-big"><Gauge size={18} aria-hidden="true" /><b>{fmtPct(share.pct)}</b></div>
+                  {(() => { const v = fmtPct(share.pct); return <div className="do-big"><Gauge size={18} aria-hidden="true" /><b className={isTextState(v) ? 'is-text' : undefined}>{v}</b></div> })()}
                   <p className="do-foot">{share.pct == null ? t('dailyops.live.ops.shareNone') : t('dailyops.live.ops.shareNote', { known: fmtInt(share.known) })}</p>
                 </>
               )}

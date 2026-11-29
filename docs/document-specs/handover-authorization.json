@@ -79,7 +79,7 @@
       "type": "photos",
       "title": "Handover photos",
       "max": 12,
-      "columns": 4,
+      "columns": 3,
       "order": "photos array, then photo_url, then per-mark close-ups",
       "missing_text": "Could not load"
     },
@@ -104,10 +104,29 @@
       "empty_text": "No notes recorded."
     },
     {
+      "key": "consent",
+      "type": "consent",
+      "title": "Driver consent",
+      "text": "I confirm that the condition of this vehicle is as recorded in this document. I accept responsibility for any damage, traffic fines or penalties incurred while the vehicle is in my custody, until I hand it over again.",
+      "block": {
+        "title": "Receiving driver",
+        "signature": "to_signature",
+        "name": "to_signed_name",
+        "name_fallback": "to_driver",
+        "at": "to_signed_at",
+        "pending_text": "Not signed"
+      },
+      "legacy_block": {
+        "title": "Receiving driver",
+        "signature": "signature_url",
+        "name_fallback": "to_driver"
+      }
+    },
+    {
       "key": "driver_signatures",
       "type": "signatures",
       "title": "Driver Signatures",
-      "note": "Times are server times recorded by sign_handover. Signed by = the account that collected the signature.",
+      "note": "Signature times are recorded by the system when each person signs.",
       "blocks": [
         {
           "title": "Handing over",
@@ -238,7 +257,7 @@
         "Notes": "ملاحظات",
         "No notes recorded.": "لا توجد ملاحظات مسجلة.",
         "Driver Signatures": "توقيعات السائقين",
-        "Times are server times recorded by sign_handover. Signed by = the account that collected the signature.": "الأوقات هي أوقات الخادم المسجلة عند التوقيع. الموقِّع هو الحساب الذي جمع التوقيع.",
+        "Signature times are recorded by the system when each person signs.": "يسجل النظام وقت التوقيع عند توقيع كل شخص",
         "Driver": "السائق",
         "Signed": "موقَّع",
         "Not signed": "غير موقَّع",
@@ -348,7 +367,14 @@
         "Insurance": "التأمين",
         "Operating card": "بطاقة التشغيل",
         "Driver card": "بطاقة السائق",
-        "No": "لا"
+        "No": "لا",
+        "Driver consent": "إقرار السائق",
+        "I confirm that the condition of this vehicle is as recorded in this document. I accept responsibility for any damage, traffic fines or penalties incurred while the vehicle is in my custody, until I hand it over again.": "أقر بأن حالة هذه المركبة مطابقة لما هو مسجل في هذا المستند، وأتحمل المسؤولية عن أي أضرار أو مخالفات مرورية أو غرامات تقع أثناء وجود المركبة في عهدتي، إلى أن أسلّمها مرة أخرى",
+        "Receiving driver": "السائق المستلم",
+        "Signature": "التوقيع",
+        "Name": "الاسم",
+        "Date": "التاريخ",
+        "Time not recorded": "الوقت غير مسجل"
       },
       "ur": {
         "Vehicle Handover Authorization": "گاڑی کی حوالگی کی اجازت",
@@ -399,7 +425,7 @@
         "Notes": "نوٹس",
         "No notes recorded.": "کوئی نوٹ ریکارڈ نہیں۔",
         "Driver Signatures": "ڈرائیوروں کے دستخط",
-        "Times are server times recorded by sign_handover. Signed by = the account that collected the signature.": "اوقات سرور کے ہیں جو دستخط کے وقت ریکارڈ ہوئے۔ دستخط کنندہ وہ اکاؤنٹ ہے جس نے دستخط لیے۔",
+        "Signature times are recorded by the system when each person signs.": "ہر شخص کے دستخط کرتے وقت نظام دستخط کا وقت ریکارڈ کرتا ہے",
         "Driver": "ڈرائیور",
         "Signed": "دستخط شدہ",
         "Not signed": "دستخط نہیں ہوئے",
@@ -509,7 +535,14 @@
         "Insurance": "انشورنس",
         "Operating card": "آپریٹنگ کارڈ",
         "Driver card": "ڈرائیور کارڈ",
-        "No": "نہیں"
+        "No": "نہیں",
+        "Driver consent": "ڈرائیور کا اقرار",
+        "I confirm that the condition of this vehicle is as recorded in this document. I accept responsibility for any damage, traffic fines or penalties incurred while the vehicle is in my custody, until I hand it over again.": "میں تصدیق کرتا ہوں کہ اس گاڑی کی حالت وہی ہے جو اس دستاویز میں درج ہے۔ گاڑی میرے قبضے میں رہنے کے دوران، دوبارہ حوالے کرنے تک، کسی بھی نقصان، ٹریفک جرمانے یا سزا کی ذمہ داری میں قبول کرتا ہوں۔",
+        "Receiving driver": "وصول کرنے والا ڈرائیور",
+        "Signature": "دستخط",
+        "Name": "نام",
+        "Date": "تاریخ",
+        "Time not recorded": "وقت ریکارڈ نہیں"
       }
     },
     "templates": {
@@ -530,7 +563,10 @@
         "hours": "{n} h",
         "photos_more": "{n} more in the app.",
         "photos_in_app": "{n} attached. Open the handover in the app to view them.",
-        "footer": "{title}  |  {company}"
+        "footer": "{title}  |  {company}",
+        "photo_n": "Photo {n}",
+        "damage_photo": "Damage mark {n}, {side}",
+        "defect_photo": "Defect: {item}"
       },
       "ar": {
         "label_value": "{label}: {value}",
@@ -549,7 +585,10 @@
         "hours": "{n} ساعة",
         "photos_more": "{n} أخرى في التطبيق.",
         "photos_in_app": "{n} مرفقة. افتح التسليم في التطبيق لعرضها.",
-        "footer": "{title}  |  {company}"
+        "footer": "{title}  |  {company}",
+        "photo_n": "صورة {n}",
+        "damage_photo": "ضرر رقم {n}، {side}",
+        "defect_photo": "عيب: {item}"
       },
       "ur": {
         "label_value": "{label}: {value}",
@@ -568,7 +607,10 @@
         "hours": "{n} گھنٹے",
         "photos_more": "ایپ میں مزید {n}۔",
         "photos_in_app": "{n} منسلک ہیں۔ دیکھنے کے لیے ایپ میں حوالگی کھولیں۔",
-        "footer": "{title}  |  {company}"
+        "footer": "{title}  |  {company}",
+        "photo_n": "تصویر {n}",
+        "damage_photo": "نقصان نمبر {n}، {side}",
+        "defect_photo": "خرابی: {item}"
       }
     }
   }

@@ -639,8 +639,10 @@ Future<Uint8List> renderHandoverPdf(
         if (s.count == 0) return const <pw.Widget>[];
         final int columns = (s.columns ?? 4).clamp(1, 6);
         const double gap = 6;
+        // Half a point spare so rounding never pushes the last cell of a
+        // row onto the next line.
         final double cell =
-            (_format(model.page).availableWidth - gap * (columns - 1)) /
+            (_format(model.page).availableWidth - gap * (columns - 1) - 0.5) /
                 columns;
         pw.Widget tile(HandoverDocumentPhoto p) {
           final Uint8List? bytes = photoBytes[p.ref];
@@ -679,10 +681,19 @@ Future<Uint8List> renderHandoverPdf(
                 pw.SizedBox(height: 2),
                 pdfUserText(
                   p.caption,
-                  const pw.TextStyle(fontSize: 6.8, color: _ink),
+                  const pw.TextStyle(
+                    fontSize: 7.4,
+                    color: _ink,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
                   arabicFont: arabic,
                   maxLines: 2,
                 ),
+                if (p.time != null)
+                  pw.Text(
+                    p.time!,
+                    style: const pw.TextStyle(fontSize: 6.8, color: _ghost),
+                  ),
               ],
             ),
           );
@@ -765,45 +776,162 @@ Future<Uint8List> renderHandoverPdf(
                   ),
           ),
         ];
-      case 'signatures':
+      case 'consent':
+        // The receiving driver's consent, signed with their own signature,
+        // name and date (the same data as their signature block).
+        if (s.blocks.isEmpty) return const <pw.Widget>[];
+        final HandoverSignatureBlock c = s.blocks.first;
+        pw.Widget labelled(String label, pw.Widget value) => pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: <pw.Widget>[
+                pw.Text(
+                  tr.s(label),
+                  style: const pw.TextStyle(
+                    fontSize: 6.8,
+                    color: _ghost,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+                pw.SizedBox(height: 1.5),
+                value,
+              ],
+            );
         return <pw.Widget>[
-          sectionBar(s.title),
-          if (s.note != null)
-            pw.Text(
-              s.note!,
-              style: const pw.TextStyle(
-                fontSize: 6.8,
-                color: _ghost,
-                fontStyle: pw.FontStyle.italic,
-              ),
-            ),
-          pw.SizedBox(height: 4),
-          pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: <pw.Widget>[
-              for (int i = 0; i < s.blocks.length; i++) ...<pw.Widget>[
-                if (i > 0) pw.SizedBox(width: 8),
-                pw.Expanded(
-                  child: card(
-                    pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.start,
-                      children: <pw.Widget>[
-                        pw.Text(
-                          s.blocks[i].title,
-                          style: const pw.TextStyle(
-                            fontSize: 8,
-                            fontWeight: pw.FontWeight.bold,
+          pw.Inseparable(
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+              children: <pw.Widget>[
+                sectionBar(s.title),
+                card(
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: <pw.Widget>[
+                      pdfUserText(
+                        s.note ?? '',
+                        const pw.TextStyle(fontSize: 8.4, lineSpacing: 2),
+                        arabicFont: arabic,
+                        maxLines: 6,
+                      ),
+                      pw.SizedBox(height: 6),
+                      pw.Row(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: <pw.Widget>[
+                          pw.Expanded(
+                            child: labelled(
+                              'Signature',
+                              pw.Container(
+                                height: 40,
+                                color: PdfColors.white,
+                                alignment: pw.Alignment.center,
+                                child: signatureImageWidget(
+                                      c.signature,
+                                      height: 36,
+                                    ) ??
+                                    pw.Text(
+                                      c.sub,
+                                      style: const pw.TextStyle(
+                                        fontSize: 7,
+                                        color: _ghost,
+                                      ),
+                                    ),
+                              ),
+                            ),
                           ),
-                        ),
-                        pw.Container(
-                          height: 38,
-                          margin: const pw.EdgeInsets.symmetric(vertical: 3),
-                          color: PdfColors.white,
-                          alignment: pw.Alignment.center,
-                          child: signatureImageWidget(
-                                s.blocks[i].signature,
-                                height: 34,
-                              ) ??
+                          pw.SizedBox(width: 12),
+                          pw.Expanded(
+                            child: pw.Column(
+                              crossAxisAlignment: pw.CrossAxisAlignment.start,
+                              children: <pw.Widget>[
+                                labelled(
+                                  'Name',
+                                  pdfUserText(
+                                    c.name ?? tr.s('Not recorded'),
+                                    const pw.TextStyle(fontSize: 8.4),
+                                    arabicFont: arabic,
+                                  ),
+                                ),
+                                pw.SizedBox(height: 5),
+                                labelled(
+                                  'Date',
+                                  pw.Text(
+                                    c.sub,
+                                    style: const pw.TextStyle(fontSize: 8.4),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ];
+      case 'signatures':
+        // The heading never sits alone at a page foot: it moves with the
+        // signature cards.
+        return <pw.Widget>[
+          pw.Inseparable(
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+              children: <pw.Widget>[
+                sectionBar(s.title),
+                if (s.note != null)
+                  pw.Text(
+                    s.note!,
+                    style: const pw.TextStyle(
+                      fontSize: 6.8,
+                      color: _ghost,
+                      fontStyle: pw.FontStyle.italic,
+                    ),
+                  ),
+                pw.SizedBox(height: 4),
+                pw.Row(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: <pw.Widget>[
+                    for (int i = 0; i < s.blocks.length; i++) ...<pw.Widget>[
+                      if (i > 0) pw.SizedBox(width: 8),
+                      pw.Expanded(
+                        child: card(
+                          pw.Column(
+                            crossAxisAlignment: pw.CrossAxisAlignment.start,
+                            children: <pw.Widget>[
+                              pw.Text(
+                                s.blocks[i].title,
+                                style: const pw.TextStyle(
+                                  fontSize: 8,
+                                  fontWeight: pw.FontWeight.bold,
+                                ),
+                              ),
+                              pw.Container(
+                                height: 38,
+                                margin:
+                                    const pw.EdgeInsets.symmetric(vertical: 3),
+                                color: PdfColors.white,
+                                alignment: pw.Alignment.center,
+                                child: signatureImageWidget(
+                                      s.blocks[i].signature,
+                                      height: 34,
+                                    ) ??
+                                    pw.Text(
+                                      s.blocks[i].sub,
+                                      style: const pw.TextStyle(
+                                        fontSize: 7,
+                                        color: _ghost,
+                                      ),
+                                    ),
+                              ),
+                              pdfUserText(
+                                s.blocks[i].name ?? tr.s('Not recorded'),
+                                const pw.TextStyle(
+                                  fontSize: 8,
+                                  fontWeight: pw.FontWeight.bold,
+                                ),
+                                arabicFont: arabic,
+                              ),
                               pw.Text(
                                 s.blocks[i].sub,
                                 style: const pw.TextStyle(
@@ -811,25 +939,15 @@ Future<Uint8List> renderHandoverPdf(
                                   color: _ghost,
                                 ),
                               ),
-                        ),
-                        pdfUserText(
-                          s.blocks[i].name ?? tr.s('Not recorded'),
-                          const pw.TextStyle(
-                            fontSize: 8,
-                            fontWeight: pw.FontWeight.bold,
+                            ],
                           ),
-                          arabicFont: arabic,
                         ),
-                        pw.Text(
-                          s.blocks[i].sub,
-                          style: const pw.TextStyle(fontSize: 7, color: _ghost),
-                        ),
-                      ],
-                    ),
-                  ),
+                      ),
+                    ],
+                  ],
                 ),
               ],
-            ],
+            ),
           ),
         ];
     }

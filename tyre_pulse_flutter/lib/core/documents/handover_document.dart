@@ -18,6 +18,9 @@ const Map<String, String> _enTemplates = <String, String>{
   'marked': '{n} marked',
   'photos_count': '{title} ({n})',
   'photos_of': '{title} ({shown} of {total})',
+  'photo_n': 'Photo {n}',
+  'damage_photo': 'Damage mark {n}, {side}',
+  'defect_photo': 'Defect: {item}',
   'page': 'Page {n} of {total}',
   'locked': 'Signed record. Content locked at {at}.',
   'within': '{coords} (within {m} m)',
@@ -140,10 +143,40 @@ const List<String> _gbMonths = <String>[
 ];
 
 /// One photo the paper embeds: its storage reference and its caption.
+///
+/// [template] and [vars] let the paper print the caption in its own language
+/// (`photo_n`, `damage_photo`, `defect_photo` in the spec); [caption] is the
+/// English wording. [time] is filled in by the paper from the file name.
 final class HandoverDocumentPhoto {
-  const HandoverDocumentPhoto({required this.ref, required this.caption});
+  const HandoverDocumentPhoto({
+    required this.ref,
+    required this.caption,
+    this.template,
+    this.vars = const <String, String>{},
+    this.time,
+  });
   final String ref;
   final String caption;
+  final String? template;
+  final Map<String, String> vars;
+  final String? time;
+}
+
+/// When a stored photo was taken, read from its file name: the phone writes
+/// `<slot>_<epoch ms>.jpg`, the web `<epoch ms>_<i>_<rand>.jpg`. Null when the
+/// name carries no plausible timestamp (a pasted link): never invented.
+DateTime? handoverPhotoTakenAt(String ref) {
+  final List<String> parts =
+      ref.split(RegExp(r'[/?#]')).where((String s) => s.isNotEmpty).toList();
+  if (parts.isEmpty) return null;
+  final RegExpMatch? m =
+      RegExp(r'(?:^|\D)(\d{13})(?:\D|$)').firstMatch(parts.last);
+  if (m == null) return null;
+  final DateTime d = DateTime.fromMillisecondsSinceEpoch(
+    int.parse(m.group(1)!),
+    isUtc: true,
+  );
+  return d.year >= 2020 && d.year <= 2100 ? d : null;
 }
 
 /// One table in the handover checks (walk-around, equipment, documents,
@@ -708,7 +741,24 @@ HandoverDocumentModel buildHandoverDocument(
             count: attached,
             photos: <HandoverDocumentPhoto>[
               for (final HandoverDocumentPhoto p in photos)
-                if (p.ref.trim().isNotEmpty) p,
+                if (p.ref.trim().isNotEmpty)
+                  HandoverDocumentPhoto(
+                    ref: p.ref,
+                    caption: p.template == null
+                        ? i18n.s(p.caption)
+                        : i18n.t(p.template!, <String, Object?>{
+                            for (final MapEntry<String, String> e
+                                in p.vars.entries)
+                              e.key:
+                                  e.key == 'n' ? e.value : i18n.cell(e.value),
+                          }),
+                    time: () {
+                      final DateTime? at = handoverPhotoTakenAt(p.ref);
+                      return at == null
+                          ? i18n.s('Time not recorded')
+                          : f.numeric(at);
+                    }(),
+                  ),
             ].take((s['max'] as num?)?.toInt() ?? 12).toList(),
           ),
         );
@@ -764,6 +814,37 @@ HandoverDocumentModel buildHandoverDocument(
             note: s['note'] == null ? null : i18n.s('${s['note']}'),
             lines: <String>[if (text.isNotEmpty) text],
             emptyText: i18n.s('${s['empty_text'] ?? 'No notes recorded.'}'),
+          ),
+        );
+      case 'consent':
+        final Map<String, Object?> block =
+            Map<String, Object?>.from(s['block']! as Map);
+        final HandoverSignatureBlock signer = _signatureBlocks(
+          f,
+          row,
+          <String, Object?>{
+            'blocks': <Object?>[block],
+            'legacy_block': s['legacy_block'],
+          },
+          i18n,
+        ).first;
+        final Object? at = block['at'] == null ? null : row['${block['at']}'];
+        sections.add(
+          HandoverDocumentSection(
+            key: key,
+            type: type,
+            title: title,
+            note: i18n.s('${s['text']}'),
+            blocks: <HandoverSignatureBlock>[
+              HandoverSignatureBlock(
+                title: signer.title,
+                signature: signer.signature,
+                name: signer.name,
+                sub: jsTruthy(at)
+                    ? f.when(at)
+                    : i18n.s('${block['pending_text'] ?? 'Not signed'}'),
+              ),
+            ],
           ),
         );
       case 'signatures':
@@ -902,6 +983,13 @@ final class _HandoverFormatter {
           '${twoDigits(d.hour)}:${twoDigits(d.minute)}';
     }
     return '${d.day} ${_gbMonths[d.month - 1]} ${d.year}, '
+        '${twoDigits(d.hour)}:${twoDigits(d.minute)}';
+  }
+
+  /// `YYYY-MM-DD HH:mm` on the paper's clock, in any language (photo times).
+  String numeric(DateTime instant) {
+    final (DateTime d, _) = specWallClock(instant, utcOffset);
+    return '${d.year}-${twoDigits(d.month)}-${twoDigits(d.day)} '
         '${twoDigits(d.hour)}:${twoDigits(d.minute)}';
   }
 

@@ -182,7 +182,7 @@ void main() {
     expect(
         photos.map((HandoverDocumentPhoto p) => p.caption).toList(), <String>[
       'Photo 1',
-      'Damage mark 1',
+      'Damage mark 1, Left',
       'Defect: Mirrors',
     ]);
   });

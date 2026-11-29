@@ -1290,6 +1290,7 @@
           "photos",
           "location",
           "notes",
+          "consent",
           "driver_signatures",
           "approval"
         ]
@@ -1425,6 +1426,7 @@
           "photos",
           "location",
           "notes",
+          "consent",
           "driver_signatures",
           "approval"
         ]

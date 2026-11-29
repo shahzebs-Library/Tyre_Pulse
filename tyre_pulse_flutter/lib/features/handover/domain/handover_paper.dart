@@ -61,17 +61,37 @@ List<HandoverDocumentPhoto> handoverPaperPhotos({
 }) {
   final List<HandoverDocumentPhoto> out = <HandoverDocumentPhoto>[];
   final Set<String> seen = <String>{};
-  void add(Object? ref, String caption) {
+  void add(
+    Object? ref,
+    String caption,
+    String template,
+    Map<String, String> vars,
+  ) {
     final String s = ref is String ? ref.trim() : '';
     if (s.isEmpty || !seen.add(s)) return;
-    out.add(HandoverDocumentPhoto(ref: s, caption: caption));
+    out.add(
+      HandoverDocumentPhoto(
+        ref: s,
+        caption: caption,
+        template: template,
+        vars: vars,
+      ),
+    );
   }
 
+  // Handover photos come first, so their number is their place on the paper.
   for (int i = 0; i < photos.length; i++) {
-    add(photos[i], 'Photo ${i + 1}');
+    final String n = '${out.length + 1}';
+    add(photos[i], 'Photo $n', 'photo_n', <String, String>{'n': n});
   }
   for (int i = 0; i < marks.length; i++) {
-    add(marks[i].photoUrl, 'Damage mark ${i + 1}');
+    final String side = _viewName(marks[i].view);
+    add(
+      marks[i].photoUrl,
+      'Damage mark ${i + 1}, $side',
+      'damage_photo',
+      <String, String>{'n': '${i + 1}', 'side': side},
+    );
   }
   String name(Map<String, Object?> e) {
     final Object? item = e['item'] ?? e['key'];
@@ -79,10 +99,22 @@ List<HandoverDocumentPhoto> handoverPaperPhotos({
   }
 
   for (final Map<String, Object?> c in checklist) {
-    if (c['result'] == 'defect') add(c['photo'], 'Defect: ${name(c)}');
+    if (c['result'] == 'defect') {
+      add(
+        c['photo'],
+        'Defect: ${name(c)}',
+        'defect_photo',
+        <String, String>{'item': name(c)},
+      );
+    }
   }
   for (final Map<String, Object?> d in defects) {
-    add(d['photo'], 'Defect: ${name(d)}');
+    add(
+      d['photo'],
+      'Defect: ${name(d)}',
+      'defect_photo',
+      <String, String>{'item': name(d)},
+    );
   }
   return out;
 }

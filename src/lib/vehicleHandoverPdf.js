@@ -270,18 +270,56 @@ async function signatureImage(svg, w = 600, h = 200) {
   return canvas.toDataURL('image/png')
 }
 
-/** Collect the stored photo refs: handover photos first, then marker close-ups. */
-function photoRefsFor(row, marks) {
-  const refs = []
+/**
+ * When a stored photo was taken, read from its storage file name: the phone
+ * writes `<slot>_<epoch ms>.jpg`, the web `<epoch ms>_<i>_<rand>.jpg`. Null when
+ * the name carries no plausible timestamp (a pasted link): never invented.
+ */
+export function photoTakenAt(ref) {
+  const name = String(ref || '').split(/[/?#]/).filter(Boolean).pop() || ''
+  const m = /(?:^|\D)(\d{13})(?:\D|$)/.exec(name)
+  if (!m) return null
+  const d = new Date(Number(m[1]))
+  const year = d.getFullYear()
+  return year >= 2020 && year <= 2100 ? d : null
+}
+
+/** Numeric date and time for a photo caption (one left-to-right run in any language). */
+function fmtPhotoTime(d) {
+  const z = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`
+}
+
+/**
+ * The photos the paper embeds, in print order and without repeats, each with
+ * its caption: handover photos ("Photo 1"), the pasted photo, each damage
+ * mark's close-up ("Damage mark 2, Left") and each defect photo
+ * ("Defect: Mirrors"), plus the time it was taken when the file name says so.
+ */
+export function handoverPhotoItems(row = {}, marks = [], L = EN) {
+  const out = []
   const seen = new Set()
-  const add = (v) => {
+  const add = (v, label) => {
     const s = typeof v === 'string' ? v.trim() : ''
-    if (s && !seen.has(s)) { seen.add(s); refs.push(s) }
+    if (!s || seen.has(s)) return
+    seen.add(s)
+    const at = photoTakenAt(s)
+    out.push({ ref: s, label, time: at ? fmtPhotoTime(at) : L.s('Time not recorded') })
   }
-  if (Array.isArray(row.photos)) for (const r of row.photos) add(r)
-  if (row.photo_url) add(row.photo_url)
-  for (const m of Array.isArray(marks) ? marks : []) if (m.photo_url) add(m.photo_url)
-  return refs
+  // Handover photos come first, so their number is their place on the paper.
+  if (Array.isArray(row.photos)) for (const r of row.photos) add(r, L.t('photo_n', { n: out.length + 1 }))
+  if (row.photo_url) add(row.photo_url, L.t('photo_n', { n: out.length + 1 }))
+  for (const m of Array.isArray(marks) ? marks : []) {
+    if (m.photo_url) add(m.photo_url, L.t('damage_photo', { n: m.number, side: L.s(viewName(m.view)) }))
+  }
+  const item = (e) => L.cell(String(e?.item || e?.key || 'Item'))
+  for (const c of Array.isArray(row.checklist) ? row.checklist : []) {
+    if (c && c.result === 'defect' && c.photo) add(c.photo, L.t('defect_photo', { item: item(c) }))
+  }
+  for (const d of Array.isArray(row.defects) ? row.defects : []) {
+    if (d && d.photo) add(d.photo, L.t('defect_photo', { item: item(d) }))
+  }
+  return out
 }
 
 /**
@@ -320,7 +358,8 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
 
   const { marks: rawMarks, stem } = marksFromDamages(row.damages)
   const marks = numberMarks(rawMarks)
-  const refs = photoRefsFor(row, marks)
+  const photoItems = handoverPhotoItems(row, marks, L)
+  const refs = photoItems.map((p) => p.ref)
   const ctx = {
     document_no: documentNumber(row),
     generated_at: new Date().toISOString(),
@@ -481,23 +520,26 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
   const drawPhotos = async (section) => {
     if (!refs.length) return
     const urlMap = await resolveStorageUrlMap(refs)
-    const toRender = refs.slice(0, section.max)
+    const toRender = photoItems.slice(0, section.max)
     const omitted = Math.max(0, refs.length - section.max)
     y = ensure(y, 50)
     const photoTitle = omitted
       ? L.t('photos_of', { title: L.s(section.title), shown: toRender.length, total: refs.length })
       : L.t('photos_count', { title: L.s(section.title), n: refs.length })
     y = _section(doc, photoTitle, y, mx, accent) + 1
+    // One image per cell, its label and the time it was taken underneath.
     const cols = section.columns, gap = 3.5
     const boxW = (W - gap * (cols - 1)) / cols
-    const imgH = boxW
+    const imgH = boxW * 0.75
+    const capH = 8.5
     let col = 0, rowTop = y
     for (let i = 0; i < toRender.length; i++) {
-      if (col === 0) { y = ensure(y, imgH + 2); rowTop = y }
+      const p = toRender[i]
+      if (col === 0) { y = ensure(y, imgH + capH + 2); rowTop = y }
       const x = mx + col * (boxW + gap)
       doc.setFillColor(...P.offWhite); doc.setDrawColor(...P.silver); doc.setLineWidth(0.2)
       doc.roundedRect(x, rowTop, boxW, imgH, 1.6, 1.6, 'FD')
-      const url = urlMap[toRender[i]] || null
+      const url = urlMap[p.ref] || null
       const got = url ? await fetchImageDataUrl(url) : null
       if (got) {
         try {
@@ -512,10 +554,62 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
         doc.setFontSize(6.8); doc.setFont('helvetica', 'italic'); doc.setTextColor(...P.mist)
         doc.text(L.s(section.missing_text), x + boxW / 2, rowTop + imgH / 2, { align: 'center' })
       }
+      doc.setFontSize(7); doc.setFont('helvetica', 'bold'); doc.setTextColor(...P.ink)
+      doc.text(doc.splitTextToSize(p.label, boxW - 1)[0], x + 0.5, rowTop + imgH + 3.6)
+      doc.setFontSize(6.4); doc.setFont('helvetica', 'normal'); doc.setTextColor(...P.ghost)
+      doc.text(p.time, x + 0.5, rowTop + imgH + 7.2)
       col += 1
-      if (col === cols) { col = 0; y = rowTop + imgH + gap }
+      if (col === cols) { col = 0; y = rowTop + imgH + capH + gap }
     }
-    if (col !== 0) y = rowTop + imgH + gap
+    if (col !== 0) y = rowTop + imgH + capH + gap
+    y += 4
+  }
+
+  // The receiving driver's consent: condition as recorded, and responsibility
+  // for damage, fines and penalties until the vehicle is handed over again.
+  // Signed with the receiving driver's own signature, name and date.
+  const drawConsent = async (section) => {
+    const [b] = signatureBlocks(row, { blocks: [section.block], legacy_block: section.legacy_block }, L)
+    const at = section.block.at ? row[section.block.at] : null
+    const date = at ? fmtWhen(at, RTL) : L.s(section.block.pending_text || 'Not signed')
+    doc.setFontSize(8.2); doc.setFont('helvetica', 'normal')
+    const lines = doc.splitTextToSize(L.s(section.text), W - 8)
+    const lineH = 4.3
+    const h = lines.length * lineH + 6 + 26
+    y = ensure(y, h + 10)
+    y = _section(doc, L.s(section.title), y, mx, accent) + 1
+    doc.setFillColor(...P.offWhite); doc.setDrawColor(...P.silver); doc.setLineWidth(0.25)
+    doc.roundedRect(mx, y, W, h, 2, 2, 'FD')
+    doc.setFontSize(8.2); doc.setFont('helvetica', 'normal'); doc.setTextColor(...P.ink)
+    lines.forEach((l, i) => doc.text(l, mx + 4, y + 5.5 + i * lineH))
+    const top = y + 5.5 + lines.length * lineH
+    const plateW = 70
+    doc.setFontSize(6.6); doc.setFont('helvetica', 'bold'); doc.setTextColor(...P.ghost)
+    doc.text(L.s('Signature'), mx + 4, top + 2.5)
+    doc.setFillColor(...P.white); doc.roundedRect(mx + 4, top + 4, plateW, 15, 1.2, 1.2, 'F')
+    const png = await signatureImage(b.signature)
+    if (png) {
+      try {
+        const props = doc.getImageProperties(png)
+        const ar = props.width / props.height
+        let dh = 13, dw = dh * ar
+        if (dw > plateW - 2) { dw = plateW - 2; dh = dw / ar }
+        doc.addImage(png, 'PNG', mx + 5, top + 5 + (13 - dh) / 2, dw, dh, undefined, 'FAST')
+      } catch { /* plate stays blank */ }
+    } else {
+      doc.setFontSize(6.6); doc.setFont('helvetica', 'italic'); doc.setTextColor(...P.mist)
+      doc.text(L.s(section.block.pending_text || 'Not signed'), mx + 7, top + 12.5)
+    }
+    const fx = mx + plateW + 12
+    const field = (label, value, ry) => {
+      doc.setFontSize(6.6); doc.setFont('helvetica', 'bold'); doc.setTextColor(...P.ghost)
+      doc.text(L.s(label), fx, ry)
+      doc.setFontSize(8.2); doc.setFont('helvetica', 'normal'); doc.setTextColor(...P.ink)
+      doc.text(doc.splitTextToSize(String(value), W - plateW - 20)[0], fx, ry + 4.2)
+    }
+    field('Name', b.name || L.s('Not recorded'), top + 2.5)
+    field('Date', date, top + 12)
+    y += h + 8
   }
 
   const drawLocation = (section) => {
@@ -661,6 +755,7 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
   const DRAW = {
     fields: drawFields, tiles: drawTiles, damage_views: drawDamage,
     photos: drawPhotos, location: drawLocation, notes: drawNotes, signatures: drawSignatures,
+    consent: drawConsent,
   }
   for (const section of SPEC.sections) {
     const draw = DRAW[section.type]

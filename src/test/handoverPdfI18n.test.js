@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import SPEC from '../../docs/document-specs/handover-authorization.json'
 import { handoverTranslator, handoverPaperIsRtl } from '../lib/handoverPdfI18n'
-import { signatureBlocks, handoverCheckSections, mirroredDoc, rtlTable, formatSpecValue } from '../lib/vehicleHandoverPdf'
+import { signatureBlocks, handoverCheckSections, mirroredDoc, rtlTable, formatSpecValue, handoverPhotoItems, photoTakenAt } from '../lib/vehicleHandoverPdf'
 
 const ARABIC = /[؀-ۿ]/
 
@@ -19,6 +19,7 @@ function specLabels() {
     if (s.empty_text) out.add(s.empty_text)
     if (s.missing_text) out.add(s.missing_text)
     for (const v of Object.values(s.status_text || {})) out.add(v)
+    if (s.type === 'consent') { out.add(s.text); out.add(s.block.title); for (const l of ['Signature', 'Name', 'Date']) out.add(l) }
     if (s.type === 'signatures') {
       if (s.note) out.add(s.note)
       for (const b of [...(s.blocks || []), ...(s.legacy_block ? [s.legacy_block] : [])]) {
@@ -109,5 +110,31 @@ describe('handover paper in Arabic and Urdu', () => {
     expect(opts.body).toEqual([['2', '1']])
     expect(opts.styles.halign).toBe('right')
     expect(rtlTable(false, { head: [['a']] })).toEqual({ head: [['a']] })
+  })
+
+  it('the consent section comes before the driver signatures and reads in Arabic and Urdu', () => {
+    const keys = SPEC.sections.map((s) => s.key)
+    expect(keys.indexOf('consent')).toBeLessThan(keys.indexOf('driver_signatures'))
+    const c = SPEC.sections.find((s) => s.key === 'consent')
+    expect(c.text).toMatch(/traffic fines or penalties/)
+    expect(c.block.signature).toBe('to_signature')
+    for (const lang of ['ar', 'ur']) expect(ARABIC.test(handoverTranslator(SPEC, lang).s(c.text))).toBe(true)
+  })
+
+  it('each photo carries its own label and the time read from its file name', () => {
+    expect(photoTakenAt('tp-storage://tyre-photos/handover/x/photo_1764408600000.jpg')).toBeInstanceOf(Date)
+    expect(photoTakenAt('tp-storage://tyre-photos/modules/handover/ab/1764408720000_1_ab12.jpg')).toBeInstanceOf(Date)
+    expect(photoTakenAt('https://example.com/pasted.jpg')).toBeNull()
+    const row = {
+      photos: ['a/photo_1764408600000.jpg', 'https://x.test/p.jpg'],
+      checklist: [{ key: 'mirrors', item: 'Mirrors', result: 'defect', photo: 'a/check_mirrors_1764408840000.jpg' }],
+    }
+    const marks = [{ number: 1, view: 'left', photo_url: 'a/damage_left_1764408780000.jpg' }]
+    const en = handoverPhotoItems(row, marks)
+    expect(en.map((p) => p.label)).toEqual(['Photo 1', 'Photo 2', 'Damage mark 1, Left', 'Defect: Mirrors'])
+    expect(en[1].time).toBe('Time not recorded')
+    expect(en[0].time).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/)
+    const ar = handoverPhotoItems(row, marks, handoverTranslator(SPEC, 'ar'))
+    expect(ar.map((p) => p.label)).toEqual(['صورة 1', 'صورة 2', 'ضرر رقم 1، يسار', 'عيب: المرايا'])
   })
 })

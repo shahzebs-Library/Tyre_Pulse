@@ -252,7 +252,7 @@ function Stepper({ step, onJump, labelOf, aria }) {
 const SITE_REQUIRED = 'Enter the site of this handover. The fleet register has no site for this asset.'
 
 export default function VehicleHandover() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const h = (k, v) => t(`handover.${k}`, v)
   const typeLabel = (key) => (HANDOVER_TYPE_LABEL[key] ? t(`handover.types.${key}.label`) : 'N/A')
   const rg = (k, v) => t(`handover.reg.${k}`, v)
@@ -641,6 +641,8 @@ export default function VehicleHandover() {
     setPdfBusy(true); setPdfError('')
     try {
       await exportHandoverPdf(row, {
+        // The paper follows the app language: Arabic and Urdu print right to left.
+        lang: language,
         company,
         branding: await brandingForPdf(branding),
         vehiclePhotoUrl: vehiclePhoto(row) || undefined,

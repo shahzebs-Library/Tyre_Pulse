@@ -29,6 +29,7 @@ import {
 import { resolveStorageUrlMap } from './storageRefs'
 import { hasArabic, enableArabic, arabicCellHook } from './pdfArabic'
 import { rowLocation, formatCoords, openStreetMapUrl } from './handoverAuthorization'
+import { handoverTranslator } from './handoverPdfI18n'
 import {
   HANDOVER_TYPE_LABEL, RECEIVER_DECISION_LABEL, hasFullHandoverColumns, checklistSummary,
   isExpired, CHECK_RESULTS,
@@ -41,6 +42,8 @@ const _date = pdfInspectionKit.date
 const _pill = pdfInspectionKit.pill
 
 const STATUS_META = SPEC.status_words
+// English: every label and value prints exactly as the spec writes it.
+const EN = handoverTranslator(SPEC, 'en')
 const DEFAULT_NOTES_SECTION = { key: 'notes', type: 'notes', title: 'Notes', column: 'notes', empty_text: 'No notes recorded.' }
 
 /** Pixel circles for the markers of one view on a square image of `size`. */
@@ -51,20 +54,30 @@ export function pinGeometry(marks = [], view, size = 600) {
     .map((m) => ({ number: m.number, cx: (m.x / 100) * size, cy: (m.y / 100) * size, r, color: levelTone(m.level) }))
 }
 
-function fmtWhen(v) {
+/**
+ * Date and time as printed. A right-to-left paper uses numbers only
+ * (`2026-11-29 12:30`) so the value stays one left-to-right run inside an
+ * Arabic or Urdu line; a month name there is split apart by the bidi engine.
+ */
+function fmtWhen(v, rtl = false) {
   if (!v) return 'N/A'
   const d = new Date(v)
-  return Number.isNaN(d.getTime()) ? 'N/A' : d.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+  if (Number.isNaN(d.getTime())) return 'N/A'
+  if (rtl) {
+    const z = (n) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`
+  }
+  return d.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 const blank = (v) => v == null || (typeof v === 'string' && v.trim() === '')
 
 /** Format one spec value. Blank is N/A, never a fabricated 0. */
-export function formatSpecValue(format, v) {
+export function formatSpecValue(format, v, rtl = false) {
   if (blank(v)) return 'N/A'
   switch (format) {
     case 'date': return _date(v)
-    case 'datetime': return fmtWhen(v)
+    case 'datetime': return fmtWhen(v, rtl)
     case 'km': { const n = Number(v); return Number.isFinite(n) ? `${n.toLocaleString('en-US')} km` : 'N/A' }
     case 'hours': { const n = Number(v); return Number.isFinite(n) ? `${n.toLocaleString('en-US')} h` : 'N/A' }
     case 'percent': { const n = Number(v); return Number.isFinite(n) ? `${n}%` : 'N/A' }
@@ -89,23 +102,24 @@ const yesNo = (v) => (v === true ? 'Yes' : v === false ? 'No' : 'N/A')
  * walk-around, equipment, documents, defects) as pure data, so the PDF and a
  * test agree. Empty for a row from before the full-handover update.
  */
-export function handoverCheckSections(row = {}, now = new Date()) {
+export function handoverCheckSections(row = {}, now = new Date(), L = EN) {
   if (!hasFullHandoverColumns(row)) return { facts: [], tables: [] }
   const decision = row.receiver_decision || 'pending'
-  const facts = [
+  const rawFacts = [
     ['Shift', row.shift ? (row.shift === 'night' ? 'Night' : 'Day') : 'N/A'],
     ['Moving to site', row.to_site || 'N/A'],
     ['AdBlue', formatSpecValue('percent', row.adblue_pct)],
     ['Fit to drive', yesNo(row.fit_to_drive)],
     ['Receiver decision', RECEIVER_DECISION_LABEL[decision] || 'N/A'],
     ['Receiver note', row.receiver_note || 'N/A'],
-    ['Decided', row.receiver_decided_at ? fmtWhen(row.receiver_decided_at) : 'N/A'],
+    ['Decided', row.receiver_decided_at ? fmtWhen(row.receiver_decided_at, L.rtl) : 'N/A'],
     ['Previous open issues', row.previous_handover_id ? (row.open_issues_reviewed ? 'Reviewed' : 'Not reviewed') : 'No previous handover'],
   ]
+  const facts = rawFacts.map(([lbl, val]) => [L.s(lbl), L.cell(val)])
   const s = checklistSummary(row.checklist)
   const tables = [
     {
-      title: `Walk-around checklist (${s.ok} OK, ${s.defect} defect, ${s.na} N/A)`,
+      title: L.t('walkaround', { ok: s.ok, defect: s.defect, na: s.na }),
       head: ['Item', 'Result', 'Note'],
       body: (row.checklist || []).map((c) => [c.item || c.key, RESULT_LABEL[c.result] || 'Not answered', c.note || '']),
     },
@@ -128,6 +142,7 @@ export function handoverCheckSections(row = {}, now = new Date()) {
       body: (row.defects || []).map((d) => [d.item || d.key || '', d.note || '', d.photo ? 'Attached' : '']),
     },
   ].filter((tb) => tb.body.length)
+    .map((tb) => ({ title: L.s(tb.title), head: tb.head.map(L.column), body: tb.body.map((r) => r.map(L.cell)) }))
   return { facts, tables }
 }
 
@@ -156,17 +171,19 @@ export function handoverPdfRows(row = {}) {
  * markup, name and the "Signed: <time>" line. A row from before the
  * authorization update falls back to its single legacy driver signature.
  */
-export function signatureBlocks(row = {}, section) {
+export function signatureBlocks(row = {}, section, L = EN) {
   const legacy = section.legacy_block && !row.from_signature && !row.to_signature && row.signature_url
   const blocks = legacy ? [section.legacy_block] : section.blocks
   return blocks.map((b) => {
     const signature = row[b.signature] || null
     const at = b.at ? row[b.at] : null
     const name = (b.name && !blank(row[b.name]) ? row[b.name] : null) || (b.name_fallback ? row[b.name_fallback] : null) || null
-    let sub = at ? `${b.at_label || 'Signed'}: ${fmtWhen(at)}` : (signature ? 'Signed' : (b.pending_text || 'Not signed'))
+    let sub = at
+      ? L.t('label_value', { label: L.s(b.at_label || 'Signed'), value: fmtWhen(at, L.rtl) })
+      : L.s(signature ? 'Signed' : (b.pending_text || 'Not signed'))
     // An on-behalf signature says so on the paper, not only in the database.
-    if (signature && b.behalf && row[b.behalf] === true) sub = `${sub}, ${b.behalf_text || 'signed on behalf'}`
-    return { title: b.title, signature, name, sub }
+    if (signature && b.behalf && row[b.behalf] === true) sub = L.t('behalf', { sub, behalf: L.s(b.behalf_text || 'signed on behalf') })
+    return { title: L.s(b.title), signature, name, sub }
   })
 }
 
@@ -277,20 +294,27 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
   const fileBase = reportFileName(SPEC.file_name, row.asset_no || null, reportDateLabel())
   applyExportPolicy([], fileBase)
   const { jsPDF } = await loadPdf()
-  const doc = new jsPDF({ orientation: SPEC.page.orientation, unit: SPEC.page.unit, format: SPEC.page.size.toLowerCase(), compress: true })
-  const pw = doc.internal.pageSize.getWidth()
-  const ph = doc.internal.pageSize.getHeight()
+  // Arabic and Urdu papers use the spec's i18n words and a mirrored layout;
+  // English is unchanged (the translator returns every string as given).
+  const L = handoverTranslator(SPEC, opts.lang || 'en')
+  const RTL = L.rtl
+  const raw = new jsPDF({ orientation: SPEC.page.orientation, unit: SPEC.page.unit, format: SPEC.page.size.toLowerCase(), compress: true })
+  const pw = raw.internal.pageSize.getWidth()
+  const ph = raw.internal.pageSize.getHeight()
   const company = opts.company || ''
   const mx = SPEC.page.margin
   const W = pw - mx * 2
   const brand = await resolvePdfBrand(opts.branding)
   // Arabic names, notes, sites and defects need an embedded Arabic font; it is
   // only fetched when this handover (or the company name) carries Arabic.
-  if (hasArabic(row) || hasArabic(company) || hasArabic(brand.footerText)) {
-    await enableArabic(doc, opts.loadArabicFont ? { loadFont: opts.loadArabicFont } : undefined)
+  if (RTL || hasArabic(row) || hasArabic(company) || hasArabic(brand.footerText)) {
+    await enableArabic(raw, opts.loadArabicFont ? { loadFont: opts.loadArabicFont } : undefined)
   }
+  // Every drawing call goes through `doc`; right to left it mirrors x, so a
+  // label drawn at the left edge lands at the right edge with right alignment.
+  const doc = RTL ? mirroredDoc(raw, pw) : raw
   const accent = brand.logoData ? brand.accent : P.green
-  const TITLE = SPEC.title
+  const TITLE = L.s(SPEC.title)
   const BOTTOM = ph - 20
   const status = STATUS_META[String(row.approval_status || '').toLowerCase()] || null
 
@@ -320,8 +344,8 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
     }
     doc.setFontSize(7); doc.setFont('helvetica', 'normal'); doc.setTextColor(...P.ghost)
     SPEC.header.right_lines.forEach((line, i) => {
-      const v = formatSpecValue(line.format, fieldValue(row, line, ctx))
-      doc.text(`${line.label}: ${v}`, pw - mx, 9 + i * 4.2, { align: 'right' })
+      const v = L.cell(formatSpecValue(line.format, fieldValue(row, line, ctx), RTL))
+      doc.text(L.t('label_value', { label: L.s(line.label), value: v }), pw - mx, 9 + i * 4.2, { align: 'right' })
     })
     doc.setDrawColor(...accent); doc.setLineWidth(0.8)
     doc.line(mx, 22.5, pw - mx, 22.5)
@@ -334,9 +358,9 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
 
   // ── Section drawers, keyed by spec type ────────────────────────────────────
   const drawFields = async (section) => {
-    y = _section(doc, section.title, y, mx, accent) + 1
+    y = _section(doc, L.s(section.title), y, mx, accent) + 1
     const vPhoto = section.with_vehicle_photo && opts.vehiclePhotoUrl ? (await fetchImageDataUrl(opts.vehiclePhotoUrl))?.dataUrl : null
-    const rows = section.fields.map((f) => [f.label, f.format === 'status_pill' ? null : formatSpecValue(f.format, fieldValue(row, f, ctx))])
+    const rows = section.fields.map((f) => [L.s(f.label), f.format === 'status_pill' ? null : L.cell(formatSpecValue(f.format, fieldValue(row, f, ctx), RTL))])
     const cardH = rows.length * 6.4 + 4
     y = ensure(y, cardH)
     const listW = vPhoto ? W * 0.64 : W
@@ -350,7 +374,9 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
       const vx = mx + 38
       if (val === null) {
         const meta = status || { word: 'No sign-off', tone: 'none' }
-        _pill(doc, vx, ry + 1.1, Math.max(22, doc.getTextWidth(meta.word) + 8), 4.6, meta.word, meta.tone)
+        const word = L.s(meta.word)
+        const pillW = Math.max(22, doc.getTextWidth(word) + 8)
+        _pill(doc, vx, ry + 1.1, pillW, 4.6, word, meta.tone)
       } else {
         doc.setFontSize(8.2); doc.setFont('helvetica', 'bold'); doc.setTextColor(...P.ink)
         doc.text(doc.splitTextToSize(String(val), listW - 42)[0], vx, ry + 4.3)
@@ -377,18 +403,18 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
 
   const drawTiles = (section) => {
     y = ensure(y, 24)
-    y = _section(doc, section.title, y, mx, accent) + 1
+    y = _section(doc, L.s(section.title), y, mx, accent) + 1
     const n = section.tiles.length
     const tw = (W - 3 * (n - 1)) / n, th = 16
     section.tiles.forEach((t, i) => {
-      const val = formatSpecValue(t.format, fieldValue(row, t, ctx))
+      const val = L.cell(formatSpecValue(t.format, fieldValue(row, t, ctx), RTL))
       const tx = mx + i * (tw + 3)
       doc.setFillColor(...P.offWhite); doc.setDrawColor(...P.silver); doc.setLineWidth(0.2)
       doc.roundedRect(tx, y, tw, th, 2, 2, 'FD')
       doc.setFontSize(12); doc.setFont('helvetica', 'bold'); doc.setTextColor(...P.ink)
       doc.text(String(val), tx + tw / 2, y + 7.6, { align: 'center' })
       doc.setFontSize(6.6); doc.setFont('helvetica', 'normal'); doc.setTextColor(...P.iron)
-      doc.text(t.label, tx + tw / 2, y + 12.6, { align: 'center' })
+      doc.text(L.s(t.label), tx + tw / 2, y + 12.6, { align: 'center' })
     })
     y += th + 8
   }
@@ -398,13 +424,13 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
     const placedViews = viewsWithPlacedMarks(marks, order)
     const boardViews = placedViews.length ? placedViews : marks.length ? order.slice(0, 2) : []
     y = ensure(y, 12)
-    y = _section(doc, section.title, y, mx, accent)
+    y = _section(doc, L.s(section.title), y, mx, accent)
     doc.setFontSize(7.5); doc.setFont('helvetica', 'normal'); doc.setTextColor(...P.ghost)
-    doc.text(`${marks.length} marked`, mx + 3.4, y + 0.6)
+    doc.text(L.t('marked', { n: marks.length }), mx + 3.4, y + 0.6)
     y += 4
     if (!marks.length) {
       doc.setFontSize(9); doc.setFont('helvetica', 'normal'); doc.setTextColor(...P.iron)
-      doc.text(section.empty_text, mx + 3, y + 4); y += 10
+      doc.text(L.s(section.empty_text), mx + 3, y + 4); y += 10
       return
     }
     const cell = (W - 6) / 2
@@ -414,7 +440,7 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
       const img = await drawMarkedView(stem, boardViews[i], marks, 600)
       const x = mx + col * (cell + 6)
       doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor(...P.ink)
-      doc.text(viewName(boardViews[i]), x, y + 3)
+      doc.text(L.s(viewName(boardViews[i])), x, y + 3)
       if (img) { try { doc.addImage(img, 'JPEG', x, y + 5, cell, cell, undefined, 'FAST') } catch { /* skip */ } }
       doc.setDrawColor(...P.silver); doc.setLineWidth(0.25); doc.rect(x, y + 5, cell, cell)
       if (col === 1 || i === boardViews.length - 1) y += cell + 10
@@ -426,15 +452,15 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
     legend.forEach(([lvl, label]) => {
       const c = _hexToRgb(levelTone(lvl))
       doc.setFillColor(...c); doc.circle(lx + 1.6, y - 1.1, 1.6, 'F')
-      doc.setTextColor(...P.iron); doc.text(label, lx + 5, y)
-      lx += 6 + doc.getTextWidth(label) + 7
+      doc.setTextColor(...P.iron); doc.text(L.s(label), lx + 5, y)
+      lx += 6 + doc.getTextWidth(L.s(label)) + 7
     })
     y += 6
     const { autoTable } = await loadPdf()
     y = ensure(y, 20)
-    autoTable(doc, {
+    autoTable(raw, rtlTable(RTL, {
       startY: y,
-      head: [section.table_columns],
+      head: [section.table_columns.map(L.column)],
       body: marks.map((m) => [
         String(m.number),
         `${viewName(m.view)}${m.x == null ? ' (position not recorded)' : ''}`,
@@ -442,14 +468,14 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
         levelName(m.level),
         m.note || '',
         m.photo_url ? 'Attached' : '',
-      ]),
+      ].map((c, i) => (i === 4 ? c : L.cell(c)))),
       theme: 'striped',
       styles: { fontSize: 8.5, cellPadding: 1.8, textColor: P.iron },
       headStyles: { fillColor: P.steel, textColor: P.white, fontStyle: 'bold' },
       margin: { left: mx, right: mx },
       didParseCell: arabicCellHook,
-    })
-    y = doc.lastAutoTable.finalY + 8
+    }))
+    y = raw.lastAutoTable.finalY + 8
   }
 
   const drawPhotos = async (section) => {
@@ -458,7 +484,10 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
     const toRender = refs.slice(0, section.max)
     const omitted = Math.max(0, refs.length - section.max)
     y = ensure(y, 50)
-    y = _section(doc, `${section.title} (${omitted ? `${toRender.length} of ${refs.length}` : refs.length})`, y, mx, accent) + 1
+    const photoTitle = omitted
+      ? L.t('photos_of', { title: L.s(section.title), shown: toRender.length, total: refs.length })
+      : L.t('photos_count', { title: L.s(section.title), n: refs.length })
+    y = _section(doc, photoTitle, y, mx, accent) + 1
     const cols = section.columns, gap = 3.5
     const boxW = (W - gap * (cols - 1)) / cols
     const imgH = boxW
@@ -481,7 +510,7 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
         } catch { /* box stays blank */ }
       } else {
         doc.setFontSize(6.8); doc.setFont('helvetica', 'italic'); doc.setTextColor(...P.mist)
-        doc.text(section.missing_text, x + boxW / 2, rowTop + imgH / 2, { align: 'center' })
+        doc.text(L.s(section.missing_text), x + boxW / 2, rowTop + imgH / 2, { align: 'center' })
       }
       col += 1
       if (col === cols) { col = 0; y = rowTop + imgH + gap }
@@ -491,15 +520,17 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
 
   const drawLocation = (section) => {
     y = ensure(y, 22)
-    y = _section(doc, section.title, y, mx, accent) + 1
+    y = _section(doc, L.s(section.title), y, mx, accent) + 1
     const loc = rowLocation(row)
     const lines = []
     if (loc) {
-      lines.push(`${formatCoords(loc)}${loc.accuracy != null ? ` (within ${Math.round(loc.accuracy)} m)` : ''}`)
-      lines.push(`${section.status_text.captured}${row.location_captured_at ? ` at ${fmtWhen(row.location_captured_at)}` : ''}`)
+      lines.push(loc.accuracy != null ? L.t('within', { coords: formatCoords(loc), m: Math.round(loc.accuracy) }) : formatCoords(loc))
+      lines.push(row.location_captured_at
+        ? L.t('captured_at', { status: L.s(section.status_text.captured), at: fmtWhen(row.location_captured_at, RTL) })
+        : L.s(section.status_text.captured))
       lines.push(openStreetMapUrl(loc))
     } else {
-      lines.push(section.status_text[row.location_status] || 'No location recorded')
+      lines.push(L.s(section.status_text[row.location_status] || 'No location recorded'))
     }
     doc.setFillColor(...P.offWhite); doc.setDrawColor(...P.silver); doc.setLineWidth(0.2)
     const h = lines.length * 5 + 4
@@ -516,12 +547,12 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
   }
 
   const drawSignatures = async (section) => {
-    const blocks = signatureBlocks(row, section)
+    const blocks = signatureBlocks(row, section, L)
     y = ensure(y, 48)
-    y = _section(doc, section.title, y, mx, accent) + 1
+    y = _section(doc, L.s(section.title), y, mx, accent) + 1
     if (section.note) {
       doc.setFontSize(6.6); doc.setFont('helvetica', 'italic'); doc.setTextColor(...P.ghost)
-      doc.text(section.note, mx + 1, y + 2.5); y += 5
+      doc.text(doc.splitTextToSize(L.s(section.note), W - 2)[0], mx + 1, y + 2.5); y += 5
     }
     const n = Math.max(1, blocks.length)
     const sigW = (W - 5 * (n - 1)) / n, sigH = 36
@@ -547,7 +578,7 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
         doc.text(b.sub, x + 6, y + 15.5)
       }
       doc.setFontSize(7.6); doc.setFont('helvetica', 'bold'); doc.setTextColor(...P.ink)
-      doc.text(doc.splitTextToSize(b.name || 'Not recorded', sigW - 8)[0], x + 4, y + 27)
+      doc.text(doc.splitTextToSize(b.name || L.s('Not recorded'), sigW - 8)[0], x + 4, y + 27)
       doc.setFontSize(6.6); doc.setFont('helvetica', 'normal'); doc.setTextColor(...P.ghost)
       doc.text(doc.splitTextToSize(b.sub, sigW - 8)[0], x + 4, y + 31.4)
     }
@@ -555,10 +586,10 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
   }
 
   const drawChecks = async () => {
-    const { facts, tables } = handoverCheckSections(row)
+    const { facts, tables } = handoverCheckSections(row, new Date(), L)
     if (!facts.length) return
     y = ensure(y, 30)
-    y = _section(doc, 'Handover checks', y, mx, accent) + 1
+    y = _section(doc, L.s('Handover checks'), y, mx, accent) + 1
     const half = Math.ceil(facts.length / 2)
     const colW = (W - 4) / 2
     const cardH = half * 6.2 + 4
@@ -571,7 +602,7 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
       doc.setFontSize(7.2); doc.setFont('helvetica', 'normal'); doc.setTextColor(...P.ghost)
       doc.text(lbl, x + 4, ry + 4.2)
       doc.setFontSize(8.2); doc.setFont('helvetica', 'bold')
-      doc.setTextColor(...(lbl === 'Fit to drive' && val === 'No' ? [220, 38, 38] : P.ink))
+      doc.setTextColor(...(lbl === L.s('Fit to drive') && val === L.s('No') ? [220, 38, 38] : P.ink))
       doc.text(doc.splitTextToSize(String(val), colW - 40)[0], x + 36, ry + 4.2)
     })
     y += cardH + 6
@@ -580,7 +611,7 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
       y = ensure(y, 22)
       doc.setFontSize(8.6); doc.setFont('helvetica', 'bold'); doc.setTextColor(...P.ink)
       doc.text(tb.title, mx, y + 3)
-      autoTable(doc, {
+      autoTable(raw, rtlTable(RTL, {
         startY: y + 5,
         head: [tb.head],
         body: tb.body,
@@ -589,8 +620,8 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
         headStyles: { fillColor: P.steel, textColor: P.white, fontStyle: 'bold' },
         margin: { left: mx, right: mx },
         didParseCell: arabicCellHook,
-      })
-      y = doc.lastAutoTable.finalY + 6
+      }))
+      y = raw.lastAutoTable.finalY + 6
     }
   }
 
@@ -600,11 +631,13 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
     const text = blank(row[section.column]) ? '' : String(row[section.column]).trim()
     const unfit = row.fit_to_drive === false
     y = ensure(y, 22)
-    y = _section(doc, section.title, y, mx, accent) + 1
-    const rtl = hasArabic(text)
+    y = _section(doc, L.s(section.title), y, mx, accent) + 1
+    // On an English paper an Arabic note aligns right by itself; on a mirrored
+    // paper every line already starts at the right edge.
+    const rtl = !RTL && hasArabic(text)
     doc.setFontSize(8.4); doc.setFont('helvetica', text ? 'normal' : 'italic')
-    const lines = text ? doc.splitTextToSize(text, W - 8) : [section.empty_text]
-    const lead = unfit ? 'Marked NOT fit to drive. Reason:' : ''
+    const lines = text ? doc.splitTextToSize(text, W - 8) : [L.s(section.empty_text)]
+    const lead = unfit ? L.s('Marked NOT fit to drive. Reason:') : ''
     const lineH = 4.4
     const h = (lines.length + (lead ? 1 : 0)) * lineH + 5
     let top = ensure(y, Math.min(h, BOTTOM - 40))
@@ -650,26 +683,67 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
       qr = await QR.toDataURL(verifyText, { margin: 0, width: 220, errorCorrectionLevel: 'M' })
     } catch { qr = null }
   }
-  const lockedNote = row.frozen_at ? `Signed record. Content locked at ${fmtWhen(row.frozen_at)}.` : ''
+  const lockedNote = row.frozen_at ? L.t('locked', { at: fmtWhen(row.frozen_at, RTL) }) : ''
   const totalPages = doc.internal.getNumberOfPages()
   for (let p = 1; p <= totalPages; p++) {
     doc.setPage(p)
     doc.setDrawColor(...P.silver); doc.setLineWidth(0.25)
     doc.line(mx, ph - 14, pw - mx - (qr ? 32 : 0), ph - 14)
     doc.setFontSize(6.8); doc.setFont('helvetica', 'normal'); doc.setTextColor(...P.ghost)
-    doc.text(brand.footerText || `${TITLE}${company ? `  |  ${company}` : ''}`, mx, ph - 9.5)
+    doc.text(brand.footerText || (company ? L.t('footer', { title: TITLE, company }) : TITLE), mx, ph - 9.5)
     if (lockedNote) doc.text(lockedNote, mx, ph - 6)
-    doc.text(`Page ${p} of ${totalPages}`, pw - mx - (qr ? 34 : 0), ph - 9.5, { align: 'right' })
+    doc.text(L.t('page', { n: p, total: totalPages }), pw - mx - (qr ? 34 : 0), ph - 9.5, { align: 'right' })
     if (qr) {
       try { doc.addImage(qr, 'PNG', pw - mx - 30, ph - 17, 11, 11, undefined, 'FAST') } catch { /* text only */ }
       doc.setFontSize(5.8); doc.setTextColor(...P.ghost)
-      doc.text(SPEC.footer.qr.caption[0], pw - mx - 17.5, ph - 12.4)
-      doc.text(SPEC.footer.qr.caption[1], pw - mx - 17.5, ph - 9.6)
+      doc.text(L.s(SPEC.footer.qr.caption[0]), pw - mx - 17.5, ph - 12.4)
+      doc.text(L.s(SPEC.footer.qr.caption[1]), pw - mx - 17.5, ph - 9.6)
     }
   }
 
-  if (opts.save !== false) doc.save(`${fileBase}.pdf`)
-  return doc
+  if (opts.save !== false) raw.save(`${fileBase}.pdf`)
+  return raw
+}
+
+const FLIP_ALIGN = { left: 'right', right: 'left' }
+
+/**
+ * A view of a jsPDF document whose drawing calls mirror x around the page, so
+ * the same left-to-right drawing code lays out a right-to-left paper. Text
+ * keeps its own reading order (jsPDF shapes Arabic and keeps numbers and codes
+ * left to right); only positions and alignment flip. Measuring calls pass
+ * through unchanged.
+ */
+export function mirroredDoc(raw, pw) {
+  const mirror = {
+    text: (str, x, y, o = {}) => raw.text(str, pw - x, y, { ...o, align: FLIP_ALIGN[o.align || 'left'] || o.align }),
+    rect: (x, y, w, h, ...rest) => raw.rect(pw - x - w, y, w, h, ...rest),
+    roundedRect: (x, y, w, h, ...rest) => raw.roundedRect(pw - x - w, y, w, h, ...rest),
+    circle: (x, y, ...rest) => raw.circle(pw - x, y, ...rest),
+    line: (x1, y1, x2, y2, ...rest) => raw.line(pw - x1, y1, pw - x2, y2, ...rest),
+    addImage: (img, fmt, x, y, w, h, ...rest) => raw.addImage(img, fmt, pw - x - w, y, w, h, ...rest),
+    link: (x, y, w, h, ...rest) => raw.link(pw - x - w, y, w, h, ...rest),
+  }
+  return new Proxy(raw, {
+    get(target, key) {
+      if (Object.prototype.hasOwnProperty.call(mirror, key)) return mirror[key]
+      const v = target[key]
+      return typeof v === 'function' ? v.bind(target) : v
+    },
+  })
+}
+
+/** autoTable options for a right-to-left paper: columns reversed, cells right aligned. */
+export function rtlTable(rtl, options) {
+  if (!rtl) return options
+  const rev = (rows) => (rows || []).map((r) => [...r].reverse())
+  return {
+    ...options,
+    head: rev(options.head),
+    body: rev(options.body),
+    styles: { ...options.styles, halign: 'right' },
+    headStyles: { ...options.headStyles, halign: 'right' },
+  }
 }
 
 /** '#rrggbb' -> [r,g,b]; passes an existing rgb triple through. */

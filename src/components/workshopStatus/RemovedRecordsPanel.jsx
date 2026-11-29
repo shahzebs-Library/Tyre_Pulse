@@ -16,6 +16,7 @@ import {
 import { Card, Kpi, fmtInt } from '../commandCenter/kit'
 import Modal from '../ui/Modal'
 import { useLanguage } from '../../contexts/LanguageContext'
+import ActionMenu from '../ui/ActionMenu'
 import { useSettings } from '../../contexts/SettingsContext'
 import { toUserMessage } from '../../lib/safeError'
 import { loadRemovedRecords, runRecordAction } from '../../lib/api/workshopStatusRemoved'
@@ -236,14 +237,19 @@ export default function RemovedRecordsPanel({ permissions, permState = 'ready', 
               <SlidersHorizontal size={14} aria-hidden="true" /> {filterCount ? m('filtersCount', { n: filterCount }) : m('filters')}
             </button>
             {canExport && (
-              <>
-                <button type="button" className="cc-btn-ghost wks-tap" onClick={() => exportFile('excel')} disabled={!shown.length || !!exporting}>
-                  {exporting === 'excel' ? <Loader2 size={14} className="wks-spin" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />} {m('export')}
-                </button>
-                <button type="button" className="cc-btn-ghost wks-tap" onClick={() => exportFile('pdf')} disabled={!shown.length || !!exporting}>
-                  {exporting === 'pdf' ? <Loader2 size={14} className="wks-spin" aria-hidden="true" /> : <FileText size={14} aria-hidden="true" />} {m('exportPdf')}
-                </button>
-              </>
+              <ActionMenu
+                label={t('common.export')}
+                icon={Download}
+                className="cc-btn-ghost wks-tap"
+                bare
+                busy={!!exporting}
+                busyLabel={t('common.export')}
+                disabled={!shown.length || !!exporting}
+                items={[
+                  { label: m('export'), icon: Download, onClick: () => exportFile('excel') },
+                  { label: m('exportPdf'), icon: FileText, onClick: () => exportFile('pdf') },
+                ]}
+              />
             )}
             <button type="button" className="cc-btn-ghost wks-tap" onClick={load} disabled={loading} aria-label={m('refresh')}>
               <RotateCcw size={14} aria-hidden="true" className={loading ? 'wks-spin' : ''} />

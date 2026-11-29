@@ -23,6 +23,7 @@ import StatTile from '../components/ui/StatTile'
 import EntityApprovalPanel from '../components/workflow/EntityApprovalPanel'
 import { motion } from 'framer-motion'
 import PageHeader from '../components/ui/PageHeader'
+import ActionMenu from '../components/ui/ActionMenu'
 import StockQuickEntry from '../components/stock/StockQuickEntry'
 import { transferStockEntry } from '../lib/api/stockQuickEntry'
 import { stockItem } from '../lib/stockQuickEntry'
@@ -915,14 +916,16 @@ function StockRegisterView({ embedded = false }) {
               className={`btn-secondary min-h-[44px] text-sm flex items-center gap-1.5 disabled:opacity-50 ${FOCUS}`}>
               <RefreshCw size={14} className={loading ? 'animate-spin' : ''} aria-hidden="true" /> {t('wmsissue.common.refresh')}
             </button>
-            <button type="button" onClick={exportExcel} disabled={loading || visibleStock.length === 0}
-              className={`btn-secondary min-h-[44px] text-sm flex items-center gap-1.5 disabled:opacity-50 ${FOCUS}`}>
-              <Download size={14} aria-hidden="true" /> {t('stock.actions.excel')}
-            </button>
-            <button type="button" onClick={exportPdf} disabled={loading || visibleStock.length === 0}
-              className={`btn-secondary min-h-[44px] text-sm flex items-center gap-1.5 disabled:opacity-50 ${FOCUS}`}>
-              <FileText size={14} aria-hidden="true" /> {t('stock.actions.pdf')}
-            </button>
+            <ActionMenu
+              label={t('common.export')}
+              icon={Download}
+              className="min-h-[44px] text-sm"
+              disabled={loading || visibleStock.length === 0}
+              items={[
+                { label: t('stock.actions.excel'), icon: Download, onClick: exportExcel },
+                { label: t('stock.actions.pdf'), icon: FileText, onClick: exportPdf },
+              ]}
+            />
             <button type="button" onClick={startAdd}
               disabled={typeof hasCapability !== 'function' || (!hasCapability('stock', 'create') && !hasCapability('stock', 'edit'))}
               className={`btn-primary min-h-[44px] flex items-center gap-2 text-sm ${FOCUS}`}>

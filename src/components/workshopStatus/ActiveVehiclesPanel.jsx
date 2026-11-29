@@ -29,6 +29,7 @@ import {
 } from 'lucide-react'
 import { Card, Kpi, Pager, fmtInt } from '../commandCenter/kit'
 import { useLanguage } from '../../contexts/LanguageContext'
+import ActionMenu from '../ui/ActionMenu'
 import { useSettings } from '../../contexts/SettingsContext'
 import { toUserMessage } from '../../lib/safeError'
 import { loadActiveVehicles, loadPeopleNames } from '../../lib/api/workshopStatusActive'
@@ -559,17 +560,20 @@ export default function ActiveVehiclesPanel({ permissions, permState = 'ready', 
               <Columns size={14} aria-hidden="true" /> {a('columns')}
             </button>
             {canExport && (
-              <>
-                <button type="button" className="cc-btn-ghost wks-tap" onClick={exportExcel} disabled={!sorted.length || !!exporting}>
-                  {exporting === 'excel' ? <Loader2 size={14} className="wks-spin" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />} {a('export')}
-                </button>
-                <button type="button" className="cc-btn-ghost wks-tap" onClick={() => runExport('pdf')} disabled={!sorted.length || !!exporting}>
-                  {exporting === 'pdf' ? <Loader2 size={14} className="wks-spin" aria-hidden="true" /> : <FileText size={14} aria-hidden="true" />} {a('exportPdf')}
-                </button>
-                <button type="button" className="cc-btn-ghost wks-tap" onClick={() => runExport('summary')} disabled={loading || !!exporting}>
-                  {exporting === 'summary' ? <Loader2 size={14} className="wks-spin" aria-hidden="true" /> : <FileBarChart size={14} aria-hidden="true" />} {a('exportSummary')}
-                </button>
-              </>
+              <ActionMenu
+                label={t('common.export')}
+                icon={Download}
+                className="cc-btn-ghost wks-tap"
+                bare
+                busy={!!exporting}
+                busyLabel={t('common.export')}
+                disabled={loading || !!exporting}
+                items={[
+                  { label: a('export'), icon: Download, onClick: exportExcel, disabled: !sorted.length },
+                  { label: a('exportPdf'), icon: FileText, onClick: () => runExport('pdf'), disabled: !sorted.length },
+                  { label: a('exportSummary'), icon: FileBarChart, onClick: () => runExport('summary') },
+                ]}
+              />
             )}
             <button type="button" className="cc-btn-ghost wks-tap" onClick={load} disabled={loading} aria-label={a('refresh')}>
               <RotateCcw size={14} aria-hidden="true" className={loading ? 'wks-spin' : ''} />

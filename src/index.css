@@ -204,8 +204,8 @@ html.rtl .rtl-flip { transform: scaleX(-1); }
   --glass-bg:         rgba(6,14,9,0.72);
 
   /* Login (theme-aware) */
-  --login-bg:           #15181c;
-  --login-card-bg:      rgba(30,34,39,0.92);
+  --login-bg:           #060e08;
+  --login-card-bg:      rgba(6,16,9,0.88);
   --login-card-border:  rgba(var(--accent-rgb),0.22);
   --login-card-shadow:  0 0 0 1px rgba(var(--accent-bright-rgb),0.04), 0 32px 80px rgba(0,0,0,0.7), 0 0 60px rgba(var(--accent-rgb),0.08);
   --login-text:         #ffffff;

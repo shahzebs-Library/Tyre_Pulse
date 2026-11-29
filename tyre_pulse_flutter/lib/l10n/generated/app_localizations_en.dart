@@ -1960,12 +1960,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get washStatusLabel => 'Status';
 
   @override
-  String get washStatusInProgress => 'In Progress';
-
-  @override
-  String get washStatusCompleted => 'Completed';
-
-  @override
   String get washPhotosLabel => 'Photos';
 
   @override
@@ -1985,18 +1979,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get washOperatorHint => 'Who washed the vehicle';
-
-  @override
-  String get washBayLabel => 'Bay';
-
-  @override
-  String get washBayHint => 'Optional';
-
-  @override
-  String get washOdometerLabel => 'Odometer (km)';
-
-  @override
-  String get washOdometerHint => 'Optional';
 
   @override
   String get washNotesLabel => 'Notes';
@@ -2989,9 +2971,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get washNotApplicable => 'Not applicable';
-
-  @override
-  String get washIssueNote => 'Issue details / comment';
 
   @override
   String get washEvidenceRequired =>
@@ -10006,9 +9985,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get washStepType => 'Wash type';
 
   @override
-  String get washStepChecklist => 'Checklist and chemicals';
-
-  @override
   String get washStepPhotos => 'Photos';
 
   @override
@@ -10041,7 +10017,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get washMissingType => 'Choose a wash type';
 
   @override
-  String get washMissingEvidence => 'Finish the checklist details';
+  String get washMissingEvidence => 'Finish the chemical details';
 
   @override
   String washLastWash(String date) {
@@ -10108,22 +10084,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get washTypeWaterlessDesc => 'Spray and wipe, no water';
 
   @override
-  String washChecklistProgress(int done, int total) {
-    return '$done of $total checked';
-  }
-
-  @override
-  String washIssuesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count issues',
-      one: '1 issue',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String washProductsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10152,14 +10112,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get washReviewTitle => 'Check before saving';
-
-  @override
-  String get washMoreDetails => 'More details (optional)';
-
-  @override
-  String washReviewChecklistValue(int checked, int total, String products) {
-    return '$checked of $total checked · $products';
-  }
 
   @override
   String get washSavedTitle => 'Wash saved';
@@ -10238,92 +10190,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get washChangeVehicle => 'Change vehicle';
 
   @override
-  String get washStepAreas => 'What was washed';
+  String get washTypeHint =>
+      'A wash always covers the whole vehicle. Choose Full when the cabin was cleaned inside too.';
 
   @override
-  String get washAreasHint =>
-      'Tap the sides on the picture and the parts you washed.';
+  String get washTypeExteriorHint => 'Outside of the whole vehicle';
 
   @override
-  String get washMissingAreas => 'Pick what was washed';
-
-  @override
-  String get washAreaExterior => 'Exterior body';
-
-  @override
-  String get washAreaExteriorDesc => 'Body, glass and lights';
-
-  @override
-  String get washAreaEngineBay => 'Engine bay';
-
-  @override
-  String get washAreaEngineBayDesc => 'Engine wash and degrease';
-
-  @override
-  String get washAreaUndercarriage => 'Undercarriage';
-
-  @override
-  String get washAreaUndercarriageDesc => 'Chassis and underbody';
-
-  @override
-  String get washAreaCabin => 'Cabin interior';
-
-  @override
-  String get washAreaCabinDesc => 'Seats, floor and dashboard';
-
-  @override
-  String get washAreaTyresRims => 'Tyres and rims';
-
-  @override
-  String get washAreaTyresRimsDesc => 'Tyres, rims and wheel arches';
-
-  @override
-  String get washAreaDrumHopper => 'Mixer drum and hopper';
-
-  @override
-  String get washAreaDrumHopperDesc => 'Drum shell, hopper and chute';
-
-  @override
-  String get washAreaSteam => 'Steam degrease';
-
-  @override
-  String get washAreaSteamDesc => 'Hot steam on grease and oil';
-
-  @override
-  String get washViewsTitle => 'Sides washed';
-
-  @override
-  String get washViewFront => 'Front';
-
-  @override
-  String get washViewLeft => 'Left';
-
-  @override
-  String get washViewRear => 'Rear';
-
-  @override
-  String get washViewRight => 'Right';
-
-  @override
-  String get washViewTop => 'Top';
-
-  @override
-  String get washViewsAll => 'All sides';
-
-  @override
-  String washViewsCount(int count, int total) {
-    return '$count of $total sides';
-  }
-
-  @override
-  String get washVehiclePictureNone =>
-      'No picture for this vehicle type yet. Mark the sides below.';
-
-  @override
-  String get washVehiclePicturePending => 'Pick a vehicle to see its picture.';
-
-  @override
-  String get washWaterless => 'Waterless wash (no water used)';
+  String get washTypeFullHint =>
+      'Outside of the whole vehicle and the cabin inside';
 
   @override
   String get washCostLabel => 'Cost';
@@ -10332,15 +10207,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get washCostNoCharge => 'No charge · washed in-house';
 
   @override
-  String get washAreasLabel => 'Washed areas';
-
-  @override
   String washRecordedAsType(String type) {
     return 'Recorded as $type';
   }
-
-  @override
-  String get washAreaSelected => 'Selected';
 
   @override
   String get washMissingPhotos => 'Take before and after photos';

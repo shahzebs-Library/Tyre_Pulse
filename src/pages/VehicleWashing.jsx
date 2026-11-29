@@ -58,12 +58,12 @@ import { useFilterState } from '../hooks/useFilterState'
 import {
   listWashRecords, washExportFleet, createWashRecord, deleteWashRecord, uploadWashPhoto,
   correctWashRecord, listWashCorrections, scheduleWash,
-  WASH_TYPES, WASH_STATUSES, WASH_STATUS_CHOICES,
+  WASH_TYPES, WASH_FORM_TYPES, WASH_STATUSES,
 } from '../lib/api/washRecords'
 import { getAssetByNo } from '../lib/api/assets'
 import {
   summarizeWashes, filterWashes, washDue, overdueSchedules, upcomingSchedules,
-  costBasis, formatWashCost, washCompliance, WASH_INTERVAL_DAYS,
+  washCompliance, WASH_INTERVAL_DAYS,
 } from '../lib/washAnalytics'
 import { colorAt, categorical, withAlpha } from '../lib/reportColors'
 import { applyExportPolicy, exportToExcel, reportFileName, reportDateLabel } from '../lib/exportUtils'
@@ -106,15 +106,23 @@ const TABS = [
 /** Tabs only a writer may open. Reporting and Log are read surfaces. */
 const WRITE_TABS = new Set(['log', 'schedule'])
 
+// A wash always covers the whole vehicle, so the form asks only what has a
+// purpose: vehicle, wash type (Exterior or Full), date, operator, site, notes,
+// chemicals and photos. Area, bay, odometer and status are not asked: they were
+// filled on a handful of records, mean nothing for an in-house whole-vehicle
+// wash, and a logged wash is done, so it is saved as Completed. The columns
+// stay in the database and older values still show on the record. The type is
+// left unchosen so it is a deliberate answer, as on the phone.
+// See docs/washing/FIELD_PURPOSE.md.
 const EMPTY_FORM = {
-  asset_no: '', vehicle_type: '', site: '', area: '',
-  wash_date: '', wash_type: 'Full', bay: '', washed_by: '',
-  odometer_km: '', status: 'Completed', notes: '', photos: [],
+  asset_no: '', vehicle_type: '', site: '',
+  wash_date: '', wash_type: '', washed_by: '',
+  status: 'Completed', notes: '', photos: [],
 }
 
 const EMPTY_SCHEDULE = {
-  asset_no: '', vehicle_type: '', site: '', area: '',
-  wash_date: '', wash_type: 'Full', bay: '', notes: '',
+  asset_no: '', vehicle_type: '', site: '',
+  wash_date: '', wash_type: 'Full', notes: '',
 }
 
 const MAX_PHOTOS = 6
@@ -135,10 +143,7 @@ const EDIT_FIELDS = [
   { key: 'asset_no', label: 'Asset number', type: 'text' },
   { key: 'vehicle_type', label: 'Vehicle type', type: 'text' },
   { key: 'site', label: 'Site', type: 'text' },
-  { key: 'area', label: 'Area', type: 'text' },
-  { key: 'bay', label: 'Wash bay', type: 'text' },
   { key: 'washed_by', label: 'Operator', type: 'text' },
-  { key: 'odometer_km', label: 'Odometer (km)', type: 'number' },
   { key: 'notes', label: 'Notes', type: 'text' },
 ]
 const EDIT_LABEL = { ...Object.fromEntries(EDIT_FIELDS.map((f) => [f.key, f.label])), wash_details: 'Chemical details' }
@@ -296,9 +301,8 @@ export default function VehicleWashing() {
   // Reporting KPI / chart summary (single pure pass over the reporting filters).
   const summary = useMemo(() => summarizeWashes(rows, filters), [rows, filters])
 
-  // Log register (own filters) + its cost basis.
+  // Log register (own filters).
   const regRows = useMemo(() => filterWashes(rows, regFilters), [rows, regFilters])
-  const regCost = useMemo(() => costBasis(regRows), [regRows])
   // Paged, not capped. The register used to render regRows.slice(0, 500), so
   // wash 501 was unreachable. The downloads still cover the whole filtered set.
 
@@ -431,10 +435,12 @@ export default function VehicleWashing() {
     e?.preventDefault?.()
     setFormError(''); setFormOk('')
     if (!String(form.asset_no || '').trim()) { setFormError('An asset number is required.'); return }
+    if (!WASH_FORM_TYPES.includes(form.wash_type)) { setFormError('Choose the wash type: Exterior or Full.'); return }
     setSaving(true)
     try {
       const created = await createWashRecord({
         ...form,
+        status: 'Completed',
         wash_date: form.wash_date || todayISO(),
         wash_time: nowHHMM(),               // captured automatically at save
         country: activeCountry !== 'All' ? activeCountry : null,
@@ -596,11 +602,12 @@ export default function VehicleWashing() {
   }, [confirmDelete])
 
   // ── Exports (whatever is filtered on screen) ──────────────────────────────
-  // Cost is carried as the same words the screen shows: "No charge" for a
-  // recorded zero, "Not recorded" for a blank. A downloaded 0 in a money column
-  // reads as a measurement failure in a spreadsheet, which it is not.
-  const EXPORT_COLS = ['wash_date', 'wash_time', 'asset_no', 'vehicle_type', 'wash_type', 'site', 'area', 'bay', 'washed_by', 'status', 'cost', 'entered_by', 'username', 'received_at', 'chemicals']
-  const EXPORT_HEADERS = ['Date', 'Time', 'Asset', 'Vehicle Type', 'Wash Type', 'Site', 'Area', 'Bay', 'Operator', 'Status', 'Cost', 'Entered by', 'Username', 'Received at', 'Chemicals used']
+  // Every column carries something: area, bay and cost are left out because a
+  // wash is the whole vehicle, done in house at no charge, and those fields
+  // were almost never filled (docs/washing/FIELD_PURPOSE.md). The record view
+  // and the vehicle PDF still show an older value when a record has one.
+  const EXPORT_COLS = ['wash_date', 'wash_time', 'asset_no', 'vehicle_type', 'wash_type', 'site', 'washed_by', 'status', 'entered_by', 'username', 'received_at', 'chemicals']
+  const EXPORT_HEADERS = ['Date', 'Time', 'Asset', 'Vehicle Type', 'Wash Type', 'Site', 'Operator', 'Status', 'Entered by', 'Username', 'Received at', 'Chemicals used']
   const exportRowsFrom = (list) => (Array.isArray(list) ? list : []).map((r) => ({
     wash_date: r.wash_date ? String(r.wash_date).slice(0, 10) : '',
     wash_time: r.wash_time || '',
@@ -608,11 +615,8 @@ export default function VehicleWashing() {
     vehicle_type: r.vehicle_type || '',
     wash_type: r.wash_type || '',
     site: r.site || '',
-    area: r.area || '',
-    bay: r.bay || '',
     washed_by: r.washed_by || '',
     status: r.status || '',
-    cost: formatWashCost(r.cost),
     entered_by: entryPerson(r), username: r.entry_username || '', received_at: r.created_at || '',
     chemicals: r.wash_details?.chemical_status === 'none' ? 'No chemical used' : (r.wash_details?.chemicals || []).map(c => [c.name,c.manufacturer,c.quantity,c.unit,c.dilution,c.sds_url].filter(Boolean).join(' / ')).join('; ') || 'Not recorded',
   }))
@@ -661,16 +665,10 @@ export default function VehicleWashing() {
       cell: ({ getValue }) => getValue() || 'N/A' },
     { id: 'site', header: 'Site', accessorFn: (row) => row.site || '', size: 140,
       cell: ({ getValue }) => getValue() || 'N/A' },
-    { id: 'area', header: 'Area', accessorFn: (row) => row.area || '', size: 130,
-      cell: ({ getValue }) => getValue() || 'N/A' },
-    { id: 'bay', header: 'Bay', accessorFn: (row) => row.bay || '', size: 100,
-      cell: ({ getValue }) => getValue() || 'N/A' },
     { id: 'washed_by', header: 'Washed by', accessorFn: (row) => row.washed_by || '', size: 140,
       cell: ({ getValue }) => getValue() || 'N/A' },
     { id: 'entered_by', header: 'Entered by', accessorFn: (row) => entryPerson(row), size: 170,
       cell: ({ row }) => <span>{entryPerson(row.original)}<span className="block text-xs text-[var(--text-muted)]">{fmtStamp(row.original.created_at)}</span></span> },
-    { id: 'cost', header: 'Cost', accessorFn: (row) => Number(row.cost || 0), size: 110,
-      cell: ({ row }) => formatWashCost(row.original.cost), meta: { align: 'right' } },
     { id: 'photos', header: 'Photos', accessorFn: (row) => Array.isArray(row.photos) ? row.photos.length : 0, size: 90,
       cell: ({ getValue }) => getValue() > 0 ? <span className="inline-flex items-center gap-1"><ImageIcon size={13} className="opacity-70" /> {getValue()}</span> : <span className="text-[var(--text-muted)]">-</span>, meta: { align: 'center' } },
     { id: 'status', header: 'Status', accessorFn: (row) => row.status || '', size: 110,
@@ -970,12 +968,6 @@ export default function VehicleWashing() {
             </div>
           </div>
 
-          {/* What the cost column on these records actually says. Washing is not
-              reported as a cost driver anywhere; this is a per-record fact. */}
-          {!loading && regRows.length > 0 && (
-            <p className="text-xs text-[var(--text-muted)]">{regCost.note}</p>
-          )}
-
           <section className="space-y-2" aria-labelledby="wash-records-heading">
             <div className="flex flex-wrap items-center gap-2 px-1">
               <h2 id="wash-records-heading" className="font-semibold inline-flex items-center gap-2"><ClipboardList size={16} /> Wash records</h2>
@@ -1050,20 +1042,12 @@ export default function VehicleWashing() {
               <label className="text-xs text-[var(--text-muted)] space-y-1">
                 <span>Wash type</span>
                 <select value={sched.wash_type} onChange={(e) => setSchedField('wash_type', e.target.value)} className={inputCls}>
-                  {WASH_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                  {WASH_FORM_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
               </label>
               <label className="text-xs text-[var(--text-muted)] space-y-1">
                 <span>Site</span>
                 <input value={sched.site} onChange={(e) => setSchedField('site', e.target.value)} className={inputCls} placeholder="auto-filled from asset" />
-              </label>
-              <label className="text-xs text-[var(--text-muted)] space-y-1">
-                <span>Area</span>
-                <input value={sched.area} onChange={(e) => setSchedField('area', e.target.value)} className={inputCls} placeholder="e.g. North yard" />
-              </label>
-              <label className="text-xs text-[var(--text-muted)] space-y-1">
-                <span>Wash bay</span>
-                <input value={sched.bay} onChange={(e) => setSchedField('bay', e.target.value)} className={inputCls} placeholder="e.g. Bay 2" />
               </label>
               <label className="text-xs text-[var(--text-muted)] space-y-1">
                 <span>Notes <span className="text-[var(--text-muted)]">(optional)</span></span>
@@ -1153,15 +1137,11 @@ export default function VehicleWashing() {
               <input value={form.vehicle_type} onChange={(e) => setField('vehicle_type', e.target.value)} className={inputCls} placeholder="auto-filled from asset" />
             </label>
             <label className="text-xs text-[var(--text-muted)] space-y-1">
-              <span>Wash type</span>
-              <select value={form.wash_type} onChange={(e) => setField('wash_type', e.target.value)} className={inputCls}>
-                {WASH_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-              </select>
-            </label>
-            <label className="text-xs text-[var(--text-muted)] space-y-1">
-              <span>Status</span>
-              <select value={form.status} onChange={(e) => setField('status', e.target.value)} className={inputCls}>
-                {WASH_STATUS_CHOICES.map((s) => <option key={s} value={s}>{s}</option>)}
+              <span>Wash type <span className="text-red-400">*</span></span>
+              <select aria-label="Wash type" value={form.wash_type} onChange={(e) => setField('wash_type', e.target.value)} className={inputCls}>
+                <option value="">Choose...</option>
+                <option value="Exterior">Exterior (outside of the whole vehicle)</option>
+                <option value="Full">Full (outside and the cabin inside)</option>
               </select>
             </label>
 
@@ -1184,19 +1164,6 @@ export default function VehicleWashing() {
             <label className="text-xs text-[var(--text-muted)] space-y-1">
               <span>Site</span>
               <input value={form.site} onChange={(e) => setField('site', e.target.value)} className={inputCls} placeholder="auto-filled from asset" />
-            </label>
-            <label className="text-xs text-[var(--text-muted)] space-y-1">
-              <span>Area</span>
-              <input value={form.area} onChange={(e) => setField('area', e.target.value)} className={inputCls} placeholder="e.g. North yard" />
-            </label>
-            <label className="text-xs text-[var(--text-muted)] space-y-1">
-              <span>Wash bay</span>
-              <input value={form.bay} onChange={(e) => setField('bay', e.target.value)} className={inputCls} placeholder="e.g. Bay 2" />
-            </label>
-
-            <label className="text-xs text-[var(--text-muted)] space-y-1">
-              <span>Odometer (km) <span className="text-[var(--text-muted)]">(optional)</span></span>
-              <input type="number" min="0" step="any" value={form.odometer_km} onChange={(e) => setField('odometer_km', e.target.value)} className={inputCls} />
             </label>
             <label className="text-xs text-[var(--text-muted)] space-y-1 sm:col-span-2 lg:col-span-2">
               <span>Notes <span className="text-[var(--text-muted)]">(optional)</span></span>

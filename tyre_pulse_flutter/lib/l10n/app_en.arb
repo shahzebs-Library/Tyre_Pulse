@@ -1566,10 +1566,6 @@
   "@washTypeWaterless": {},
   "washStatusLabel": "Status",
   "@washStatusLabel": {},
-  "washStatusInProgress": "In Progress",
-  "@washStatusInProgress": {},
-  "washStatusCompleted": "Completed",
-  "@washStatusCompleted": {},
   "washPhotosLabel": "Photos",
   "@washPhotosLabel": {},
   "washAddPhoto": "Add photo",
@@ -1584,14 +1580,6 @@
   "@washOperatorLabel": {},
   "washOperatorHint": "Who washed the vehicle",
   "@washOperatorHint": {},
-  "washBayLabel": "Bay",
-  "@washBayLabel": {},
-  "washBayHint": "Optional",
-  "@washBayHint": {},
-  "washOdometerLabel": "Odometer (km)",
-  "@washOdometerLabel": {},
-  "washOdometerHint": "Optional",
-  "@washOdometerHint": {},
   "washNotesLabel": "Notes",
   "@washNotesLabel": {},
   "washNotesHint": "Anything worth recording",
@@ -2254,7 +2242,6 @@
   "washChecked": "Checked",
   "washIssueFound": "Issue found",
   "washNotApplicable": "Not applicable",
-  "washIssueNote": "Issue details / comment",
   "washEvidenceRequired": "Enter product names and describe any checklist issues.",
   "washViewRecord": "View wash record",
   "washReceivedAt": "Received at",
@@ -10059,8 +10046,6 @@
   "@washStepVehicle": {},
   "washStepType": "Wash type",
   "@washStepType": {},
-  "washStepChecklist": "Checklist and chemicals",
-  "@washStepChecklist": {},
   "washStepPhotos": "Photos",
   "@washStepPhotos": {},
   "washStepReview": "Review and save",
@@ -10097,7 +10082,7 @@
   "@washMissingVehicle": {},
   "washMissingType": "Choose a wash type",
   "@washMissingType": {},
-  "washMissingEvidence": "Finish the checklist details",
+  "washMissingEvidence": "Finish the chemical details",
   "@washMissingEvidence": {},
   "washLastWash": "Last wash {date}",
   "@washLastWash": {
@@ -10147,25 +10132,6 @@
   "@washTypeSteamDesc": {},
   "washTypeWaterlessDesc": "Spray and wipe, no water",
   "@washTypeWaterlessDesc": {},
-  "washChecklistProgress": "{done} of {total} checked",
-  "@washChecklistProgress": {
-    "placeholders": {
-      "done": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "washIssuesCount": "{count, plural, =1{1 issue} other{{count} issues}}",
-  "@washIssuesCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "washProductsCount": "{count, plural, =0{No products} =1{1 product} other{{count} products}}",
   "@washProductsCount": {
     "placeholders": {
@@ -10193,22 +10159,6 @@
   "@washPhotosOptional": {},
   "washReviewTitle": "Check before saving",
   "@washReviewTitle": {},
-  "washMoreDetails": "More details (optional)",
-  "@washMoreDetails": {},
-  "washReviewChecklistValue": "{checked} of {total} checked · {products}",
-  "@washReviewChecklistValue": {
-    "placeholders": {
-      "checked": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      },
-      "products": {
-        "type": "String"
-      }
-    }
-  },
   "washSavedTitle": "Wash saved",
   "@washSavedTitle": {},
   "washSavedOfflineMessage": "You are offline. The wash is saved on this phone and uploads automatically when there is a signal.",
@@ -10259,77 +10209,16 @@
   },
   "washChangeVehicle": "Change vehicle",
   "@washChangeVehicle": {},
-  "washStepAreas": "What was washed",
-  "@washStepAreas": {},
-  "washAreasHint": "Tap the sides on the picture and the parts you washed.",
-  "@washAreasHint": {},
-  "washMissingAreas": "Pick what was washed",
-  "@washMissingAreas": {},
-  "washAreaExterior": "Exterior body",
-  "@washAreaExterior": {},
-  "washAreaExteriorDesc": "Body, glass and lights",
-  "@washAreaExteriorDesc": {},
-  "washAreaEngineBay": "Engine bay",
-  "@washAreaEngineBay": {},
-  "washAreaEngineBayDesc": "Engine wash and degrease",
-  "@washAreaEngineBayDesc": {},
-  "washAreaUndercarriage": "Undercarriage",
-  "@washAreaUndercarriage": {},
-  "washAreaUndercarriageDesc": "Chassis and underbody",
-  "@washAreaUndercarriageDesc": {},
-  "washAreaCabin": "Cabin interior",
-  "@washAreaCabin": {},
-  "washAreaCabinDesc": "Seats, floor and dashboard",
-  "@washAreaCabinDesc": {},
-  "washAreaTyresRims": "Tyres and rims",
-  "@washAreaTyresRims": {},
-  "washAreaTyresRimsDesc": "Tyres, rims and wheel arches",
-  "@washAreaTyresRimsDesc": {},
-  "washAreaDrumHopper": "Mixer drum and hopper",
-  "@washAreaDrumHopper": {},
-  "washAreaDrumHopperDesc": "Drum shell, hopper and chute",
-  "@washAreaDrumHopperDesc": {},
-  "washAreaSteam": "Steam degrease",
-  "@washAreaSteam": {},
-  "washAreaSteamDesc": "Hot steam on grease and oil",
-  "@washAreaSteamDesc": {},
-  "washViewsTitle": "Sides washed",
-  "@washViewsTitle": {},
-  "washViewFront": "Front",
-  "@washViewFront": {},
-  "washViewLeft": "Left",
-  "@washViewLeft": {},
-  "washViewRear": "Rear",
-  "@washViewRear": {},
-  "washViewRight": "Right",
-  "@washViewRight": {},
-  "washViewTop": "Top",
-  "@washViewTop": {},
-  "washViewsAll": "All sides",
-  "@washViewsAll": {},
-  "washViewsCount": "{count} of {total} sides",
-  "@washViewsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "washVehiclePictureNone": "No picture for this vehicle type yet. Mark the sides below.",
-  "@washVehiclePictureNone": {},
-  "washVehiclePicturePending": "Pick a vehicle to see its picture.",
-  "@washVehiclePicturePending": {},
-  "washWaterless": "Waterless wash (no water used)",
-  "@washWaterless": {},
+  "washTypeHint": "A wash always covers the whole vehicle. Choose Full when the cabin was cleaned inside too.",
+  "@washTypeHint": {},
+  "washTypeExteriorHint": "Outside of the whole vehicle",
+  "@washTypeExteriorHint": {},
+  "washTypeFullHint": "Outside of the whole vehicle and the cabin inside",
+  "@washTypeFullHint": {},
   "washCostLabel": "Cost",
   "@washCostLabel": {},
   "washCostNoCharge": "No charge · washed in-house",
   "@washCostNoCharge": {},
-  "washAreasLabel": "Washed areas",
-  "@washAreasLabel": {},
   "washRecordedAsType": "Recorded as {type}",
   "@washRecordedAsType": {
     "placeholders": {
@@ -10338,8 +10227,6 @@
       }
     }
   },
-  "washAreaSelected": "Selected",
-  "@washAreaSelected": {},
   "washMissingPhotos": "Take before and after photos",
   "@washMissingPhotos": {},
   "washPhotosRequired": "At least one before and one after photo, taken with the camera now. Each photo is stamped with its time and location.",

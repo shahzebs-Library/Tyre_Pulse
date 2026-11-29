@@ -718,10 +718,16 @@ void main() {
     // 3006 -> 3041: merged branch keys.
     // 3041 + 4 = 3045: first-run intro (introTagline, introSkip,
     // introSkipSemantics) and Profile's profileReplayIntro row.
-    test('en, ar and ur each carry exactly 3045 translatable keys today', () {
-      expect(_translatableKeys(en).length, 3045);
-      expect(_translatableKeys(ar).length, 3045);
-      expect(_translatableKeys(ur).length, 3045);
+    // 3045 + 3 - 42 = 3006: washing is always the whole vehicle. Added the
+    // wash type hint and the Exterior / Full descriptions (washTypeHint,
+    // washTypeExteriorHint, washTypeFullHint); removed the per-side and
+    // per-area picker (washView*, washArea*, washWaterless, washVehicle*),
+    // the bay / odometer inputs, the In Progress / Completed choice and the
+    // washing checklist form strings.
+    test('en, ar and ur each carry exactly 3006 translatable keys today', () {
+      expect(_translatableKeys(en).length, 3006);
+      expect(_translatableKeys(ar).length, 3006);
+      expect(_translatableKeys(ur).length, 3006);
     });
   });
 

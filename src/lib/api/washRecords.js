@@ -45,6 +45,14 @@ export async function verifyWashRecord(id, note = '') {
 /** Controlled vocabularies (mirror the DB CHECK constraints). */
 export const WASH_TYPES = ['Exterior', 'Interior', 'Full', 'Engine Bay', 'Undercarriage', 'Steam', 'Waterless']
 /**
+ * The wash types a new wash or plan is logged with. A wash always covers the
+ * whole vehicle, so only Exterior (outside) and Full (outside plus the cabin)
+ * are offered; they are the only two values the fleet has recorded. The rest
+ * of WASH_TYPES stays valid so older records still read, filter and correct.
+ * Mirrors kWashFormTypes in the phone app; change both.
+ */
+export const WASH_FORM_TYPES = ['Exterior', 'Full']
+/**
  * Full DB CHECK vocabulary (V534c). 'In Progress' IS a member - the mobile app
  * has always written it, and V534 briefly excluded it, which would have failed
  * every driver's wash save. A status arriving as 'In Progress' is preserved,

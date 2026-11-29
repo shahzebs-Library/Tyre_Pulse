@@ -357,6 +357,14 @@ class _BlindCountScreenState extends ConsumerState<BlindCountScreen> {
     final List<CountLine> lines = active == null
         ? const <CountLine>[]
         : session.linesAt(active).reversed.toList(growable: false);
+    // Lines per item at this location, counted once (not once per prompt).
+    final Map<String, int> countedByItem = <String, int>{};
+    if (active != null) {
+      for (final CountLine l in session.linesAt(active)) {
+        final String? item = l.itemId;
+        if (item != null) countedByItem[item] = (countedByItem[item] ?? 0) + 1;
+      }
+    }
     AuditItemPrompt? serialItem;
     for (final AuditItemPrompt p in prompts) {
       if (p.itemId == session.activeSerialItemId) serialItem = p;
@@ -460,10 +468,12 @@ class _BlindCountScreenState extends ConsumerState<BlindCountScreen> {
             _PromptTile(
               prompt: p,
               copy: copy,
-              counted: session
-                  .linesAt(p.locationId)
-                  .where((CountLine l) => l.itemId == p.itemId)
-                  .length,
+              counted: p.locationId == active
+                  ? countedByItem[p.itemId] ?? 0
+                  : session
+                      .linesAt(p.locationId)
+                      .where((CountLine l) => l.itemId == p.itemId)
+                      .length,
               onTap: canCount
                   ? () {
                       final ScanResult r = session.pickPrompt(

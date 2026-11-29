@@ -19,7 +19,21 @@ void main() {
       },
     );
     expect(all, hasLength(2350));
-    expect(asked, <(int, int)>[(0, 999), (1000, 1999), (2000, 2999)]);
+    // Rows arrive in order, each exactly once.
+    expect(
+      all.map((Map<String, dynamic> r) => r['id']),
+      <String>[
+        for (int i = 0; i < 1000; i++) '$i',
+        for (int i = 0; i < 1000; i++) '$i',
+        for (int i = 0; i < 350; i++) '$i',
+      ],
+    );
+    // The first page alone, then the rest in one parallel window.
+    expect(asked.first, (0, 999));
+    expect(
+      asked.toSet(),
+      containsAll(<(int, int)>[(1000, 1999), (2000, 2999)]),
+    );
   });
 
   test('an exact multiple of the page size ends on the empty page', () async {
@@ -31,7 +45,29 @@ void main() {
       },
     );
     expect(all, hasLength(2000));
-    expect(calls, 3);
+    // One page, then a window of four (the third is the empty one).
+    expect(calls, 5);
+  });
+
+  test('a short first page is the only read', () async {
+    int calls = 0;
+    final List<Map<String, dynamic>> all = await fetchStockPages(
+      (int from, int to) async {
+        calls++;
+        return rows(12);
+      },
+    );
+    expect(all, hasLength(12));
+    expect(calls, 1);
+  });
+
+  test('pages after the first short one are dropped', () async {
+    final List<Map<String, dynamic>> all = await fetchStockPages(
+      (int from, int to) async => from == 10 ? rows(3) : rows(10),
+      pageSize: 10,
+      parallel: 4,
+    );
+    expect(all, hasLength(13));
   });
 
   test('hitting the safety ceiling throws instead of truncating', () async {

@@ -131,6 +131,9 @@ class _StoreItemScreenState extends ConsumerState<StoreItemScreen> {
       _say(copy(doneKey));
       ref.invalidate(storeBrandsProvider);
       ref.invalidate(storeItemCardProvider(widget.item));
+      // The list's photos and part numbers are kept for the session; a
+      // saved change on the card makes them stale.
+      ref.invalidate(stockItemFacesProvider);
     } on SupabaseFailure catch (f) {
       _say(
         f.isConnectivity
@@ -742,10 +745,14 @@ class _SignedImage extends ConsumerWidget {
   const _SignedImage({
     required this.reference,
     this.fit = BoxFit.cover,
+    this.cacheWidth,
     super.key,
   });
   final String reference;
   final BoxFit fit;
+
+  /// Pixel width to decode at; null decodes the full image.
+  final int? cacheWidth;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -754,6 +761,9 @@ class _SignedImage extends ConsumerWidget {
           data: (String url) => Image.network(
             url,
             fit: fit,
+            // Decoded at the size it is drawn, not the full photo: a list
+            // of thumbnails otherwise holds megabytes per line.
+            cacheWidth: cacheWidth,
             errorBuilder: (_, __, ___) => _broken(palette),
           ),
           loading: () => ColoredBox(
@@ -1236,6 +1246,11 @@ class StockItemThumb extends ConsumerWidget {
                 child: _SignedImage(
                   key: Key('stock.thumb.photo.${item.id}'),
                   reference: photo,
+                  // 1.5x the box: a 4:3 photo cropped to a square still
+                  // has enough height to stay sharp.
+                  cacheWidth:
+                      (size * 1.5 * MediaQuery.devicePixelRatioOf(context))
+                          .round(),
                 ),
               ),
       ),

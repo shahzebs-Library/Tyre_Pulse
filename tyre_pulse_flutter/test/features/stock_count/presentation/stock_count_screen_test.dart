@@ -361,7 +361,8 @@ void main() {
 
     // Searching by the bin narrows to that line.
     await tester.enterText(find.byKey(const Key('stock.search')), 'wh-b');
-    await tester.pump();
+    // The list follows the box after a short typing pause.
+    await tester.pump(const Duration(milliseconds: 200));
     expect(find.byKey(const Key('stock.item.line-b')), findsOneWidget);
     expect(find.byKey(const Key('stock.item.line-a')), findsNothing);
   });
@@ -425,6 +426,18 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      // The list builds only the lines on screen; at large text this one is
+      // below the fold until scrolled to.
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('stock.item.line-a')),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(CustomScrollView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       final double h =
           tester.getSize(find.byKey(const Key('stock.item.line-a'))).height;
       expect(h, greaterThanOrEqualTo(48), reason: 'tap target');

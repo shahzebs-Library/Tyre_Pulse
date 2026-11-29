@@ -442,16 +442,31 @@ final class SupabaseStoreItemRepository
     // a request URL proxies refuse. Read in bounded chunks and merge.
     final List<String> ids = itemIds.toSet().toList()..sort();
     if (ids.length <= _facesChunk) return _facesChunked(ids);
+    final List<List<String>> chunks = <List<String>>[
+      for (int i = 0; i < ids.length; i += _facesChunk)
+        ids.sublist(
+          i,
+          i + _facesChunk > ids.length ? ids.length : i + _facesChunk,
+        ),
+    ];
+    // A few chunks at a time: a 5,000 line register is ~30 chunks, and one
+    // after the other they kept the photos waiting for many seconds.
     final Map<String, StockItemFace> out = <String, StockItemFace>{};
-    for (int i = 0; i < ids.length; i += _facesChunk) {
-      final int end =
-          i + _facesChunk > ids.length ? ids.length : i + _facesChunk;
-      out.addAll(await _facesChunked(ids.sublist(i, end)));
+    for (int i = 0; i < chunks.length; i += _facesParallel) {
+      final int end = i + _facesParallel > chunks.length
+          ? chunks.length
+          : i + _facesParallel;
+      final List<Map<String, StockItemFace>> parts =
+          await Future.wait(<Future<Map<String, StockItemFace>>>[
+        for (final List<String> c in chunks.sublist(i, end)) _facesChunked(c),
+      ]);
+      parts.forEach(out.addAll);
     }
     return out;
   }
 
   static const int _facesChunk = 120;
+  static const int _facesParallel = 5;
 
   Future<Map<String, StockItemFace>> _facesChunked(List<String> itemIds) =>
       guard<Map<String, StockItemFace>>(

@@ -89,8 +89,12 @@ String stockFacesKey(Iterable<StockItem> items) {
 
 /// Thumbnail photo and brand per ERP item id (keyed by [stockFacesKey]).
 /// Three queries for the whole list, never one per row.
+///
+/// Kept for the session (not auto-disposed): reopening Stock Count must not
+/// re-read every photo and part number of a large register. Pull to refresh
+/// and any change saved on an item card invalidate it.
 final stockItemFacesProvider =
-    FutureProvider.autoDispose.family<Map<String, StockItemFace>, String>(
+    FutureProvider.family<Map<String, StockItemFace>, String>(
   (Ref ref, String key) {
     if (key.isEmpty) {
       return Future<Map<String, StockItemFace>>.value(

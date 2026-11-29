@@ -110,7 +110,54 @@ String stockStatus(num quantity, num minimum, num critical) {
 /// Letters and digits only, lower case: "315/80 R22.5" and "31580r225" are the
 /// same tyre size to a person typing on a phone.
 String stockSearchKey(String? value) =>
-    (value ?? '').toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    (value ?? '').toLowerCase().replaceAll(_nonAlphanumeric, '');
+
+/// Compiled once: [stockSearchKey] runs for every row on every search.
+final RegExp _nonAlphanumeric = RegExp(r'[^a-z0-9]');
+
+/// A row's search text worked out once (when the list loads) instead of on
+/// every keystroke. [matches] answers exactly what [stockRowMatchesSearch]
+/// answers. Fields are joined with a separator no typed term can contain,
+/// so a term never matches across two fields.
+@immutable
+final class StockSearchIndex {
+  const StockSearchIndex._(this._text, this._key);
+
+  factory StockSearchIndex.of(StockItem row) => StockSearchIndex._(
+        <String?>[
+          row.description,
+          row.site,
+          row.locationCode,
+          row.itemCode,
+          row.brand,
+          row.barcode,
+          row.tyreSize,
+        ].map((String? v) => (v ?? '').toLowerCase()).join('\u0000'),
+        <String?>[
+          row.tyreSize,
+          row.description,
+          row.itemCode,
+          row.barcode,
+        ].map(stockSearchKey).join('\u0000'),
+      );
+
+  final String _text;
+  final String _key;
+
+  /// [term] is already trimmed and lower case; [termKey] is
+  /// `stockSearchKey(term)`.
+  bool matches(
+    StockItem row,
+    String term,
+    String termKey, {
+    StockCodeMatch? codeMatch,
+  }) {
+    if (term.isEmpty) return true;
+    if (_text.contains(term)) return true;
+    if (termKey.length >= 3 && _key.contains(termKey)) return true;
+    return codeMatch?.matches(row) ?? false;
+  }
+}
 
 /// What a typed or scanned code resolved to on the server: serials
 /// (`tyre_items`) and barcodes / part numbers (`material_aliases`,

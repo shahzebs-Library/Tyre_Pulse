@@ -11,6 +11,12 @@ import 'package:tyre_pulse/features/stock_count/domain/stock_item.dart';
 /// (docs/inventory/05 finding 4). This reads page after page until a short
 /// page proves the end, up to [maxRows].
 ///
+/// The first page is read alone (most lists fit in it). After a full first
+/// page the next pages are read [parallel] at a time, so a 6,000 line store
+/// costs two round trips instead of six. Pages are joined in order and
+/// anything after the first short page is dropped, so the result is the
+/// same as reading one page after the other.
+///
 /// [maxRows] is a safety ceiling, not a target. Reaching it throws rather than
 /// returning a list that looks complete, because a Stock Count screen showing
 /// part of the store as the whole store is the defect this exists to stop.
@@ -18,21 +24,33 @@ Future<List<Map<String, dynamic>>> fetchStockPages(
   Future<List<Map<String, dynamic>>> Function(int from, int to) readPage, {
   int pageSize = 1000,
   int maxRows = 50000,
+  int parallel = 4,
 }) async {
   final List<Map<String, dynamic>> all = <Map<String, dynamic>>[];
-  int from = 0;
+  final List<Map<String, dynamic>> first = await readPage(0, pageSize - 1);
+  all.addAll(first);
+  if (first.length < pageSize) return all;
+  int from = pageSize;
   while (true) {
-    final List<Map<String, dynamic>> page =
-        await readPage(from, from + pageSize - 1);
-    all.addAll(page);
-    if (page.length < pageSize) return all;
-    from += pageSize;
     if (from >= maxRows) {
       throw StateError(
         'The stock register has more than $maxRows rows; refusing to show '
         'a partial list as complete.',
       );
     }
+    final List<int> starts = <int>[
+      for (int i = 0; i < parallel && from + i * pageSize < maxRows; i++)
+        from + i * pageSize,
+    ];
+    final List<List<Map<String, dynamic>>> pages =
+        await Future.wait(<Future<List<Map<String, dynamic>>>>[
+      for (final int s in starts) readPage(s, s + pageSize - 1),
+    ]);
+    for (final List<Map<String, dynamic>> page in pages) {
+      all.addAll(page);
+      if (page.length < pageSize) return all;
+    }
+    from = starts.last + pageSize;
   }
 }
 

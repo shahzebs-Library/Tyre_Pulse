@@ -103,6 +103,20 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
   String? _restoredScope;
   String? _busyEvidenceKey;
   String? _error;
+
+  /// Set after a failed Save & Continue: required fields then show their own
+  /// message under the field (and clear as they are filled). The banner above
+  /// is the one summary; there is no validation snackbar on top of it.
+  bool _showFieldErrors = false;
+
+  String? _fieldError(AccidentReportIssueCode code) {
+    if (!_showFieldErrors) return null;
+    for (final AccidentReportIssue issue in _snapshot().allValidationIssues) {
+      if (issue.code == code) return accidentReportIssueText(_l10n, issue);
+    }
+    return null;
+  }
+
   int _draftRevision = 0;
   bool _suppressDraftChanges = false;
   bool _submitting = false;
@@ -607,10 +621,10 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
     final List<String> messages = _validationForPage(_snapshot(), _currentStep);
     if (messages.isNotEmpty) {
       _goToStep(_currentStep);
-      setState(() => _error = messages.join('\n'));
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(messages.first)),
-      );
+      setState(() {
+        _error = messages.join('\n');
+        _showFieldErrors = true;
+      });
       return;
     }
     final bool saved = await _saveDraft(surfaceError: true);
@@ -635,10 +649,10 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
       _goToStep(
         draft.firstBlockingStep ?? AccidentIntakePage.identifyAsset,
       );
-      setState(() => _error = missing.join('\n'));
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(missing.first)),
-      );
+      setState(() {
+        _error = missing.join('\n');
+        _showFieldErrors = true;
+      });
       return;
     }
     final WorkspaceContext? workspace = ref.read(workspaceContextProvider);
@@ -1089,6 +1103,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
           TpInput(
             label: _l10n.accReportManualAsset,
             controller: _asset,
+            errorText: _fieldError(AccidentReportIssueCode.assetMissing),
             isRequired: true,
             hint: _l10n.accReportManualAssetHint,
             prefixIcon: Icons.pin_outlined,
@@ -1150,6 +1165,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
           TpInput(
             label: _l10n.accReportIncidentSite,
             controller: _incidentSite,
+            errorText: _fieldError(AccidentReportIssueCode.siteRequired),
             isRequired: true,
             prefixIcon: Icons.business_outlined,
             helperText: _l10n.accReportIncidentSiteHelper,
@@ -1185,6 +1201,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
           TpInput(
             label: _l10n.accReportWhatHappened,
             controller: _narrative,
+            errorText: _fieldError(AccidentReportIssueCode.narrativeRequired),
             isRequired: true,
             maxLines: 5,
             textCapitalization: TextCapitalization.sentences,
@@ -1199,6 +1216,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
           TpInput(
             label: _l10n.accReportDriverName,
             controller: _driverName,
+            errorText: _fieldError(AccidentReportIssueCode.driverNameRequired),
             isRequired: true,
             prefixIcon: Icons.badge_outlined,
           ),
@@ -1220,6 +1238,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             TpInput(
               label: _l10n.accReportPassengerCount,
               controller: _passengerCount,
+              errorText: _fieldError(AccidentReportIssueCode.passengerCount),
               isRequired: true,
               keyboardType: TextInputType.number,
               inputFormatters: <TextInputFormatter>[
@@ -1244,6 +1263,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             TpInput(
               label: _l10n.accReportInjuryCount,
               controller: _injuryCount,
+              errorText: _fieldError(AccidentReportIssueCode.injuryDetails),
               isRequired: true,
               keyboardType: TextInputType.number,
               inputFormatters: <TextInputFormatter>[
@@ -1254,6 +1274,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             TpInput(
               label: _l10n.accReportInjuryDetails,
               controller: _injuryDetails,
+              errorText: _fieldError(AccidentReportIssueCode.injuryDetails),
               isRequired: true,
               maxLines: 3,
             ),
@@ -1270,6 +1291,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             TpInput(
               label: _l10n.accReportEmergencyDetails,
               controller: _emergencyDetails,
+              errorText: _fieldError(AccidentReportIssueCode.emergencyDetails),
               isRequired: true,
               maxLines: 3,
             ),
@@ -1309,6 +1331,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             TpInput(
               label: _l10n.accReportThirdPartyName,
               controller: _thirdPartyName,
+              errorText: _fieldError(AccidentReportIssueCode.thirdPartyDetails),
               isRequired: true,
             ),
             const SizedBox(height: TpSpace.md),
@@ -1325,6 +1348,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             TpInput(
               label: _l10n.accReportThirdPartyContact,
               controller: _thirdPartyContact,
+              errorText: _fieldError(AccidentReportIssueCode.thirdPartyDetails),
               isRequired: true,
               keyboardType: TextInputType.phone,
             ),
@@ -1346,6 +1370,8 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
               TpInput(
                 label: _l10n.accReportThirdPartyInvoiceNumber,
                 controller: _thirdPartyInvoiceNumber,
+                errorText:
+                    _fieldError(AccidentReportIssueCode.thirdPartyInvoice),
                 isRequired: true,
               ),
             ],
@@ -1362,6 +1388,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             TpInput(
               label: _l10n.accReportNajmReference,
               controller: _najmReference,
+              errorText: _fieldError(AccidentReportIssueCode.najmReference),
               isRequired: true,
             ),
           ],

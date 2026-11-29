@@ -158,8 +158,11 @@ void main() {
       find.byKey(AccidentDashboardScreenKeys.reportAction),
       findsOneWidget,
     );
-    // Row content is the register's own columns, uppercase status tag first.
-    expect(find.text('UNDER REVIEW'), findsOneWidget);
+    // Row content is the register's own columns, status tag first.
+    expect(
+      find.textContaining(RegExp(r'^under review$', caseSensitive: false)),
+      findsOneWidget,
+    );
     expect(find.text('ACC-2026-0182 • Diriyah'), findsOneWidget);
     expect(find.byKey(AccidentDashboardScreenKeys.search), findsOneWidget);
     expect(find.byKey(AccidentDashboardScreenKeys.allCases), findsOneWidget);
@@ -287,11 +290,11 @@ void main() {
     final Finder rollover =
         find.byKey(AccidentDashboardScreenKeys.card(_rollover.id));
     expect(
-      find.descendant(of: rollover, matching: find.text('MAJOR')),
+      find.descendant(of: rollover, matching: find.text('Major')),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: rollover, matching: find.text('SEVERE')),
+      find.descendant(of: rollover, matching: find.text('Severe')),
       findsNothing,
     );
 

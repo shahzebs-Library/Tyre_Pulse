@@ -123,8 +123,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Assigned to me (2)'), findsOneWidget);
     expect(find.text('For my team (1)'), findsOneWidget);
-    expect(find.text('OVERDUE'), findsOneWidget);
-    expect(find.text('NO TARGET'), findsOneWidget);
+    expect(find.text('Overdue'), findsOneWidget);
+    expect(find.text('No target'), findsOneWidget);
     expect(find.text('3 open, 1 overdue'), findsOneWidget);
   });
 

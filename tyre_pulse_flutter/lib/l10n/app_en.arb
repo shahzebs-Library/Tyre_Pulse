@@ -10691,5 +10691,13 @@
   "accidentIssuePhotosMissing": "{count} required photograph(s) are still missing.",
   "@accidentIssuePhotosMissing": {"description": "Accident report validation message.", "placeholders": {"count": {"type": "int"}}},
   "tyreActionRotateNeedsIdentityMessage": "A rotation needs a tyre serial or an asset number.",
-  "@tyreActionRotateNeedsIdentityMessage": {"description": "Tyre rotation needs a serial or asset number."}
+  "@tyreActionRotateNeedsIdentityMessage": {"description": "Tyre rotation needs a serial or asset number."},
+  "workOrderStatusClosed": "Closed",
+  "@workOrderStatusClosed": {"description": "Work order status badge label."},
+  "workOrderStatusCancelled": "Cancelled",
+  "@workOrderStatusCancelled": {"description": "Work order status badge label."},
+  "workOrderStatusOnHold": "On hold",
+  "@workOrderStatusOnHold": {"description": "Work order status badge label."},
+  "workOrderStatusWaitingParts": "Waiting for parts",
+  "@workOrderStatusWaitingParts": {"description": "Work order status badge label."}
 }

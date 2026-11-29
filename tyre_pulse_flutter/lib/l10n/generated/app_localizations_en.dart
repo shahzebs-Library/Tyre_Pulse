@@ -10700,4 +10700,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tyreActionRotateNeedsIdentityMessage =>
       'A rotation needs a tyre serial or an asset number.';
+
+  @override
+  String get workOrderStatusClosed => 'Closed';
+
+  @override
+  String get workOrderStatusCancelled => 'Cancelled';
+
+  @override
+  String get workOrderStatusOnHold => 'On hold';
+
+  @override
+  String get workOrderStatusWaitingParts => 'Waiting for parts';
 }

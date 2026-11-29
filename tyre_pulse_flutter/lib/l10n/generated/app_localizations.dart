@@ -18527,6 +18527,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A rotation needs a tyre serial or an asset number.'**
   String get tyreActionRotateNeedsIdentityMessage;
+
+  /// Work order status badge label.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get workOrderStatusClosed;
+
+  /// Work order status badge label.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get workOrderStatusCancelled;
+
+  /// Work order status badge label.
+  ///
+  /// In en, this message translates to:
+  /// **'On hold'**
+  String get workOrderStatusOnHold;
+
+  /// Work order status badge label.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for parts'**
+  String get workOrderStatusWaitingParts;
 }
 
 class _AppLocalizationsDelegate

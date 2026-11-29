@@ -10709,4 +10709,16 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get tyreActionRotateNeedsIdentityMessage =>
       'يتطلب التدوير الرقم التسلسلي للإطار أو رقم الأصل.';
+
+  @override
+  String get workOrderStatusClosed => 'مغلق';
+
+  @override
+  String get workOrderStatusCancelled => 'ملغى';
+
+  @override
+  String get workOrderStatusOnHold => 'معلّق';
+
+  @override
+  String get workOrderStatusWaitingParts => 'بانتظار قطع الغيار';
 }

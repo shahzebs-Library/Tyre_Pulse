@@ -4068,5 +4068,9 @@
   "accidentIssueThirdPartyInvoice": "فریقِ ثالث کا انوائس نمبر درج کریں۔",
   "accidentIssueNajmReference": "نجم کا حوالہ نمبر درج کریں۔",
   "accidentIssuePhotosMissing": "{count} لازمی تصاویر ابھی باقی ہیں۔",
-  "tyreActionRotateNeedsIdentityMessage": "روٹیشن کے لیے ٹائر سیریل یا اثاثہ نمبر درکار ہے۔"
+  "tyreActionRotateNeedsIdentityMessage": "روٹیشن کے لیے ٹائر سیریل یا اثاثہ نمبر درکار ہے۔",
+  "workOrderStatusClosed": "بند",
+  "workOrderStatusCancelled": "منسوخ",
+  "workOrderStatusOnHold": "روکا ہوا",
+  "workOrderStatusWaitingParts": "پرزوں کا انتظار"
 }

@@ -2452,6 +2452,7 @@ class _DecisionForm extends StatelessWidget {
           isApproving: busy == _DecisionBusy.approving,
           onReturn: isBusy || onReturn == null ? null : onReturn,
           onApprove: isBusy || !canApprove ? null : onApprove,
+          showReturn: onReturn != null,
         ),
         if (!canApprove && !isBusy) ...<Widget>[
           const SizedBox(height: TpSpace.xs),

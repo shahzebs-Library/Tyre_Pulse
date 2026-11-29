@@ -10722,4 +10722,16 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get tyreActionRotateNeedsIdentityMessage =>
       'روٹیشن کے لیے ٹائر سیریل یا اثاثہ نمبر درکار ہے۔';
+
+  @override
+  String get workOrderStatusClosed => 'بند';
+
+  @override
+  String get workOrderStatusCancelled => 'منسوخ';
+
+  @override
+  String get workOrderStatusOnHold => 'روکا ہوا';
+
+  @override
+  String get workOrderStatusWaitingParts => 'پرزوں کا انتظار';
 }

@@ -20,6 +20,7 @@ import 'package:tyre_pulse/features/approvals/data/inspection_approval_repositor
 import 'package:tyre_pulse/features/approvals/inspection_approvals_providers.dart';
 import 'package:tyre_pulse/features/approvals/presentation/inspection_approval_review_screen.dart';
 import 'package:tyre_pulse/features/approvals/presentation/inspection_approvals_queue_screen.dart';
+import 'package:tyre_pulse/features/approvals/presentation/widgets/inspection_approval_signature_pad.dart';
 
 const String _id = '11111111-2222-3333-4444-555555555555';
 
@@ -134,6 +135,10 @@ void main() {
       find.byKey(InspectionApprovalReviewKeys.returnForCorrection),
       findsNothing,
     );
+    // Nothing to press, so no signature pad or note box either.
+    await _scrollToEnd(tester);
+    expect(find.byType(InspectionApprovalSignaturePad), findsNothing);
+    expect(find.byType(TextField), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -146,7 +151,19 @@ void main() {
       find.byKey(InspectionApprovalReviewKeys.returnForCorrection),
       findsOneWidget,
     );
+    await _scrollToEnd(tester);
+    expect(find.byType(InspectionApprovalSignaturePad), findsOneWidget);
   });
+}
+
+/// The review sheet is a lazy list: scroll to the end so the decision area
+/// is built before asserting on it.
+Future<void> _scrollToEnd(WidgetTester tester) async {
+  for (int i = 0; i < 12; i++) {
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
 }
 
 final class _FakeRepository implements InspectionApprovalRepository {

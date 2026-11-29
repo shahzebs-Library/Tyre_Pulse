@@ -4068,5 +4068,9 @@
   "accidentIssueThirdPartyInvoice": "سجّل رقم فاتورة الطرف الثالث.",
   "accidentIssueNajmReference": "سجّل مرجع نجم.",
   "accidentIssuePhotosMissing": "لا تزال {count} من الصور المطلوبة ناقصة.",
-  "tyreActionRotateNeedsIdentityMessage": "يتطلب التدوير الرقم التسلسلي للإطار أو رقم الأصل."
+  "tyreActionRotateNeedsIdentityMessage": "يتطلب التدوير الرقم التسلسلي للإطار أو رقم الأصل.",
+  "workOrderStatusClosed": "مغلق",
+  "workOrderStatusCancelled": "ملغى",
+  "workOrderStatusOnHold": "معلّق",
+  "workOrderStatusWaitingParts": "بانتظار قطع الغيار"
 }

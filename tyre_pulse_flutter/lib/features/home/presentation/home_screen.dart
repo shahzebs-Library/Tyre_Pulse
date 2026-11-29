@@ -2123,40 +2123,38 @@ class _WorkTimelineRow extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: <Widget>[
                                 if (showTag || time != null) ...<Widget>[
-                                  Row(
+                                  // A Wrap, not a Row: a long tag such as
+                                  // "AWAITING SIGNATURE" next to the time
+                                  // used to be cut to half the row. Here the
+                                  // tag keeps its full width and the time
+                                  // moves to its own line when both cannot
+                                  // fit.
+                                  Wrap(
+                                    alignment: WrapAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: 8,
+                                    runSpacing: 4,
                                     children: <Widget>[
-                                      Expanded(
-                                        child: showTag
-                                            ? Align(
-                                                alignment: AlignmentDirectional
-                                                    .centerStart,
-                                                child: _StatusTag(
-                                                  label: data.tag,
-                                                  tone: data.tone,
-                                                ),
-                                              )
-                                            : const SizedBox.shrink(),
-                                      ),
-                                      if (time != null) ...<Widget>[
-                                        const SizedBox(width: 8),
-                                        // Shrinks with large text instead of
-                                        // pushing the row off the screen.
-                                        Flexible(
-                                          child: Text(
-                                            time,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: text.labelSmall?.copyWith(
-                                              color: data.timeIsAlert
-                                                  ? data.tone.base
-                                                  : palette.textMuted,
-                                              fontWeight: data.timeIsAlert
-                                                  ? FontWeight.w800
-                                                  : FontWeight.w600,
-                                            ),
+                                      if (showTag)
+                                        _StatusTag(
+                                          label: data.tag,
+                                          tone: data.tone,
+                                        ),
+                                      if (time != null)
+                                        Text(
+                                          time,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: text.labelSmall?.copyWith(
+                                            color: data.timeIsAlert
+                                                ? data.tone.base
+                                                : palette.textMuted,
+                                            fontWeight: data.timeIsAlert
+                                                ? FontWeight.w800
+                                                : FontWeight.w600,
                                           ),
                                         ),
-                                      ],
                                     ],
                                   ),
                                   const SizedBox(height: 7),

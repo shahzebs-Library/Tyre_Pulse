@@ -27,8 +27,15 @@ class ApprovalDecisionBar extends StatelessWidget {
     this.approveIcon = Icons.check_circle_outline,
     this.isReturning = false,
     this.isApproving = false,
+    this.showReturn = true,
     super.key,
   });
+
+  /// False hides Return entirely (the server would refuse it for this
+  /// approver). A refused action is hidden, not greyed out: a disabled
+  /// button reads as "try again later", which is wrong here. Approve then
+  /// takes the full width.
+  final bool showReturn;
 
   final String returnLabel;
   final String approveLabel;
@@ -51,56 +58,94 @@ class ApprovalDecisionBar extends StatelessWidget {
   /// The primary control height ([TpButton] uses the same 52).
   static const double buttonHeight = 52;
 
+  /// Horizontal space a button spends on its icon, gap and padding.
+  static const double _buttonChrome = TpSizing.iconSm + TpSpace.sm + 48;
+
+  bool _fits(BuildContext context, String label, double width) {
+    final TextStyle style = Theme.of(context).textTheme.labelLarge ??
+        const TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
+    final TextPainter painter = TextPainter(
+      text: TextSpan(text: label, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final bool fits = painter.width + _buttonChrome <= width;
+    painter.dispose();
+    return fits;
+  }
+
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
     final Color critical = palette.critical.base;
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: SizedBox(
-            height: buttonHeight,
-            child: OutlinedButton.icon(
-              key: returnKey,
-              onPressed: onReturn,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: critical,
-                side: BorderSide(
-                  color: onReturn == null ? palette.border : critical,
-                  width: 1.5,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(TpRadius.md),
-                ),
-              ),
-              icon: isReturning
-                  ? SizedBox(
-                      width: TpSizing.iconSm,
-                      height: TpSizing.iconSm,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: critical,
-                      ),
-                    )
-                  : TpIcon(returnIcon),
-              label: Text(
-                returnLabel,
-                textAlign: TextAlign.center,
-              ),
-            ),
+    final Widget approve = TpButton.primary(
+      key: approveKey,
+      label: approveLabel,
+      icon: approveIcon,
+      isBusy: isApproving,
+      onPressed: onApprove,
+    );
+    if (!showReturn) {
+      return SizedBox(width: double.infinity, child: approve);
+    }
+    final Widget returnButton = SizedBox(
+      height: buttonHeight,
+      child: OutlinedButton.icon(
+        key: returnKey,
+        onPressed: onReturn,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: critical,
+          side: BorderSide(
+            color: onReturn == null ? palette.border : critical,
+            width: 1.5,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(TpRadius.md),
           ),
         ),
-        const SizedBox(width: TpSpace.md),
-        Expanded(
-          child: TpButton.primary(
-            key: approveKey,
-            label: approveLabel,
-            icon: approveIcon,
-            isBusy: isApproving,
-            onPressed: onApprove,
-          ),
+        icon: isReturning
+            ? SizedBox(
+                width: TpSizing.iconSm,
+                height: TpSizing.iconSm,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: critical,
+                ),
+              )
+            : TpIcon(returnIcon),
+        label: Text(
+          returnLabel,
+          textAlign: TextAlign.center,
         ),
-      ],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double half = (constraints.maxWidth - TpSpace.md) / 2;
+        final bool sideBySide = _fits(context, approveLabel, half) &&
+            _fits(context, returnLabel, half);
+        if (!sideBySide) {
+          // Narrow phones (320-390 dp) or long labels such as "Approve and
+          // close": stack so neither label is cut. Approve stays on top.
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              approve,
+              const SizedBox(height: TpSpace.sm),
+              returnButton,
+            ],
+          );
+        }
+        return Row(
+          children: <Widget>[
+            Expanded(child: returnButton),
+            const SizedBox(width: TpSpace.md),
+            Expanded(child: approve),
+          ],
+        );
+      },
     );
   }
 }

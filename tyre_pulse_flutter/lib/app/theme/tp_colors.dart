@@ -108,7 +108,7 @@ class TpPalette {
     textSecondary: Color(0xFF2F3A45),
     textMuted: Color(0xFF5A6470),
     textInverse: Color(0xFFFFFFFF),
-    primary: Color(0xFF0A7F46),
+    primary: Color(0xFF15803D),
     primaryDark: Color(0xFF096B3C),
     primarySoft: Color(0xFFE3F4EA),
     onPrimary: Color(0xFFFFFFFF),

@@ -509,7 +509,8 @@ export default function DailyOps() {
         <div className="do-head-art do-art-dark" style={{ backgroundImage: 'url(/dashboard/hero-dailyops-dark.webp)' }} aria-hidden="true" />
         <div className="do-head-art do-art-light" style={{ backgroundImage: 'url(/dashboard/hero-dailyops-light.webp)' }} aria-hidden="true" />
         <div className="do-head-copy">
-          <nav className="do-crumb" aria-label={t('dailyops.live.head.crumbAria')}>{t('dailyops.live.head.crumb')} <ChevronRight size={12} aria-hidden="true" /> <span>{t('dailyops.header.title')}</span></nav>
+          {/* No page breadcrumb: the shell draws the one trail (it was shown
+              twice in Arabic, where this nav's label is translated). */}
           <h1>{t('dailyops.header.title')}</h1>
           <p>{t('dailyops.live.head.intro', { date: fmtDisp(selectedDate, language === 'ar' ? 'ar' : 'en-GB') })}</p>
         </div>

@@ -109,8 +109,8 @@ html.rtl .rtl-flip { transform: scaleX(-1); }
   --text-dim:       #8a958e;
 
   /* Borders */
-  --border-brand:   rgba(34,197,94,0.22);
-  --border-bright:  rgba(34,197,94,0.40);
+  --border-brand:   rgba(22,163,74,0.16);
+  --border-bright:  rgba(22,163,74,0.32);
   --border-dim:     rgba(255,255,255,0.08);
   --border-subtle:  rgba(255,255,255,0.05);
 

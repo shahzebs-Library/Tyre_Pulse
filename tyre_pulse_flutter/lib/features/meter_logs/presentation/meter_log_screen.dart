@@ -430,38 +430,9 @@ class _MeterLogScreenState extends ConsumerState<MeterLogScreen> {
             ),
           const SizedBox(height: TpSpace.md),
           _LockedAuditContext(workspace: ref.watch(workspaceContextProvider)),
-          const SizedBox(height: TpSpace.md),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: TpSpace.md,
-              vertical: TpSpace.sm,
-            ),
-            decoration: BoxDecoration(
-              color: palette.info.soft,
-              borderRadius: BorderRadius.circular(TpRadius.md),
-              border: Border.all(color: palette.info.base),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Icon(
-                  Icons.info_outline_rounded,
-                  color: palette.info.base,
-                  size: TpSizing.iconSm,
-                ),
-                const SizedBox(width: TpSpace.sm),
-                Expanded(
-                  child: Text(
-                    l10n.meterLogEngineHoursHelpWithoutHours,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: palette.info.onSoft,
-                          fontWeight: FontWeight.w600,
-                        ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          // The "leave engine hours blank" help sits under the engine-hours
+          // field only; a blue banner here said the same words a second
+          // time (layout pass 2026-11-29).
           const SizedBox(height: TpSpace.md),
           TpCard(
             child: Column(
@@ -574,8 +545,7 @@ class _MeterLogScreenState extends ConsumerState<MeterLogScreen> {
               textCapitalization: TextCapitalization.sentences,
             ),
           ),
-          const SizedBox(height: TpSpace.md),
-          const SizedBox(height: TpSpace.md),
+          const SizedBox(height: TpSpace.xxl),
           TpButton.primary(
             label: l10n.meterLogContinueAction,
             icon: Icons.arrow_forward,
@@ -618,17 +588,14 @@ class _LockedAuditContext extends StatelessWidget {
       background: palette.surfaceAlt,
       child: Row(
         children: <Widget>[
-          Icon(Icons.badge_outlined, color: palette.primary),
+          Icon(Icons.badge_outlined, color: palette.textSecondary),
           const SizedBox(width: TpSpace.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                // Only the name: today's date is already in the title bar.
                 Text(name, style: Theme.of(context).textTheme.titleSmall),
-                Text(
-                  _MeterLogScreenState._todayLabel(),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
               ],
             ),
           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tyre_pulse/app/localization/tp_direction.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/router/routes.dart';
 import 'package:tyre_pulse/app/theme/tp_theme.dart';
@@ -517,8 +518,10 @@ void main() {
       );
       expect(find.byKey(WashHistoryKeys.stats), findsOneWidget);
       // 7 days: only the 19th. This month: 19th and 5th. Top asset TM514.
-      expect(find.text('1'), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
+      // One summary strip (layout pass 2026-11-29): each count with its
+      // label on one line.
+      expect(find.text('1 Last 7 days'), findsOneWidget);
+      expect(find.text('2 This month'), findsOneWidget);
       expect(find.text('Most washed this month · 2 washes'), findsOneWidget);
       expect(find.text('3 washes'), findsOneWidget);
       expect(find.text('2 photos'), findsOneWidget);
@@ -542,7 +545,9 @@ void main() {
       await tester.enterText(find.byKey(WashHistoryKeys.search), 'mp09');
       await tester.pumpAndSettle();
       expect(find.text('1 wash'), findsOneWidget);
-      expect(find.text('MP090'), findsOneWidget);
+      // Asset codes are isolated left-to-right so they read correctly in
+      // Arabic (layout pass 2026-11-29).
+      expect(find.text(TpDirection.isolateLtr('MP090')), findsOneWidget);
 
       await tester.enterText(find.byKey(WashHistoryKeys.search), 'zzz');
       await tester.pumpAndSettle();

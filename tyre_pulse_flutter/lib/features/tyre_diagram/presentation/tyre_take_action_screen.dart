@@ -277,6 +277,7 @@ class _ActionTile extends StatelessWidget {
                       context,
                     ).textTheme.titleSmall?.copyWith(color: foreground),
                   ),
+                  const SizedBox(height: TpSpace.xs),
                   Text(
                     subtitle,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(

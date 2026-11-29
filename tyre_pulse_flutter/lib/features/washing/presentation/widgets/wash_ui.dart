@@ -303,8 +303,13 @@ class WashTypeChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final WashTypeStyle style = WashTypeStyle.of(type);
-    final ({Color background, Color foreground}) colors =
-        washToneColors(context, style.tone);
+    // Neutral: a wash type is a fact, not a status, so it carries no colour
+    // (layout pass 2026-11-29: colour only for real status).
+    final TpPalette palette = TpPalette.of(context);
+    final ({Color background, Color foreground}) colors = (
+      background: palette.surfaceAlt,
+      foreground: palette.textSecondary,
+    );
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: TpSpace.sm,

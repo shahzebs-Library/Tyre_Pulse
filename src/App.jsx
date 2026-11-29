@@ -709,8 +709,8 @@ function MainApp() {
                       <Route path="/reports"              element={<Safe><ModuleRoute moduleKey="reports"><Reports /></ModuleRoute></Safe>} />
                       <Route path="/report-center"       element={<Safe><ModuleRoute moduleKey="reports"><ReportCenter /></ModuleRoute></Safe>} />
                       <Route path="/scheduled-reports"   element={<Safe><RoleRoute allowed={['Admin', 'Manager', 'Director']}><FlagRoute flag="report_scheduling"><ScheduledReports /></FlagRoute></RoleRoute></Safe>} />
-                      <Route path="/knowledge-base"       element={<Safe><FlagRoute flag="ai_tools"><KnowledgeBase /></FlagRoute></Safe>} />
-                      <Route path="/ai-cost-monitor"      element={<Safe><FlagRoute flag="ai_tools"><AiCostMonitor /></FlagRoute></Safe>} />
+                      <Route path="/knowledge-base"       element={<Safe><RoleRoute allowed={['Admin']}><FlagRoute flag="ai_tools"><KnowledgeBase /></FlagRoute></RoleRoute></Safe>} />
+                      <Route path="/ai-cost-monitor"      element={<Safe><RoleRoute allowed={['Admin']}><FlagRoute flag="ai_tools"><AiCostMonitor /></FlagRoute></RoleRoute></Safe>} />
                       <Route path="/ai-administration"    element={<LegacyRedirect to="/console/ai-admin" />} />
                       <Route path="/gate-pass"            element={<Safe><ModuleRoute moduleKey="gate_pass"><GatePass /></ModuleRoute></Safe>} />
                       <Route path="/serial-tracker"       element={<Safe><RoleRoute allowed={['Admin']} moduleKey="serial_tracker"><ModuleRoute moduleKey="serial_tracker"><SerialTracker /></ModuleRoute></RoleRoute></Safe>} />
@@ -729,9 +729,9 @@ function MainApp() {
                       <Route path="/asset-breakdowns"      element={<Safe><RoleRoute allowed={['Admin', 'Manager', 'Director']} moduleKey="asset_breakdowns"><AssetBreakdowns /></RoleRoute></Safe>} />
                       <Route path="/sites"                element={<Safe><ModuleRoute moduleKey="fleet_master"><SiteManagement /></ModuleRoute></Safe>} />
                       <Route path="/inspection-planner"   element={<Safe><InspectionPlanner /></Safe>} />
-                      <Route path="/warranty"             element={<Safe><WarrantyTracker /></Safe>} />
+                      <Route path="/warranty"             element={<Safe><RoleRoute allowed={['Admin', 'Manager', 'Director', 'Tyre Man']} moduleKey="warranty"><WarrantyTracker /></RoleRoute></Safe>} />
                       <Route path="/tyre-exchange"        element={<Safe><RoleRoute allowed={['Admin']}><TyreExchange /></RoleRoute></Safe>} />
-                      <Route path="/scrap"                element={<Safe><TyreScrapManagement /></Safe>} />
+                      <Route path="/scrap"                element={<Safe><RoleRoute allowed={['Admin', 'Manager', 'Director', 'Tyre Man']} moduleKey="scrap"><TyreScrapManagement /></RoleRoute></Safe>} />
                       <Route path="/stock-replenishment"  element={<Safe><RoleRoute allowed={['Admin', 'Manager', 'Director']}><StockReplenishment /></RoleRoute></Safe>} />
                       <Route path="/live-fleet"           element={<Safe><RoleRoute allowed={['Admin']}><LiveFleetStatus /></RoleRoute></Safe>} />
                       <Route path="/compliance"           element={<Safe><RoleRoute allowed={['Admin']}><ComplianceDashboard /></RoleRoute></Safe>} />
@@ -926,14 +926,14 @@ function MainApp() {
                       <Route path="/master-access-control" element={<Navigate to="/console/access" replace />} />
                       <Route path="/brand-assets"        element={<Safe><RoleRoute allowed={['Admin']}><BrandAssets /></RoleRoute></Safe>} />
                       {/* ── Commercial: Subscription & Billing (roadmap #6) ── */}
-                      <Route path="/billing"             element={<Safe><FlagRoute flag="billing"><Billing /></FlagRoute></Safe>} />
+                      <Route path="/billing"             element={<Safe><RoleRoute allowed={['Admin']}><FlagRoute flag="billing"><Billing /></FlagRoute></RoleRoute></Safe>} />
                       {/* ── Automation platform (backend V96–V103; flag OFF until DB applied) ── */}
-                      <Route path="/events"              element={<Safe><FlagRoute flag="automation_platform"><EventStream /></FlagRoute></Safe>} />
+                      <Route path="/events"              element={<Safe><RoleRoute allowed={['Admin']}><FlagRoute flag="automation_platform"><EventStream /></FlagRoute></RoleRoute></Safe>} />
                       <Route path="/approvals"           element={<Safe><FlagRoute flag="automation_platform"><Approvals /></FlagRoute></Safe>} />
-                      <Route path="/workflow-settings"   element={<Safe><FlagRoute flag="automation_platform"><WorkflowSettings /></FlagRoute></Safe>} />
-                      <Route path="/approval-delegations" element={<Safe><FlagRoute flag="automation_platform"><ApprovalDelegations /></FlagRoute></Safe>} />
-                      <Route path="/automation-rules"    element={<Safe><FlagRoute flag="automation_platform"><AutomationRules /></FlagRoute></Safe>} />
-                      <Route path="/integrations"        element={<Safe><FlagRoute flag="automation_platform"><Integrations /></FlagRoute></Safe>} />
+                      <Route path="/workflow-settings"   element={<Safe><RoleRoute allowed={['Admin']}><FlagRoute flag="automation_platform"><WorkflowSettings /></FlagRoute></RoleRoute></Safe>} />
+                      <Route path="/approval-delegations" element={<Safe><RoleRoute allowed={['Admin', 'Manager', 'Director']} moduleKey="approval_delegations"><FlagRoute flag="automation_platform"><ApprovalDelegations /></FlagRoute></RoleRoute></Safe>} />
+                      <Route path="/automation-rules"    element={<Safe><RoleRoute allowed={['Admin']}><FlagRoute flag="automation_platform"><AutomationRules /></FlagRoute></RoleRoute></Safe>} />
+                      <Route path="/integrations"        element={<Safe><RoleRoute allowed={['Admin']}><FlagRoute flag="automation_platform"><Integrations /></FlagRoute></RoleRoute></Safe>} />
                       {/* ── Detail & builder pages (modal→page conversions, Session 15) ── */}
                       <Route path="/asset-management/:assetNo"        element={<Safe><ModuleRoute moduleKey="fleet_master"><AssetDetail /></ModuleRoute></Safe>} />
                       <Route path="/suppliers/:supplierId"             element={<Safe><ModuleRoute moduleKey="stock"><SupplierDetail /></ModuleRoute></Safe>} />

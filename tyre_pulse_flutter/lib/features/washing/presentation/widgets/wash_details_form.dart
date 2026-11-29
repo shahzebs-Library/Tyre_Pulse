@@ -76,6 +76,18 @@ class WashDetailsForm extends StatelessWidget {
                     key: ValueKey<String>('washing.chemical.${option.key}'),
                     label: Text(option.value),
                     selected: chemicalStatus == option.key,
+                    // "Not recorded" is no data: selected, it is a quiet grey,
+                    // never the green of a real answer (owner, 2026-11-29).
+                    selectedColor: option.key == 'not_recorded'
+                        ? palette.unknown.soft
+                        : null,
+                    checkmarkColor: option.key == 'not_recorded'
+                        ? palette.unknown.onSoft
+                        : null,
+                    labelStyle: option.key == 'not_recorded' &&
+                            chemicalStatus == option.key
+                        ? TextStyle(color: palette.unknown.onSoft)
+                        : null,
                     onSelected: (_) => onChanged({
                       ...value,
                       'chemical_status': option.key,

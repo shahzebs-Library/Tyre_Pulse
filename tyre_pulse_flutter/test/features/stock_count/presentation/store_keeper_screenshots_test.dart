@@ -687,6 +687,19 @@ void main() {
       await tester.tap(find.byKey(const Key('stock.panel.changeBrand.line-c')));
       await settle(tester);
       await save(tester, shot, '12_brand_picker_$tag');
+      // Add new brand: a name not in the list, typed and selected.
+      await tester.tap(find.byKey(const Key('stock.brandDialog.addBrand')));
+      await settle(tester);
+      await tester.enterText(
+        find.byKey(const Key('stock.brandDialog.addBrand.field')),
+        'Hengst',
+      );
+      await settle(tester);
+      await save(tester, shot, '12b_add_brand_dialog_$tag');
+      await tester
+          .tap(find.byKey(const Key('stock.brandDialog.addBrand.confirm')));
+      await settle(tester);
+      await save(tester, shot, '12c_brand_added_$tag');
       await tester.tap(find.byKey(const Key('stock.brandDialog.brand.Mann')));
       await settle(tester);
       await tester.tap(find.byKey(const Key('stock.brandDialog.use')));

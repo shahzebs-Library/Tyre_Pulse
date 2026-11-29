@@ -149,14 +149,14 @@ class TpPalette {
       onBase: Color(0xFFFFFFFF),
       onSoft: Color(0xFF33415A),
     ),
-    // Deliberately a different hue family from neutral, and paired with a
-    // dashed border wherever it is drawn, so "not measured" cannot be mistaken
-    // for "measured and unremarkable".
+    // "No data" (not measured, not recorded) is a quiet grey, not a status
+    // colour (owner, 2026-11-29): it must never compete with a real status.
+    // The chip's word ("Unknown", "Not recorded") carries the meaning.
     unknown: TpStatusColors(
-      base: Color(0xFF7C3AED),
-      soft: Color(0xFFF3EEFE),
-      onBase: Color(0xFFFFFFFF),
-      onSoft: Color(0xFF5B21B6),
+      base: Color(0xFF9CA3AF),
+      soft: Color(0xFFF1F3F5),
+      onBase: Color(0xFF111827),
+      onSoft: Color(0xFF4B5563),
     ),
   );
 
@@ -217,10 +217,10 @@ class TpPalette {
       onSoft: Color(0xFF33415A),
     ),
     unknown: TpStatusColors(
-      base: Color(0xFF7C3AED),
-      soft: Color(0xFFF3EEFE),
-      onBase: Color(0xFFFFFFFF),
-      onSoft: Color(0xFF5B21B6),
+      base: Color(0xFF9CA3AF),
+      soft: Color(0xFFF1F3F5),
+      onBase: Color(0xFF111827),
+      onSoft: Color(0xFF4B5563),
     ),
   );
 
@@ -276,10 +276,10 @@ class TpPalette {
       onSoft: Color(0xFFCBD5E1),
     ),
     unknown: TpStatusColors(
-      base: Color(0xFFA78BFA),
-      soft: Color(0xFF241A3D),
-      onBase: Color(0xFF150A2B),
-      onSoft: Color(0xFFC4B5FD),
+      base: Color(0xFF6B7280),
+      soft: Color(0xFF2A2D33),
+      onBase: Color(0xFFF9FAFB),
+      onSoft: Color(0xFFC9CDD3),
     ),
   );
 

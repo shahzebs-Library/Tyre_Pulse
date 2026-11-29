@@ -54,15 +54,14 @@ void main() {
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
     });
 
-    testWidgets('unknown shows an implicit glyph even with no icon set', (
+    testWidgets('unknown is a plain grey chip with no glyph', (
       WidgetTester tester,
     ) async {
-      // Spec section 32: "not measured" must be readable by someone who
-      // cannot tell the status colours apart, so it carries a glyph even
-      // when nothing was passed in.
+      // Owner, 2026-11-29: "no data" is not a status, so no minus glyph;
+      // the word carries the meaning.
       await pumpTp(tester, const TpStatusChip(status: TpStatus.unknown));
 
-      expect(find.byIcon(Icons.remove), findsOneWidget);
+      expect(find.byType(Icon), findsNothing);
     });
 
     testWidgets('a measured status with no icon set shows no glyph at all', (

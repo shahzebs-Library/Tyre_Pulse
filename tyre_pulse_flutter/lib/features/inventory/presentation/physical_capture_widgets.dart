@@ -12,6 +12,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
@@ -384,16 +385,49 @@ class PiQtyStepper extends StatelessWidget {
         ),
         const SizedBox(width: TpSpace.sm),
         Expanded(
+          // A boxed field, so it reads as something to type in, not only a
+          // number between two buttons (owner, 2026-11-29). A tap selects
+          // the value so a new count replaces it in one go.
           child: TextField(
             key: const Key('pi.qty'),
             controller: controller,
             onChanged: (_) => onChanged(),
+            onTap: () => controller.selection = TextSelection(
+              baseOffset: 0,
+              extentOffset: controller.text.length,
+            ),
             textAlign: TextAlign.center,
+            textInputAction: TextInputAction.done,
             style: Theme.of(context).textTheme.headlineSmall,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: <TextInputFormatter>[
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+              LengthLimitingTextInputFormatter(9),
+            ],
             decoration: InputDecoration(
               hintText: '0',
+              helperText: AppLocalizations.of(context).piQtyTypeHint,
+              helperMaxLines: 2,
               semanticCounterText: copy('pi_qty'),
+              filled: true,
+              fillColor: TpPalette.of(context).surface,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: TpSpace.sm,
+                vertical: TpSpace.md,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(TpRadius.md),
+                borderSide: BorderSide(
+                  color: TpPalette.of(context).controlBorder,
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(TpRadius.md),
+                borderSide: BorderSide(
+                  color: TpPalette.of(context).focus,
+                  width: TpBorderWidth.strong,
+                ),
+              ),
             ),
           ),
         ),

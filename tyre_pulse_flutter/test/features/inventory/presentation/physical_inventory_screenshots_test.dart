@@ -27,8 +27,11 @@ import 'package:tyre_pulse/features/inventory/data/physical_inventory_repository
 import 'package:tyre_pulse/features/inventory/domain/physical_capture.dart';
 import 'package:tyre_pulse/features/inventory/physical_inventory_providers.dart';
 import 'package:tyre_pulse/features/inventory/presentation/physical_inventory_screen.dart';
+import 'package:tyre_pulse/features/stock_count/store_item_providers.dart';
 
-const String _outDir = '../docs/inventory/screenshots/flutter';
+// TP_SHOTS_DIR=/abs/dir writes elsewhere (review shots outside the repo).
+final String _outDir = Platform.environment['TP_SHOTS_DIR'] ??
+    '../docs/inventory/screenshots/flutter';
 
 const InventoryPlace _store = InventoryPlace(
   id: 'wh-a',
@@ -154,6 +157,11 @@ void main() {
                 workspaceContextProvider
                     .overrideWithValue(null as WorkspaceContext?),
                 physicalInventoryRepositoryProvider.overrideWithValue(_Repo()),
+                // The company's known brands, as a signed-in phone reads them.
+                storeBrandsProvider.overrideWith(
+                  (Ref ref) async =>
+                      const <String>['Donaldson', 'Mann', 'Sany'],
+                ),
                 openPhysicalSessionsProvider
                     .overrideWith((Ref ref) async => const <PhysicalSession>[]),
               ],
@@ -202,6 +210,23 @@ void main() {
         }
 
         await save('capture_${b.name}_${lang}_top');
+        await tester.dragUntilVisible(
+          find.byKey(const Key('pi.brand')),
+          find.byType(ListView),
+          const Offset(0, -200),
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('pi.field.brand')),
+          'Sany',
+        );
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        // Back up a little so the Item details title is on screen too.
+        await tester.drag(find.byType(ListView), const Offset(0, 160));
+        await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
+        await save('capture_${b.name}_${lang}_details');
         await tester.drag(find.byType(ListView), const Offset(0, -640));
         await tester.pumpAndSettle();
         await save('capture_${b.name}_${lang}_bottom');

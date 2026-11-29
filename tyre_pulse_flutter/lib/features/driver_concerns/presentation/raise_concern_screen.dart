@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/features/driver_concerns/data/driver_concern_repository.dart';
 import 'package:tyre_pulse/features/driver_concerns/domain/driver_concern_rules.dart';
 import 'package:tyre_pulse/features/driver_concerns/driver_concerns_providers.dart';
@@ -145,7 +146,7 @@ class _RaiseConcernScreenState extends ConsumerState<RaiseConcernScreen> {
               const SizedBox(height: 12),
               Card(
                 key: RaiseConcernKeys.sensitiveNote,
-                color: theme.colorScheme.secondaryContainer,
+                color: TpPalette.of(context).surfaceAlt,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Row(

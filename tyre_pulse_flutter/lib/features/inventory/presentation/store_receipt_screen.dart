@@ -84,8 +84,13 @@ class _OnlineBanner extends StatelessWidget {
         vertical: TpSpace.sm,
       ),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        // The neutral info surface, not a green tint (owner, 2026-11-29).
+        color: palette.surfaceAlt,
+        borderRadius: BorderRadius.circular(TpRadius.md),
+        border: Border.all(
+          color: palette.border,
+          width: TpBorderWidth.hairline,
+        ),
       ),
       child: Row(
         children: <Widget>[
@@ -271,6 +276,17 @@ class _LineCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Card(
       key: Key('inventory.sr.line.${line.poLineId}'),
+      // The standard card look: hairline border, no elevation outline.
+      elevation: 0,
+      color: TpPalette.of(context).surface,
+      margin: const EdgeInsets.only(bottom: TpSpace.sm),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(TpRadius.lg),
+        side: BorderSide(
+          color: TpPalette.of(context).border,
+          width: TpBorderWidth.hairline,
+        ),
+      ),
       child: ListTile(
         minTileHeight: inventoryTouchTarget,
         title: Text(line.itemLabel.isEmpty ? line.poNumber : line.itemLabel),
@@ -361,6 +377,17 @@ class _MineTileState extends ConsumerState<_MineTile> {
     final String? photo = r.deliveryNotePhotoRef;
     return Card(
       key: Key('inventory.sr.mine.${r.id}'),
+      // The standard card look: hairline border, no elevation outline.
+      elevation: 0,
+      color: TpPalette.of(context).surface,
+      margin: const EdgeInsets.only(bottom: TpSpace.sm),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(TpRadius.lg),
+        side: BorderSide(
+          color: TpPalette.of(context).border,
+          width: TpBorderWidth.hairline,
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[

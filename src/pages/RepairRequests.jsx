@@ -60,6 +60,7 @@ import {
   filterRfrs, filterJobCardRfrs, summarizeRfrs, summarizeJobCardRfrs,
   rfrConversionFunnel, byRfrGroup, timeToConvertBands, rfrMonthlyTrend,
   jobCardRfrView, rfrExportRows, jobCardRfrExportRows, rfrFindings, dayKey,
+  RFR_PERIODS, RFR_DEFAULT_PERIOD, RFR_PERIOD_MAX_ROWS, RFR_PAGE_SIZE, rfrPeriodRange,
 } from '../lib/repairRequests'
 import { colorAt, categorical, withAlpha } from '../lib/reportColors'
 import { exportToExcel, exportToPdf, reportFileName } from '../lib/exportUtils'
@@ -232,6 +233,16 @@ export default function RepairRequests() {
   const [cardsError, setCardsError] = useState('')
   const [coverage, setCoverage] = useState(null)
 
+  // THE SERVER WINDOW. Every read (queue, job cards, analytics) asks the
+  // server for one period only, default this month: reading the whole RFR
+  // history (~57k job cards with custom_data) is what timed out.
+  const [period, setPeriod] = useState(RFR_DEFAULT_PERIOD)
+  const [custom, setCustom] = useState({ from: '', to: '' })
+  const range = useMemo(
+    () => rfrPeriodRange(period, new Date(), custom),
+    [period, custom],
+  )
+
   const [filters, setFilters] = useState(EMPTY_RFR_FILTERS)
   const [showFilters, setShowFilters] = useState(false)
   const [open, setOpen] = useState(null)         // request in the drawer
@@ -250,19 +261,23 @@ export default function RepairRequests() {
   const loadQueue = useCallback(async () => {
     setQueueLoading(true); setQueueError('')
     try {
-      const res = await listRepairRequests({ country: activeCountry })
+      const res = await listRepairRequests({
+        country: activeCountry, from: range.from, to: range.to, max: RFR_PERIOD_MAX_ROWS,
+      })
       setQueue(res)
       setNow(Date.now())
     } catch (e) {
       setQueueError(toUserMessage(e, t('repairrequests.errors.loadQueue')))
     } finally { setQueueLoading(false) }
-  }, [activeCountry, t])
+  }, [activeCountry, range, t])
 
   const loadCards = useCallback(async () => {
     setCardsLoading(true); setCardsError('')
     try {
       const [res, cov] = await Promise.all([
-        listRfrJobCards({ country: activeCountry }),
+        listRfrJobCards({
+          country: activeCountry, from: range.from, to: range.to, max: RFR_PERIOD_MAX_ROWS,
+        }),
         countRfrCoverage({ country: activeCountry }).catch(() => null),
       ])
       setCards(res)
@@ -270,7 +285,7 @@ export default function RepairRequests() {
     } catch (e) {
       setCardsError(toUserMessage(e, t('repairrequests.errors.loadCards')))
     } finally { setCardsLoading(false) }
-  }, [activeCountry, t])
+  }, [activeCountry, range, t])
 
   useEffect(() => { loadQueue() }, [loadQueue])
   useEffect(() => { loadCards() }, [loadCards])
@@ -716,14 +731,6 @@ export default function RepairRequests() {
           <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{t('repairrequests.filters.assetCode')}</span>
           <input value={filters.assetNo} onChange={(e) => setFilter('assetNo', e.target.value)} placeholder="TM514" className={`${inputCls} mt-1`} />
         </label>
-        <label className="block">
-          <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{t('repairrequests.filters.from')}</span>
-          <input type="date" value={filters.from} onChange={(e) => setFilter('from', e.target.value)} className={`${inputCls} mt-1`} />
-        </label>
-        <label className="block">
-          <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{t('repairrequests.filters.to')}</span>
-          <input type="date" value={filters.to} onChange={(e) => setFilter('to', e.target.value)} className={`${inputCls} mt-1`} />
-        </label>
       </div>
       <div className="flex items-center justify-between mt-3">
         <p className="text-[11px]" style={{ color: 'var(--text-dim)' }}>
@@ -803,6 +810,49 @@ export default function RepairRequests() {
             </button>
           )
         })}
+      </div>
+
+      {/* The period read from the server, shared by all three tabs. */}
+      <div className="flex flex-wrap items-end gap-2" role="group" aria-label={t('repairrequests.period.label')}>
+        {RFR_PERIODS.map((p) => {
+          const on = period === p
+          return (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setPeriod(p)}
+              className="min-h-[36px] px-3 py-1.5 rounded-full text-sm border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+              style={{
+                background: on ? 'var(--brand-subtle, rgba(22,163,74,0.12))' : 'transparent',
+                borderColor: on ? 'var(--accent)' : 'var(--border-subtle, rgba(255,255,255,0.08))',
+                color: on ? 'var(--text-primary)' : 'var(--text-secondary)',
+              }}
+            >
+              {t(`repairrequests.period.${p}`)}
+            </button>
+          )
+        })}
+        {period === 'custom' && (
+          <>
+            <label className="block">
+              <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{t('repairrequests.period.from')}</span>
+              <input type="date" value={custom.from} max={custom.to || undefined}
+                onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))}
+                className={`${inputCls} mt-1`} />
+            </label>
+            <label className="block">
+              <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{t('repairrequests.period.to')}</span>
+              <input type="date" value={custom.to} min={custom.from || undefined}
+                onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))}
+                className={`${inputCls} mt-1`} />
+            </label>
+          </>
+        )}
+        <span className="text-xs ms-auto" style={{ color: 'var(--text-dim)' }}>
+          {/* Each date isolated (LRI..PDI) so it reads left to right inside Arabic. */}
+          {t('repairrequests.period.window', { from: `\u2066${range.from}\u2069`, to: `\u2066${range.to}\u2069` })}
+        </span>
       </div>
 
       {/* Card is `flex flex-col` and Tailwind emits .flex-col after .flex-row, so
@@ -887,7 +937,7 @@ export default function RepairRequests() {
               {queue?.truncated && (
                 <Card pad="tight" style={{ background: TONE.warning.bg, borderColor: TONE.warning.border }}>
                   <p className={`text-sm ${TONE.warning.cls}`}>
-                    {t('repairrequests.queue.capped')}
+                    {t('repairrequests.period.capped', { max: RFR_PERIOD_MAX_ROWS })}
                   </p>
                 </Card>
               )}
@@ -927,7 +977,7 @@ export default function RepairRequests() {
                     enableColumnFilters={false}
                     enableGlobalFilter={false}
                     enableExport={false}
-                    initialPageSize={25}
+                    initialPageSize={RFR_PAGE_SIZE}
                     onRowClick={(r) => setOpen(r)}
                     emptyMessage={t('repairrequests.queue.tableEmpty')}
                   />
@@ -989,7 +1039,7 @@ export default function RepairRequests() {
               {cards?.truncated && (
                 <Card pad="tight" style={{ background: TONE.warning.bg, borderColor: TONE.warning.border }}>
                   <p className={`text-sm ${TONE.warning.cls}`}>
-                    {t('repairrequests.cards.capped')}
+                    {t('repairrequests.period.capped', { max: RFR_PERIOD_MAX_ROWS })}
                   </p>
                 </Card>
               )}
@@ -1030,7 +1080,7 @@ export default function RepairRequests() {
                     enableColumnFilters={false}
                     enableGlobalFilter={false}
                     enableExport={false}
-                    initialPageSize={25}
+                    initialPageSize={RFR_PAGE_SIZE}
                     emptyMessage={t('repairrequests.cards.tableEmpty')}
                   />
                 )}

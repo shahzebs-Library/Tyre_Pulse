@@ -68,7 +68,22 @@ class QueuedHandover {
     this.error,
     this.attempts = 0,
     this.recordSyncedAt,
+    this.photosRefused = false,
+    this.unattachedPhotos = 0,
   });
+
+  /// Photos already uploaded to storage whose link onto the server row has
+  /// not been confirmed yet. Kept until the attach succeeds, so a refused
+  /// attach is retried instead of silently dropped.
+  final int unattachedPhotos;
+
+  /// Every photo of this entry not yet on the server row.
+  int get photosNotOnServer => localPhotoCount + unattachedPhotos;
+
+  /// True when the row is on the server but the server refused the late
+  /// photos (not a network failure). The phone keeps them and says so on the
+  /// handover, instead of only counting them as "waiting".
+  final bool photosRefused;
 
   /// When the handover ROW reached the server, even if some photos have not
   /// uploaded yet. Photos never block the record: once this is set the entry
@@ -118,8 +133,12 @@ class QueuedHandover {
     bool clearError = false,
     int? attempts,
     DateTime? recordSyncedAt,
+    bool? photosRefused,
+    int? unattachedPhotos,
   }) {
     return QueuedHandover(
+      photosRefused: photosRefused ?? this.photosRefused,
+      unattachedPhotos: unattachedPhotos ?? this.unattachedPhotos,
       recordSyncedAt: recordSyncedAt ?? this.recordSyncedAt,
       id: id,
       payload: payload ?? this.payload,
@@ -140,6 +159,8 @@ class QueuedHandover {
         'error': error,
         'attempts': attempts,
         'recordSyncedAt': recordSyncedAt?.toIso8601String(),
+        'photosRefused': photosRefused,
+        'unattachedPhotos': unattachedPhotos,
         'payload': _payloadToJson(payload),
       };
 
@@ -165,6 +186,8 @@ class QueuedHandover {
       error: json['error'] as String?,
       attempts: (json['attempts'] as num?)?.toInt() ?? 0,
       recordSyncedAt: _dateTimeOrNull(json['recordSyncedAt']),
+      photosRefused: json['photosRefused'] == true,
+      unattachedPhotos: (json['unattachedPhotos'] as num?)?.toInt() ?? 0,
     );
   }
 

@@ -27,6 +27,224 @@ const List<String> _gbMonths = <String>[
   'Dec',
 ];
 
+/// One photo the paper embeds: its storage reference and its caption.
+final class HandoverDocumentPhoto {
+  const HandoverDocumentPhoto({required this.ref, required this.caption});
+  final String ref;
+  final String caption;
+}
+
+/// One table in the handover checks (walk-around, equipment, documents,
+/// defects). [flagged] holds body row indexes printed in red.
+final class HandoverCheckTable {
+  const HandoverCheckTable({
+    required this.title,
+    required this.head,
+    required this.body,
+    this.flagged = const <int>{},
+  });
+
+  final String title;
+  final List<String> head;
+  final List<List<String>> body;
+  final Set<int> flagged;
+}
+
+/// The full-handover checks as pure data, mirroring `handoverCheckSections`
+/// in `src/lib/vehicleHandoverPdf.js`. Empty for a row from before the
+/// full-handover update (no `receiver_decision` column).
+final class HandoverChecks {
+  const HandoverChecks({
+    this.facts = const <List<String>>[],
+    this.tables = const <HandoverCheckTable>[],
+  });
+
+  final List<List<String>> facts;
+  final List<HandoverCheckTable> tables;
+
+  bool get isEmpty => facts.isEmpty;
+}
+
+/// English labels the web paper prints (`src/lib/handoverChecklist.js`).
+const Map<String, String> handoverTypeLabels = <String, String>{
+  'shift_change': 'Shift change',
+  'reassignment': 'Reassignment',
+  'to_workshop': 'To workshop',
+  'from_workshop': 'From workshop',
+  'site_transfer': 'Site transfer',
+  'yard_in': 'Yard in',
+  'yard_out': 'Yard out',
+  'checkout': 'Check-out',
+  'checkin': 'Check-in',
+};
+
+const Map<String, String> _resultLabels = <String, String>{
+  'ok': 'OK',
+  'defect': 'Defect',
+  'na': 'Not applicable',
+};
+
+const Map<String, String> _decisionLabels = <String, String>{
+  'pending': 'Waiting for acceptance',
+  'accepted': 'Accepted',
+  'accepted_with_notes': 'Accepted with notes',
+  'refused': 'Refused',
+};
+
+String _yesNo(Object? v) => v == true ? 'Yes' : (v == false ? 'No' : 'N/A');
+
+List<Map<String, Object?>> _maps(Object? raw) => <Map<String, Object?>>[
+      if (raw is List)
+        for (final Object? e in raw)
+          if (e is Map) Map<String, Object?>.from(e),
+    ];
+
+String _itemName(Map<String, Object?> e) =>
+    jsTruthy(e['item']) ? jsString(e['item']) : jsString(e['key'] ?? '');
+
+/// True when an equipment expiry (`YYYY-MM-DD`) is before [now], counting
+/// the whole expiry day as still valid (the web `isExpired`).
+bool handoverExpiryPassed(Object? expiry, DateTime now) {
+  final String s = jsString(expiry ?? '').trim();
+  if (s.isEmpty) return false;
+  final DateTime? d = DateTime.tryParse(
+    '${s.length >= 10 ? s.substring(0, 10) : s}T23:59:59',
+  );
+  if (d == null) return false;
+  return d.isBefore(now);
+}
+
+/// The handover checks of [row]. [now] decides which expiries have passed.
+HandoverChecks handoverCheckSections(
+  Map<String, Object?> row, {
+  required DateTime now,
+}) {
+  if (!row.containsKey('receiver_decision')) return const HandoverChecks();
+  final String decision = jsTruthy(row['receiver_decision'])
+      ? jsString(row['receiver_decision'])
+      : 'pending';
+  final Object? adblue = row['adblue_pct'];
+  final double adblueN = jsNumber(adblue);
+  final List<List<String>> facts = <List<String>>[
+    <String>[
+      'Shift',
+      jsTruthy(row['shift'])
+          ? (row['shift'] == 'night' ? 'Night' : 'Day')
+          : 'N/A',
+    ],
+    <String>[
+      'Moving to site',
+      jsTruthy(row['to_site']) ? jsString(row['to_site']) : 'N/A',
+    ],
+    <String>[
+      'AdBlue',
+      adblue == null || (adblue is String && adblue.trim().isEmpty)
+          ? 'N/A'
+          : (adblueN.isFinite ? '${jsString(adblueN)}%' : 'N/A'),
+    ],
+    <String>['Fit to drive', _yesNo(row['fit_to_drive'])],
+    <String>['Receiver decision', _decisionLabels[decision] ?? 'N/A'],
+    <String>[
+      'Receiver note',
+      jsTruthy(row['receiver_note']) ? jsString(row['receiver_note']) : 'N/A',
+    ],
+    <String>[
+      'Decided',
+      jsTruthy(row['receiver_decided_at'])
+          ? _HandoverFormatter(const <String, Object?>{}, null)
+              .when(row['receiver_decided_at'])
+          : 'N/A',
+    ],
+    <String>[
+      'Previous open issues',
+      jsTruthy(row['previous_handover_id'])
+          ? (row['open_issues_reviewed'] == true ? 'Reviewed' : 'Not reviewed')
+          : 'No previous handover',
+    ],
+  ];
+
+  final List<Map<String, Object?>> checklist = _maps(row['checklist']);
+  int ok = 0, defect = 0, na = 0;
+  for (final Map<String, Object?> c in checklist) {
+    switch (c['result']) {
+      case 'ok':
+        ok++;
+      case 'defect':
+        defect++;
+      case 'na':
+        na++;
+    }
+  }
+  final List<Map<String, Object?>> equipment = _maps(row['equipment']);
+  final Set<int> expired = <int>{
+    for (int i = 0; i < equipment.length; i++)
+      if (handoverExpiryPassed(equipment[i]['expiry'], now)) i,
+  };
+  final List<HandoverCheckTable> tables = <HandoverCheckTable>[
+    HandoverCheckTable(
+      title: 'Walk-around checklist ($ok OK, $defect defect, $na N/A)',
+      head: const <String>['Item', 'Result', 'Note'],
+      body: <List<String>>[
+        for (final Map<String, Object?> c in checklist)
+          <String>[
+            _itemName(c),
+            _resultLabels[c['result']] ?? 'Not answered',
+            jsString(c['note'] ?? ''),
+          ],
+      ],
+      flagged: <int>{
+        for (int i = 0; i < checklist.length; i++)
+          if (checklist[i]['result'] == 'defect') i,
+      },
+    ),
+    HandoverCheckTable(
+      title: 'Equipment',
+      head: const <String>['Item', 'Present', 'Count', 'Expiry'],
+      body: <List<String>>[
+        for (int i = 0; i < equipment.length; i++)
+          <String>[
+            _itemName(equipment[i]),
+            _yesNo(equipment[i]['present']),
+            equipment[i]['count'] != null &&
+                    jsString(equipment[i]['count']).isNotEmpty
+                ? jsString(equipment[i]['count'])
+                : '',
+            jsTruthy(equipment[i]['expiry'])
+                ? '${jsString(equipment[i]['expiry'])}'
+                    '${expired.contains(i) ? ' (expired)' : ''}'
+                : '',
+          ],
+      ],
+      flagged: <int>{
+        ...expired,
+        for (int i = 0; i < equipment.length; i++)
+          if (equipment[i]['present'] == false) i,
+      },
+    ),
+    HandoverCheckTable(
+      title: 'Documents',
+      head: const <String>['Document', 'Carried'],
+      body: <List<String>>[
+        for (final Map<String, Object?> d in _maps(row['documents']))
+          <String>[_itemName(d), _yesNo(d['present'])],
+      ],
+    ),
+    HandoverCheckTable(
+      title: 'Defects',
+      head: const <String>['Item', 'Note', 'Photo'],
+      body: <List<String>>[
+        for (final Map<String, Object?> d in _maps(row['defects']))
+          <String>[
+            _itemName(d),
+            jsString(d['note'] ?? ''),
+            jsTruthy(d['photo']) ? 'Attached' : '',
+          ],
+      ],
+    ),
+  ].where((HandoverCheckTable t) => t.body.isNotEmpty).toList();
+  return HandoverChecks(facts: facts, tables: tables);
+}
+
 /// One damage mark as printed in the damage table.
 final class HandoverDocumentMark {
   const HandoverDocumentMark(this.cells);
@@ -72,6 +290,7 @@ final class HandoverDocumentSection {
     this.columns,
     this.missingText,
     this.count = 0,
+    this.photos = const <HandoverDocumentPhoto>[],
   });
 
   final String key;
@@ -96,6 +315,9 @@ final class HandoverDocumentSection {
 
   /// photos: number of attached photo references.
   final int count;
+
+  /// photos: the references to embed, in print order.
+  final List<HandoverDocumentPhoto> photos;
 }
 
 final class HandoverDocumentModel {
@@ -111,7 +333,12 @@ final class HandoverDocumentModel {
     required this.qrCaption,
     required this.page,
     required this.fileName,
+    this.checks = const HandoverChecks(),
   });
+
+  /// The full-handover checks, printed after the condition summary (as the
+  /// web does). Not a spec section, so the parity section keys are unchanged.
+  final HandoverChecks checks;
 
   final String title;
   final String documentNumber;
@@ -212,15 +439,18 @@ HandoverDocumentModel buildHandoverDocument(
   int damageMarkCount = 0,
   int photoCount = 0,
   List<List<String>> damageRows = const <List<String>>[],
+  List<HandoverDocumentPhoto> photos = const <HandoverDocumentPhoto>[],
+  DateTime? now,
   Duration? utcOffset,
 }) {
+  final int attached = photoCount == 0 ? photos.length : photoCount;
   final _HandoverFormatter f = _HandoverFormatter(spec, utcOffset);
   final String number = handoverDocumentNumber(row);
   final Map<String, Object?> ctx = <String, Object?>{
     'document_no': number,
     'generated_at': generatedAt,
     'damage_mark_count': '$damageMarkCount',
-    'photo_count': '$photoCount',
+    'photo_count': '$attached',
   };
   final Map<String, Object?> header =
       Map<String, Object?>.from(spec['header']! as Map);
@@ -310,7 +540,11 @@ HandoverDocumentModel buildHandoverDocument(
             max: (s['max'] as num?)?.toInt(),
             columns: (s['columns'] as num?)?.toInt(),
             missingText: s['missing_text'] as String?,
-            count: photoCount,
+            count: attached,
+            photos: <HandoverDocumentPhoto>[
+              for (final HandoverDocumentPhoto p in photos)
+                if (p.ref.trim().isNotEmpty) p,
+            ].take((s['max'] as num?)?.toInt() ?? 12).toList(),
           ),
         );
       case 'location':
@@ -377,6 +611,10 @@ HandoverDocumentModel buildHandoverDocument(
     qrCaption: <String>[for (final Object? c in qr['caption']! as List) '$c'],
     page: Map<String, Object?>.from(spec['page']! as Map),
     fileName: '${spec['file_name']}',
+    checks: handoverCheckSections(
+      row,
+      now: now ?? parseSpecDate(generatedAt) ?? DateTime.now(),
+    ),
   );
 }
 
@@ -489,7 +727,8 @@ final class _HandoverFormatter {
       case 'handover_type':
         final Object? label =
             ((spec['formats']! as Map)['handover_type'] as Map)[jsString(v)];
-        return jsTruthy(label) ? '$label' : 'N/A';
+        if (jsTruthy(label)) return '$label';
+        return handoverTypeLabels[jsString(v)] ?? 'N/A';
       case 'status_pill':
         final Object? meta =
             (spec['status_words']! as Map)[jsString(v).toLowerCase()];

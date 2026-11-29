@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:tyre_pulse/features/handover/data/handover_photo_uploader.dart';
 import 'package:tyre_pulse/features/handover/data/handover_remote_repository.dart';
 import 'package:tyre_pulse/features/handover/data/handover_submission_queue.dart';
@@ -595,6 +596,39 @@ void main() {
       expect(remote.attached, 1);
       expect(await queue.byId('uuid-1'), isNull);
     });
+
+    test('a refused late photo is flagged, kept and retried', () async {
+      final _MemoryQueue queue = _MemoryQueue();
+      final _Remote remote = _Remote();
+      final _Uploader uploader = _Uploader(failing: <String>{'/local/b.jpg'});
+      final HandoverSyncEngine engine = HandoverSyncEngine(
+        queue: queue,
+        remote: remote,
+        photoUploader: uploader,
+      );
+      await engine.submitNow(
+        payload: _payload(photos: <String>['/local/a.jpg', '/local/b.jpg']),
+        clientUuid: 'uuid-1',
+      );
+      uploader.failing.clear();
+      remote.refuseAttach = true;
+      await engine.flushQueue();
+      QueuedHandover? q = await queue.byId('uuid-1');
+      expect(q, isNotNull);
+      expect(q!.photosRefused, isTrue);
+      expect(q.photosNotOnServer, 1);
+      expect(
+        QueuedHandover.fromJsonString(q.toJsonString()).unattachedPhotos,
+        1,
+      );
+
+      // The next pass links it; the flag clears and the entry goes.
+      remote.refuseAttach = false;
+      await engine.flushQueue();
+      expect(remote.attached, 1);
+      q = await queue.byId('uuid-1');
+      expect(q, isNull);
+    });
   });
 }
 
@@ -653,6 +687,7 @@ final class _Uploader implements HandoverPhotoUploader {
 
 final class _Remote implements HandoverRemoteRepository {
   int upserts = 0;
+  bool refuseAttach = false;
   int attached = 0;
   List<String> lastPhotos = const <String>[];
 
@@ -672,6 +707,12 @@ final class _Remote implements HandoverRemoteRepository {
     required List<HandoverDamageMarker> damages,
     required List<HandoverCheckEntry> checklist,
   }) async {
+    if (refuseAttach) {
+      throw const PostgrestException(
+        message: 'This handover can no longer be changed',
+        code: '42501',
+      );
+    }
     attached++;
     lastPhotos = photos;
   }

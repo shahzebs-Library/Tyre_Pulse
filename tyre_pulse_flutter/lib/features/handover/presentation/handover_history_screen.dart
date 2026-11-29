@@ -242,6 +242,9 @@ class _PendingSyncBanner extends StatelessWidget {
                 if (summary.photosWaiting > 0)
                   HandoverFullCopy.of(context)
                       .photosWaiting(summary.photosWaiting),
+                for (final HandoverRefusedPhotos r in summary.refused)
+                  HandoverFullCopy.of(context)
+                      .photosRefused(r.assetNo, r.count),
               ].join('\n').ifEmpty(l10n.handoverPendingSync),
               style: Theme.of(context)
                   .textTheme

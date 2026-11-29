@@ -63,6 +63,10 @@ final class HandoverFullCopy {
   String lastReading(String value) =>
       call('lastReading').replaceAll('%v%', value);
   String odometerJump(String km) => call('odometerJump').replaceAll('%v%', km);
+  String photosRefused(String asset, int n) => (n == 1
+          ? call('photosRefusedOne')
+          : call('photosRefused').replaceAll('%n%', '$n'))
+      .replaceAll('%a%', asset);
   String photosWaiting(int n) => n == 1
       ? call('photosWaitingOne')
       : call('photosWaiting').replaceAll('%n%', '$n');

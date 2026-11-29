@@ -169,7 +169,7 @@ final class HandoverSyncEngine {
             ? HandoverSubmitOutcome.deliveredNow
             : HandoverSubmitOutcome.queued,
         clientUuid: item.id,
-        photosWaiting: item.localPhotoCount,
+        photosWaiting: item.photosNotOnServer,
       );
     }
     try {
@@ -207,19 +207,33 @@ final class HandoverSyncEngine {
           clearError: true,
         );
         await _queue.enqueue(current);
-      } else if (resolved.uploadedLocalPaths.isNotEmpty) {
+      } else if (resolved.uploadedLocalPaths.isNotEmpty ||
+          current.unattachedPhotos > 0) {
+        // Note what still needs linking BEFORE the call, so a refusal is
+        // retried on the next pass instead of being dropped.
+        current = current.copyWith(
+          unattachedPhotos:
+              current.unattachedPhotos + resolved.uploadedLocalPaths.length,
+        );
+        await _queue.enqueue(current);
         await _remote.attachPhotos(
           clientUuid: item.id,
           photos: resolvedPayload.photos,
           damages: resolvedPayload.damages,
           checklist: resolvedPayload.checklist,
         );
+        current = current.copyWith(
+          unattachedPhotos: 0,
+          photosRefused: false,
+          clearError: true,
+        );
+        await _queue.enqueue(current);
       }
 
       // The uploaded files are durably represented on the server row now.
       await _deleteFilesBestEffort(resolved.uploadedLocalPaths);
 
-      final int waiting = current.localPhotoCount;
+      final int waiting = current.photosNotOnServer;
       if (waiting == 0) {
         await _queue.markSynced(item.id, DateTime.now().toUtc());
         await _queue.remove(item.id);
@@ -237,6 +251,14 @@ final class HandoverSyncEngine {
       await _queue.markFailed(item.id, error: appError.message);
 
       final bool isNetworkFailure = appError.kind == AppErrorKind.network;
+      // The row is already on the server, so this was the late photos being
+      // refused. Keep them and flag the handover so the screen names it.
+      if (current.isRecordSynced && !isNetworkFailure) {
+        final QueuedHandover? failed = await _queue.byId(item.id);
+        if (failed != null) {
+          await _queue.enqueue(failed.copyWith(photosRefused: true));
+        }
+      }
       return HandoverSubmitResult(
         outcome: current.isRecordSynced
             ? HandoverSubmitOutcome.deliveredNow
@@ -245,7 +267,7 @@ final class HandoverSyncEngine {
                 : HandoverSubmitOutcome.queuedWithWarning),
         clientUuid: item.id,
         warning: isNetworkFailure ? null : appError,
-        photosWaiting: current.localPhotoCount,
+        photosWaiting: current.photosNotOnServer,
       );
     }
   }

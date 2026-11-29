@@ -10,6 +10,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tyre_pulse/app/localization/tp_direction.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
@@ -20,7 +21,11 @@ import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/documents/document_share.dart';
+import 'package:tyre_pulse/core/documents/handover_document.dart'
+    show HandoverDocumentPhoto;
 import 'package:tyre_pulse/core/errors/app_error.dart';
+import 'package:tyre_pulse/core/storage/private_storage_reference_resolver.dart';
+import 'package:tyre_pulse/core/storage/storage_providers.dart';
 import 'package:tyre_pulse/core/workspace/workspace_context.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/features/handover/data/handover_remote_repository.dart';
@@ -176,15 +181,18 @@ class _HandoverDetailScreenState extends ConsumerState<HandoverDetailScreen> {
     return canDecide(record.approval, roleToken, isSuperAdmin: isSuper);
   }
 
-  /// True when the signed-in person is the named receiver and has not decided
-  /// yet. The server re-checks this in `decide_handover_receipt`.
+  /// True when the receiver has not decided yet and the signed-in person is
+  /// the named receiver, or an Admin / Manager / Director (who record it for
+  /// them). The server re-checks this in `decide_handover_receipt`.
   bool get _canDecideReceipt {
     final HandoverRecord? record = _record;
     if (record == null || !record.hasFullColumns) return false;
     if (record.receiverDecision != HandoverReceiverDecision.pending) {
       return false;
     }
-    final String userId = ref.read(workspaceContextProvider)?.userId ?? '';
+    final WorkspaceContext? ctx = ref.read(workspaceContextProvider);
+    if (canRecordReceiptForOthers(ctx?.role.token)) return true;
+    final String userId = ctx?.userId ?? '';
     final bool linked = _myDriverId != null && record.toDriverId == _myDriverId;
     final bool signed = userId.isNotEmpty && record.toSignedBy == userId;
     return linked || signed;
@@ -274,17 +282,31 @@ class _HandoverDetailScreenState extends ConsumerState<HandoverDetailScreen> {
     try {
       // The Vehicle Handover Authorization paper, built from the same spec
       // the web prints (docs/document-specs/handover-authorization.json).
-      final Set<String> photoRefs = <String>{
-        ...record.photos,
-        for (final HandoverDamageMarker m in record.damages)
-          if ((m.photoUrl ?? '').isNotEmpty) m.photoUrl!,
-      };
+      final List<HandoverDocumentPhoto> photos = handoverPaperPhotos(
+        photos: record.photos,
+        marks: record.damages,
+        defects: record.defects,
+        checklist: <Map<String, Object?>>[
+          if (record.row['checklist'] case final List<Object?> raw)
+            for (final Object? c in raw)
+              if (c is Map) c.cast<String, Object?>(),
+        ],
+      );
+      final PrivateStorageReferenceResolver resolver =
+          ref.read(privateStorageReferenceResolverProvider);
       bool failed = false;
       try {
         await shareHandoverAuthorizationPdf(
           record.row,
-          photoCount: photoRefs.length,
+          photoCount: photos.length,
           damageRows: handoverPaperDamageRows(record.damages),
+          photos: photos,
+          loadPhoto: (String reference) async {
+            final String url = await resolver.resolve(reference);
+            final ByteData data =
+                await NetworkAssetBundle(Uri.parse(url)).load(url);
+            return data.buffer.asUint8List();
+          },
         );
       } on Object {
         failed = true;

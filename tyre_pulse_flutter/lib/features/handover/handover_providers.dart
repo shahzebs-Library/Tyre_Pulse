@@ -85,15 +85,27 @@ final class HandoverQueueSummary {
     this.recordsWaiting = 0,
     this.photosWaiting = 0,
     this.readable = true,
+    this.refused = const <HandoverRefusedPhotos>[],
   });
 
   final int recordsWaiting;
   final int photosWaiting;
 
+  /// Handovers whose late photos the server refused (one line each).
+  final List<HandoverRefusedPhotos> refused;
+
   /// False when the queue folder could not be read at all.
   final bool readable;
 
-  bool get isEmpty => recordsWaiting == 0 && photosWaiting == 0;
+  bool get isEmpty =>
+      recordsWaiting == 0 && photosWaiting == 0 && refused.isEmpty;
+}
+
+/// One handover whose photos the server refused: its asset and how many.
+final class HandoverRefusedPhotos {
+  const HandoverRefusedPhotos({required this.assetNo, required this.count});
+  final String assetNo;
+  final int count;
 }
 
 final FutureProvider<HandoverQueueSummary> handoverQueueSummaryProvider =
@@ -105,10 +117,24 @@ final FutureProvider<HandoverQueueSummary> handoverQueueSummaryProvider =
   }
   int records = 0;
   int photos = 0;
+  final List<HandoverRefusedPhotos> refused = <HandoverRefusedPhotos>[];
   for (final QueuedHandover q in read.items) {
     if (q.status == HandoverQueueStatus.synced) continue;
     if (!q.isRecordSynced) records++;
-    photos += q.localPhotoCount;
+    if (q.isRecordSynced && q.photosRefused && q.photosNotOnServer > 0) {
+      refused.add(
+        HandoverRefusedPhotos(
+          assetNo: q.payload.assetNo,
+          count: q.photosNotOnServer,
+        ),
+      );
+    } else {
+      photos += q.photosNotOnServer;
+    }
   }
-  return HandoverQueueSummary(recordsWaiting: records, photosWaiting: photos);
+  return HandoverQueueSummary(
+    recordsWaiting: records,
+    photosWaiting: photos,
+    refused: refused,
+  );
 });

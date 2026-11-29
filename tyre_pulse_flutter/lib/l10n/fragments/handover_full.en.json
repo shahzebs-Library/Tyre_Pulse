@@ -177,5 +177,7 @@
   "equipUnanswered": "Mark every equipment item as present or missing.",
   "keysCount": "Enter how many keys were handed over.",
   "docsUnanswered": "Mark every document as in the vehicle or not.",
-  "toSiteSame": "The site the vehicle moves to must be different from its current site."
+  "toSiteSame": "The site the vehicle moves to must be different from its current site.",
+  "photosRefused": "%a%: the server refused %n% photos. They are kept on this phone. Ask a supervisor to check this handover.",
+  "photosRefusedOne": "%a%: the server refused 1 photo. It is kept on this phone. Ask a supervisor to check this handover."
 }

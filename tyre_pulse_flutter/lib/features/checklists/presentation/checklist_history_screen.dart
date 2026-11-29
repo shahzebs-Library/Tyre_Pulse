@@ -422,7 +422,12 @@ class _CompletedRow extends StatelessWidget {
                 ),
                 Text(
                   <String?>[
-                    row.assetNo,
+                    // The document number usually carries the asset already
+                    // (WDC-TM514-...); name it once.
+                    if (!(row.assetNo != null &&
+                        row.assetNo!.isNotEmpty &&
+                        title.contains(row.assetNo!)))
+                      row.assetNo,
                     row.site,
                   ].where((v) => v != null && v.isNotEmpty).join(' - '),
                   style: Theme.of(context).textTheme.bodySmall,

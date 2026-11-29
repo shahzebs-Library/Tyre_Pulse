@@ -650,9 +650,8 @@ class _WorkshopTechnicianScreenState
     return TpScaffold(
       backFallback: fallback,
       appBar: TpAppBar(
+        // On / off duty is said once, on the check-in card below.
         title: copy('title'),
-        subtitle:
-            _loading ? null : (_checkedIn ? copy('onDuty') : copy('offDuty')),
         backFallback: fallback,
       ),
       body: _body(copy),
@@ -722,9 +721,9 @@ class _WorkshopTechnicianScreenState
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(
           TpSpace.lg,
+          TpSpace.md,
           TpSpace.lg,
-          TpSpace.lg,
-          TpSpace.xxl,
+          TpSpace.xxxl,
         ),
         children: <Widget>[
           if (_offlineSince != null) ...<Widget>[
@@ -748,10 +747,13 @@ class _WorkshopTechnicianScreenState
           ),
           const SizedBox(height: TpSpace.md),
           _ProductivityCard(copy: copy, productivity: productivity),
-          const SizedBox(height: TpSpace.lg),
+          const SizedBox(height: TpSpace.xl),
           Text(
             copy('myJobs'),
-            style: Theme.of(context).textTheme.titleMedium,
+            style: Theme.of(context)
+                .textTheme
+                .titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: TpSpace.sm),
           if (_jobs.isEmpty)
@@ -772,10 +774,13 @@ class _WorkshopTechnicianScreenState
                 onTap: () => unawaited(_selectJob(j.id)),
               ),
           if (job != null && _tasks.isNotEmpty) ...<Widget>[
-            const SizedBox(height: TpSpace.md),
+            const SizedBox(height: TpSpace.xl),
             Text(
               copy('tasks'),
-              style: Theme.of(context).textTheme.titleSmall,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: TpSpace.sm),
             Wrap(
@@ -1169,14 +1174,31 @@ class _CheckCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final TpPalette palette = TpPalette.of(context);
     return TpCard(
+      padding: const EdgeInsets.all(TpSpace.md),
       child: Row(
         children: <Widget>[
-          TpStatusChip(
-            status: checkedIn ? TpStatus.ok : TpStatus.neutral,
-            label: checkedIn ? copy('onDuty') : copy('offDuty'),
+          // On duty is good news (a chip); off duty is a plain fact, said
+          // quietly. Said here once: not in the app bar, not on each job.
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: checkedIn
+                  ? TpStatusChip(
+                      status: TpStatus.ok,
+                      label: copy('onDuty'),
+                    )
+                  : Text(
+                      copy('offDuty'),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyLarge
+                          ?.copyWith(color: palette.textSecondary),
+                    ),
+            ),
           ),
-          const Spacer(),
+          const SizedBox(width: TpSpace.sm),
           if (checkedIn)
             TpButton.secondary(
               key: WorkshopTechnicianKeys.checkToggle,
@@ -1211,7 +1233,15 @@ class _ProductivityCard extends StatelessWidget {
     Widget stat(String label, String value) => Expanded(
           child: Column(
             children: <Widget>[
-              Text(value, style: text.titleMedium),
+              Text(
+                value,
+                style: text.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
+                ),
+              ),
               const SizedBox(height: TpSpace.xs),
               // Scale a long label down instead of breaking it mid-word
               // ("Unassigne / d") on a 360 dp phone.
@@ -1219,7 +1249,9 @@ class _ProductivityCard extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   label,
-                  style: text.labelSmall,
+                  style: text.bodySmall?.copyWith(
+                    color: TpPalette.of(context).textSecondary,
+                  ),
                   textAlign: TextAlign.center,
                   maxLines: 1,
                 ),
@@ -1227,12 +1259,33 @@ class _ProductivityCard extends StatelessWidget {
             ],
           ),
         );
+    final TpPalette palette = TpPalette.of(context);
     return TpCard(
       key: WorkshopTechnicianKeys.productivity,
+      padding: const EdgeInsets.all(TpSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(copy('todayTitle'), style: text.titleSmall),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  copy('todayTitle'),
+                  style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(width: TpSpace.sm),
+              // Tasks completed sits beside the title: a fifth column made
+              // its label shrink to an unreadable size on a 360 dp phone.
+              Flexible(
+                child: Text(
+                  '${productivity.jobsCompleted} ${copy('completed')}',
+                  style: text.bodySmall?.copyWith(color: palette.textSecondary),
+                  textAlign: TextAlign.end,
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: TpSpace.sm),
           Row(
             children: <Widget>[
@@ -1252,7 +1305,6 @@ class _ProductivityCard extends StatelessWidget {
                 copy('breakTime'),
                 formatWorkshopMinutes(productivity.breakMin),
               ),
-              stat(copy('completed'), '${productivity.jobsCompleted}'),
             ],
           ),
         ],
@@ -1296,6 +1348,7 @@ class _JobCard extends StatelessWidget {
     return TpCard(
       key: WorkshopTechnicianKeys.job(job.id),
       margin: const EdgeInsets.only(bottom: TpSpace.sm),
+      padding: const EdgeInsets.all(TpSpace.md),
       borderColor: selected ? palette.primary : palette.border,
       onTap: onTap,
       child: Column(
@@ -1306,11 +1359,16 @@ class _JobCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   job.workOrderNo ?? job.id,
-                  style: text.titleSmall,
+                  style: text.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                  ),
                 ),
               ),
+              // Off duty is said once, on the check-in card.
               if ((phase == _JobPhase.normal || phase == _JobPhase.failed) &&
-                  s != null)
+                  s != null &&
+                  s != WorkshopStatus.offDuty)
                 TpStatusChip(
                   status: _statusTone(s),
                   label: copy('s_${s.token}'),

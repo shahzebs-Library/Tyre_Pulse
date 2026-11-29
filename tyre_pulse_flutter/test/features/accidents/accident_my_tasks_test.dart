@@ -121,10 +121,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Assigned to me (2)'), findsOneWidget);
-    expect(find.text('For my team (1)'), findsOneWidget);
+    // Totals are said once, in the summary line; the group headers only
+    // name who the work is for (layout pass, owner 2026-11-29).
+    expect(find.text('Assigned to me'), findsOneWidget);
+    expect(find.text('For my team'), findsOneWidget);
     expect(find.text('Overdue'), findsOneWidget);
-    expect(find.text('No target'), findsOneWidget);
+    // A step with no target is said in quiet text, not as a coloured tag.
+    expect(find.textContaining('No target'), findsOneWidget);
     expect(find.text('3 open, 1 overdue'), findsOneWidget);
   });
 

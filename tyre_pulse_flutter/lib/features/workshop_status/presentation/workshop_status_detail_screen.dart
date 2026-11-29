@@ -270,19 +270,25 @@ class _WorkshopStatusDetailScreenState
           onBack: () => unawaited(_leave(copy)),
         ),
         body: ListView(
-          padding: const EdgeInsets.all(TpSpace.lg),
+          padding: const EdgeInsets.fromLTRB(
+            TpSpace.lg,
+            TpSpace.md,
+            TpSpace.lg,
+            TpSpace.xxxl,
+          ),
           children: <Widget>[
             _Summary(record: _record, now: now, copy: copy),
-            const SizedBox(height: TpSpace.lg),
+            const SizedBox(height: TpSpace.md),
             if (!permissions.update) ...<Widget>[
               TpCard(
                 key: WorkshopStatusDetailKeys.readOnly,
                 child: Text(copy('readOnly')),
               ),
-              const SizedBox(height: TpSpace.lg),
+              const SizedBox(height: TpSpace.md),
             ],
             _responsibleRow(copy, permissions, userId, canEdit),
-            const SizedBox(height: TpSpace.lg),
+            // Three numbered sections, one field per line on a phone.
+            _sectionHeader('1. ${copy('sec_stage')}'),
             _vocabDropdown(
               key: WorkshopStatusDetailKeys.stage,
               field: WorkshopStatusFields.currentStage,
@@ -311,7 +317,7 @@ class _WorkshopStatusDetailScreenState
                 _form[WorkshopStatusFields.delayReason],
               ),
             ),
-            const SizedBox(height: TpSpace.md),
+            _sectionHeader('2. ${copy('sec_parts')}'),
             _vocabDropdown(
               key: WorkshopStatusDetailKeys.parts,
               field: WorkshopStatusFields.partsStatus,
@@ -321,27 +327,18 @@ class _WorkshopStatusDetailScreenState
               enabled: canEdit,
             ),
             const SizedBox(height: TpSpace.md),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Expanded(
-                  child: _textField(
-                    WorkshopStatusFields.mrNumber,
-                    copy('mrNumber'),
-                    copy,
-                    canEdit,
-                  ),
-                ),
-                const SizedBox(width: TpSpace.md),
-                Expanded(
-                  child: _textField(
-                    WorkshopStatusFields.poNumber,
-                    copy('poNumber'),
-                    copy,
-                    canEdit,
-                  ),
-                ),
-              ],
+            _textField(
+              WorkshopStatusFields.mrNumber,
+              copy('mrNumber'),
+              copy,
+              canEdit,
+            ),
+            const SizedBox(height: TpSpace.md),
+            _textField(
+              WorkshopStatusFields.poNumber,
+              copy('poNumber'),
+              copy,
+              canEdit,
             ),
             const SizedBox(height: TpSpace.md),
             _dateField(
@@ -350,7 +347,7 @@ class _WorkshopStatusDetailScreenState
               copy,
               canEdit,
             ),
-            const SizedBox(height: TpSpace.md),
+            _sectionHeader('3. ${copy('sec_work')}'),
             _dateField(
               WorkshopStatusFields.expectedReleaseDate,
               copy('expectedReleaseDate'),
@@ -407,12 +404,26 @@ class _WorkshopStatusDetailScreenState
                 isFullWidth: true,
                 onPressed: canEdit ? () => unawaited(_save(copy)) : null,
               ),
-            const SizedBox(height: TpSpace.xl),
           ],
         ),
       ),
     );
   }
+
+  /// A section title: the same style and rhythm on every form.
+  Widget _sectionHeader(String title) => Padding(
+        padding: const EdgeInsetsDirectional.only(
+          top: TpSpace.xl,
+          bottom: TpSpace.sm,
+        ),
+        child: Text(
+          title,
+          style: Theme.of(context)
+              .textTheme
+              .titleSmall
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      );
 
   Widget _responsibleRow(
     WorkshopStatusCopy copy,
@@ -438,9 +449,12 @@ class _WorkshopStatusDetailScreenState
               children: <Widget>[
                 Text(
                   copy('responsible'),
-                  style: Theme.of(context).textTheme.labelMedium,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: TpPalette.of(context).textSecondary,
+                      ),
                 ),
-                Text(label),
+                const SizedBox(height: TpSpace.xs),
+                Text(label, style: Theme.of(context).textTheme.bodyLarge),
               ],
             ),
           ),
@@ -583,11 +597,14 @@ class _Summary extends StatelessWidget {
     final TpPalette palette = TpPalette.of(context);
     final int? days = record.daysDown(now);
     final WorkshopFreshness fresh = record.freshness(now);
-    final String lastBy = record.lastUpdatedByName ?? copy('nobody');
+    final String? lastBy = record.lastUpdatedByName;
     final String lastAt = record.lastManualUpdateAt == null
         ? ''
         : ' · ${_formatTimestamp(record.lastManualUpdateAt!)}';
+    final TextStyle? muted =
+        text.bodySmall?.copyWith(color: palette.textSecondary);
     return TpCard(
+      padding: const EdgeInsets.all(TpSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -595,35 +612,39 @@ class _Summary extends StatelessWidget {
             TpStatusChip(status: TpStatus.ok, label: copy('released')),
             const SizedBox(height: TpSpace.sm),
           ],
-          Text(copy('complaint'), style: text.labelMedium),
-          Text(record.complaint ?? copy('notSet')),
-          const SizedBox(height: TpSpace.sm),
-          Wrap(
-            spacing: TpSpace.sm,
-            runSpacing: TpSpace.xs,
-            children: <Widget>[
-              TpStatusChip(
-                status: days == null ? TpStatus.unknown : TpStatus.neutral,
-                label: days == null
-                    ? copy('daysUnknown')
-                    : '$days ${copy('daysDown')}',
-                isCompact: true,
-              ),
-              if (fresh != WorkshopFreshness.today)
-                TpStatusChip(
-                  status: TpStatus.warning,
-                  label: fresh == WorkshopFreshness.never
-                      ? copy('neverUpdated')
-                      : copy('notUpdatedToday'),
-                  isCompact: true,
+          Text(copy('complaint'), style: muted),
+          const SizedBox(height: TpSpace.xs),
+          // No complaint is a quiet note, not a value.
+          record.complaint == null
+              ? Text(copy('notSet'), style: muted)
+              : Text(
+                  record.complaint!,
+                  style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
                 ),
-            ],
-          ),
           const SizedBox(height: TpSpace.sm),
+          // Days down is a plain fact; a badge only when it needs action.
           Text(
-            '${copy('lastUpdatedBy')}: $lastBy$lastAt',
-            style: text.bodySmall?.copyWith(color: palette.textSecondary),
+            days == null ? copy('daysUnknown') : '$days ${copy('daysDown')}',
+            style: text.bodyMedium,
           ),
+          if (fresh != WorkshopFreshness.today) ...<Widget>[
+            const SizedBox(height: TpSpace.sm),
+            TpStatusChip(
+              status: TpStatus.warning,
+              label: fresh == WorkshopFreshness.never
+                  ? copy('neverUpdated')
+                  : copy('notUpdatedToday'),
+              isCompact: true,
+            ),
+          ],
+          // "Never updated" already says nobody updated it.
+          if (fresh != WorkshopFreshness.never || lastBy != null) ...<Widget>[
+            const SizedBox(height: TpSpace.sm),
+            Text(
+              '${copy('lastUpdatedBy')}: ${lastBy ?? copy('nobody')}$lastAt',
+              style: muted,
+            ),
+          ],
         ],
       ),
     );

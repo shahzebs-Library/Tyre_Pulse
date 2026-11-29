@@ -176,7 +176,8 @@ void main() {
         ),
       ),
     );
-    expect(find.text('مفتوحة · بانتظار الرد'), findsOneWidget);
+    // An open fine shows its response state only ("Open" repeated it).
+    expect(find.text('بانتظار الرد'), findsOneWidget);
     await tester.tap(find.text('N1 · 500 SAR'));
     await tester.pumpAndSettle();
     expect(find.text('الإقرار بالاستلام والرد'), findsOneWidget);

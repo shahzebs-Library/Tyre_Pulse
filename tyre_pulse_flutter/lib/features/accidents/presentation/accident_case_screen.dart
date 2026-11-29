@@ -143,7 +143,8 @@ class _AccidentCaseScreenState extends ConsumerState<AccidentCaseScreen>
     final bool hasRecord = _snapshot != null;
     return TpScaffold(
       backFallback: fallback,
-      backgroundColor: TpPalette.of(context).surface,
+      // Grey canvas so each workstream section reads as its own white card.
+      backgroundColor: TpPalette.of(context).background,
       appBar: TpAppBar(
         title: AppLocalizations.of(context).accidentCaseAppBarTitle,
         backFallback: fallback,

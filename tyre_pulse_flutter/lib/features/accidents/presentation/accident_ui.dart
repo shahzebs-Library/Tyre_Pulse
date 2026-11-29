@@ -287,16 +287,32 @@ class _ProgressNode extends StatelessWidget {
             ),
           ),
           const SizedBox(height: TpSpace.xs),
-          Text(
-            step.label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: active ? palette.text : palette.textSecondary,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                ),
-          ),
+          // A one-word label shrinks to fit its column rather than break
+          // mid-word ("Evidenc / e"); a phrase may still wrap to two lines.
+          if (!step.label.trim().contains(' '))
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                step.label,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: active ? palette.text : palette.textSecondary,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                    ),
+              ),
+            )
+          else
+            Text(
+              step.label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: active ? palette.text : palette.textSecondary,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  ),
+            ),
         ],
       ),
     );

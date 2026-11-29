@@ -223,7 +223,12 @@ class _WaitingListState extends ConsumerState<_WaitingList> {
         onRefresh: _refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(TpSpace.lg),
+          padding: const EdgeInsets.fromLTRB(
+            TpSpace.lg,
+            TpSpace.md,
+            TpSpace.lg,
+            TpSpace.xxxl,
+          ),
           children: <Widget>[
             if (rows.isEmpty)
               TpEmptyState(
@@ -234,7 +239,10 @@ class _WaitingListState extends ConsumerState<_WaitingList> {
             else ...<Widget>[
               Text(
                 copy.waiting(rows.length),
-                style: Theme.of(context).textTheme.titleSmall,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: TpSpace.md),
               for (final WorkshopIntakeRecord r in rows)
@@ -281,7 +289,14 @@ class _WaitingTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
     final TpPalette palette = TpPalette.of(context);
+    // High / Critical priority needs action, so it keeps a badge; a normal
+    // priority and where the entry came from are quiet facts on the meta
+    // line.
+    final bool urgent =
+        record.priority == 'Critical' || record.priority == 'High';
     final String meta = <String>[
+      copy.source(record.source),
+      if (record.priority != null && !urgent) copy.priority(record.priority!),
       if ((record.site ?? '').isNotEmpty) TpDirection.isolateLtr(record.site!),
       if ((record.regNo ?? '').isNotEmpty)
         TpDirection.isolateLtr(record.regNo!),
@@ -302,20 +317,16 @@ class _WaitingTile extends StatelessWidget {
               Text(
                 record.assetNo,
                 textDirection: TextDirection.ltr,
-                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                style: text.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                ),
               ),
-              TpStatusChip(
-                status: TpStatus.info,
-                label: copy.source(record.source),
-                isCompact: true,
-              ),
-              if (record.priority != null)
+              if (urgent)
                 TpStatusChip(
                   status: record.priority == 'Critical'
                       ? TpStatus.critical
-                      : record.priority == 'High'
-                          ? TpStatus.warning
-                          : TpStatus.neutral,
+                      : TpStatus.warning,
                   label: copy.priority(record.priority!),
                   isCompact: true,
                 ),
@@ -610,7 +621,12 @@ class _AddVehicleFormState extends ConsumerState<_AddVehicleForm> {
     final List<IntakeOpenItem> items =
         _lookup?.items ?? const <IntakeOpenItem>[];
     return ListView(
-      padding: const EdgeInsets.all(TpSpace.lg),
+      padding: const EdgeInsets.fromLTRB(
+        TpSpace.lg,
+        TpSpace.md,
+        TpSpace.lg,
+        TpSpace.xxxl,
+      ),
       children: <Widget>[
         TpInput(
           key: WorkshopIntakeKeys.asset,

@@ -45,6 +45,8 @@ final class AccidentCopy {
 const Map<String, Map<String, String>> _damageComponentCopy =
     <String, Map<String, String>>{
   'en': <String, String>{
+    // The register count strip's first segment.
+    'cases': 'Cases',
     'driver': 'Driver',
     'injuries': 'Injuries reported',
     'injuryCount': 'Injury count',
@@ -79,6 +81,8 @@ const Map<String, Map<String, String>> _damageComponentCopy =
     'zonePassengerBody': 'Passenger body',
   },
   'ar': <String, String>{
+    // The register count strip's first segment.
+    'cases': 'حالات',
     'driver': 'السائق',
     'injuries': 'وجود إصابات',
     'injuryCount': 'عدد الإصابات',
@@ -113,6 +117,8 @@ const Map<String, Map<String, String>> _damageComponentCopy =
     'zonePassengerBody': 'هيكل الركاب',
   },
   'ur': <String, String>{
+    // The register count strip's first segment.
+    'cases': 'کیسز',
     'driver': 'ڈرائیور',
     'injuries': 'زخمی افراد',
     'injuryCount': 'زخمیوں کی تعداد',

@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tyre_pulse/app/localization/tp_direction.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/router/back_navigation.dart';
 import 'package:tyre_pulse/app/router/routes.dart';
@@ -187,30 +188,17 @@ class _PreventiveMaintenanceScreenState
           TpSpace.xxxl,
         ),
         children: <Widget>[
+          // The page title and who is signed in. The tagline under the title
+          // was commentary nobody reads on the fiftieth visit (layout pass,
+          // 2026-11-29).
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      copy('title'),
-                      style:
-                          Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: -0.4,
-                              ),
-                    ),
-                    const SizedBox(height: TpSpace.xs),
-                    Text(
-                      copy('subtitle'),
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(color: palette.textSecondary),
-                    ),
-                  ],
+                child: Text(
+                  copy('title'),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                 ),
               ),
               const SizedBox(width: TpSpace.md),
@@ -330,16 +318,10 @@ class _PreventiveMaintenanceScreenState
               ],
             ),
           ),
-          const SizedBox(height: TpSpace.md),
-          const _SectionDivider(),
-          const SizedBox(height: TpSpace.sm),
-          _SectionHeading(
-            title: copy('priorityQueue'),
-            action: copy('viewAll'),
-            onAction: canWorkOrders
-                ? () => context.push(const WorkOrdersRoute().location)
-                : null,
-          ),
+          const SizedBox(height: TpSpace.xl),
+          // "View all work orders" is offered once, under the queue; the
+          // header no longer repeats it.
+          _SectionHeading(title: copy('priorityQueue')),
           // A quiet filter, not a control that competes with the queue. The
           // PM schedule quick-access tile flips it to "All plans".
           if (overdueOnly)
@@ -362,7 +344,7 @@ class _PreventiveMaintenanceScreenState
               dueOnly: dueOnly,
               onChanged: (bool value) => setState(() => dueOnly = value),
             ),
-          const _SectionDivider(),
+          const SizedBox(height: TpSpace.xs),
           if (queueLoading)
             const _QueueLoading()
           else ...<Widget>[
@@ -390,6 +372,8 @@ class _PreventiveMaintenanceScreenState
                   message: dueOnly ? copy('emptyDue') : copy('emptyAll'),
                 ),
               ),
+            // One card per row with a small gap between (owner, 2026-11-29),
+            // not rows glued together by dividers.
             for (int index = 0; index < queue.length; index++)
               switch (queue[index]) {
                 WorkOrderQueueEntry(:final MaintenanceWorkOrder workOrder) =>
@@ -397,7 +381,6 @@ class _PreventiveMaintenanceScreenState
                     order: workOrder,
                     now: now,
                     copy: copy,
-                    showDivider: index < queue.length - 1,
                     onOpen: canWorkOrders
                         ? () => context.push(
                               WorkOrderDetailRoute(
@@ -410,14 +393,11 @@ class _PreventiveMaintenanceScreenState
                     plan: plan,
                     now: now,
                     copy: copy,
-                    showDivider: index < queue.length - 1,
                     onRecord: () => unawaited(_record(plan, copy)),
                   ),
               },
           ],
-          const _SectionDivider(),
           if (canWorkOrders) ...<Widget>[
-            const SizedBox(height: TpSpace.xs),
             Center(
               child: TextButton.icon(
                 key: const Key('pm.allWorkOrders'),
@@ -433,69 +413,61 @@ class _PreventiveMaintenanceScreenState
                 ),
               ),
             ),
-            const SizedBox(height: TpSpace.xs),
-            const _SectionDivider(),
           ],
-          const SizedBox(height: TpSpace.lg),
-          Text(
-            copy('quickAccess'),
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(fontWeight: FontWeight.w900),
-          ),
+          const SizedBox(height: TpSpace.xl),
+          _SectionHeading(title: copy('quickAccess')),
           const SizedBox(height: TpSpace.sm),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _QuickAccessTile(
-                  icon: Icons.assignment,
-                  tone: palette.ok,
-                  label: copy('workOrders'),
-                  hint: copy('workOrdersHint'),
-                  onTap: canWorkOrders
-                      ? () => context.push(const WorkOrdersRoute().location)
-                      : null,
+          // Shortcuts are navigation, not status: one neutral look for all
+          // four (they used to be green, blue, grey and amber for variety,
+          // which made colour mean nothing). The hint line under each label
+          // was commentary and is gone, so the label never truncates.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Expanded(
+                  child: _QuickAccessTile(
+                    icon: Icons.assignment,
+                    label: copy('workOrders'),
+                    onTap: canWorkOrders
+                        ? () => context.push(const WorkOrdersRoute().location)
+                        : null,
+                  ),
                 ),
-              ),
-              const SizedBox(width: TpSpace.xs),
-              Expanded(
-                child: _QuickAccessTile(
-                  icon: Icons.calendar_month,
-                  tone: palette.info,
-                  label: copy('pmSchedule'),
-                  hint: copy('pmScheduleHint'),
-                  onTap: () => setState(() {
-                    dueOnly = false;
-                    overdueOnly = false;
-                  }),
+                const SizedBox(width: TpSpace.sm),
+                Expanded(
+                  child: _QuickAccessTile(
+                    icon: Icons.calendar_month,
+                    label: copy('pmSchedule'),
+                    onTap: () => setState(() {
+                      dueOnly = false;
+                      overdueOnly = false;
+                    }),
+                  ),
                 ),
-              ),
-              const SizedBox(width: TpSpace.xs),
-              Expanded(
-                child: _QuickAccessTile(
-                  icon: Icons.verified_user,
-                  tone: palette.unknown,
-                  label: copy('inspections'),
-                  hint: copy('inspectionsHint'),
-                  onTap: canInspect
-                      ? () => context.push(const NewInspectionRoute().location)
-                      : null,
+                const SizedBox(width: TpSpace.sm),
+                Expanded(
+                  child: _QuickAccessTile(
+                    icon: Icons.verified_user,
+                    label: copy('inspections'),
+                    onTap: canInspect
+                        ? () =>
+                            context.push(const NewInspectionRoute().location)
+                        : null,
+                  ),
                 ),
-              ),
-              const SizedBox(width: TpSpace.xs),
-              Expanded(
-                child: _QuickAccessTile(
-                  icon: Icons.inventory_2,
-                  tone: palette.warning,
-                  label: copy('parts'),
-                  hint: copy('partsHint'),
-                  onTap: canStock
-                      ? () => context.push(const StockCountRoute().location)
-                      : null,
+                const SizedBox(width: TpSpace.sm),
+                Expanded(
+                  child: _QuickAccessTile(
+                    icon: Icons.inventory_2,
+                    label: copy('parts'),
+                    onTap: canStock
+                        ? () => context.push(const StockCountRoute().location)
+                        : null,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: TpSpace.sm),
           _TyresRow(
@@ -553,10 +525,20 @@ class _PmMetric extends StatelessWidget {
     final TpStatusColors colors = TpPalette.of(context).forStatus(status);
     final bool failed = value.hasError && !value.isLoading;
     final int? count = failed ? null : value.value;
+    final TpPalette palette = TpPalette.of(context);
+    // Colour is spent only when the count needs action: a zero, or an
+    // informational total, stays in normal ink (layout pass, 2026-11-29).
+    final bool alerting = !failed &&
+        (count ?? 0) > 0 &&
+        (status == TpStatus.warning || status == TpStatus.critical);
     final TextStyle? numberStyle =
         Theme.of(context).textTheme.headlineMedium?.copyWith(
-              color: failed ? TpPalette.of(context).textMuted : colors.base,
-              fontWeight: FontWeight.w900,
+              color: failed
+                  ? palette.textMuted
+                  : alerting
+                      ? colors.base
+                      : palette.text,
+              fontWeight: FontWeight.w800,
               height: 1.1,
             );
     final Widget number = failed
@@ -582,13 +564,17 @@ class _PmMetric extends StatelessWidget {
         children: <Widget>[
           DecoratedBox(
             decoration: BoxDecoration(
-              color: colors.soft,
+              color: alerting ? colors.soft : palette.surfaceAlt,
               shape: BoxShape.circle,
             ),
             child: SizedBox(
-              width: 52,
-              height: 52,
-              child: TpIcon(icon, color: colors.base, size: 28),
+              width: 44,
+              height: 44,
+              child: TpIcon(
+                icon,
+                color: alerting ? colors.base : palette.textSecondary,
+                size: TpSizing.iconLg,
+              ),
             ),
           ),
           const SizedBox(height: TpSpace.xs),
@@ -604,8 +590,8 @@ class _PmMetric extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context)
                 .textTheme
-                .labelMedium
-                ?.copyWith(height: 1.15, fontWeight: FontWeight.w600),
+                .bodySmall
+                ?.copyWith(height: 1.15, color: palette.textSecondary),
           ),
         ],
       ),
@@ -634,15 +620,6 @@ class _PmMetricDivider extends StatelessWidget {
           child: ColoredBox(color: TpPalette.of(context).border),
         ),
       );
-}
-
-/// A full-bleed hairline between sections, as in the mock.
-class _SectionDivider extends StatelessWidget {
-  const _SectionDivider();
-
-  @override
-  Widget build(BuildContext context) =>
-      Divider(height: 1, thickness: 1, color: TpPalette.of(context).border);
 }
 
 /// The signed-in user's initials beside the page title. Falls back to a
@@ -693,45 +670,21 @@ String? pmInitials(String? fullName) {
   return '$first$last'.toUpperCase();
 }
 
+/// The section header used across the layout pass: titleSmall, bold, normal
+/// ink. Spacing around it is owned by the caller (xl above, sm below).
 class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({
-    required this.title,
-    required this.action,
-    required this.onAction,
-  });
+  const _SectionHeading({required this.title});
 
   final String title;
-  final String action;
-  final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) {
-    final TpPalette palette = TpPalette.of(context);
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: Text(
-            title,
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(fontWeight: FontWeight.w900),
-          ),
-        ),
-        if (onAction != null)
-          TextButton.icon(
-            onPressed: onAction,
-            iconAlignment: IconAlignment.end,
-            style: TextButton.styleFrom(foregroundColor: palette.primary),
-            icon: const Icon(Icons.chevron_right_rounded),
-            label: Text(
-              action,
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Text(
+        title,
+        style: Theme.of(context)
+            .textTheme
+            .titleSmall
+            ?.copyWith(fontWeight: FontWeight.w700),
+      );
 }
 
 /// Two text toggles ("Due now" / "All plans") styled as a quiet filter rather
@@ -820,87 +773,72 @@ class _QuietFilterOption extends StatelessWidget {
 class _QuickAccessTile extends StatelessWidget {
   const _QuickAccessTile({
     required this.icon,
-    required this.tone,
     required this.label,
-    required this.hint,
     required this.onTap,
   });
 
   final IconData icon;
-  final TpStatusColors tone;
   final String label;
-  final String hint;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
+    final bool enabled = onTap != null;
     return Semantics(
-      button: onTap != null,
-      enabled: onTap != null,
+      button: enabled,
+      enabled: enabled,
       child: Material(
-        color: onTap == null ? palette.surface : tone.soft,
+        color: palette.surface,
         shape: RoundedRectangleBorder(
           side: BorderSide(
-            color: onTap == null
-                ? palette.border
-                : tone.base.withValues(alpha: 0.25),
+            color: palette.border,
+            width: TpBorderWidth.hairline,
           ),
-          borderRadius: BorderRadius.circular(TpRadius.md),
+          borderRadius: BorderRadius.circular(TpRadius.lg),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: SizedBox(
-            // One label line and a two-line hint grow with the text size.
-            height: tpTextScaledExtent(context, base: 128, textHeight: 42),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: TpSpace.xs,
-                vertical: TpSpace.sm,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: onTap == null ? palette.surfaceSunken : tone.base,
-                      borderRadius: BorderRadius.circular(TpRadius.md),
-                    ),
-                    alignment: Alignment.center,
-                    child: TpIcon(
-                      icon,
-                      color: onTap == null ? palette.textMuted : tone.onBase,
-                      size: 24,
-                    ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: TpSpace.xs,
+              vertical: TpSpace.md,
+            ),
+            // Top-aligned so the four icons line up whether a label takes
+            // one line or two.
+            child: Column(
+              children: <Widget>[
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color:
+                        enabled ? palette.primarySoft : palette.surfaceSunken,
+                    borderRadius: BorderRadius.circular(TpRadius.md),
                   ),
-                  const SizedBox(height: TpSpace.sm),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color:
-                              onTap == null ? palette.textMuted : palette.text,
-                          fontWeight: FontWeight.w800,
-                        ),
+                  alignment: Alignment.center,
+                  child: TpIcon(
+                    icon,
+                    color: enabled ? palette.primary : palette.textMuted,
+                    size: TpSizing.iconLg,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    hint,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelSmall
-                        ?.copyWith(color: palette.textMuted, height: 1.1),
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(height: TpSpace.sm),
+                // Two lines at most, so "Work orders" or a long Arabic label
+                // wraps instead of ending in an ellipsis.
+                Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: enabled ? palette.text : palette.textMuted,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
+                      ),
+                ),
+              ],
             ),
           ),
         ),
@@ -931,10 +869,13 @@ class _TyresRow extends StatelessWidget {
       button: enabled,
       enabled: enabled,
       child: Material(
-        color: palette.surfaceAlt,
+        color: palette.surface,
         shape: RoundedRectangleBorder(
-          side: BorderSide(color: palette.border),
-          borderRadius: BorderRadius.circular(TpRadius.md),
+          side: BorderSide(
+            color: palette.border,
+            width: TpBorderWidth.hairline,
+          ),
+          borderRadius: BorderRadius.circular(TpRadius.lg),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -948,17 +889,19 @@ class _TyresRow extends StatelessWidget {
               ),
               child: Row(
                 children: <Widget>[
+                  // The same icon tile as the four shortcuts above.
                   Container(
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: enabled ? palette.primary : palette.surfaceSunken,
-                      shape: BoxShape.circle,
+                      color:
+                          enabled ? palette.primarySoft : palette.surfaceSunken,
+                      borderRadius: BorderRadius.circular(TpRadius.md),
                     ),
                     alignment: Alignment.center,
                     child: TpIcon(
                       Icons.tire_repair_rounded,
-                      color: enabled ? palette.onPrimary : palette.textMuted,
+                      color: enabled ? palette.primary : palette.textMuted,
                     ),
                   ),
                   const SizedBox(width: TpSpace.md),
@@ -971,7 +914,7 @@ class _TyresRow extends StatelessWidget {
                           label,
                           style: text.titleSmall?.copyWith(
                             color: enabled ? palette.text : palette.textMuted,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
@@ -1000,85 +943,60 @@ class _TyresRow extends StatelessWidget {
   }
 }
 
-/// One compact queue row: photo, asset number, type/plan, site, the due
-/// status chip and due date. Tapping the row records a service; the trailing
-/// check is the same action for users who look for an explicit button.
-///
-/// No technician is shown: `pm_programs` carries no assignee column, so the
-/// mock's technician avatar has no real data behind it.
-class _PmPlanRow extends StatelessWidget {
-  const _PmPlanRow({
-    required this.plan,
-    required this.now,
-    required this.copy,
-    required this.showDivider,
-    required this.onRecord,
+/// One queue card, the same shape for a maintenance plan and a work order
+/// (owner, 2026-11-29): the photo, then the title with its due status on the
+/// first line, quiet detail lines, and one chip line at the bottom with the
+/// row's trailing action. Each row is its own card with a small gap below.
+class _QueueCard extends StatelessWidget {
+  const _QueueCard({
+    required this.rowKey,
+    required this.asset,
+    required this.photo,
+    required this.title,
+    required this.lines,
+    required this.chips,
+    required this.onTap,
+    this.due,
+    this.trailing,
   });
-  final PmPlan plan;
-  final DateTime now;
-  final PmCopy copy;
-  final bool showDivider;
-  final VoidCallback onRecord;
+
+  final Key rowKey;
+  final VehicleAsset asset;
+  final String? photo;
+  final String title;
+
+  /// The due status beside the title (coloured only when it needs action).
+  final Widget? due;
+
+  /// Quiet detail lines, empty ones left out.
+  final List<String> lines;
+  final List<Widget> chips;
+  final Widget? trailing;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
     final TextTheme text = Theme.of(context).textTheme;
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final PmDueBand band = plan.dueBand(now);
-    final int? days = plan.daysToDue(now);
-    final TpStatus status = switch (band) {
-      PmDueBand.overdue => TpStatus.critical,
-      PmDueBand.dueSoon => TpStatus.warning,
-      PmDueBand.ok => TpStatus.ok,
-      PmDueBand.none => TpStatus.neutral,
-    };
-    final String title = plan.assetNo ?? plan.name ?? copy('plan');
-    // The category is carried by its own chip below, so the detail line is
-    // the plan name when the asset number is already the title.
-    final String detail =
-        (plan.assetNo != null && plan.name != null) ? plan.name! : '';
-    final DateTime? due = plan.nextDue;
-    final String dueText = <String>[
-      if (due != null)
-        MaterialLocalizations.of(context).formatShortDate(due.toLocal()),
-      if (plan.nextDueMeter != null && plan.meterUnit.isNotEmpty)
-        '${plan.nextDueMeter} ${plan.meterUnit}',
-    ].join(' · ');
-    final VehicleAsset asset = VehicleAsset(
-      id: plan.id,
-      assetNo: plan.assetNo,
-      vehicleType: plan.assetCategory,
-      site: plan.site,
-      status: plan.status,
-    );
-    final String? photo = vehiclePhotoAsset(asset);
-    final TpStatusColors tone = palette.forStatus(status);
-    final String dueLabel = switch (band) {
-      PmDueBand.overdue => '${days!.abs()} ${copy('daysOverdue')}',
-      PmDueBand.dueSoon => '$days ${copy('daysLeft')}',
-      PmDueBand.ok => '$days ${copy('daysLeft')}',
-      PmDueBand.none => copy('noDate'),
-    };
-    final IconData dueIcon = switch (band) {
-      PmDueBand.overdue => Icons.schedule_rounded,
-      PmDueBand.dueSoon => Icons.event_rounded,
-      PmDueBand.ok => Icons.event_available_rounded,
-      PmDueBand.none => Icons.event_busy_rounded,
-    };
-    final String? bandChip = switch (band) {
-      PmDueBand.overdue => copy('overdue'),
-      PmDueBand.dueSoon => copy('dueSoon'),
-      PmDueBand.ok || PmDueBand.none => null,
-    };
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        InkWell(
-          key: Key('pm.plan.${plan.id}'),
-          onTap: onRecord,
+    final TextStyle? muted =
+        text.bodySmall?.copyWith(color: palette.textSecondary);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: TpSpace.sm),
+      child: Material(
+        color: palette.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TpRadius.lg),
+          side: BorderSide(
+            color: palette.border,
+            width: TpBorderWidth.hairline,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: rowKey,
+          onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: TpSpace.md),
+            padding: const EdgeInsets.all(TpSpace.md),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -1093,79 +1011,39 @@ class _PmPlanRow extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Expanded(
+                            // Isolated so `TM-3821` keeps its order inside
+                            // Arabic, while the line still starts at the
+                            // reading edge.
                             child: Text(
-                              title,
+                              TpDirection.isolateLtr(title),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: text.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w900,
+                              style: text.bodyLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                height: 1.2,
                               ),
                             ),
                           ),
-                          const SizedBox(width: TpSpace.xs),
-                          TpIcon(dueIcon, size: 16, color: tone.base),
-                          const SizedBox(width: 3),
-                          Flexible(
-                            child: Text(
-                              dueLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.labelMedium?.copyWith(
-                                color: tone.base,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
+                          // The due status is never cut: the title gives
+                          // way first.
+                          if (due != null) ...<Widget>[
+                            const SizedBox(width: TpSpace.xs),
+                            due!,
+                          ],
                         ],
                       ),
-                      if (detail.isNotEmpty)
-                        Text(
-                          detail,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodySmall?.copyWith(
-                            color: palette.textSecondary,
+                      for (final String line in lines)
+                        if (line.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: TpSpace.xs),
+                          // Two lines before an ellipsis, so the status
+                          // at the end of a line is not lost.
+                          Text(
+                            line,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: muted,
                           ),
-                        ),
-                      if (plan.site != null || dueText.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Row(
-                            children: <Widget>[
-                              if (plan.site != null) ...<Widget>[
-                                Icon(
-                                  Icons.location_on_outlined,
-                                  size: 14,
-                                  color: palette.textMuted,
-                                ),
-                                const SizedBox(width: 2),
-                                Flexible(
-                                  child: Text(
-                                    plan.site!,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: text.bodySmall?.copyWith(
-                                      color: palette.textSecondary,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: TpSpace.sm),
-                              ],
-                              if (dueText.isNotEmpty)
-                                Flexible(
-                                  flex: 2,
-                                  child: Text(
-                                    dueText,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: text.bodySmall?.copyWith(
-                                      color: palette.textMuted,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
+                        ],
                       const SizedBox(height: TpSpace.sm),
                       Row(
                         children: <Widget>[
@@ -1173,55 +1051,10 @@ class _PmPlanRow extends StatelessWidget {
                             child: Wrap(
                               spacing: TpSpace.xs,
                               runSpacing: TpSpace.xs,
-                              children: <Widget>[
-                                // The row type tag, as in the mock: this
-                                // row is preventive maintenance, not a job
-                                // card.
-                                _PmChip(
-                                  key: Key('pm.plan.${plan.id}.tag'),
-                                  label: copy('pmDue'),
-                                  tone: band == PmDueBand.overdue
-                                      ? palette.critical
-                                      : palette.warning,
-                                ),
-                                if (bandChip != null &&
-                                    band != PmDueBand.overdue)
-                                  _PmChip(label: bandChip, tone: tone),
-                                if (plan.priority != null)
-                                  _PmChip(
-                                    label:
-                                        _pmPriorityLabel(l10n, plan.priority!),
-                                    tone: palette.forStatus(
-                                      workOrderToneToStatus(
-                                        workOrderPriorityTone(plan.priority),
-                                      ),
-                                    ),
-                                  )
-                                else if (plan.assetCategory != null)
-                                  _PmChip(
-                                    label: plan.assetCategory!,
-                                    tone: palette.info,
-                                  ),
-                              ],
+                              children: chips,
                             ),
                           ),
-                          SizedBox.square(
-                            dimension: 40,
-                            child: IconButton(
-                              key: Key('pm.record.${plan.id}'),
-                              tooltip: copy('record'),
-                              onPressed: onRecord,
-                              padding: EdgeInsets.zero,
-                              style: IconButton.styleFrom(
-                                backgroundColor: palette.primarySoft,
-                                foregroundColor: palette.primary,
-                              ),
-                              icon: const Icon(
-                                Icons.check_circle_outline_rounded,
-                                size: 22,
-                              ),
-                            ),
-                          ),
+                          if (trailing != null) trailing!,
                         ],
                       ),
                     ],
@@ -1231,9 +1064,161 @@ class _PmPlanRow extends StatelessWidget {
             ),
           ),
         ),
-        if (showDivider)
-          Divider(height: 1, thickness: 1, color: palette.border),
+      ),
+    );
+  }
+}
+
+/// The due status beside a queue card's title: an icon and a short word,
+/// coloured only when it needs action (overdue red, due soon amber).
+class _DueLabel extends StatelessWidget {
+  const _DueLabel({required this.label, required this.icon, this.tone});
+
+  final String label;
+  final IconData icon;
+
+  /// Null = quiet (normal secondary ink).
+  final TpStatusColors? tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final TpPalette palette = TpPalette.of(context);
+    final Color colour = tone?.base ?? palette.textSecondary;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        TpIcon(icon, size: TpSizing.iconSm, color: colour),
+        const SizedBox(width: TpSpace.xs),
+        Text(
+          label,
+          maxLines: 1,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: colour,
+                fontWeight: tone == null ? FontWeight.w500 : FontWeight.w700,
+              ),
+        ),
       ],
+    );
+  }
+}
+
+/// Wraps a measurement (`128500 km`, `3150 h`) so it reads left to right
+/// inside Arabic text instead of turning into `h 3150`.
+String _ltr(String value) => TpDirection.isolateLtr(value);
+
+/// One maintenance plan in the queue. Tapping the card records a service;
+/// the trailing check is the same action for users who look for a button.
+///
+/// No technician is shown: `pm_programs` carries no assignee column, so the
+/// mock's technician avatar has no real data behind it.
+class _PmPlanRow extends StatelessWidget {
+  const _PmPlanRow({
+    required this.plan,
+    required this.now,
+    required this.copy,
+    required this.onRecord,
+  });
+  final PmPlan plan;
+  final DateTime now;
+  final PmCopy copy;
+  final VoidCallback onRecord;
+
+  @override
+  Widget build(BuildContext context) {
+    final TpPalette palette = TpPalette.of(context);
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final PmDueBand band = plan.dueBand(now);
+    final int? days = plan.daysToDue(now);
+    // Due status is said once, beside the title; the old "Due soon" chip
+    // repeated it.
+    final TpStatusColors? tone = switch (band) {
+      PmDueBand.overdue => palette.critical,
+      PmDueBand.dueSoon => palette.warning,
+      PmDueBand.ok || PmDueBand.none => null,
+    };
+    final String title = plan.assetNo ?? plan.name ?? copy('plan');
+    final DateTime? due = plan.nextDue;
+    final String dueText = <String>[
+      if (due != null)
+        MaterialLocalizations.of(context).formatShortDate(due.toLocal()),
+      if (plan.nextDueMeter != null && plan.meterUnit.isNotEmpty)
+        _ltr('${plan.nextDueMeter} ${plan.meterUnit}'),
+    ].join(' · ');
+    final VehicleAsset asset = VehicleAsset(
+      id: plan.id,
+      assetNo: plan.assetNo,
+      vehicleType: plan.assetCategory,
+      site: plan.site,
+      status: plan.status,
+    );
+    final String dueLabel = switch (band) {
+      PmDueBand.overdue => '${days!.abs()} ${copy('daysOverdue')}',
+      PmDueBand.dueSoon => '$days ${copy('daysLeft')}',
+      PmDueBand.ok => '$days ${copy('daysLeft')}',
+      PmDueBand.none => copy('noDate'),
+    };
+    final IconData dueIcon = switch (band) {
+      PmDueBand.overdue => Icons.schedule_rounded,
+      PmDueBand.dueSoon => Icons.event_rounded,
+      PmDueBand.ok => Icons.event_available_rounded,
+      PmDueBand.none => Icons.event_busy_rounded,
+    };
+    // Priority is a chip only when it needs action (high / critical); a
+    // normal priority is quiet text on the detail line.
+    final String? priority = plan.priority;
+    final bool urgent = priority != null &&
+        <String>{'high', 'critical'}.contains(priority.trim().toLowerCase());
+    return _QueueCard(
+      rowKey: Key('pm.plan.${plan.id}'),
+      asset: asset,
+      photo: vehiclePhotoAsset(asset),
+      title: title,
+      due: _DueLabel(label: dueLabel, icon: dueIcon, tone: tone),
+      lines: <String>[
+        <String>[
+          if (plan.assetNo != null && plan.name != null) plan.name!,
+          if (plan.assetCategory != null) plan.assetCategory!,
+          if (priority != null && !urgent) _pmPriorityLabel(l10n, priority),
+        ].join(' · '),
+        <String>[
+          if (plan.site != null) plan.site!,
+          if (dueText.isNotEmpty) dueText,
+        ].join(' · '),
+      ],
+      chips: <Widget>[
+        // The row type tag: this card is preventive maintenance, not a job
+        // card. Coloured by how due it is; quiet when it is not yet due.
+        _PmChip(
+          key: Key('pm.plan.${plan.id}.tag'),
+          label: copy('pmDue'),
+          tone: tone ?? palette.forStatus(TpStatus.neutral),
+        ),
+        if (urgent)
+          _PmChip(
+            label: _pmPriorityLabel(l10n, priority),
+            tone: palette.forStatus(
+              workOrderToneToStatus(workOrderPriorityTone(priority)),
+            ),
+          ),
+      ],
+      trailing: SizedBox.square(
+        dimension: TpSizing.minTouchTarget,
+        child: IconButton(
+          key: Key('pm.record.${plan.id}'),
+          tooltip: copy('record'),
+          onPressed: onRecord,
+          padding: EdgeInsets.zero,
+          style: IconButton.styleFrom(
+            backgroundColor: palette.primarySoft,
+            foregroundColor: palette.primary,
+          ),
+          icon: const Icon(
+            Icons.check_circle_outline_rounded,
+            size: TpSizing.iconLg,
+          ),
+        ),
+      ),
+      onTap: onRecord,
     );
   }
 }
@@ -1357,9 +1342,10 @@ class _QueueError extends StatelessWidget {
   }
 }
 
-/// One open work order in the priority queue: photo, asset, job card and
-/// type, site, the due or opened date, type/priority/status chips and the
-/// assigned technician. Tapping opens the existing work order detail.
+/// One open work order in the priority queue, in the same card shape as a
+/// plan: photo, asset, job card and type, site and date, then the type and
+/// urgent priority chips and the assigned technician. Tapping opens the
+/// existing work order detail.
 ///
 /// The technician is `work_orders.assigned_owner_id` resolved to
 /// `profiles.full_name`; an unassigned job shows no name rather than an
@@ -1369,32 +1355,29 @@ class _WorkOrderRow extends StatelessWidget {
     required this.order,
     required this.now,
     required this.copy,
-    required this.showDivider,
     required this.onOpen,
   });
 
   final MaintenanceWorkOrder order;
   final DateTime now;
   final PmCopy copy;
-  final bool showDivider;
   final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
-    final TextTheme text = Theme.of(context).textTheme;
     final AppLocalizations l10n = AppLocalizations.of(context);
     final MaterialLocalizations dates = MaterialLocalizations.of(context);
     final int? days = order.daysToTarget(now);
     final DateTime? target = order.targetCompletion?.toLocal();
     final DateTime? opened = order.openedAt?.toLocal();
-    final TpStatus dueStatus = switch (days) {
-      null => TpStatus.neutral,
-      < 0 => TpStatus.critical,
-      0 => TpStatus.warning,
-      _ => TpStatus.ok,
+    // Coloured only when it needs action: overdue red, due today amber.
+    final TpStatusColors? dueTone = switch (days) {
+      null => null,
+      < 0 => palette.critical,
+      0 => palette.warning,
+      _ => null,
     };
-    final TpStatusColors dueTone = palette.forStatus(dueStatus);
     final String? dueLabel = switch (days) {
       null => null,
       < 0 => copy('overdue'),
@@ -1410,180 +1393,63 @@ class _WorkOrderRow extends StatelessWidget {
     };
     final String title =
         order.assetNo ?? order.workOrderNo ?? copy('workOrder');
-    final String detail = <String>[
-      if (order.assetNo != null && order.workOrderNo != null)
-        order.workOrderNo!,
-      if (!order.isBreakdown) workOrderWorkTypeLabel(l10n, order.workType),
-    ].join(' · ');
+    final String? priority = order.priority;
+    final bool urgent = priority != null &&
+        <String>{'high', 'critical'}.contains(priority.trim().toLowerCase());
     final VehicleAsset asset = VehicleAsset(
       id: order.id,
       assetNo: order.assetNo,
       vehicleType: order.assetCategory,
       site: order.site,
     );
-    final String? photo = vehiclePhotoAsset(asset);
-    final TpStatusColors statusTone = palette.forStatus(
-      workOrderToneToStatus(workOrderStatusTone(order.status)),
-    );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        InkWell(
-          key: Key('pm.wo.${order.id}'),
-          onTap: onOpen,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: TpSpace.md),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                _QueueThumbnail(asset: asset, photo: photo),
-                const SizedBox(width: TpSpace.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                          if (dueLabel != null) ...<Widget>[
-                            const SizedBox(width: TpSpace.xs),
-                            Icon(
-                              days! < 0
-                                  ? Icons.schedule_rounded
-                                  : Icons.event_rounded,
-                              size: 16,
-                              color: dueTone.base,
-                            ),
-                            const SizedBox(width: 3),
-                            Flexible(
-                              child: Text(
-                                dueLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.labelMedium?.copyWith(
-                                  color: dueTone.base,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      if (detail.isNotEmpty)
-                        Text(
-                          detail,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodySmall?.copyWith(
-                            color: palette.textSecondary,
-                          ),
-                        ),
-                      if (order.site != null || dateText.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Row(
-                            children: <Widget>[
-                              if (order.site != null) ...<Widget>[
-                                Icon(
-                                  Icons.location_on_outlined,
-                                  size: 14,
-                                  color: palette.textMuted,
-                                ),
-                                const SizedBox(width: 2),
-                                Flexible(
-                                  child: Text(
-                                    order.site!,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: text.bodySmall?.copyWith(
-                                      color: palette.textSecondary,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: TpSpace.sm),
-                              ],
-                              if (dateText.isNotEmpty)
-                                Flexible(
-                                  flex: 2,
-                                  child: Text(
-                                    dateText,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: text.bodySmall?.copyWith(
-                                      color: palette.textMuted,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      const SizedBox(height: TpSpace.sm),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: <Widget>[
-                          Expanded(
-                            child: Wrap(
-                              spacing: TpSpace.xs,
-                              runSpacing: TpSpace.xs,
-                              children: <Widget>[
-                                _PmChip(
-                                  key: Key('pm.wo.${order.id}.tag'),
-                                  label: order.isBreakdown
-                                      ? copy('breakdown')
-                                      : copy('workOrder'),
-                                  tone: order.isBreakdown
-                                      ? palette.critical
-                                      : palette.info,
-                                ),
-                                if (order.priority != null)
-                                  _PmChip(
-                                    label: _pmPriorityLabel(
-                                      l10n,
-                                      order.priority!,
-                                    ),
-                                    tone: palette.forStatus(
-                                      workOrderToneToStatus(
-                                        workOrderPriorityTone(order.priority),
-                                      ),
-                                    ),
-                                  ),
-                                _PmChip(
-                                  label: _pmStatusLabel(l10n, order.status),
-                                  tone: statusTone,
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (order.technicianName != null)
-                            _TechnicianTag(name: order.technicianName!)
-                          else if (onOpen != null)
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              color: palette.textMuted,
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+    return _QueueCard(
+      rowKey: Key('pm.wo.${order.id}'),
+      asset: asset,
+      photo: vehiclePhotoAsset(asset),
+      title: title,
+      due: dueLabel == null
+          ? null
+          : _DueLabel(
+              label: dueLabel,
+              icon: days! < 0 ? Icons.schedule_rounded : Icons.event_rounded,
+              tone: dueTone,
+            ),
+      lines: <String>[
+        <String>[
+          if (order.assetNo != null && order.workOrderNo != null)
+            order.workOrderNo!,
+          if (!order.isBreakdown) workOrderWorkTypeLabel(l10n, order.workType),
+          if (priority != null && !urgent) _pmPriorityLabel(l10n, priority),
+        ].join(' · '),
+        // The job's status is a fact, not an alarm: quiet text here.
+        <String>[
+          if (order.site != null) order.site!,
+          if (dateText.isNotEmpty) dateText,
+          _pmStatusLabel(l10n, order.status),
+        ].join(' · '),
+      ],
+      chips: <Widget>[
+        _PmChip(
+          key: Key('pm.wo.${order.id}.tag'),
+          label: order.isBreakdown ? copy('breakdown') : copy('workOrder'),
+          tone: order.isBreakdown
+              ? palette.critical
+              : palette.forStatus(TpStatus.neutral),
+        ),
+        if (urgent)
+          _PmChip(
+            label: _pmPriorityLabel(l10n, priority),
+            tone: palette.forStatus(
+              workOrderToneToStatus(workOrderPriorityTone(priority)),
             ),
           ),
-        ),
-        if (showDivider)
-          Divider(height: 1, thickness: 1, color: palette.border),
       ],
+      trailing: order.technicianName != null
+          ? _TechnicianTag(name: order.technicianName!)
+          : onOpen != null
+              ? Icon(Icons.chevron_right_rounded, color: palette.textMuted)
+              : null,
+      onTap: onOpen,
     );
   }
 }
@@ -1621,8 +1487,14 @@ class _TechnicianTag extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Flexible(
+            // The name keeps its own direction: a Latin name keeps its full
+            // stop at the end inside Arabic, an Arabic name reads right to
+            // left.
             child: Text(
               name,
+              textDirection: RegExp(r'[\u0600-\u06FF]').hasMatch(name)
+                  ? TextDirection.rtl
+                  : TextDirection.ltr,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context)
@@ -1757,7 +1629,15 @@ class _RecordServiceSheetState extends ConsumerState<_RecordServiceSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(copy('record'), style: Theme.of(context).textTheme.titleLarge),
-            Text(widget.plan.name ?? widget.plan.assetNo ?? copy('plan')),
+            const SizedBox(height: TpSpace.xs),
+            Text(
+              widget.plan.name ?? widget.plan.assetNo ?? copy('plan'),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: TpPalette.of(context).textSecondary),
+            ),
+            const SizedBox(height: TpSpace.sm),
             if (widget.plan.meterUnit.isNotEmpty)
               _PmInput(
                 controller: meter,
@@ -1793,9 +1673,13 @@ class _RecordServiceSheetState extends ConsumerState<_RecordServiceSheet> {
               keyName: 'findings',
               lines: 3,
             ),
-            const SizedBox(height: TpSpace.md),
+            const SizedBox(height: TpSpace.xl),
+            // The outcome choice had no label and read as stray buttons.
+            _SectionHeading(title: copy('outcome')),
+            const SizedBox(height: TpSpace.sm),
             Wrap(
               spacing: TpSpace.xs,
+              runSpacing: TpSpace.xs,
               children: <Widget>[
                 for (final PmServiceOutcome value in PmServiceOutcome.values)
                   ChoiceChip(

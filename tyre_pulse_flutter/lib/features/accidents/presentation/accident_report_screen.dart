@@ -811,9 +811,9 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
         child: ListView(
           controller: _pageScrollController,
           padding: const EdgeInsets.fromLTRB(
+            TpSpace.lg,
             TpSpace.md,
-            TpSpace.md,
-            TpSpace.md,
+            TpSpace.lg,
             TpSpace.xxxl,
           ),
           children: <Widget>[
@@ -1674,19 +1674,33 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             secondary,
-            const SizedBox(height: TpSpace.xs),
+            const SizedBox(height: TpSpace.sm),
             primary,
           ],
         );
       },
     );
-    return Material(
-      color: TpPalette.of(context).surface,
-      elevation: 8,
+    // A hairline, not a shadow, separates the bar from the form (spec
+    // section 53: shadow is invisible in sun and drew a dark band here).
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: TpPalette.of(context).surface,
+        border: Border(
+          top: BorderSide(
+            color: TpPalette.of(context).border,
+            width: TpBorderWidth.hairline,
+          ),
+        ),
+      ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.all(TpSpace.sm),
+          padding: const EdgeInsets.fromLTRB(
+            TpSpace.lg,
+            TpSpace.sm,
+            TpSpace.lg,
+            TpSpace.sm,
+          ),
           child: Align(
             alignment: AlignmentDirectional.centerEnd,
             heightFactor: 1,

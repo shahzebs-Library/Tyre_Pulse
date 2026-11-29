@@ -86,7 +86,8 @@ class _AccidentDetailScreenState extends ConsumerState<AccidentDetailScreen> {
     final AccidentRecord? record = _snapshot?.accident;
     return TpScaffold(
       backFallback: fallback,
-      backgroundColor: TpPalette.of(context).surface,
+      // Grey canvas with white cards, like every other list and detail.
+      backgroundColor: TpPalette.of(context).background,
       appBar: TpAppBar(
         title: l10n.accidentOverviewAppBarTitle,
         backFallback: fallback,
@@ -139,6 +140,10 @@ class _AccidentDetailScreenState extends ConsumerState<AccidentDetailScreen> {
         ? record.displayStatus
         : record.workflowStage ?? '';
     final String statusLabel = humaniseAccidentToken(statusToken);
+    final TextStyle? muted = Theme.of(context)
+        .textTheme
+        .bodySmall
+        ?.copyWith(color: TpPalette.of(context).textSecondary);
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -157,73 +162,101 @@ class _AccidentDetailScreenState extends ConsumerState<AccidentDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Text(
-                    record.reference,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.4,
+                  // Who and where: one card, the case number as its title.
+                  TpCard(
+                    padding: const EdgeInsets.all(TpSpace.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          record.reference,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w800),
                         ),
-                  ),
-                  const SizedBox(height: TpSpace.xs),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TpStatusChip(
-                      status: accidentTone(statusToken),
-                      label: statusLabel.isEmpty
-                          ? copy('notRecorded')
-                          : statusLabel,
-                      isCompact: true,
+                        const SizedBox(height: TpSpace.sm),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TpStatusChip(
+                            status: accidentTone(statusToken),
+                            label: statusLabel.isEmpty
+                                ? copy('notRecorded')
+                                : statusLabel,
+                            isCompact: true,
+                          ),
+                        ),
+                        const SizedBox(height: TpSpace.md),
+                        Text(
+                          record.assetNo.isEmpty
+                              ? copy('unrecordedAsset')
+                              : record.assetNo,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyLarge
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: TpSpace.xs),
+                        Text(
+                          record.site.isEmpty
+                              ? copy('notRecorded')
+                              : record.site,
+                          style: muted,
+                        ),
+                        const SizedBox(height: TpSpace.xs),
+                        Text(
+                          record.incidentDate.isEmpty
+                              ? copy('notRecorded')
+                              : '${l10n.accidentReportedOnLabel} '
+                                  '${formatAccidentIncidentDate(context, record.incidentDate)}',
+                          style: muted,
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: TpSpace.md),
-                  Text(
-                    record.assetNo.isEmpty
-                        ? copy('unrecordedAsset')
-                        : record.assetNo,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    record.site.isEmpty ? copy('notRecorded') : record.site,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: TpSpace.xs),
-                  Text(
-                    record.incidentDate.isEmpty
-                        ? copy('notRecorded')
-                        : '${l10n.accidentReportedOnLabel} '
-                            '${formatAccidentIncidentDate(context, record.incidentDate)}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: TpPalette.of(context).textSecondary,
-                        ),
-                  ),
-                  const SizedBox(height: TpSpace.xxl),
+                  const SizedBox(height: TpSpace.xl),
                   _SectionLabel(l10n.accidentProgressSection),
+                  const SizedBox(height: TpSpace.sm),
+                  TpCard(
+                    // Narrow sides: the five-step ladder needs the width.
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: TpSpace.xs,
+                      vertical: TpSpace.md,
+                    ),
+                    child: AccidentProgressLadder(
+                      key: AccidentDetailScreenKeys.progress,
+                      steps: _progressSteps(snapshot, copy),
+                    ),
+                  ),
+                  // The facts card names each fact itself, so no header
+                  // repeats "Next action" above it.
                   const SizedBox(height: TpSpace.md),
-                  AccidentProgressLadder(
-                    key: AccidentDetailScreenKeys.progress,
-                    steps: _progressSteps(snapshot, copy),
-                  ),
-                  const SizedBox(height: TpSpace.xxl),
-                  _OverviewFact(
-                    key: AccidentDetailScreenKeys.nextAction,
-                    label: copy('nextAction'),
-                    value: record.nextStep,
-                    missing: copy('notRecorded'),
-                  ),
-                  _OverviewFact(
-                    key: AccidentDetailScreenKeys.responsible,
-                    label: copy('responsible'),
-                    value: responsible,
-                    missing: copy('notRecorded'),
-                  ),
-                  _OverviewFact(
-                    key: AccidentDetailScreenKeys.dueDate,
-                    label: l10n.accidentDueDateLabel,
-                    value: record.expectedReleaseDate,
-                    missing: copy('notRecorded'),
+                  TpCard(
+                    padding: const EdgeInsets.all(TpSpace.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _OverviewFact(
+                          key: AccidentDetailScreenKeys.nextAction,
+                          label: copy('nextAction'),
+                          value: record.nextStep,
+                          missing: copy('notRecorded'),
+                          first: true,
+                        ),
+                        _OverviewFact(
+                          key: AccidentDetailScreenKeys.responsible,
+                          label: copy('responsible'),
+                          value: responsible,
+                          missing: copy('notRecorded'),
+                        ),
+                        _OverviewFact(
+                          key: AccidentDetailScreenKeys.dueDate,
+                          label: l10n.accidentDueDateLabel,
+                          value: record.expectedReleaseDate,
+                          missing: copy('notRecorded'),
+                        ),
+                      ],
+                    ),
                   ),
                   if (!snapshot.provisioned) ...<Widget>[
                     const SizedBox(height: TpSpace.md),
@@ -358,58 +391,63 @@ String _stepWord(String value) {
   return space < 0 ? trimmed : trimmed.substring(0, space);
 }
 
+/// A section header: plain sentence case, never an uppercase eyebrow.
 class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.label);
 
   final String label;
 
   @override
-  Widget build(BuildContext context) => Text(
-        label.toUpperCase(),
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: TpPalette.of(context).textSecondary,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.5,
-            ),
+  Widget build(BuildContext context) => Semantics(
+        header: true,
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: TpPalette.of(context).text,
+                fontWeight: FontWeight.w700,
+              ),
+        ),
       );
 }
 
+/// One label / value pair inside the "next action" card. A value that was
+/// never recorded is said in quiet text, not in bold.
 class _OverviewFact extends StatelessWidget {
   const _OverviewFact({
     required this.label,
     required this.value,
     required this.missing,
+    this.first = false,
     super.key,
   });
 
   final String label;
   final String? value;
   final String missing;
+  final bool first;
 
   @override
   Widget build(BuildContext context) {
+    final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
     final String shown = value?.trim() ?? '';
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: TpPalette.of(context).border),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: TpSpace.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            _SectionLabel(label),
-            const SizedBox(height: TpSpace.xs),
-            Text(
-              shown.isEmpty ? missing : shown,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-          ],
-        ),
+    return Padding(
+      padding: EdgeInsets.only(top: first ? 0 : TpSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            label,
+            style: text.bodySmall?.copyWith(color: palette.textSecondary),
+          ),
+          const SizedBox(height: TpSpace.xs),
+          Text(
+            shown.isEmpty ? missing : shown,
+            style: shown.isEmpty
+                ? text.bodyMedium?.copyWith(color: palette.textSecondary)
+                : text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ],
       ),
     );
   }

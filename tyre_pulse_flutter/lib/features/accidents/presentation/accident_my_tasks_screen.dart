@@ -92,12 +92,12 @@ class _List extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () async => ref.invalidate(accidentMyTasksProvider),
       child: ListView(
-        padding: const EdgeInsets.only(bottom: TpSpace.xxl),
+        padding: const EdgeInsets.only(bottom: TpSpace.xxxl),
         children: <Widget>[
           Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(
               TpSpace.lg,
-              TpSpace.lg,
+              TpSpace.md,
               TpSpace.lg,
               0,
             ),
@@ -113,45 +113,49 @@ class _List extends ConsumerWidget {
                   ),
             ),
           ),
+          // The totals are said once, in the line above; the groups only
+          // name who the work is for (owner, 2026-11-29).
           if (mine.isNotEmpty) ...<Widget>[
             QueueSectionHeader(
               key: AccidentMyTasksScreenKeys.mine,
-              title: '${l10n.accidentTasksAssignedToMe} (${mine.length})',
+              title: l10n.accidentTasksAssignedToMe,
+              padding: _sectionPadding,
             ),
-            for (int i = 0; i < mine.length; i++)
-              _TaskRow(
-                task: mine[i],
-                isFirst: i == 0,
-                showDivider: i < mine.length - 1,
-              ),
+            ..._cards(mine),
           ],
           if (team.isNotEmpty) ...<Widget>[
             QueueSectionHeader(
               key: AccidentMyTasksScreenKeys.team,
-              title: '${l10n.accidentTasksForMyTeam} (${team.length})',
+              title: l10n.accidentTasksForMyTeam,
+              padding: _sectionPadding,
             ),
-            for (int i = 0; i < team.length; i++)
-              _TaskRow(
-                task: team[i],
-                isFirst: i == 0,
-                showDivider: i < team.length - 1,
-              ),
+            ..._cards(team),
           ],
         ],
       ),
     );
   }
+
+  static const EdgeInsetsGeometry _sectionPadding =
+      EdgeInsetsDirectional.fromSTEB(
+    TpSpace.lg,
+    TpSpace.xl,
+    TpSpace.lg,
+    TpSpace.sm,
+  );
+
+  /// One card per task with space between (owner, 2026-11-29).
+  static List<Widget> _cards(List<AccidentTask> tasks) => <Widget>[
+        for (int i = 0; i < tasks.length; i++) ...<Widget>[
+          if (i > 0) const SizedBox(height: TpSpace.sm),
+          _TaskRow(task: tasks[i]),
+        ],
+      ];
 }
 
 class _TaskRow extends StatelessWidget {
-  const _TaskRow({
-    required this.task,
-    required this.isFirst,
-    required this.showDivider,
-  });
+  const _TaskRow({required this.task});
   final AccidentTask task;
-  final bool isFirst;
-  final bool showDivider;
 
   @override
   Widget build(BuildContext context) {
@@ -162,18 +166,23 @@ class _TaskRow extends StatelessWidget {
         : MaterialLocalizations.of(context).formatShortMonthDay(task.dueAt!);
     final String step =
         workstreamLabel(AccidentCopy.of(context), task.workstreamKey);
+    // A step with no target is a plain fact: said in quiet text, not a tag.
+    final bool tagged = sla.status != TpStatus.unknown;
     return QueueListRow(
       key: AccidentMyTasksScreenKeys.row(task.workstreamId),
       icon: Icons.assignment_outlined,
-      status: sla.status,
+      // The tag carries the colour; the leading mark stays neutral.
+      status: TpStatus.unknown,
       title: task.referenceNo == null
           ? step
           : l10n.accidentTasksCase(TpDirection.isolateLtr(task.referenceNo!)),
       titleMaxLines: 2,
       time: due == null ? null : l10n.accidentTasksDue(due),
-      tags: <Widget>[QueueStatusTag(label: sla.label, status: sla.status)],
+      tags: <Widget>[
+        if (tagged) QueueStatusTag(label: sla.label, status: sla.status),
+      ],
       details: <String>[
-        step,
+        if (tagged) step else '$step • ${sla.label}',
         <String>[
           if (task.assetNo != null) TpDirection.isolateLtr(task.assetNo!),
           if (task.site != null) TpDirection.isolateLtr(task.site!),
@@ -186,8 +195,8 @@ class _TaskRow extends StatelessWidget {
         if (!task.assignedToMe && task.ownerRole != null)
           accidentTaskRoleLabel(l10n, task.ownerRole!),
       ],
-      isFirst: isFirst,
-      showDivider: showDivider,
+      isFirst: true,
+      showDivider: false,
       onTap: () => context.push(
         AccidentCaseRoute(accidentId: AccidentId(task.accidentId)).location,
       ),

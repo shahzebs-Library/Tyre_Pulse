@@ -34,6 +34,7 @@ import 'package:tyre_pulse/features/handover/domain/handover_damage_marker.dart'
 import 'package:tyre_pulse/features/handover/domain/handover_inspection.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_paper.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_party.dart';
+import 'package:tyre_pulse/features/handover/domain/handover_payload.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_record.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_signing.dart';
 import 'package:tyre_pulse/features/handover/handover_providers.dart';
@@ -44,6 +45,7 @@ import 'package:tyre_pulse/features/handover/presentation/widgets/handover_photo
 import 'package:tyre_pulse/features/handover/presentation/widgets/handover_receiver_panel.dart';
 import 'package:tyre_pulse/features/handover/presentation/widgets/handover_signature_pad.dart';
 import 'package:tyre_pulse/features/handover/presentation/widgets/handover_signing_panel.dart';
+import 'package:tyre_pulse/features/handover/presentation/widgets/handover_type_picker.dart';
 
 enum _DecisionBusy { approving, rejecting }
 
@@ -435,16 +437,16 @@ class _DetailBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         TpSpace.lg,
+        TpSpace.md,
         TpSpace.lg,
-        TpSpace.lg,
-        TpSpace.xxl,
+        TpSpace.xxxl,
       ),
       children: <Widget>[
         _SummaryCard(record: record),
-        const SizedBox(height: TpSpace.lg),
+        const SizedBox(height: TpSpace.sm),
         _MetaCard(record: record),
         if (canDecideReceipt) ...<Widget>[
-          const SizedBox(height: TpSpace.lg),
+          const SizedBox(height: TpSpace.sm),
           HandoverReceiverPanel(record: record, onDecided: onSigned),
         ],
         _FullHandoverSections(record: record),
@@ -475,12 +477,9 @@ class _DetailBody extends StatelessWidget {
           ),
         ],
         if (record.damages.isNotEmpty) ...<Widget>[
-          const SizedBox(height: TpSpace.lg),
-          Text(
+          _SectionTitle(
             '${l10n.handoverDamageSectionTitle} (${record.effectiveDamageCount})',
-            style: Theme.of(context).textTheme.titleMedium,
           ),
-          const SizedBox(height: TpSpace.sm),
           for (final HandoverDamageMarker m in record.damages)
             Padding(
               padding: const EdgeInsets.only(bottom: TpSpace.sm),
@@ -488,37 +487,28 @@ class _DetailBody extends StatelessWidget {
             ),
         ],
         if (record.photos.isNotEmpty) ...<Widget>[
-          const SizedBox(height: TpSpace.lg),
-          Text(
+          _SectionTitle(
             '${l10n.handoverPhotosLabel} (${record.photos.length})',
-            style: Theme.of(context).textTheme.titleMedium,
           ),
-          const SizedBox(height: TpSpace.sm),
           HandoverPhotoGrid(references: record.photos),
         ],
         if ((record.notes ?? '').trim().isNotEmpty) ...<Widget>[
-          const SizedBox(height: TpSpace.lg),
-          Text(
-            l10n.handoverNotesLabel,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: TpSpace.sm),
+          _SectionTitle(l10n.handoverNotesLabel),
           TpCard(child: Text(record.notes!.trim())),
         ],
-        const SizedBox(height: TpSpace.lg),
+        const SizedBox(height: TpSpace.xl),
         if (record.hasAuthorizationColumns &&
             !(record.signatureUrl != null &&
                 record.fromSignature == null &&
                 record.toSignature == null))
           HandoverSigningPanel(record: record, onSigned: onSigned)
         else ...<Widget>[
-          Text(
+          _SectionTitle(
             record.signatureUrl == null
                 ? l10n.handoverSignatureLabel
                 : l10n.handoverAuthLegacySignature,
-            style: Theme.of(context).textTheme.titleMedium,
+            first: true,
           ),
-          const SizedBox(height: TpSpace.sm),
           HandoverSignaturePreview(
             value: record.signatureUrl,
             fallback: Text(
@@ -529,12 +519,7 @@ class _DetailBody extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: TpSpace.lg),
-        Text(
-          l10n.handoverSignoffTitle,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: TpSpace.sm),
+        _SectionTitle(l10n.handoverSignoffTitle),
         _SignoffLadder(record: record),
         if (partyNotice != null) ...<Widget>[
           const SizedBox(height: TpSpace.md),
@@ -552,7 +537,7 @@ class _DetailBody extends StatelessWidget {
           ),
         ],
         if (canDecide) ...<Widget>[
-          const SizedBox(height: TpSpace.lg),
+          const SizedBox(height: TpSpace.xl),
           _DecisionForm(
             signerName: signerName,
             signature: signature,
@@ -575,69 +560,86 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
     final String typeLabel = record.handoverType == null
         ? l10n.handoverNavTitle
         : handoverTypeLabel(l10n, record.handoverType!);
+    final TpStatus tone = handoverStatusTone(record.approvalStatus);
+    final String status = handoverStatusText(l10n, record.approvalStatus);
+    // The asset is the app bar title; the card says what kind of handover it
+    // is and where it stands. A plain card: the status chip carries the
+    // colour when the state needs it.
     return TpCard(
-      background: palette.primarySoft,
-      borderColor: palette.primary.withValues(alpha: 0.28),
-      child: Column(
+      padding: const EdgeInsets.all(TpSpace.md),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: palette.primary,
-                  borderRadius: BorderRadius.circular(TpRadius.md),
-                ),
-                child: SizedBox.square(
-                  dimension: 48,
-                  child: Icon(Icons.swap_horiz, color: palette.onPrimary),
-                ),
-              ),
-              const SizedBox(width: TpSpace.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    TpIdentifierText(
-                      record.assetNo.isEmpty ? '-' : record.assetNo,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    Text(
-                      typeLabel,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              TpStatusChip(
-                status: handoverStatusTone(record.approvalStatus),
-                label: handoverStatusText(l10n, record.approvalStatus),
-                isCompact: true,
-              ),
-            ],
+          TpIcon(
+            handoverTypeIcon(record.handoverType ?? HandoverType.checkout),
+            color: palette.textSecondary,
           ),
-          if (record.documentNo != null) ...<Widget>[
-            const SizedBox(height: TpSpace.sm),
-            Text(
-              '${l10n.handoverDocumentNoLabel}: ${record.documentNo}',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: palette.textMuted),
+          const SizedBox(width: TpSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  typeLabel,
+                  style: text.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                  ),
+                ),
+                if (record.documentNo != null) ...<Widget>[
+                  const SizedBox(height: TpSpace.xs),
+                  Text(
+                    '${l10n.handoverDocumentNoLabel}: ${record.documentNo}',
+                    style:
+                        text.bodySmall?.copyWith(color: palette.textSecondary),
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
+          const SizedBox(width: TpSpace.sm),
+          if (tone == TpStatus.neutral)
+            Text(
+              status,
+              style: text.bodySmall?.copyWith(color: palette.textSecondary),
+            )
+          else
+            TpStatusChip(status: tone, label: status, isCompact: true),
         ],
       ),
     );
   }
+}
+
+/// A section heading on the detail screen: one style, generous space above,
+/// tight space below.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.label, {this.first = false});
+
+  final String label;
+
+  /// True when a caller already placed the space above it.
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(
+          top: first ? 0 : TpSpace.xl,
+          bottom: TpSpace.sm,
+        ),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: TpPalette.of(context).text,
+              ),
+        ),
+      );
 }
 
 class _MetaCard extends StatelessWidget {
@@ -667,13 +669,22 @@ class _MetaCard extends StatelessWidget {
       if ((record.toDriver ?? '').trim().isNotEmpty)
         (l10n.handoverToDriverLabel, record.toDriver!.trim()),
       if (record.odometerKm != null)
-        (l10n.handoverOdometerLabel, '${_num(record.odometerKm!)} km'),
+        (
+          l10n.handoverOdometerLabel,
+          TpDirection.isolateLtr('${_num(record.odometerKm!)} km'),
+        ),
       if (record.fuelLevelPct != null)
-        (l10n.handoverFuelLabel, '${_num(record.fuelLevelPct!)}%'),
+        (
+          l10n.handoverFuelLabel,
+          TpDirection.isolateLtr('${_num(record.fuelLevelPct!)}%'),
+        ),
       if (record.hourMeter != null)
         (l10n.handoverAuthHourMeter, _num(record.hourMeter!)),
       if (record.adbluePct != null)
-        (copy('adblue'), '${_num(record.adbluePct!)}%'),
+        (
+          copy('adblue'),
+          TpDirection.isolateLtr('${_num(record.adbluePct!)}%'),
+        ),
       if (record.conditionRating != null)
         (
           l10n.handoverConditionLabel,
@@ -879,7 +890,17 @@ class _RungTile extends StatelessWidget {
               ],
             ),
           ),
-          TpStatusChip(status: tone, label: state, isCompact: true),
+          const SizedBox(width: TpSpace.sm),
+          if (tone == TpStatus.neutral)
+            Text(
+              state,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: palette.textSecondary),
+            )
+          else
+            TpStatusChip(status: tone, label: state, isCompact: true),
         ],
       ),
     );
@@ -908,11 +929,7 @@ class _DecisionForm extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          l10n.handoverYourDecisionTitle,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: TpSpace.sm),
+        _SectionTitle(l10n.handoverYourDecisionTitle, first: true),
         IgnorePointer(
           ignoring: isBusy,
           child: TpCard(
@@ -1069,12 +1086,11 @@ class _FullHandoverSections extends StatelessWidget {
 
     Widget section(String title, List<(String, String, TpStatus)> rows) =>
         Padding(
-          padding: const EdgeInsets.only(top: TpSpace.lg),
+          padding: EdgeInsets.zero,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: TpSpace.sm),
+              _SectionTitle(title),
               TpCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1089,11 +1105,24 @@ class _FullHandoverSections extends StatelessWidget {
                           Flexible(
                             child: Align(
                               alignment: AlignmentDirectional.centerEnd,
-                              child: TpStatusChip(
-                                status: rows[i].$3,
-                                label: rows[i].$2,
-                                isCompact: true,
-                              ),
+                              // Not applicable / not checked is quiet text;
+                              // only a result worth seeing is a chip.
+                              child: rows[i].$3 == TpStatus.neutral
+                                  ? Text(
+                                      rows[i].$2,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: TpPalette.of(context)
+                                                .textSecondary,
+                                          ),
+                                    )
+                                  : TpStatusChip(
+                                      status: rows[i].$3,
+                                      label: rows[i].$2,
+                                      isCompact: true,
+                                    ),
                             ),
                           ),
                         ],

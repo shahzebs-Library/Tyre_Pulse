@@ -302,7 +302,7 @@ final class HandoverDocumentSection {
   final String? note;
   final List<HandoverSignatureBlock> blocks;
 
-  /// location: printed lines.
+  /// location: printed lines. notes: the recorded text (empty when none).
   final List<String> lines;
 
   /// location: map link, null when no reading.
@@ -577,6 +577,19 @@ HandoverDocumentModel buildHandoverDocument(
             title: title,
             lines: lines,
             link: link,
+          ),
+        );
+      case 'notes':
+        final String text =
+            jsString(row['${s['column'] ?? 'notes'}'] ?? '').trim();
+        sections.add(
+          HandoverDocumentSection(
+            key: key,
+            type: type,
+            title: title,
+            note: s['note'] as String?,
+            lines: <String>[if (text.isNotEmpty) text],
+            emptyText: '${s['empty_text'] ?? 'No notes recorded.'}',
           ),
         );
       case 'signatures':

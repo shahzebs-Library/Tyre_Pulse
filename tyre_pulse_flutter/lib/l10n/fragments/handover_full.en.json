@@ -154,7 +154,7 @@
   "recvFailed": "Your decision could not be saved. Try again.",
   "recvUnavailable": "Accepting a handover is not available on this server yet.",
   "recvOffline": "You are offline. Connect to send your decision.",
-  "recvForbidden": "Only the receiving driver or a supervisor can decide.",
+  "recvForbidden": "Only the receiving driver, the account that signed for them, or a supervisor can decide.",
   "recvAlready": "This handover was already decided.",
   "decisionLabel": "Receiver",
   "decision_pending": "Waiting for receiver",
@@ -179,5 +179,9 @@
   "docsUnanswered": "Mark every document as in the vehicle or not.",
   "toSiteSame": "The site the vehicle moves to must be different from its current site.",
   "photosRefused": "%a%: the server refused %n% photos. They are kept on this phone. Ask a supervisor to check this handover.",
-  "photosRefusedOne": "%a%: the server refused 1 photo. It is kept on this phone. Ask a supervisor to check this handover."
+  "photosRefusedOne": "%a%: the server refused 1 photo. It is kept on this phone. Ask a supervisor to check this handover.",
+  "recvNotSignedYet": "The driver handing over has not signed yet. You can decide after they sign.",
+  "savedNotOpened": "The handover is saved. It will appear in your handovers in a moment. Open it there to collect both signatures.",
+  "meterBelowRegister": "Cannot be lower than the fleet register reading (%v%).",
+  "savedTitle": "Handover saved"
 }

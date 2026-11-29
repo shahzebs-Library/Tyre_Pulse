@@ -648,6 +648,22 @@ Future<Uint8List> renderHandoverPdf(
             ),
           ),
         ];
+      case 'notes':
+        return <pw.Widget>[
+          sectionBar(s.title),
+          card(
+            s.lines.isEmpty
+                ? pw.Text(
+                    s.emptyText ?? 'No notes recorded.',
+                    style: const pw.TextStyle(fontSize: 7.5, color: _ghost),
+                  )
+                : pdfUserText(
+                    s.lines.join('\n'),
+                    const pw.TextStyle(fontSize: 8.2, color: _ink),
+                    arabicFont: arabic,
+                  ),
+          ),
+        ];
       case 'signatures':
         return <pw.Widget>[
           sectionBar(s.title),

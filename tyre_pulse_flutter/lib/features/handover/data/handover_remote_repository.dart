@@ -27,6 +27,7 @@ import 'package:tyre_pulse/core/network/supabase_gateway.dart';
 import 'package:tyre_pulse/core/network/supabase_tables.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_damage_marker.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_inspection.dart';
+import 'package:tyre_pulse/features/handover/domain/handover_late_photos.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_payload.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_record.dart';
 
@@ -121,6 +122,11 @@ abstract interface class HandoverRemoteRepository {
   /// (`driver_account_links`), or null. Null only means the screen asks for
   /// the on-behalf confirmation; the server decides.
   Future<String?> myLinkedDriverId(String userId);
+
+  /// The latest engine-hours reading of [assetNo] (`engine_hours_logs`), or
+  /// null when there is none or it cannot be read. Never throws: the wizard
+  /// only uses it to refuse an hour meter below what is on record.
+  Future<double?> latestEngineHours(String assetNo, {String? country});
 
   /// What the last handover of [assetNo] left behind, through
   /// `get_vehicle_open_handover_issues`. Never throws: a server without that
@@ -406,36 +412,63 @@ final class SupabaseHandoverRemoteRepository
     required List<HandoverDamageMarker> damages,
     required List<HandoverCheckEntry> checklist,
   }) async {
-    final Map<String, Object?> values = <String, Object?>{
-      'photos': <String>[
-        for (final String p in photos)
-          if (isDurablePhotoReference(p)) p,
-      ],
-      'damages': <Map<String, Object?>>[
-        for (final HandoverDamageMarker m in damages) m.toJson(),
-      ],
-      'checklist': <Map<String, Object?>>[
-        for (final HandoverCheckEntry e in checklist) e.toJson(),
-      ],
-      'defects': handoverDefectsFrom(checklist),
-    };
-    Future<void> write(Map<String, Object?> v) => guard<void>(() async {
-          await _client
+    // Read the row as stored and fill only the photo references that are
+    // still empty: after signing the server refuses any other change to
+    // checklist / defects / damages, and refuses a shorter photos list.
+    Future<Map<String, dynamic>?> read(String columns) =>
+        guard<Map<String, dynamic>?>(
+          () => _client
               .from(SupabaseTables.handoverReports)
-              .update(v)
-              .eq('client_uuid', clientUuid);
-        });
+              .select(columns)
+              .eq('client_uuid', clientUuid)
+              .maybeSingle(),
+        );
+    Map<String, dynamic>? stored;
     try {
-      await write(values);
+      stored = await read('photos,damages,checklist,defects');
     } on SupabaseFailure catch (failure) {
       if (failure.cause != SupabaseFailureCause.schemaMismatch ||
           _mentionsClientUuid(failure)) {
         rethrow;
       }
-      await write(<String, Object?>{
-        'photos': values['photos'],
-        'damages': values['damages'],
+      // A server before the full handover: no checklist / defects columns.
+      stored = await read('photos,damages');
+    }
+    if (stored == null) return;
+    final Map<String, Object?> values = latePhotoUpdate(
+      stored: Map<String, Object?>.from(stored),
+      photos: photos,
+      damages: damages,
+      checklist: checklist,
+    );
+    if (values.isEmpty) return;
+    await guard<void>(() async {
+      await _client
+          .from(SupabaseTables.handoverReports)
+          .update(values)
+          .eq('client_uuid', clientUuid);
+    });
+  }
+
+  @override
+  Future<double?> latestEngineHours(String assetNo, {String? country}) async {
+    final String asset = assetNo.trim();
+    if (asset.isEmpty) return null;
+    try {
+      final List<Map<String, dynamic>> rows =
+          await guard<List<Map<String, dynamic>>>(() {
+        PostgrestFilterBuilder<List<Map<String, dynamic>>> q = _client
+            .from(SupabaseTables.engineHoursLogs)
+            .select('engine_hours')
+            .eq('asset_no', asset);
+        final String c = (country ?? '').trim();
+        if (c.isNotEmpty && c != 'All') q = q.eq('country', c);
+        return q.order('reading_date', ascending: false).limit(1);
       });
+      final Object? h = rows.isEmpty ? null : rows.first['engine_hours'];
+      return h is num && h > 0 ? h.toDouble() : null;
+    } on Object {
+      return null;
     }
   }
 

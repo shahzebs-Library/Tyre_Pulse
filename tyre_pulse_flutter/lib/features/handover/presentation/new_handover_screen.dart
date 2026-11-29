@@ -118,6 +118,10 @@ class _NewHandoverScreenState extends ConsumerState<NewHandoverScreen> {
   String? _issuesAsset;
   bool _loadingIssues = false;
 
+  /// The latest engine-hours reading on record for [_hoursAsset], or null.
+  double? _registerHours;
+  String? _hoursAsset;
+
   /// Driver register ids of the two parties. Cleared as soon as the typed
   /// name no longer matches the picked driver, so a stale id can never sign
   /// for somebody else.
@@ -182,12 +186,24 @@ class _NewHandoverScreenState extends ConsumerState<NewHandoverScreen> {
       _loadingIssues = true;
       _issuesAsset = asset;
     });
+    unawaited(_loadRegisterHours(asset));
     final HandoverOpenIssuesResult result =
         await ref.read(handoverRemoteRepositoryProvider).openIssues(asset);
     if (!mounted || _assetNo.trim() != asset) return;
     setState(() {
       _issues = result;
       _loadingIssues = false;
+    });
+  }
+
+  Future<void> _loadRegisterHours(String asset) async {
+    final double? hours = await ref
+        .read(handoverRemoteRepositoryProvider)
+        .latestEngineHours(asset, country: ref.read(activeCountryProvider));
+    if (!mounted || _assetNo.trim() != asset) return;
+    setState(() {
+      _registerHours = hours;
+      _hoursAsset = asset;
     });
   }
 
@@ -400,15 +416,47 @@ class _NewHandoverScreenState extends ConsumerState<NewHandoverScreen> {
         previous: _previous?.odometerKm,
       );
 
+  /// The highest reading on record: the last handover or the fleet
+  /// register, whichever is higher (web `previousReadings`).
+  static ({double value, bool fromRegister})? _floor(
+    double? lastHandover,
+    double? register,
+  ) {
+    if (lastHandover == null && register == null) return null;
+    if (register != null && (lastHandover == null || register > lastHandover)) {
+      return (value: register, fromRegister: true);
+    }
+    return (value: lastHandover!, fromRegister: false);
+  }
+
+  ({double value, bool fromRegister})? get _odometerFloor =>
+      _floor(_previous?.odometerKm, _asset?.currentKm?.toDouble());
+
+  ({double value, bool fromRegister})? get _hourMeterFloor => _floor(
+        _previous?.hourMeter,
+        _hoursAsset == _assetNo.trim() ? _registerHours : null,
+      );
+
   bool get _odometerLower => handoverMeterIsLower(
         current: _parseNumber(_odometer.text),
-        previous: _previous?.odometerKm,
+        previous: _odometerFloor?.value,
       );
 
   bool get _hourMeterLower => handoverMeterIsLower(
         current: _parseNumber(_hourMeter.text),
-        previous: _previous?.hourMeter,
+        previous: _hourMeterFloor?.value,
       );
+
+  String _belowFloor(
+    HandoverFullCopy copy,
+    ({double value, bool fromRegister}) floor,
+    String unit,
+  ) {
+    final String value = '${_num(floor.value)} $unit';
+    return floor.fromRegister
+        ? copy('meterBelowRegister').replaceAll('%v%', value)
+        : copy.meterLower(value);
+  }
 
   // --- navigation -----------------------------------------------------------
 
@@ -448,16 +496,16 @@ class _NewHandoverScreenState extends ConsumerState<NewHandoverScreen> {
           hourMeterText: _hourMeter.text,
           fuelText: _fuel.text,
           adblueText: _adblue.text,
-          previousOdometer: _previous?.odometerKm,
-          previousHourMeter: _previous?.hourMeter,
+          previousOdometer: _odometerFloor?.value,
+          previousHourMeter: _hourMeterFloor?.value,
         );
         if (meter.isEmpty) return null;
         return switch (meter.first) {
           HandoverMeterIssue.invalidNumber => l10n.handoverInvalidNumber,
           HandoverMeterIssue.odometerLower =>
-            copy.meterLower('${_num(_previous!.odometerKm!)} km'),
+            _belowFloor(copy, _odometerFloor!, 'km'),
           HandoverMeterIssue.hourMeterLower =>
-            copy.meterLower('${_num(_previous!.hourMeter!)} h'),
+            _belowFloor(copy, _hourMeterFloor!, 'h'),
           HandoverMeterIssue.fuelOutOfRange => l10n.handoverInvalidFuel,
           HandoverMeterIssue.adblueOutOfRange => copy('invalidAdblue'),
         };
@@ -680,6 +728,20 @@ class _NewHandoverScreenState extends ConsumerState<NewHandoverScreen> {
           );
           return;
         }
+        // Saved on the server, but the row could not be read back yet: say
+        // it is saved and where it will appear, not that it is already with
+        // the supervisor (it still needs both signatures).
+        await showHandoverInfoDialog(
+          context,
+          title: copy('savedTitle'),
+          message: result.photosWaiting > 0
+              ? '$message\n\n${copy('savedNotOpened')}'
+              : copy('savedNotOpened'),
+        );
+        if (mounted) {
+          TpBack.pop(context, fallback: TpBackFallbacks.forRoute(widget.route));
+        }
+        return;
       }
       await showHandoverInfoDialog(context, title: title, message: message);
       if (mounted) {
@@ -1042,15 +1104,19 @@ class _NewHandoverScreenState extends ConsumerState<NewHandoverScreen> {
 
   Widget _metersStep(AppLocalizations l10n, HandoverFullCopy copy) {
     final HandoverOpenIssues? prev = _previous;
-    Widget? hint(bool lower, double? last, String unit) {
-      if (last == null) return null;
-      final String value = '${_num(last)} $unit'.trim();
+    Widget? hint(
+      bool lower,
+      ({double value, bool fromRegister})? floor,
+      String unit,
+    ) {
+      if (floor == null) return null;
+      final String value = '${_num(floor.value)} $unit'.trim();
       final TpStatusColors warn =
           TpPalette.of(context).forStatus(TpStatus.critical);
       return Padding(
         padding: const EdgeInsets.only(top: TpSpace.xs),
         child: Text(
-          lower ? copy.meterLower(value) : copy.lastReading(value),
+          lower ? _belowFloor(copy, floor, unit) : copy.lastReading(value),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: lower ? warn.base : TpPalette.of(context).textMuted,
               ),
@@ -1066,7 +1132,7 @@ class _NewHandoverScreenState extends ConsumerState<NewHandoverScreen> {
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         onChanged: (_) => setState(() {}),
       ),
-      if (hint(_odometerLower, prev?.odometerKm, 'km') case final Widget w) w,
+      if (hint(_odometerLower, _odometerFloor, 'km') case final Widget w) w,
       if (_odometerJumped)
         Padding(
           padding: const EdgeInsets.only(top: TpSpace.xs),
@@ -1087,7 +1153,7 @@ class _NewHandoverScreenState extends ConsumerState<NewHandoverScreen> {
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         onChanged: (_) => setState(() {}),
       ),
-      if (hint(_hourMeterLower, prev?.hourMeter, 'h') case final Widget w) w,
+      if (hint(_hourMeterLower, _hourMeterFloor, 'h') case final Widget w) w,
       const SizedBox(height: TpSpace.md),
       Row(
         children: <Widget>[

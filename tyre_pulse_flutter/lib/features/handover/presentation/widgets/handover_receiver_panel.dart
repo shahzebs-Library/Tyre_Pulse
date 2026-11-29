@@ -1,7 +1,7 @@
 /// The receiving driver's decision on a handover: Accept, Accept with notes,
 /// or Refuse (a reason is required), sent through `decide_handover_receipt`.
-/// The server is the authority on who may decide; this panel is only shown to
-/// the named receiver while the decision is still pending.
+/// The server is the authority on who may decide; this panel is only shown
+/// when `canDecideHandoverReceipt` (the same rule) allows it.
 library;
 
 import 'dart:async';
@@ -66,6 +66,7 @@ class _HandoverReceiverPanelState extends ConsumerState<HandoverReceiverPanel> {
         'review_open_issues' => copy('needReviewed'),
         'forbidden' => copy('recvForbidden'),
         'already_decided' => copy('recvAlready'),
+        'not_signed_yet' => copy('recvNotSignedYet'),
         'unavailable' => copy('recvUnavailable'),
         'offline' => copy('recvOffline'),
         _ => r.message ?? copy('recvFailed'),

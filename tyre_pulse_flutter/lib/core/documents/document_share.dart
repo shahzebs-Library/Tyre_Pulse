@@ -2,14 +2,15 @@
 ///
 /// Spec labels are English, like the web. The driver notice box and the signed
 /// statements are in the driver's language; Arabic script needs a fallback
-/// font, fetched once (the PDF still renders without it).
+/// font, bundled with the app (assets/fonts, SIL Open Font License) so the
+/// paper prints offline.
 library;
 
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
+import 'package:printing/printing.dart' show Printing;
 import 'package:tyre_pulse/core/documents/charge_document.dart';
 import 'package:tyre_pulse/core/documents/document_pdf.dart';
 import 'package:tyre_pulse/core/documents/document_spec_support.dart';
@@ -62,15 +63,27 @@ Future<Map<String, Uint8List>> loadChargePhotos(
   return Map<String, Uint8List>.of(photos);
 }
 
+/// The bundled Noto Naskh Arabic (covers Arabic and Urdu script). Loaded
+/// from the app's own assets, never the network, so a phone without signal
+/// still prints the driver's language.
+const String arabicFontAsset = 'assets/fonts/NotoNaskhArabic-Regular.ttf';
+
+Future<pw.Font>? _arabicFont;
+
 Future<List<pw.Font>> _fallbackFonts() async {
   try {
-    final pw.Font arabic = await PdfGoogleFonts.notoNaskhArabicRegular()
-        .timeout(const Duration(seconds: 10));
+    final pw.Font arabic = await (_arabicFont ??= rootBundle
+        .load(arabicFontAsset)
+        .then((ByteData data) => pw.Font.ttf(data)));
     return <pw.Font>[arabic];
   } on Object {
+    _arabicFont = null;
     return const <pw.Font>[];
   }
 }
+
+/// The bundled fallback fonts, for callers that render a paper themselves.
+Future<List<pw.Font>> bundledPdfFallbackFonts() => _fallbackFonts();
 
 String _fileSafe(String value) =>
     value.replaceAll(RegExp(r'[^A-Za-z0-9 _-]'), ' ').trim();

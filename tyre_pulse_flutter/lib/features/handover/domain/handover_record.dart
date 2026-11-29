@@ -283,3 +283,25 @@ class HandoverRecord {
     return DateTime.tryParse(raw);
   }
 }
+
+/// The same rule `decide_handover_receipt` applies: the receiver decision is
+/// still pending, the driver handing over has signed, and the signed-in
+/// account either signed as the receiver ([HandoverRecord.toSignedBy]), is
+/// linked to the receiving driver ([linkedDriverId], from
+/// `driver_account_links`), or is [elevated].
+bool canDecideHandoverReceipt(
+  HandoverRecord record, {
+  required String userId,
+  required String? linkedDriverId,
+  required bool elevated,
+}) {
+  if (!record.hasFullColumns) return false;
+  if (record.receiverDecision != HandoverReceiverDecision.pending) return false;
+  if (record.fromSignedAt == null) return false;
+  if (elevated) return true;
+  final bool signed = userId.isNotEmpty && record.toSignedBy == userId;
+  final bool linked = linkedDriverId != null &&
+      record.toDriverId != null &&
+      record.toDriverId == linkedDriverId;
+  return signed || linked;
+}

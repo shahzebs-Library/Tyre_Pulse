@@ -181,21 +181,20 @@ class _HandoverDetailScreenState extends ConsumerState<HandoverDetailScreen> {
     return canDecide(record.approval, roleToken, isSuperAdmin: isSuper);
   }
 
-  /// True when the receiver has not decided yet and the signed-in person is
-  /// the named receiver, or an Admin / Manager / Director (who record it for
-  /// them). The server re-checks this in `decide_handover_receipt`.
+  /// Mirrors `decide_handover_receipt`: only once the driver handing over
+  /// has signed, and only for the account that signed as the receiver, an
+  /// account linked to the receiving driver, or an Admin / Manager /
+  /// Director (who record it for them). The server re-checks all of it.
   bool get _canDecideReceipt {
     final HandoverRecord? record = _record;
-    if (record == null || !record.hasFullColumns) return false;
-    if (record.receiverDecision != HandoverReceiverDecision.pending) {
-      return false;
-    }
+    if (record == null) return false;
     final WorkspaceContext? ctx = ref.read(workspaceContextProvider);
-    if (canRecordReceiptForOthers(ctx?.role.token)) return true;
-    final String userId = ctx?.userId ?? '';
-    final bool linked = _myDriverId != null && record.toDriverId == _myDriverId;
-    final bool signed = userId.isNotEmpty && record.toSignedBy == userId;
-    return linked || signed;
+    return canDecideHandoverReceipt(
+      record,
+      userId: ctx?.userId ?? '',
+      linkedDriverId: _myDriverId,
+      elevated: canRecordReceiptForOthers(ctx?.role.token),
+    );
   }
 
   bool get _isPending {

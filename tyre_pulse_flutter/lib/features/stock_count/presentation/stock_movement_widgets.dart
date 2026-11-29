@@ -74,7 +74,8 @@ class StockMovementTile extends StatelessWidget {
     final List<String> meta = <String>[
       when,
       if (movement.site != null && showItem) movement.site!,
-      '${copy('by')}: ${movement.actorName ?? copy('unknownUser')}',
+      // An unknown actor is not news: "By: Not recorded" was filler.
+      if (movement.actorName != null) '${copy('by')}: ${movement.actorName}',
       if (movement.reference != null) '${copy('ref')}: ${movement.reference}',
     ];
     return TpCard(
@@ -136,11 +137,13 @@ class StockMovementTile extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              Text(
-                '${copy('balanceAfter')} ${balance == null ? '-' : formatQty(balance!)}',
-                key: Key('stock.movement.balance.${movement.id}'),
-                style: text.bodySmall,
-              ),
+              // A balance that cannot be worked out is left off, not "-".
+              if (balance != null)
+                Text(
+                  '${copy('balanceAfter')} ${formatQty(balance!)}',
+                  key: Key('stock.movement.balance.${movement.id}'),
+                  style: text.bodySmall,
+                ),
             ],
           ),
         ],

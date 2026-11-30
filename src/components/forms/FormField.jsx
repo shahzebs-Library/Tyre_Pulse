@@ -10,6 +10,7 @@
  */
 import { forwardRef } from 'react'
 import { AlertTriangle } from 'lucide-react'
+import NumberInput from '../ui/NumberInput'
 
 export const fieldInputClass = (hasError) =>
   `w-full bg-[var(--input-bg)] border rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] ` +
@@ -36,11 +37,14 @@ export function FieldLabel({ label, htmlFor, required }) {
 }
 
 const FormField = forwardRef(function FormField(
-  { label, error, required = false, multiline = false, rows = 2, className = '', wrapperClassName = '', id, name, list, children, ...rest },
+  { label, error, required = false, multiline = false, rows = 2, className = '', wrapperClassName = '', id, name, list, children, numberPad = false, decimal, ...rest },
   ref,
 ) {
   const fieldId = id || (name ? `field-${name}` : undefined)
   const errorId = error && fieldId ? `${fieldId}-error` : undefined
+  // `numberPad`: a number someone types in the field gets the in-app pad on
+  // touch devices (components/ui/NumberInput); a mouse sees the same input.
+  const Input = numberPad ? NumberInput : 'input'
   const control = multiline ? (
     <textarea
       id={fieldId}
@@ -55,7 +59,8 @@ const FormField = forwardRef(function FormField(
       {...rest}
     />
   ) : (
-    <input
+    <Input
+      {...(numberPad ? { decimal, padLabel: typeof label === 'string' ? label : undefined } : null)}
       id={fieldId}
       name={name}
       ref={ref}

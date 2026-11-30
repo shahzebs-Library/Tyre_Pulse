@@ -29,6 +29,8 @@ import {
 import { REJECTION_CODES, rejectionReasonText } from '../../lib/procurement/procurementDepth'
 import { findOpenRfqForRequisition } from '../../lib/api/procurementDepth'
 import { textFn } from '../../lib/wmsText'
+import NumberInput from '../ui/NumberInput'
+import CodeSearchInput from '../ui/CodeSearchInput'
 
 const fmtNum = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? 'N/A' : Number(v).toLocaleString())
 // Pass `t` for the translated "No cost recorded"; without it the text is English.
@@ -78,8 +80,10 @@ export function MaterialPicker({ value, onPick, country, label, id = 'proc-mater
       <label className="label" htmlFor={id}>{label || t('wmsprocure.chain.materialLabel')}</label>
       <div className="relative">
         <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
-        <input id={id} className="input w-full ps-8" maxLength={80} placeholder={t('wmsprocure.chain.materialPlaceholder')}
-          value={term} onChange={(e) => { setTerm(e.target.value); if (value) onPick(null) }} autoComplete="off" />
+        <CodeSearchInput pad="code" id={id} className="input w-full ps-8" maxLength={80} placeholder={t('wmsprocure.chain.materialPlaceholder')}
+          value={term} onChange={(e) => { setTerm(e.target.value); if (value) onPick(null) }} autoComplete="off"
+          // Enter (and the pad's Done) only ends the search. It must not save the form around it.
+          onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }} />
       </div>
       {value && <p className="text-xs text-[var(--text-muted)] mt-1"><span className="font-mono">{value.item_code}</span> {value.item_name}</p>}
       {busy && <p className="text-xs text-[var(--text-muted)] mt-1">{t('wmsprocure.chain.searching')}</p>}
@@ -90,7 +94,7 @@ export function MaterialPicker({ value, onPick, country, label, id = 'proc-mater
             <li key={h.id}>
               <button type="button" className="w-full text-start px-3 py-2 min-h-[44px] text-sm hover:bg-[var(--input-bg)]"
                 onClick={() => { onPick(h); setTerm(h.item_code); setHits([]) }}>
-                <span className="font-mono text-xs">{h.item_code}</span> {h.item_name}
+                <span className="font-mono text-xs"><bdi dir="ltr">{h.item_code}</bdi></span> {h.item_name}
                 {h.country ? <span className="text-[var(--text-muted)]"> | {h.country}</span> : null}
               </button>
             </li>
@@ -239,7 +243,7 @@ export function RaisePoModal({ requisition, onClose, onDone }) {
         <MaterialPicker value={material} onPick={setMaterial} country={requisition.country} />
         <div>
           <label className="label" htmlFor="raise-po-price">{t('wmsprocure.chain.unitPrice')} {currency ? `(${currency})` : ''}</label>
-          <input id="raise-po-price" className="input w-full" type="number" min="0" step="0.01" placeholder={t('wmsprocure.chain.pricePlaceholder')}
+          <NumberInput id="raise-po-price" className="input w-full" type="number" min="0" step="0.01" placeholder={t('wmsprocure.chain.pricePlaceholder')}
             value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} />
         </div>
         </>}
@@ -385,9 +389,9 @@ export function ReceiveAgainstPoPanel({ country, onReceived }) {
                     <td className="py-2 pe-2"><span className="font-mono text-xs" dir="ltr">{l.item_code || t('wmsprocure.chain.notCatalogued')}</span> {l.item_name || l.description}</td>
                     <td className="pe-2 text-end tabular-nums">{fmtNum(l.qty_ordered)}</td>
                     <td className="pe-2 text-end tabular-nums">{fmtNum(out)}</td>
-                    <td className="pe-2"><input aria-label={t('wmsprocure.chain.receivedAria', { code: l.item_code || '' })} className="input w-24 min-h-[40px]" type="number" min="0" step="any" disabled={!out} value={e.qty_received ?? ''} onChange={(ev) => setEntry(l.id, { qty_received: ev.target.value })} /></td>
+                    <td className="pe-2"><NumberInput aria-label={t('wmsprocure.chain.receivedAria', { code: l.item_code || '' })} className="input w-24 min-h-[40px]" type="number" min="0" step="any" disabled={!out} value={e.qty_received ?? ''} onChange={(ev) => setEntry(l.id, { qty_received: ev.target.value })} /></td>
                     <td className="pe-2">
-                      <input aria-label={t('wmsprocure.chain.rejectedAria', { code: l.item_code || '' })} className="input w-24 min-h-[40px]" type="number" min="0" step="any" disabled={!out} value={e.qty_rejected ?? ''} onChange={(ev) => setEntry(l.id, { qty_rejected: ev.target.value })} />
+                      <NumberInput aria-label={t('wmsprocure.chain.rejectedAria', { code: l.item_code || '' })} className="input w-24 min-h-[40px]" type="number" min="0" step="any" disabled={!out} value={e.qty_rejected ?? ''} onChange={(ev) => setEntry(l.id, { qty_rejected: ev.target.value })} />
                       {Number(e.qty_rejected) > 0 && (
                         <div className="mt-1 grid gap-1">
                           <select aria-label={t('wmsprocure.chain.rejectionReasonAria', { code: l.item_code || '' })} className="input min-h-[40px]" value={e.rejection_code || ''} onChange={(ev) => setEntry(l.id, { rejection_code: ev.target.value })}>

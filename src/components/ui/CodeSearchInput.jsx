@@ -19,7 +19,7 @@ import { flushSync } from 'react-dom'
 import {
   getSearchInputMode, isCoarsePointer, setSearchInputMode, subscribeCoarsePointer, subscribeSearchInputMode,
 } from '../../lib/numberInputMode'
-import { domLabel, locked, pressEnter, refocus, typeInto } from '../../lib/padField'
+import { domLabel, locked, padLayout, pressEnter, refocus, typeInto } from '../../lib/padField'
 import NumberPad from './NumberPad'
 import PadSwitch from './PadSwitch'
 
@@ -72,10 +72,13 @@ const CodeSearchInput = forwardRef(function CodeSearchInput({ pad = 'code', padL
 
   if (!coarse) return <input {...props} ref={inputRef} dir={dir} onInput={onInput} />
 
+  const layout = padLayout('tp-numpad-field tp-search-field', props, padMode)
+
   return (
-    <div className="tp-numpad-field tp-search-field">
+    <div className={layout.wrapper}>
       <input
         {...props}
+        className={layout.input}
         ref={inputRef}
         dir={dir}
         onInput={onInput}

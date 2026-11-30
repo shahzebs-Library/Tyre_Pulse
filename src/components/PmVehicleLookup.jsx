@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getAssetMatches } from '../lib/api/assets'
 import { toUserMessage } from '../lib/safeError'
+import CodeSearchInput from './ui/CodeSearchInput'
 
 export default function PmVehicleLookup({ value, country, onChange, onSelect }) {
   const request = useRef(0)
@@ -26,7 +27,9 @@ export default function PmVehicleLookup({ value, country, onChange, onSelect }) 
   return <div>
     <label className="label" htmlFor="pm-vehicle-number">Vehicle / asset number</label>
     <div className="flex gap-2">
-      <input id="pm-vehicle-number" className="input w-full" placeholder="Enter asset number" value={value} maxLength={120} onChange={e => onChange(e.target.value)} />
+      <CodeSearchInput pad="mixed" id="pm-vehicle-number" className="input w-full" placeholder="Enter asset number" value={value} maxLength={120} onChange={e => onChange(e.target.value)}
+        // Enter (and the pad's Done) finds the vehicle. It must not save the plan around it.
+        onKeyDown={e => { if (e.key !== 'Enter') return; e.preventDefault(); if (!busy && value.trim()) find() }} />
       <button type="button" className="btn-secondary whitespace-nowrap" disabled={busy || !value.trim()} onClick={find}>{busy ? 'Finding…' : 'Find vehicle'}</button>
     </div>
     {error && <p role="alert" className="text-sm text-red-500 mt-2">{error}</p>}

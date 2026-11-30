@@ -22,15 +22,17 @@ import { flushSync } from 'react-dom'
 import {
   getNumberInputMode, isCoarsePointer, setNumberInputMode, subscribeCoarsePointer, subscribeNumberInputMode,
 } from '../../lib/numberInputMode'
-import { domLabel, locked, pressEnter, refocus, typeInto } from '../../lib/padField'
+import { domLabel, locked, padLayout, pressEnter, refocus, typeInto } from '../../lib/padField'
 import NumberPad from './NumberPad'
 import PadSwitch from './PadSwitch'
 
 function takesDecimal({ decimal, step, inputMode }) {
   if (decimal !== undefined) return decimal
   if (inputMode === 'numeric') return false
-  if (step === 'any' || inputMode === 'decimal') return true
-  return step !== undefined && !Number.isInteger(Number(step))
+  // A number field with no step took decimals on the device keyboard, so the
+  // pad offers them too. Whole-number fields say so (step, inputMode or decimal).
+  if (step === undefined || step === 'any' || inputMode === 'decimal') return true
+  return !Number.isInteger(Number(step))
 }
 
 const NumberInput = forwardRef(function NumberInput({ decimal, allowNegative = false, padLabel, unit, ...props }, ref) {
@@ -99,25 +101,35 @@ const NumberInput = forwardRef(function NumberInput({ decimal, allowNegative = f
     if (!e.repeat) open()
   }
 
+  // Switching between pad and keyboard is not leaving the field: nothing is saved
+  // until the person is finished with it.
   function switchToKeyboard() {
-    padUp.current = false
+    padUp.current = true
     flushSync(() => { setNumberInputMode('keyboard'); setPad(null) })
     refocus(inputRef.current, keyboardMode)
+    padUp.current = false
   }
   function switchToPad() {
-    if (locked(inputRef.current)) return
-    refocus(inputRef.current, 'none')
+    const el = inputRef.current
+    if (locked(el)) return
+    const wasTyping = document.activeElement === el
+    padUp.current = true
+    refocus(el, 'none')
     flushSync(() => setNumberInputMode('pad'))
     open()
+    // What was typed on the keyboard is saved when the pad is finished with.
+    if (wasTyping) typedInPad.current = true
   }
 
   if (!coarse) return <input {...props} ref={inputRef} />
 
   const padMode = mode === 'pad'
+  const layout = padLayout('tp-numpad-field', props, padMode)
   return (
-    <div className="tp-numpad-field">
+    <div className={layout.wrapper}>
       <input
         {...props}
+        className={layout.input}
         ref={inputRef}
         inputMode={padMode ? 'none' : keyboardMode}
         aria-haspopup={padMode ? 'dialog' : undefined}

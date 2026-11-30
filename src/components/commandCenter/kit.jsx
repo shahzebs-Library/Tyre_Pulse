@@ -18,6 +18,7 @@ import { useLanguage } from '../../contexts/LanguageContext'
 import { vehiclePhoto, vehicleKind } from '../../lib/vehiclePhoto'
 import { useVehicleImageUrl } from '../../lib/useVehicleImageUrl'
 import './commandCenter.css'
+import useStableCell from '../../lib/useStableCell'
 
 // Kit strings live in the core `dashboard` namespace. Some page tests stub t()
 // to echo the key, so a key that comes back unresolved falls back to English.
@@ -297,9 +298,12 @@ export function MeterCell({ value, suffix = '', tone }) {
  * error/onRetry, loading, manualPagination...); the defaults turn off its own
  * search, filters and export because kit pages provide their own.
  */
-export function KitTable({ columns, rows, empty, compact = false, scroll = false, className = '', ...rest }) {
+export function KitTable({ columns, rows, empty, compact = false, scroll = false, className = '', stableCells = false, ...rest }) {
   const t = useKitText()
   const na = t('dashboard.commandCenter.na')
+  const draw = (c, row) => (c.cell ? c.cell(row.original) : (row.original[c.key] ?? <span className="cc-na">{na}</span>))
+  // `stableCells`: for tables with fields typed into inside their cells.
+  const stableCell = useStableCell((key, { row }) => draw(columns.find((c) => c.key === key), row))
   const defs = columns.map((c) => {
     const align = c.align || (c.numeric ? 'right' : undefined)
     return {
@@ -308,7 +312,7 @@ export function KitTable({ columns, rows, empty, compact = false, scroll = false
         ? () => <span className={`cc-th-${align}`}>{c.header}</span>
         : c.header,
       accessorFn: (r) => (c.sortValue ? c.sortValue(r) : r[c.key]),
-      cell: ({ row }) => (c.cell ? c.cell(row.original) : (row.original[c.key] ?? <span className="cc-na">{na}</span>)),
+      cell: stableCells ? stableCell(c.key) : ({ row }) => draw(c, row),
       enableSorting: c.sortable !== false,
       meta: { align },
     }

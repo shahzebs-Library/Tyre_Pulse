@@ -78,6 +78,17 @@ class _PhysicalInventoryScreenState
   MaterialPick? _pick;
   List<MaterialPick> _results = const <MaterialPick>[];
 
+  /// Only the newest search may answer: an earlier, slower one is dropped.
+  int _searchSeq = 0;
+
+  /// True until the newest search answers: nothing is "not found" before then,
+  /// and the item cannot be saved as unidentified while it may still match.
+  bool _searching = false;
+
+  /// True only when the newest search answered with no material. A search that
+  /// failed has not established that.
+  bool _notFound = false;
+
   /// One photo per evidence slot, keyed by its role (item / label /
   /// location, plus damage when the condition calls for it).
   final Map<String, String> _slotPhotos = <String, String>{};
@@ -85,6 +96,10 @@ class _PhysicalInventoryScreenState
   String _captureUuid = '';
   String _startKey = '';
   bool _busy = false;
+
+  /// A capture is being stored. The form is cleared when that ends, so nothing
+  /// of the next item may be scanned or typed until then.
+  bool get _saving => _busy && _session != null;
   int _pending = 0;
   List<PendingCapture> _attention = const <PendingCapture>[];
   String? _message;
@@ -321,28 +336,51 @@ class _PhysicalInventoryScreenState
     });
   }
 
+  /// Forgets the current search; an answer still on its way is dropped. Call
+  /// inside `setState`.
+  void _clearSearch() {
+    _searchSeq++;
+    _searching = false;
+    _notFound = false;
+    _pick = null;
+    _scanned = null;
+    _results = const <MaterialPick>[];
+  }
+
   Future<void> _search(String code, InventoryCopy copy) async {
+    final int seq = ++_searchSeq;
     setState(() {
       _scanned = code;
       _pick = null;
+      _results = const <MaterialPick>[];
+      _searching = true;
+      _notFound = false;
       _message = null;
     });
     try {
       final List<MaterialPick> r =
           await ref.read(physicalInventoryRepositoryProvider).search(code);
-      if (mounted) {
+      if (mounted && seq == _searchSeq) {
         setState(() {
+          _searching = false;
           _results = r;
+          _notFound = r.isEmpty;
           if (r.isEmpty) _message = copy('pi_noMatch');
         });
       }
     } on SupabaseFailure catch (f) {
       // Offline: the code is kept and the item can still be described.
-      if (mounted) {
-        setState(
-          () => _message =
-              f.isConnectivity ? copy('pi_searchOffline') : f.error.message,
-        );
+      if (mounted && seq == _searchSeq) {
+        setState(() {
+          _searching = false;
+          _message =
+              f.isConnectivity ? copy('pi_searchOffline') : f.error.message;
+        });
+      }
+    } finally {
+      // Whatever else happens, the newest search never leaves a spinner.
+      if (mounted && seq == _searchSeq && _searching) {
+        setState(() => _searching = false);
       }
     }
   }
@@ -359,6 +397,9 @@ class _PhysicalInventoryScreenState
       });
     }
   }
+
+  bool get _nothingToPick =>
+      !_searching && _scanned != null && _results.isEmpty;
 
   /// The evidence slots shown for the current condition. Damage gets its own
   /// slot only when the condition says the item is not sound.
@@ -430,9 +471,7 @@ class _PhysicalInventoryScreenState
         c.clear();
       }
       setState(() {
-        _pick = null;
-        _scanned = null;
-        _results = const <MaterialPick>[];
+        _clearSearch();
         _slotPhotos.clear();
         _classification = 'unknown';
         _message = copy('pi_savedLocal');
@@ -531,7 +570,7 @@ class _PhysicalInventoryScreenState
         ref.watch(openPhysicalSessionsProvider);
     final AsyncValue<List<InventoryPlace>> stores =
         ref.watch(physicalStoresProvider);
-    return TpScaffold(
+    final Widget screen = TpScaffold(
       appBar: TpAppBar(
         title: copy('pi_title'),
         subtitle: s == null ? null : '${s.reference} · ${s.site}',
@@ -566,7 +605,9 @@ class _PhysicalInventoryScreenState
                     icon: Icons.check_rounded,
                     isBusy: _busy,
                     isFullWidth: true,
-                    onPressed: _busy ? null : () => unawaited(_save(copy)),
+                    onPressed: _busy || _searching
+                        ? null
+                        : () => unawaited(_save(copy)),
                   ),
                 ),
               ),
@@ -742,7 +783,20 @@ class _PhysicalInventoryScreenState
                 copy: copy,
                 onClear: () => setState(() => _pick = null),
               )
-            else
+            else if (_searching)
+              const TpLoadingState(key: Key('pi.searching'))
+            else ...<Widget>[
+              if (_results.any((MaterialPick p) => p.useUnread))
+                Padding(
+                  key: const Key('pi.useUnread'),
+                  padding: const EdgeInsets.only(bottom: TpSpace.sm),
+                  child: Text(
+                    copy('pi_useUnread'),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: TpPalette.of(context).textSecondary,
+                        ),
+                  ),
+                ),
               for (final MaterialPick p in _results)
                 InventoryListCard(
                   title: p.label,
@@ -751,6 +805,7 @@ class _PhysicalInventoryScreenState
                       copy('pi_variantUnknown')
                     else
                       copy.label('pi_cls_', p.classification!),
+                    ...piMaterialUseLines(p.use, copy),
                   ],
                   trailing: Icon(
                     Icons.chevron_right,
@@ -758,6 +813,7 @@ class _PhysicalInventoryScreenState
                   ),
                   onTap: () => setState(() => _pick = p),
                 ),
+            ],
             const SizedBox(height: TpSpace.md),
             TpInput(
               key: const Key('pi.ref.oem'),
@@ -888,34 +944,38 @@ class _PhysicalInventoryScreenState
               maxLines: 3,
               maxLength: 250,
             ),
-            ExpansionTile(
-              key: const Key('pi.describe'),
-              tilePadding: EdgeInsets.zero,
-              title: Text(
-                _pick == null && _scanned != null && _results.isEmpty
-                    ? copy('pi_describe')
-                    : copy('pi_moreDetails'),
-              ),
-              initiallyExpanded: _scanned != null && _results.isEmpty,
-              children: <Widget>[
-                for (final String k in <String>[
-                  'description',
-                  'manufacturer',
-                  'aftermarket',
-                  'company_sku',
-                ]) ...<Widget>[
-                  TpInput(
-                    label: copy.label('pi_ref_', k),
-                    controller: _refs[k],
-                  ),
-                  const SizedBox(height: TpSpace.sm),
-                ],
-                TpInput(label: copy('pi_uom'), controller: _uom),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: TpSpace.sm),
-                  child: Text(copy('pi_unidentifiedHint')),
+            // Open once a search has ended with nothing to pick (no match or a
+            // failure). The tile reads that only when built, so a change of
+            // that state builds it again.
+            KeyedSubtree(
+              key: ValueKey<bool>(_nothingToPick),
+              child: ExpansionTile(
+                key: const Key('pi.describe'),
+                tilePadding: EdgeInsets.zero,
+                title: Text(
+                  _notFound ? copy('pi_describe') : copy('pi_moreDetails'),
                 ),
-              ],
+                initiallyExpanded: _nothingToPick,
+                children: <Widget>[
+                  for (final String k in <String>[
+                    'description',
+                    'manufacturer',
+                    'aftermarket',
+                    'company_sku',
+                  ]) ...<Widget>[
+                    TpInput(
+                      label: copy.label('pi_ref_', k),
+                      controller: _refs[k],
+                    ),
+                    const SizedBox(height: TpSpace.sm),
+                  ],
+                  TpInput(label: copy('pi_uom'), controller: _uom),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: TpSpace.sm),
+                    child: Text(copy('pi_unidentifiedHint')),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: TpSpace.md),
             TextButton(
@@ -926,6 +986,8 @@ class _PhysicalInventoryScreenState
               onPressed: () => setState(() {
                 _session = null;
                 _bin = null;
+                _message = null;
+                _clearSearch();
               }),
               child: Text(copy('pi_leave')),
             ),
@@ -934,6 +996,11 @@ class _PhysicalInventoryScreenState
           ],
         ],
       ),
+    );
+    return AbsorbPointer(
+      key: const Key('pi.form'),
+      absorbing: _saving,
+      child: ExcludeFocus(excluding: _saving, child: screen),
     );
   }
 }

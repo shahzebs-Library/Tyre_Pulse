@@ -15,6 +15,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 import 'package:tyre_pulse/core/storage/private_storage_reference_resolver.dart';
+import 'package:tyre_pulse/features/inventory/domain/material_use.dart';
 
 /// The bucket material photos live in (`physical_inventory_photos`
 /// storage_bucket CHECK).
@@ -50,6 +51,7 @@ final class StoreCatalogueEntry {
     this.brand,
     this.manufacturer,
     this.category,
+    this.use = MaterialUse.none,
   });
 
   factory StoreCatalogueEntry.fromJson(Map<String, Object?> j) =>
@@ -61,6 +63,7 @@ final class StoreCatalogueEntry {
         brand: _text(j['brand']),
         manufacturer: _text(j['manufacturer']),
         category: _text(j['category']),
+        use: MaterialUse.fromSpecs(j['specs']),
       );
 
   final String id;
@@ -70,6 +73,9 @@ final class StoreCatalogueEntry {
   final String? brand;
   final String? manufacturer;
   final String? category;
+
+  /// The vehicle the part fits and the sites that need it.
+  final MaterialUse use;
 
   bool get pending => status == 'proposed';
 }

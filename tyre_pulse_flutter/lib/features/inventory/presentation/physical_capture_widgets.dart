@@ -16,6 +16,7 @@ import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
+import 'package:tyre_pulse/features/inventory/domain/material_use.dart';
 import 'package:tyre_pulse/features/inventory/domain/physical_capture.dart';
 import 'package:tyre_pulse/features/inventory/presentation/inventory_copy.dart';
 import 'package:tyre_pulse/features/inventory/presentation/inventory_theme.dart';
@@ -215,6 +216,16 @@ class PiClassificationBadge extends StatelessWidget {
   }
 }
 
+/// "Fits vehicle: ..." and "Needed at: ...", each only when the catalogue
+/// states it.
+List<String> piMaterialUseLines(MaterialUse use, InventoryCopy copy) =>
+    <String>[
+      if (use.fitsVehicleDisplay != null)
+        '${copy('pi_fitsVehicle')}: ${use.fitsVehicleDisplay}',
+      if (use.neededAtDisplay != null)
+        '${copy('pi_neededAt')}: ${use.neededAtDisplay}',
+    ];
+
 /// The matched material: image placeholder (the catalog carries no product
 /// photo, so none is invented), its name, the classification badge and a
 /// clear action.
@@ -266,6 +277,19 @@ class PiMatchedItemCard extends StatelessWidget {
                   ),
                   // No classification badge here: the Classification field
                   // just below already shows it (said once).
+                  for (final String line in <String>[
+                    ...piMaterialUseLines(pick.use, copy),
+                    if (pick.useUnread) copy('pi_useUnread'),
+                  ]) ...<Widget>[
+                    const SizedBox(height: TpSpace.xs),
+                    Text(
+                      line,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: p.textSecondary),
+                    ),
+                  ],
                 ],
               ),
             ),

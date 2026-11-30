@@ -17,6 +17,7 @@ import 'package:tyre_pulse/core/permissions/roles.dart';
 import 'package:tyre_pulse/core/workspace/workspace_context.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/core/workspace/workspace_scope.dart';
+import 'package:tyre_pulse/features/inventory/domain/material_use.dart';
 import 'package:tyre_pulse/features/inventory/inventory_providers.dart';
 import 'package:tyre_pulse/features/stock_count/data/stock_history_repository.dart';
 import 'package:tyre_pulse/features/stock_count/data/store_item_repository.dart';
@@ -285,13 +286,27 @@ List<Override> _overrides(
   ];
 }
 
-Widget _app(List<Override> overrides) => ProviderScope(
+Widget _app(List<Override> overrides, {Locale? locale}) => ProviderScope(
       overrides: overrides,
-      child: const MaterialApp(
+      child: MaterialApp(
+        locale: locale,
         localizationsDelegates: TpLocalizations.delegates,
         supportedLocales: TpLocalizations.supportedLocales,
-        home: StoreItemScreen(item: _line),
+        home: const StoreItemScreen(item: _line),
       ),
+    );
+
+StoreItemCard _withUse(MaterialUse use) => StoreItemCard(
+      stockId: 'line-a',
+      name: 'DEMO Oil filter',
+      itemId: 'item-1',
+      catalogue: StoreCatalogueEntry(
+        id: 'can-1',
+        description: 'Oil filter',
+        status: 'active',
+        use: use,
+      ),
+      bins: const <StoreItemBin>[StoreItemBin(stockId: 'line-a', quantity: 6)],
     );
 
 Future<void> _tall(WidgetTester tester) async {
@@ -343,6 +358,51 @@ void main() {
     expect(find.text('6291000'), findsOneWidget);
     expect(find.byKey(const Key('storeItem.notLinked')), findsNothing);
     expect(find.byKey(const Key('storeItem.moveBin')), findsOneWidget);
+  });
+
+  for (final (String lang, String fits, String needed)
+      in <(String, String, String)>[
+    ('en', 'Fits vehicle', 'Needed at'),
+    ('ar', 'تناسب المركبة', 'مطلوبة في'),
+    ('ur', 'گاڑی پر لگتا ہے', 'درکار مقام'),
+  ]) {
+    testWidgets('shows the vehicle and the sites when stated ($lang)',
+        (WidgetTester tester) async {
+      await _tall(tester);
+      const MaterialUse use = MaterialUse(
+        fitsVehicle: 'Transit mixer, 3rd generation',
+        neededAt: <String>['DG2 Diriyah', 'Metro'],
+      );
+      await tester.pumpWidget(
+        _app(_overrides(_Repo(_withUse(use))), locale: Locale(lang)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(fits), findsOneWidget);
+      expect(find.text(needed), findsOneWidget);
+      expect(find.text(use.fitsVehicleDisplay!), findsOneWidget);
+      expect(find.text(use.neededAtDisplay!), findsOneWidget);
+    });
+  }
+
+  testWidgets('absent vehicle and sites add no lines',
+      (WidgetTester tester) async {
+    await _tall(tester);
+    await tester.pumpWidget(_app(_overrides(_Repo(_linked))));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('storeItem.fact.fitsVehicle')), findsNothing);
+    expect(find.byKey(const Key('storeItem.fact.neededAt')), findsNothing);
+    expect(find.text('Fits vehicle'), findsNothing);
+    expect(find.text('Needed at'), findsNothing);
+  });
+
+  testWidgets('only the stated line is shown', (WidgetTester tester) async {
+    await _tall(tester);
+    await tester.pumpWidget(
+      _app(_overrides(_Repo(_withUse(const MaterialUse(fitsVehicle: 'SANY'))))),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('storeItem.fact.fitsVehicle')), findsOneWidget);
+    expect(find.byKey(const Key('storeItem.fact.neededAt')), findsNothing);
   });
 
   testWidgets('an unlinked item offers to propose it to the catalogue',

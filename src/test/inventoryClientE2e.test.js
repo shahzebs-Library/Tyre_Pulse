@@ -510,10 +510,13 @@ describe('ERP reconciliation: statuses through the read-only view; nothing writt
   beforeAll(async () => { env = await fresh() }, 60000)
 
   it('lists matched / qty_diff / value_diff / inventory_only / erp_only / unvalued and changes no expense figure', async () => {
-    const month = new Date().toISOString().slice(0, 8) + '01'
+    // The month comes from the database clock, like the movement dates below. A
+    // JavaScript date is UTC, which for some hours around the turn of a month is
+    // another month than the database session's.
+    const month = `date_trunc('month', now())::date`
     for (const [code, qty, value] of [['FLT-01', 4, 40], ['BRK-07', 3, 60], ['TYR-315', 1, 900], ['ERP-ONLY', 2, 10], ['UNV-1', 1, 5]]) {
       await env.api.exec(`insert into parts_consumption(organisation_id, country, site, issue_number, item_code, qty_n, line_cost, currency, event_date)
-        values ('${ORG_A}','KSA','S1','ISS-${code}','${code}',${qty},${value},'SAR','${month}')`)
+        values ('${ORG_A}','KSA','S1','ISS-${code}','${code}',${qty},${value},'SAR',${month})`)
     }
     await env.api.exec(`insert into material_master(id, organisation_id, country, item_code, item_name, category) values
       ('${id(105)}','${ORG_A}','KSA','INV-ONLY','Only in stock','spare_part'),('${id(106)}','${ORG_A}','KSA','UNV-1','Unpriced','spare_part')`)

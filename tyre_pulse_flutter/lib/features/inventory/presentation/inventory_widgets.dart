@@ -74,8 +74,12 @@ class _InventoryScanFieldState extends State<InventoryScanField> {
     return Row(
       children: <Widget>[
         Expanded(
-          child: TextField(
+          child: TpNumberField(
             key: const Key('inventory.scan.field'),
+            // Labels, serials and part numbers carry letters: the keyboard
+            // comes first and the pad is one tap away. A wedge scanner types
+            // straight into the focused field.
+            search: TpSearchPad.mixed,
             controller: _controller,
             focusNode: _focus,
             autofocus: widget.autofocus,

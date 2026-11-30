@@ -1542,8 +1542,9 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
                 ),
               ),
             if (_has(_Field.partNumber) || _has(_Field.partNumberOptional))
-              TextField(
+              TpNumberField(
                 key: const Key('storeItem.field.partNumber'),
+                search: TpSearchPad.mixed,
                 controller: _value,
                 decoration: tpFieldDecoration(
                   context,
@@ -1560,8 +1561,10 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
                 ),
               ),
             if (_has(_Field.barcode) || _has(_Field.barcodeOptional))
-              TextField(
+              TpNumberField(
                 key: const Key('storeItem.field.barcode'),
+                // Also takes OEM and alternative numbers, which carry letters.
+                search: TpSearchPad.mixed,
                 controller: _barcode,
                 decoration: tpFieldDecoration(
                   context,

@@ -646,10 +646,13 @@ class _PromptTile extends StatelessWidget {
       leading: Icon(
         counted > 0 ? Icons.check_circle_rounded : Icons.radio_button_off,
       ),
-      title: Text(prompt.description ?? prompt.itemCode ?? prompt.itemId),
+      title: Text(
+        prompt.description ??
+            tpCodeText(context, prompt.itemCode ?? prompt.itemId),
+      ),
       subtitle: Text(
         <String>[
-          if (prompt.itemCode != null) prompt.itemCode!,
+          if (prompt.itemCode != null) tpCodeText(context, prompt.itemCode!),
           if (prompt.serialTracked) copy('serialTracked'),
           if (counted > 0) copy.count('linesN', counted),
         ].join(' · '),

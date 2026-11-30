@@ -804,6 +804,7 @@ class _PhysicalInventoryScreenState
             PiQtyStepper(
               controller: _qty,
               copy: copy,
+              unit: _uom.text.trim(),
               onChanged: () => setState(() {}),
             ),
             const SizedBox(height: TpSpace.xl),

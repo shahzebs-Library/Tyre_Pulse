@@ -327,11 +327,15 @@ class PiQtyStepper extends StatelessWidget {
     required this.controller,
     required this.copy,
     required this.onChanged,
+    this.unit,
     super.key,
   });
 
   final TextEditingController controller;
   final InventoryCopy copy;
+
+  /// The unit of measure, shown on the number pad when known.
+  final String? unit;
 
   /// Called after the stepper or the keyboard changed the value.
   final VoidCallback onChanged;
@@ -389,9 +393,11 @@ class PiQtyStepper extends StatelessWidget {
           // A boxed field, so it reads as something to type in, not only a
           // number between two buttons (owner, 2026-11-29). A tap selects
           // the value so a new count replaces it in one go.
-          child: TextField(
+          child: TpNumberField(
             key: const Key('pi.qty'),
             controller: controller,
+            padLabel: copy('pi_qty'),
+            padUnit: unit,
             onChanged: (_) => onChanged(),
             onTap: () => controller.selection = TextSelection(
               baseOffset: 0,

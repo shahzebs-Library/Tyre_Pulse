@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/permissions/access_resolver.dart';
@@ -87,6 +88,10 @@ Widget _app(
   int n = 0;
   return ProviderScope(
     overrides: <Override>[
+      // Typing tests use the system keyboard; the pad has its own tests.
+      numberInputModeStoreProvider.overrideWithValue(
+        InMemoryNumberInputModeStore(TpNumberInputMode.keyboard),
+      ),
       storeReceiptRepositoryProvider.overrideWithValue(repo),
       inventoryIdFactoryProvider.overrideWithValue(() => 'key-${n++}'),
       workspaceContextProvider.overrideWithValue(_keeper),
@@ -209,8 +214,8 @@ void main() {
     _tall(tester);
     final _Repo repo = _Repo();
     await tester.pumpWidget(_app(repo, _form()));
-    final TextField qty =
-        tester.widget<TextField>(find.byKey(const Key('inventory.sr.qty')));
+    final TpNumberField qty =
+        tester.widget<TpNumberField>(find.byKey(const Key('inventory.sr.qty')));
     expect(qty.controller!.text, isEmpty);
     expect(find.byKey(const Key('inventory.sr.online')), findsOneWidget);
     await _send(tester);
@@ -384,6 +389,13 @@ void main() {
       );
     await tester.pumpWidget(_app(repo, const StoreReceiptScreen()));
     await tester.pumpAndSettle();
+    // It also matches item names and suppliers: the keyboard comes first.
+    expect(
+      tester
+          .widget<TpSearchField>(find.byKey(const Key('inventory.sr.search')))
+          .pad,
+      TpSearchPad.mixed,
+    );
     await tester.enterText(find.byKey(const Key('inventory.sr.search')), 'brk');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('inventory.sr.line.pl-2')), findsOneWidget);

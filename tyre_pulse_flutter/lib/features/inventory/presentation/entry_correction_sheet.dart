@@ -365,9 +365,10 @@ class _CorrectStockScreenState extends ConsumerState<CorrectStockScreen> {
             else
               Text(copy('corr_blindNote'), style: theme.textTheme.bodySmall),
             const SizedBox(height: TpSpace.md),
-            TextField(
+            TpNumberField(
               key: const Key('inventory.corr.qty'),
               controller: _qty,
+              padLabel: copy('corr_countedNow'),
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               onChanged: (_) => setState(() {}),
@@ -507,9 +508,10 @@ class _CorrectStockScreenState extends ConsumerState<CorrectStockScreen> {
                   onChanged: (String? v) => setState(() => _moveTo = v),
                 ),
                 const SizedBox(height: TpSpace.md),
-                TextField(
+                TpNumberField(
                   key: const Key('inventory.corr.moveQty'),
                   controller: _moveQty,
+                  padLabel: copy('corr_moveQty'),
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   decoration: tpFieldDecoration(

@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/permissions/access_resolver.dart';
@@ -254,6 +255,13 @@ List<Override> _overrides(
 }) {
   int n = 0;
   return <Override>[
+    // Typing tests use the system keyboard; the number pad has its own tests.
+    numberInputModeStoreProvider.overrideWithValue(
+      InMemoryNumberInputModeStore(TpNumberInputMode.keyboard),
+    ),
+    searchInputModeStoreProvider.overrideWithValue(
+      InMemoryNumberInputModeStore(TpNumberInputMode.keyboard),
+    ),
     storeItemRepositoryProvider.overrideWithValue(repo),
     storeItemPermissionsProvider.overrideWith((Ref ref) async => perms),
     stockHistoryRepositoryProvider
@@ -473,6 +481,14 @@ void main() {
     await tester.pumpAndSettle();
 
     await _tapVisible(tester, find.byKey(const Key('storeItem.addBarcode')));
+    expect(
+      tester
+          .widget<TpNumberField>(
+            find.byKey(const Key('storeItem.field.barcode')),
+          )
+          .search,
+      TpSearchPad.mixed,
+    );
     await tester.enterText(
       find.byKey(const Key('storeItem.field.barcode')),
       '62910001',

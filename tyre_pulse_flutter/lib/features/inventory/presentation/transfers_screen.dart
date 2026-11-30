@@ -261,7 +261,9 @@ class _DispatchScreenState extends ConsumerState<DispatchScreen> {
                 children: <Widget>[
                   Row(
                     children: <Widget>[
-                      Expanded(child: Text(_lines[i].code)),
+                      Expanded(
+                        child: Text(tpCodeText(context, _lines[i].code)),
+                      ),
                       IconButton(
                         tooltip: copy('removeLine'),
                         onPressed: () => setState(() => _lines.removeAt(i)),

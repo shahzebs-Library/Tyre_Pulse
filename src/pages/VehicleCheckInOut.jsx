@@ -44,6 +44,7 @@ import {
 import { colorAt, withAlpha } from '../lib/reportColors'
 import { toUserMessage } from '../lib/safeError'
 import './vehicleCheckInOut.css'
+import NumberInput from '../components/ui/NumberInput'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
@@ -131,10 +132,10 @@ function QuickCard({ direction, form, setForm, vehicles, onSubmit, busy, message
           </select>
         </label>
         <label htmlFor={`${id}-odo`}>Current odometer (km)
-          <input id={`${id}-odo`} type="number" min={0} inputMode="numeric" placeholder="e.g. 45000" value={form.odometer_km} onChange={(e) => set('odometer_km', e.target.value)} disabled={disabled} />
+          <NumberInput id={`${id}-odo`} type="number" min={0} inputMode="numeric" placeholder="e.g. 45000" value={form.odometer_km} onChange={(e) => set('odometer_km', e.target.value)} disabled={disabled} />
         </label>
         <label htmlFor={`${id}-fuel`}>Fuel level (%)
-          <input id={`${id}-fuel`} type="number" min={0} max={100} inputMode="numeric" placeholder="e.g. 75" value={form.fuel_pct} onChange={(e) => set('fuel_pct', e.target.value)} disabled={disabled} />
+          <NumberInput id={`${id}-fuel`} type="number" min={0} max={100} inputMode="numeric" placeholder="e.g. 75" value={form.fuel_pct} onChange={(e) => set('fuel_pct', e.target.value)} disabled={disabled} />
         </label>
         {!isIn && (
           <label className="full" htmlFor={`${id}-driver`}>Driver (optional)
@@ -846,7 +847,7 @@ export default function VehicleCheckInOut() {
             </div>
             <div>
               <label htmlFor="hf-odo" className="label">Odometer (km)</label>
-              <input id="hf-odo" type="number" min={0} inputMode="numeric" className={FIELD} placeholder="45000" value={form.odometer_km} onChange={(e) => setField('odometer_km', e.target.value)} />
+              <NumberInput id="hf-odo" type="number" min={0} inputMode="numeric" className={FIELD} placeholder="45000" value={form.odometer_km} onChange={(e) => setField('odometer_km', e.target.value)} />
             </div>
             <div>
               <label htmlFor="hf-fuel" className="label">Fuel level</label>

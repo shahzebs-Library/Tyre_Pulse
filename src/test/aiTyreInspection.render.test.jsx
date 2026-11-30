@@ -41,8 +41,14 @@ beforeEach(() => {
 
 async function openMeasurements() {
   render(<MemoryRouter><AiTyreInspection /></MemoryRouter>)
-  fireEvent.click((await screen.findAllByRole('button', { name: 'TM514' }))[0])
-  fireEvent.click(await screen.findByRole('tab', { name: /Tread measurements/ }))
+  await screen.findAllByRole('button', { name: 'TM514' })
+  // The table rows are rebuilt while the page settles, so a click can land on a
+  // replaced row: click again until the inspection is open.
+  await waitFor(() => {
+    if (!screen.queryByRole('tab', { name: /Tread measurements/ })) fireEvent.click(screen.getAllByRole('button', { name: 'TM514' })[0])
+    expect(screen.getByRole('tab', { name: /Tread measurements/ })).toBeTruthy()
+  }, { timeout: 4000 })
+  fireEvent.click(screen.getByRole('tab', { name: /Tread measurements/ }))
 }
 
 describe('AI Tyre Inspection: Measurements tab', () => {

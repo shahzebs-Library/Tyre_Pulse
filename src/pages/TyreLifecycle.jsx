@@ -47,6 +47,7 @@ import TyreHistoryPanel from '../components/tyreLifecycle/TyreHistoryPanel'
 import { LifeProgressionChart, TopBrandsBars } from '../components/tyreLifecycle/LifecycleCharts'
 import { statusLabels, categoryLabels } from '../lib/tyreLifecycleLabels'
 import './TyreLifecycle.css'
+import CodeSearchInput from '../components/ui/CodeSearchInput'
 
 const ROW_CAP = 50000
 const REASON_COLORS = ['var(--cc-green)', 'var(--cc-blue)', 'var(--cc-amber)', 'var(--cc-red)', 'var(--cc-purple)', 'var(--cc-ink-3)']
@@ -264,7 +265,7 @@ export default function TyreLifecycle() {
               </label>
               <label className="cc-field tlc-date"><span>{t('tyrelifecycle.filters.fittedFrom')}</span><input type="date" className="tlc-input" value={filters.from} onChange={setF('from')} /></label>
               <label className="cc-field tlc-date"><span>{t('tyrelifecycle.filters.fittedTo')}</span><input type="date" className="tlc-input" value={filters.to} onChange={setF('to')} /></label>
-              <div className="cc-search"><Search size={15} aria-hidden="true" /><input type="search" value={filters.search} onChange={setF('search')} placeholder={t('tyrelifecycle.filters.searchPlaceholder')} aria-label={t('tyrelifecycle.filters.searchAria')} /></div>
+              <div className="cc-search"><Search size={15} aria-hidden="true" /><CodeSearchInput pad="mixed" type="search" value={filters.search} onChange={setF('search')} placeholder={t('tyrelifecycle.filters.searchPlaceholder')} aria-label={t('tyrelifecycle.filters.searchAria')} /></div>
               <button type="button" className="cc-btn-ghost" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}><SlidersHorizontal size={14} aria-hidden="true" /> {t('tyrelifecycle.filters.more')}</button>
               {hasFilter && <button type="button" className="cc-btn-ghost" onClick={clearFilters}><X size={14} aria-hidden="true" /> {t('tyrelifecycle.filters.clear')}</button>}
               <span className="tlc-export">

@@ -359,6 +359,27 @@ export function claimSaveProblem(form = {}) {
   return ''
 }
 
+/**
+ * The rejection reason to save. A newly typed or edited reason on a rejected
+ * claim is saved trimmed. The reason is a decision record: closing a claim keeps
+ * the stored one (including Rejected to Closed), and so does any save that
+ * leaves the status and reason unchanged, because only a warranty approver may
+ * change it. Re-opening a claim clears it.
+ */
+export function rejectionReasonToSave(form = {}, saved = null) {
+  const stored = saved?.rejection_reason ?? null
+  const status = form.claim_status
+  const unchanged = !!saved && status === (saved.claim_status || 'Submitted')
+  if (status === 'Rejected') {
+    // An untouched reason goes back exactly as stored, spaces included.
+    const typed = String(form.rejection_reason || '')
+    if (unchanged && typed === String(stored ?? '')) return stored
+    return typed.trim() || null
+  }
+  if (saved && (unchanged || status === 'Closed')) return stored
+  return null
+}
+
 /** Days a claim has been waiting on the supplier; null once decided. */
 export const SUPPLIER_WAIT_LIMIT_DAYS = 30
 export function supplierWaitDays(claim = {}, { now = new Date() } = {}) {

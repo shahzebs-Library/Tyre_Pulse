@@ -10,6 +10,7 @@ import Modal from '../components/ui/Modal'
 import SectionTabs, { RCA_TABS } from '../components/ui/SectionTabs'
 import { exportToExcel, exportToPdf } from '../lib/exportUtils'
 import { toUserMessage } from '../lib/safeError'
+import NumberInput from '../components/ui/NumberInput'
 
 const CONTRIBUTING_FACTOR_OPTIONS = [
   'Overloading',
@@ -472,8 +473,8 @@ export default function RcaRecords() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div><label className="label" htmlFor="rca-date">Failure Date</label><input id="rca-date" type="date" className="input" value={form.failure_date} onChange={e => setForm(f => ({ ...f, failure_date: e.target.value }))} /></div>
-                <div><label className="label" htmlFor="rca-km">KM at Failure</label><input id="rca-km" type="number" className="input" value={form.km_at_failure} onChange={e => setForm(f => ({ ...f, km_at_failure: e.target.value }))} /></div>
-                <div><label className="label" htmlFor="rca-hours">Hours</label><input id="rca-hours" type="number" className="input" value={form.hours_at_failure} onChange={e => setForm(f => ({ ...f, hours_at_failure: e.target.value }))} /></div>
+                <div><label className="label" htmlFor="rca-km">KM at Failure</label><NumberInput id="rca-km" type="number" className="input" value={form.km_at_failure} onChange={e => setForm(f => ({ ...f, km_at_failure: e.target.value }))} /></div>
+                <div><label className="label" htmlFor="rca-hours">Hours</label><NumberInput decimal id="rca-hours" type="number" className="input" value={form.hours_at_failure} onChange={e => setForm(f => ({ ...f, hours_at_failure: e.target.value }))} /></div>
               </div>
               <div><label className="label" htmlFor="rca-cause">Root Cause</label><textarea id="rca-cause" className="input" rows={3} value={form.root_cause} onChange={e => setForm(f => ({ ...f, root_cause: e.target.value }))} /></div>
 

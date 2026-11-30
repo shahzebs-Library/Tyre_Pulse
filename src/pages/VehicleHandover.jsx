@@ -75,6 +75,7 @@ import { safeImageSrc, safeHref } from '../lib/safeUrl'
 import { toUserMessage } from '../lib/safeError'
 import { isMissingRelation } from '../lib/api/_client'
 import './VehicleHandover.css'
+import NumberInput from '../components/ui/NumberInput'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend)
 
@@ -753,7 +754,7 @@ export default function VehicleHandover() {
                         </div>
                         <label className="cc-field">
                           <span>Current odometer (km)</span>
-                          <input className="vh-input" type="number" min="0" step="1" inputMode="numeric" value={form.odometer_km} onChange={(e) => setF('odometer_km', e.target.value)} />
+                          <NumberInput className="vh-input" type="number" min="0" step="1" inputMode="numeric" value={form.odometer_km} onChange={(e) => setF('odometer_km', e.target.value)} />
                           {deltas.kmSince != null && deltas.kmSince >= 0 && <small className="vh-hint">{fmtInt(deltas.kmSince)} km since the previous reading</small>}
                         </label>
                         <div className="vh-reading">
@@ -766,12 +767,12 @@ export default function VehicleHandover() {
                         </div>
                         <label className="cc-field">
                           <span>Hour meter (h)</span>
-                          <input className="vh-input" type="number" min="0" step="0.1" inputMode="decimal" value={form.hour_meter} onChange={(e) => setF('hour_meter', e.target.value)} />
+                          <NumberInput className="vh-input" type="number" min="0" step="0.1" inputMode="decimal" value={form.hour_meter} onChange={(e) => setF('hour_meter', e.target.value)} />
                           {prev.engineHours != null && <small className="vh-hint">Last reading {fmtInt(prev.engineHours)} h</small>}
                         </label>
                         <label className="cc-field">
                           <span>Current fuel level (%)</span>
-                          <input className="vh-input" type="number" min="0" max="100" step="1" inputMode="numeric" value={form.fuel_level_pct} onChange={(e) => setF('fuel_level_pct', e.target.value)} />
+                          <NumberInput className="vh-input" type="number" min="0" max="100" step="1" inputMode="numeric" value={form.fuel_level_pct} onChange={(e) => setF('fuel_level_pct', e.target.value)} />
                           {num(form.fuel_level_pct) != null && num(form.fuel_level_pct) >= 0 && num(form.fuel_level_pct) <= 100 && (
                             <span className="vh-fuel" aria-hidden="true"><i style={{ width: `${num(form.fuel_level_pct)}%` }} /></span>
                           )}
@@ -1124,9 +1125,9 @@ export default function VehicleHandover() {
             <label className="block"><span className="label">To driver (incoming)</span>
               <input className="input w-full" value={editForm.to_driver} maxLength={200} onChange={(e) => setE('to_driver', e.target.value)} /></label>
             <label className="block"><span className="label">Odometer (km)</span>
-              <input className="input w-full" type="number" step="1" min="0" value={editForm.odometer_km} onChange={(e) => setE('odometer_km', e.target.value)} /></label>
+              <NumberInput className="input w-full" type="number" step="1" min="0" value={editForm.odometer_km} onChange={(e) => setE('odometer_km', e.target.value)} /></label>
             <label className="block"><span className="label">Fuel level (%)</span>
-              <input className="input w-full" type="number" step="1" min="0" max="100" value={editForm.fuel_level_pct} onChange={(e) => setE('fuel_level_pct', e.target.value)} /></label>
+              <NumberInput className="input w-full" type="number" step="1" min="0" max="100" value={editForm.fuel_level_pct} onChange={(e) => setE('fuel_level_pct', e.target.value)} /></label>
             <label className="block"><span className="label">Overall condition</span>
               <select className="input w-full" value={editForm.condition_rating} onChange={(e) => setE('condition_rating', e.target.value)}>
                 {CONDITIONS.map((c) => <option key={c} value={c}>{CONDITION_LABEL[c]}</option>)}

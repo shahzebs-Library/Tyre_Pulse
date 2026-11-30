@@ -36,6 +36,7 @@ import { exportToExcel, exportToPdf, reportFileName, reportDateLabel } from '../
 import { colorAt } from '../lib/reportColors'
 import { toUserMessage } from '../lib/safeError'
 import { isMissingRelation } from '../lib/api/_client'
+import NumberInput from '../components/ui/NumberInput'
 
 ChartJS.register(BarElement, LineElement, LineController, PointElement, CategoryScale, LinearScale, Tooltip, Legend)
 
@@ -458,14 +459,14 @@ export default function Weighbridge() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <label className="block"><span className="label">Gross weight (kg)</span>
-              <input className="input w-full" type="number" step="1" min="0" inputMode="numeric" placeholder="18000" value={form.gross_weight_kg} onChange={(e) => set('gross_weight_kg', e.target.value)} /></label>
+              <NumberInput className="input w-full" type="number" step="1" min="0" inputMode="numeric" placeholder="18000" value={form.gross_weight_kg} onChange={(e) => set('gross_weight_kg', e.target.value)} /></label>
             <label className="block"><span className="label">Tare weight (kg)</span>
-              <input className="input w-full" type="number" step="1" min="0" inputMode="numeric" placeholder="7000" value={form.tare_weight_kg} onChange={(e) => set('tare_weight_kg', e.target.value)} /></label>
+              <NumberInput className="input w-full" type="number" step="1" min="0" inputMode="numeric" placeholder="7000" value={form.tare_weight_kg} onChange={(e) => set('tare_weight_kg', e.target.value)} /></label>
             <label className="block"><span className="label">Net weight (kg)</span>
-              <input className="input w-full" type="number" step="1" min="0" inputMode="numeric" placeholder="gross minus tare" value={form.net_weight_kg} onChange={(e) => set('net_weight_kg', e.target.value)} />
+              <NumberInput className="input w-full" type="number" step="1" min="0" inputMode="numeric" placeholder="gross minus tare" value={form.net_weight_kg} onChange={(e) => set('net_weight_kg', e.target.value)} />
               <span className="block text-[11px] text-[var(--text-muted)] mt-1">Leave blank to derive from gross minus tare.</span></label>
             <label className="block"><span className="label">Gross limit (kg)</span>
-              <input className="input w-full" type="number" step="1" min="0" inputMode="numeric" placeholder="17000" value={form.gross_limit_kg} onChange={(e) => set('gross_limit_kg', e.target.value)} /></label>
+              <NumberInput className="input w-full" type="number" step="1" min="0" inputMode="numeric" placeholder="17000" value={form.gross_limit_kg} onChange={(e) => set('gross_limit_kg', e.target.value)} /></label>
             <label className="block"><span className="label">Cargo type (optional)</span>
               <input className="input w-full" placeholder="e.g. Aggregate" value={form.cargo_type} maxLength={200} onChange={(e) => set('cargo_type', e.target.value)} /></label>
             <label className="block"><span className="label">Status</span>

@@ -30,6 +30,7 @@ import {
 import { colorAt, categorical, withAlpha } from '../lib/reportColors'
 import { toUserMessage } from '../lib/safeError'
 import { isMissingRelation } from '../lib/api/_client'
+import NumberInput from '../components/ui/NumberInput'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend)
 
@@ -509,7 +510,7 @@ export default function Trips() {
             ].map(([key, label, step, ph]) => (
               <div key={key}>
                 <label htmlFor={`trf-${key}`} className="label">{label}</label>
-                <input id={`trf-${key}`} className={FIELD} type="number" step={step} min="0" inputMode="decimal" placeholder={ph} value={form[key]} onChange={(e) => set(key, e.target.value)} />
+                <NumberInput id={`trf-${key}`} className={FIELD} type="number" step={step} min="0" inputMode="decimal" placeholder={ph} value={form[key]} onChange={(e) => set(key, e.target.value)} />
               </div>
             ))}
             <div>

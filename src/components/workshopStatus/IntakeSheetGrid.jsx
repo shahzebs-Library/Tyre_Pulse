@@ -22,7 +22,7 @@ import { useLanguage } from '../../contexts/LanguageContext'
 import { toUserMessage } from '../../lib/safeError'
 import {
   SHEET_COLUMNS, blankRow, parsePastedTable, validateRow, isSendable, toPayload, assetKey,
-  applyAutoFill, lockedByItem, siteKey,
+  applyAutoFill, lockedByItem, siteKey, ITEM_KEYS,
 } from '../../lib/workshopStatus/intake'
 import { lookupFleet, lookupOpenItems, upsertIntakeRows, listRegisterSites, listFleetGaps } from '../../lib/api/workshopIntake'
 
@@ -119,6 +119,12 @@ export default function IntakeSheetGrid({ country, listed, onSent }) {
       const k = assetKey(r.asset_no)
       const f = k ? fleet.get(k) : null
       if (!f || !items.has(k) || r.filledFor === k) return r
+      // A row that already holds typed values (an older saved draft, or typed
+      // while the lookup ran) keeps them: only empty fields are filled.
+      if (!r.item && [...ITEM_KEYS, 'site'].some((key) => String(r[key] || '').trim())) {
+        const kept = applyAutoFill(r, { fleetRow: f, now })
+        return { ...kept, siteChanged: siteKey(kept.site) !== siteKey(f.site), filledFor: k }
+      }
       const first = (items.get(k) || [])[0] || null
       return { ...applyAutoFill({ ...r, site: '', siteChanged: false }, { fleetRow: f, item: first, now }), filledFor: k }
     }))

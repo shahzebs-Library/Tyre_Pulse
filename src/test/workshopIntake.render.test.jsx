@@ -112,6 +112,26 @@ describe('IntakePanel sheet: only the asset code is typed', () => {
     expect(p.production_out_at).toMatch(/Z$/)
   })
 
+  it('keeps what an older saved draft typed, even with an open item', async () => {
+    window.localStorage.clear()
+    window.localStorage.setItem('tp.workshopIntake.draft.KSA', JSON.stringify([
+      { source_key: 'old-1', asset_no: 'TM410', site: 'NHC', job_card_ref: 'MY-JC', complaint: 'Typed by me', work_type: '', priority: '', production_out_at: '', remarks: '' },
+    ]))
+    api.listRegisterSites.mockResolvedValue([{ id: 's1', name: 'DIRIYAH-G2' }, { id: 's2', name: 'NHC' }])
+    api.lookupFleet.mockResolvedValue(new Map([['TM410', { id: 'f1', asset_no: 'TM410', vehicle_type: 'TR-MIXER', site: 'DIRIYAH-G2' }]]))
+    api.lookupOpenItems.mockResolvedValue({ items: new Map([['TM410', [{ id: 'wo:w', source: 'work_order', ref: 'GCKR/JC/1819/1126', complaint: 'Mixer Accelerator cable', job_card_ref: 'GCKR/JC/1819/1126', work_type: 'Repair', priority: 'Medium' }]]]), unavailable: [] })
+    api.upsertIntakeRows.mockResolvedValue({ new: 1, updated: 0, unchanged: 0, already_listed: 0, invalid: 0, released: 0, rows: [] })
+    render(<IntakePanel permissions={{ view: true, intake: true }} permState="ready" initialView="sheet" />)
+    const send = await screen.findByRole('button', { name: /Send to supervisor \(1\)/ }, { timeout: 3000 })
+    await waitFor(() => expect(send).not.toBeDisabled(), { timeout: 3000 })
+    expect(screen.getByLabelText('Complaint 1').value).toBe('Typed by me')
+    expect(screen.getByLabelText('Workshop site 1').value).toBe('NHC')
+    fireEvent.click(send)
+    await waitFor(() => expect(api.upsertIntakeRows).toHaveBeenCalled())
+    expect(api.upsertIntakeRows.mock.calls[0][0].rows[0])
+      .toMatchObject({ complaint: 'Typed by me', job_card_ref: 'MY-JC', site: 'NHC' })
+  })
+
   it('a vehicle not in the fleet register cannot be sent', async () => {
     window.localStorage.clear()
     api.lookupFleet.mockResolvedValue(new Map())

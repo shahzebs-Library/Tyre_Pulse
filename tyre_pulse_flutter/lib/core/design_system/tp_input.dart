@@ -12,6 +12,8 @@ import 'package:flutter/services.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
+import 'package:tyre_pulse/core/design_system/tp_number_field.dart';
+import 'package:tyre_pulse/core/design_system/tp_number_input_mode.dart';
 
 /// A labelled text field.
 class TpInput extends StatelessWidget {
@@ -37,8 +39,16 @@ class TpInput extends StatelessWidget {
     this.onChanged,
     this.onSubmitted,
     this.textDirection,
+    this.useNumberPad = false,
+    this.padUnit,
+    this.searchPad,
+    this.padButtonOnlyWhenEmpty = false,
     super.key,
-  });
+  }) : assert(
+          !(useNumberPad || searchPad != null) ||
+              (controller != null && !obscureText),
+          'A number pad field needs a controller and visible text.',
+        );
 
   final String label;
   final TextEditingController? controller;
@@ -68,6 +78,21 @@ class TpInput extends StatelessWidget {
   /// chassis codes on an Arabic screen. Null keeps the ambient direction.
   final TextDirection? textDirection;
 
+  /// A number field: opens the in-app number pad (or the numeric keyboard,
+  /// per the person's choice). [keyboardType] decides whether a decimal point
+  /// is offered. See [TpNumberField].
+  final bool useNumberPad;
+
+  /// The unit shown beside the value on the number pad.
+  final String? padUnit;
+
+  /// A field where a code is typed (an asset number, a tyre serial, a part
+  /// number): offers the number pad as [TpSearchPad] says.
+  final TpSearchPad? searchPad;
+
+  /// See [TpNumberField.padButtonOnlyWhenEmpty]; for narrow fields in a row.
+  final bool padButtonOnlyWhenEmpty;
+
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
@@ -81,6 +106,49 @@ class TpInput extends StatelessWidget {
         borderSide: BorderSide(color: color, width: width),
       );
     }
+
+    final InputDecoration decoration = InputDecoration(
+      hintText: hint,
+      // A placeholder is a prompt, not the value: cap its size so a
+      // large value style (the meter reading) does not turn
+      // "Enter the reading" into "Enter the readi...".
+      hintMaxLines: 1,
+      hintStyle: (textStyle ?? text.bodyLarge)?.copyWith(
+        fontSize: _hintSize(textStyle ?? text.bodyLarge),
+        fontWeight: FontWeight.w500,
+        color: palette.textMuted,
+      ),
+      errorText: errorText,
+      helperText: helperText,
+      helperMaxLines: 3,
+      errorMaxLines: 3,
+      filled: true,
+      fillColor: enabled ? palette.surface : palette.surfaceAlt,
+      prefixIcon:
+          prefixIcon == null ? null : Icon(prefixIcon, size: TpSizing.iconMd),
+      suffixIcon: suffix,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: TpSpace.lg,
+        vertical: TpSpace.md,
+      ),
+      enabledBorder: borderWith(
+        hasError
+            ? palette.critical.base
+            // 3:1 identifying boundary for a control (WCAG 1.4.11).
+            : palette.controlBorder,
+        TpBorderWidth.hairline,
+      ),
+      focusedBorder: borderWith(palette.focus, TpBorderWidth.strong),
+      errorBorder: borderWith(
+        palette.critical.base,
+        TpBorderWidth.hairline,
+      ),
+      focusedErrorBorder: borderWith(
+        palette.critical.base,
+        TpBorderWidth.strong,
+      ),
+      disabledBorder: borderWith(palette.border, TpBorderWidth.hairline),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,65 +173,44 @@ class TpInput extends StatelessWidget {
           ],
         ),
         const SizedBox(height: TpSpace.xs),
-        TextField(
-          controller: controller,
-          enabled: enabled,
-          obscureText: obscureText,
-          maxLines: obscureText ? 1 : maxLines,
-          maxLength: maxLength,
-          keyboardType: keyboardType,
-          textInputAction: textInputAction,
-          textCapitalization: textCapitalization,
-          inputFormatters: inputFormatters,
-          autofocus: autofocus,
-          onChanged: onChanged,
-          onSubmitted: onSubmitted,
-          textDirection: textDirection,
-          style: textStyle ?? text.bodyLarge,
-          decoration: InputDecoration(
-            hintText: hint,
-            // A placeholder is a prompt, not the value: cap its size so a
-            // large value style (the meter reading) does not turn
-            // "Enter the reading" into "Enter the readi...".
-            hintMaxLines: 1,
-            hintStyle: (textStyle ?? text.bodyLarge)?.copyWith(
-              fontSize: _hintSize(textStyle ?? text.bodyLarge),
-              fontWeight: FontWeight.w500,
-              color: palette.textMuted,
-            ),
-            errorText: errorText,
-            helperText: helperText,
-            helperMaxLines: 3,
-            errorMaxLines: 3,
-            filled: true,
-            fillColor: enabled ? palette.surface : palette.surfaceAlt,
-            prefixIcon: prefixIcon == null
-                ? null
-                : Icon(prefixIcon, size: TpSizing.iconMd),
-            suffixIcon: suffix,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: TpSpace.lg,
-              vertical: TpSpace.md,
-            ),
-            enabledBorder: borderWith(
-              hasError
-                  ? palette.critical.base
-                  // 3:1 identifying boundary for a control (WCAG 1.4.11).
-                  : palette.controlBorder,
-              TpBorderWidth.hairline,
-            ),
-            focusedBorder: borderWith(palette.focus, TpBorderWidth.strong),
-            errorBorder: borderWith(
-              palette.critical.base,
-              TpBorderWidth.hairline,
-            ),
-            focusedErrorBorder: borderWith(
-              palette.critical.base,
-              TpBorderWidth.strong,
-            ),
-            disabledBorder: borderWith(palette.border, TpBorderWidth.hairline),
+        if (useNumberPad || searchPad != null)
+          TpNumberField(
+            controller: controller,
+            padLabel: label,
+            padUnit: padUnit,
+            search: searchPad,
+            padButtonOnlyWhenEmpty: padButtonOnlyWhenEmpty,
+            keyboardType: keyboardType,
+            textCapitalization: textCapitalization,
+            inputFormatters: inputFormatters,
+            maxLength: maxLength,
+            enabled: enabled,
+            autofocus: autofocus,
+            onChanged: onChanged,
+            onSubmitted: onSubmitted,
+            textInputAction: textInputAction,
+            textDirection: textDirection,
+            style: textStyle ?? text.bodyLarge,
+            decoration: decoration,
+          )
+        else
+          TextField(
+            controller: controller,
+            enabled: enabled,
+            obscureText: obscureText,
+            maxLines: obscureText ? 1 : maxLines,
+            maxLength: maxLength,
+            keyboardType: keyboardType,
+            textInputAction: textInputAction,
+            textCapitalization: textCapitalization,
+            inputFormatters: inputFormatters,
+            autofocus: autofocus,
+            onChanged: onChanged,
+            onSubmitted: onSubmitted,
+            textDirection: textDirection,
+            style: textStyle ?? text.bodyLarge,
+            decoration: decoration,
           ),
-        ),
       ],
     );
   }

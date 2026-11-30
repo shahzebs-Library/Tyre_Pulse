@@ -102,9 +102,10 @@ void main() {
       // (corr_*: request, reasons, outbox, approver review, locations)
       // and retry, + linesN_one ("1 line", not "1 lines"), + the singular
       // forms of submitN, finishUnsent, linesDone, unsyncedLines, submitDone,
-      // submitQueued and photosN.
-      expect(c.length, 405, reason: lang);
-      expect(c.keys.where((String k) => k.startsWith('corr_')).length, 79);
+      // submitQueued and photosN, + 2 review-list search keys (corr_search,
+      // corr_noMatch).
+      expect(c.length, 407, reason: lang);
+      expect(c.keys.where((String k) => k.startsWith('corr_')).length, 81);
       expect(c.keys.where((String k) => k.startsWith('jc_')).length, 36);
       expect(c.keys.where((String k) => k.startsWith('sr_')).length, 55);
       expect(c.keys.where((String k) => k.startsWith('pi_')).length, 89);

@@ -104,12 +104,13 @@ void main() {
       // forms of submitN, finishUnsent, linesDone, unsyncedLines, submitDone,
       // submitQueued and photosN, + 2 review-list search keys (corr_search,
       // corr_noMatch), + 3 where-used keys (pi_fitsVehicle, pi_neededAt,
-      // pi_useUnread).
-      expect(c.length, 410, reason: lang);
+      // pi_useUnread), + 2 Home store tool keys (home_storeTools,
+      // pi_noAccess).
+      expect(c.length, 412, reason: lang);
       expect(c.keys.where((String k) => k.startsWith('corr_')).length, 81);
       expect(c.keys.where((String k) => k.startsWith('jc_')).length, 36);
       expect(c.keys.where((String k) => k.startsWith('sr_')).length, 55);
-      expect(c.keys.where((String k) => k.startsWith('pi_')).length, 92);
+      expect(c.keys.where((String k) => k.startsWith('pi_')).length, 93);
       expect(c['submitQueued'], contains('%n'), reason: lang);
       expect(
         c['manualSendNote']!.toLowerCase(),

@@ -98,6 +98,7 @@ import 'package:tyre_pulse/core/navigation/list_drilldown.dart';
 import 'package:tyre_pulse/core/permissions/access_resolver.dart';
 import 'package:tyre_pulse/core/permissions/module_registry.dart';
 import 'package:tyre_pulse/core/permissions/permission_providers.dart';
+import 'package:tyre_pulse/core/permissions/roles.dart';
 import 'package:tyre_pulse/core/workspace/workspace_context.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/core/workspace/workspace_scope.dart';
@@ -118,7 +119,10 @@ import 'package:tyre_pulse/features/home/home_providers.dart';
 import 'package:tyre_pulse/features/home/presentation/home_services_menu.dart';
 import 'package:tyre_pulse/features/inspections/domain/inspection_draft_summary.dart';
 import 'package:tyre_pulse/features/inventory/presentation/inventory_copy.dart';
+import 'package:tyre_pulse/features/inventory/presentation/physical_inventory_screen.dart';
+import 'package:tyre_pulse/features/inventory/presentation/stock_correction_review_screen.dart';
 import 'package:tyre_pulse/features/inventory/presentation/store_receipt_screen.dart';
+import 'package:tyre_pulse/features/inventory/presentation/transfers_screen.dart';
 import 'package:tyre_pulse/features/my_work/data/my_work_loader.dart';
 import 'package:tyre_pulse/features/my_work/domain/my_work_board.dart';
 import 'package:tyre_pulse/features/my_work/domain/my_work_item.dart';
@@ -165,6 +169,14 @@ abstract final class HomeScreenKeys {
   static Key recentAsset(String assetNo) => Key('home.recent.$assetNo');
 
   static Key action(String id) => Key('home.action.$id');
+
+  /// Why the store tools cannot be opened.
+  static const Key storeToolsNote = Key('home.storeTools.note');
+
+  /// The review permission could not be read, and its retry.
+  static const Key storeToolsReviewUnchecked =
+      Key('home.storeTools.reviewUnchecked');
+  static const Key storeToolsReviewRetry = Key('home.storeTools.reviewRetry');
 
   /// The per-role Home (`domain/home_role_plan.dart`).
   static const Key rolePanel = Key('home.role');
@@ -304,6 +316,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ..invalidate(homeRecentAssetsProvider)
       ..invalidate(myWorkSnapshotProvider)
       ..invalidate(stockItemsProvider)
+      ..invalidate(homeCorrectionReviewerProvider)
       ..invalidate(homeMeterTodayProvider)
       ..invalidate(homeMyVehicleProvider)
       ..invalidate(homeOffRoadCountProvider)
@@ -411,6 +424,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final Map<String, DateTime> countedToday = storeHome
         ? ref.watch(stockCountedTodayProvider)
         : const <String, DateTime>{};
+    // A Store Keeper gets the store tools whether or not they also inspect.
+    // With Stock Count access off they still see the Physical inventory tile,
+    // disabled, with the reason. A failed access read is not a refusal (its
+    // retry sits on the timeline card), so it says nothing.
+    final bool storeKeeper = rolePlan == null &&
+        !access.isSuperAdmin &&
+        access.role.id == RoleId.storeKeeper;
+    final bool canStock = ref.watch(canAccessModuleProvider(ModuleKey.stock));
+    final bool showStoreTools = storeHome || (storeKeeper && canStock);
+    final bool storeToolsLocked =
+        storeKeeper && !canStock && !accessFailedEarly;
+    final AsyncValue<bool>? reviewer =
+        showStoreTools ? ref.watch(homeCorrectionReviewerProvider) : null;
     final List<HomeSectionSpec> sections = visibleHomeSections(
       _kHomeSections,
       (ModuleKey module) => ref.watch(canAccessModuleProvider(module)),
@@ -659,6 +685,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         context.push(const ReportIssueRoute().location),
                     onMore: () => _showServices(sections, l10n),
                   ),
+                  // Below the quick actions, so no existing tile moves.
+                  if (showStoreTools || storeToolsLocked) ...<Widget>[
+                    const SizedBox(height: TpSpace.xxl),
+                    _HomeSectionHeader(
+                      title: InventoryCopy.of(context)('home_storeTools'),
+                    ),
+                    const SizedBox(height: TpSpace.md),
+                    _StoreTools(
+                      locked: storeToolsLocked,
+                      onPhysicalInventory: () => Navigator.of(context)
+                          .push(PhysicalInventoryScreen.route()),
+                      onTransfers: () =>
+                          Navigator.of(context).push(TransfersScreen.route()),
+                      onReviewCorrections: reviewer?.asData?.value ?? false
+                          ? () => Navigator.of(context)
+                              .push(StockCorrectionReviewScreen.route())
+                          : null,
+                      transfersLabel: _catalogLabel(
+                        l10n.stockCountCopyCatalog,
+                        'transfers',
+                      ),
+                      onRetryReviewCheck: reviewer is AsyncError<bool>
+                          ? () => ref.invalidate(homeCorrectionReviewerProvider)
+                          : null,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -2478,6 +2530,123 @@ class _DashboardQuickActions extends StatelessWidget {
   }
 }
 
+/// The store tools that could only be reached from inside Stock Count. Each
+/// pushes the same screen Stock Count or the item card pushes, under the same
+/// `stock` module gate. "My counts" and issue / return are not here: they
+/// have no entry screen that works from Home.
+class _StoreTools extends StatelessWidget {
+  const _StoreTools({
+    required this.locked,
+    required this.onPhysicalInventory,
+    required this.onTransfers,
+    required this.onReviewCorrections,
+    required this.transfersLabel,
+    required this.onRetryReviewCheck,
+  });
+
+  /// Stock Count access is off: only the disabled Physical inventory tile and
+  /// the reason.
+  final bool locked;
+  final VoidCallback onPhysicalInventory;
+  final VoidCallback onTransfers;
+
+  /// Null for a person who may not decide stock corrections.
+  final VoidCallback? onReviewCorrections;
+  final String transfersLabel;
+
+  /// Set when the review permission could not be read.
+  final VoidCallback? onRetryReviewCheck;
+
+  @override
+  Widget build(BuildContext context) {
+    final TpPalette palette = TpPalette.of(context);
+    final InventoryCopy copy = InventoryCopy.of(context);
+    final actions = <({
+      String id,
+      String label,
+      TpGemSpec gem,
+      TpGemTone tone,
+      VoidCallback? onTap,
+    })>[
+      (
+        id: 'physicalInventory',
+        label: copy('pi_entry'),
+        gem: TpGemSpec.stockItems,
+        tone: locked ? TpGemTone.slate : TpGemTone.violet,
+        onTap: locked ? null : onPhysicalInventory,
+      ),
+      if (!locked)
+        (
+          id: 'transfers',
+          label: transfersLabel,
+          gem: TpGemSpec.pendingSync,
+          tone: TpGemTone.teal,
+          onTap: onTransfers,
+        ),
+      if (!locked && onReviewCorrections != null)
+        (
+          id: 'reviewCorrections',
+          label: copy('corr_reviewTitle'),
+          gem: TpGemSpec.approvals,
+          tone: TpGemTone.amber,
+          onTap: onReviewCorrections,
+        ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _ActionGrid(
+          labels: <String>[for (final a in actions) a.label],
+          tile: (int i, int labelLines) {
+            final Widget card = _DashboardActionCard(
+              key: HomeScreenKeys.action(actions[i].id),
+              label: actions[i].label,
+              gem: actions[i].gem,
+              gemTone: actions[i].tone,
+              labelLines: labelLines,
+              onTap: actions[i].onTap,
+            );
+            return actions[i].onTap == null
+                ? Semantics(button: true, enabled: false, child: card)
+                : card;
+          },
+        ),
+        if (!locked && onRetryReviewCheck != null) ...<Widget>[
+          const SizedBox(height: TpSpace.sm),
+          Text(
+            '${copy('corr_reviewTitle')}: '
+            '${AppLocalizations.of(context).homeStatUnavailableCaption}',
+            key: HomeScreenKeys.storeToolsReviewUnchecked,
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium
+                ?.copyWith(color: palette.textMuted),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              key: HomeScreenKeys.storeToolsReviewRetry,
+              onPressed: onRetryReviewCheck,
+              child: Text(AppLocalizations.of(context).actionRetry),
+            ),
+          ),
+        ],
+        if (locked) ...<Widget>[
+          const SizedBox(height: TpSpace.sm),
+          Text(
+            copy('pi_noAccess'),
+            key: HomeScreenKeys.storeToolsNote,
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium
+                ?.copyWith(color: palette.textMuted),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 /// The quick-action grid on every Home layout: each row is filled edge to
 /// edge (no empty slot) and every tile in a row is the same height, in any
 /// language and at large text (owner, 2026-11-29).
@@ -2583,7 +2752,9 @@ class _DashboardActionCard extends StatelessWidget {
   /// Overrides [gem]'s colour when the same glyph means something else
   /// (the per-role Home uses it, e.g. a teal workshop tile).
   final TpGemTone? gemTone;
-  final VoidCallback onTap;
+
+  /// Null shows a tile that cannot be opened; its owner says why.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

@@ -581,8 +581,6 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
               switch (v) {
                 case 'counts':
                   unawaited(nav.push(MyAuditsScreen.route()));
-                case 'physical':
-                  unawaited(nav.push(PhysicalInventoryScreen.route()));
                 case 'transfers':
                   unawaited(nav.push(TransfersScreen.route()));
                 case 'add':
@@ -615,14 +613,6 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
                 ),
               ),
               PopupMenuItem<String>(
-                key: const Key('stock.physicalInventory'),
-                value: 'physical',
-                child: ListTile(
-                  leading: const Icon(Icons.inventory_2_outlined),
-                  title: Text(InventoryCopy.of(context)('pi_entry')),
-                ),
-              ),
-              PopupMenuItem<String>(
                 key: const Key('stock.transfers'),
                 value: 'transfers',
                 child: ListTile(
@@ -633,6 +623,25 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
             ],
           ),
         ],
+      ),
+      // Physical inventory sits outside the menu (owner): a labelled button
+      // that stays while the list loads, fails or is offline.
+      banner: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          TpSpace.lg,
+          TpSpace.sm,
+          TpSpace.lg,
+          0,
+        ),
+        child: TpButton.secondary(
+          key: const Key('stock.physicalInventory'),
+          label: InventoryCopy.of(context)('pi_entry'),
+          icon: Icons.inventory_2_outlined,
+          isFullWidth: true,
+          onPressed: () => unawaited(
+            Navigator.of(context).push(PhysicalInventoryScreen.route()),
+          ),
+        ),
       ),
       body: _body(copy, state, cached),
     );

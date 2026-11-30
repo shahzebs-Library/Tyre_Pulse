@@ -2,10 +2,11 @@
 // a genuine mark, and the count dialog that used to crash on Save
 // (framework.dart `_dependents.isEmpty`) because its controllers were
 // disposed while the dialog was still animating out.
-import 'dart:typed_data';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +27,8 @@ import 'package:tyre_pulse/features/inventory/data/physical_capture_outbox.dart'
 import 'package:tyre_pulse/features/inventory/data/physical_inventory_repository.dart';
 import 'package:tyre_pulse/features/inventory/domain/physical_capture.dart';
 import 'package:tyre_pulse/features/inventory/inventory_providers.dart';
+import 'package:tyre_pulse/features/inventory/physical_inventory_providers.dart';
+import 'package:tyre_pulse/features/inventory/presentation/physical_inventory_screen.dart';
 import 'package:tyre_pulse/features/stock_count/data/stock_count_recorder.dart';
 import 'package:tyre_pulse/features/stock_count/data/stock_history_repository.dart';
 import 'package:tyre_pulse/features/stock_count/data/store_item_repository.dart';
@@ -940,6 +943,103 @@ void main() {
         find.textContaining('kept with the count for the reviewer'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('Physical inventory is a button on Stock Count, not a menu entry', () {
+    const Key button = Key('stock.physicalInventory');
+
+    testWidgets('it opens the physical inventory screen',
+        (WidgetTester tester) async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        ..setMockMethodCallHandler(
+          const MethodChannel('dev.fluttercommunity.plus/connectivity'),
+          (MethodCall call) async => <String>['wifi'],
+        )
+        ..setMockMethodCallHandler(
+          const MethodChannel('dev.fluttercommunity.plus/connectivity_status'),
+          (MethodCall call) async => null,
+        );
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(<Override>[
+          ..._overrides(_Repo()),
+          openPhysicalSessionsProvider
+              .overrideWith((Ref ref) async => const <PhysicalSession>[]),
+          storeBrandsProvider.overrideWith((Ref ref) async => <String>[]),
+          physicalCaptureOutboxProvider.overrideWithValue(
+            PhysicalCaptureOutbox(
+              _Store(),
+              readBytes: (String p) async => const PhotoMissing(),
+            ),
+          ),
+        ]),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(button), findsOneWidget);
+      // Not repeated in the overflow menu.
+      await tester.tap(find.byKey(const Key('stock.more')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(button), findsOneWidget);
+      expect(find.byType(PopupMenuItem<String>), findsNWidgets(3));
+      await tester.tapAt(const Offset(2, 400));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(button));
+      await tester.pumpAndSettle();
+      expect(find.byType(PhysicalInventoryScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(PhysicalInventoryScreen))).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(PhysicalInventoryScreen), findsNothing);
+      expect(find.byType(StockCountScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('it stays while the list loads', (WidgetTester tester) async {
+      final Completer<List<StockItem>> never = Completer<List<StockItem>>();
+      await tester.pumpWidget(
+        _app(
+          _overrides(
+            _Repo(),
+            items: stockItemsProvider.overrideWith((Ref ref) => never.future),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(TpLoadingState), findsOneWidget);
+      expect(find.byKey(button), findsOneWidget);
+    });
+
+    testWidgets('it stays when the list cannot load (offline, nothing saved)',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(
+          _overrides(
+            _Repo(),
+            items: stockItemsProvider.overrideWith(
+              (Ref ref) async => throw const SupabaseFailure(
+                error: AppError(
+                  kind: AppErrorKind.network,
+                  message: 'No connection.',
+                ),
+                cause: SupabaseFailureCause.offline,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(TpErrorState), findsOneWidget);
+      expect(find.byKey(button), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 60));
     });
   });
 }

@@ -48,6 +48,7 @@ import { toUserMessage } from '../lib/safeError'
 import { COST_STATUS_LABEL } from '../lib/expenseCostStatus'
 import { costDisplay } from '../lib/tyreCostAudit'
 import './tyrePassport.css'
+import CodeSearchInput from '../components/ui/CodeSearchInput'
 
 // exportUtils pulls the PDF/Excel report engines that most sessions never
 // trigger, so it loads on first click instead of riding with the route chunk.
@@ -194,7 +195,7 @@ function SearchBox({ country, onPick, autoFocus }) {
     <div className="tp-searchbox">
       <div className="cc-search">
         <Search size={16} aria-hidden="true" className="tp-search-icon" />
-        <input
+        <CodeSearchInput pad="mixed"
           aria-label="Search a tyre serial number"
           role="combobox"
           aria-expanded={open && results.length > 0}

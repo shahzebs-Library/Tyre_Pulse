@@ -47,6 +47,7 @@ import {
 import { exportToExcel, exportToPdf, reportFileName, reportDateLabel } from '../lib/exportUtils'
 import { ACCENTS, withAlpha } from '../lib/reportColors'
 import { toUserMessage } from '../lib/safeError'
+import NumberInput from '../components/ui/NumberInput'
 
 ChartJS.register(
   CategoryScale, LinearScale, BarElement, LineElement, PointElement,
@@ -660,15 +661,15 @@ export default function ColdChain() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="label" htmlFor="cc-temp">Temperature (C)</label>
-                  <input id="cc-temp" className="input w-full" type="number" step="0.1" placeholder="-18" value={form.temperature_c} onChange={(e) => set('temperature_c', e.target.value)} />
+                  <NumberInput allowNegative id="cc-temp" className="input w-full" type="number" step="0.1" placeholder="-18" value={form.temperature_c} onChange={(e) => set('temperature_c', e.target.value)} />
                 </div>
                 <div>
                   <label className="label" htmlFor="cc-min">Min safe (C)</label>
-                  <input id="cc-min" className="input w-full" type="number" step="0.1" placeholder="-20" value={form.min_threshold_c} onChange={(e) => set('min_threshold_c', e.target.value)} />
+                  <NumberInput allowNegative id="cc-min" className="input w-full" type="number" step="0.1" placeholder="-20" value={form.min_threshold_c} onChange={(e) => set('min_threshold_c', e.target.value)} />
                 </div>
                 <div>
                   <label className="label" htmlFor="cc-max">Max safe (C)</label>
-                  <input id="cc-max" className="input w-full" type="number" step="0.1" placeholder="-15" value={form.max_threshold_c} onChange={(e) => set('max_threshold_c', e.target.value)} />
+                  <NumberInput allowNegative id="cc-max" className="input w-full" type="number" step="0.1" placeholder="-15" value={form.max_threshold_c} onChange={(e) => set('max_threshold_c', e.target.value)} />
                 </div>
               </div>
               <div>

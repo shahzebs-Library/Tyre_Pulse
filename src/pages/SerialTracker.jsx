@@ -56,6 +56,7 @@ import {
 import { compareValues } from '../lib/consoleTable'
 import { costDisplay } from '../lib/tyreCostAudit'
 import './SerialTracker.css'
+import CodeSearchInput from '../components/ui/CodeSearchInput'
 
 // EnterpriseTable sorts through the shared console comparator, so blanks sort
 // last and numeric strings compare as numbers on every column.
@@ -872,7 +873,7 @@ export default function SerialTracker() {
                 <div className="cc-filters st-filters">
                   <label className="cc-search">
                     <Search size={15} aria-hidden="true" />
-                    <input type="search" aria-label="Search by serial number or asset" placeholder="Search by serial number or asset"
+                    <CodeSearchInput pad="mixed" type="search" aria-label="Search by serial number or asset" placeholder="Search by serial number or asset"
                       value={regSearch} onChange={(e) => setRegSearch(e.target.value)} />
                   </label>
                   <select className="cc-select" aria-label="Brand" value={brand} onChange={(e) => setBrand(e.target.value)}>
@@ -958,7 +959,7 @@ export default function SerialTracker() {
                         <div className="st-chips">
                           <label className="cc-search st-mini-search">
                             <Search size={14} aria-hidden="true" />
-                            <input type="search" aria-label="Filter bulk results" placeholder="Filter results..." value={bulkSearch} onChange={e => setBulkSearch(e.target.value)} />
+                            <CodeSearchInput pad="mixed" type="search" aria-label="Filter bulk results" placeholder="Filter results..." value={bulkSearch} onChange={e => setBulkSearch(e.target.value)} />
                           </label>
                           <button onClick={exportBulkExcel} disabled={filteredBulkResults.length === 0} className="cc-btn-ghost"><FileSpreadsheet size={14} aria-hidden="true" /> Excel</button>
                           <button onClick={exportBulkPdf} disabled={filteredBulkResults.length === 0} className="cc-btn-ghost"><FileText size={14} aria-hidden="true" /> PDF</button>
@@ -1010,7 +1011,7 @@ export default function SerialTracker() {
                   <div className="st-chips">
                     <label className="cc-search st-mini-search">
                       <Search size={14} aria-hidden="true" />
-                      <input type="search" aria-label="Filter scrapped tyres" placeholder="Filter serial / reason..." value={scrapListSearch} onChange={e => setScrapListSearch(e.target.value)} />
+                      <CodeSearchInput pad="mixed" type="search" aria-label="Filter scrapped tyres" placeholder="Filter serial / reason..." value={scrapListSearch} onChange={e => setScrapListSearch(e.target.value)} />
                     </label>
                     <button onClick={exportScrapExcel} disabled={scrapListLoad || !!scrapListErr || filteredScrapList.length === 0} className="cc-btn-ghost"><FileSpreadsheet size={14} aria-hidden="true" /> Excel</button>
                     <button onClick={exportScrapPdf} disabled={scrapListLoad || !!scrapListErr || filteredScrapList.length === 0} className="cc-btn-ghost"><FileText size={14} aria-hidden="true" /> PDF</button>

@@ -42,6 +42,8 @@ import {
   inspectionStatus, INSPECTION_OVERDUE_DAYS, latestInspectionIndex, latestInspectionFor,
 } from '../lib/assetManagementAnalytics'
 import './assetManagement.css'
+import CodeSearchInput from '../components/ui/CodeSearchInput'
+import NumberInput from '../components/ui/NumberInput'
 
 // exportUtils pulls the PDF/Excel report engines that most sessions never
 // trigger, so it loads on first click instead of riding with the route chunk.
@@ -308,7 +310,7 @@ function AssetModal({ asset, sites, countries, onSave, onClose, locked = false }
             </div>
             <div>
               <label htmlFor="am-m-year" className="text-xs text-[var(--text-secondary)] mb-1 block">{t('assetmgmt.modal.year')}</label>
-              <input id="am-m-year" type="number" min="1990" max="2030" value={form.year} onChange={e => set('year', e.target.value)} placeholder={t('assetmgmt.modal.placeholders.year')}
+              <NumberInput decimal={false} id="am-m-year" type="number" min="1990" max="2030" value={form.year} onChange={e => set('year', e.target.value)} placeholder={t('assetmgmt.modal.placeholders.year')}
                 className="w-full bg-[var(--surface-2)] border border-[var(--border-bright)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-dim)] focus:outline-none focus:border-blue-500" />
             </div>
             <div>
@@ -1136,7 +1138,7 @@ export default function AssetManagement() {
       <div className="cc-filters am-filters">
         <label className="cc-search">
           <Search size={15} aria-hidden="true" />
-          <input type="search" aria-label="Search assets" value={search}
+          <CodeSearchInput pad="mixed" type="search" aria-label="Search assets" value={search}
             onChange={e => setFilters({ search: e.target.value, page: '1' })}
             placeholder="Search assets by ID, make, model, site..." />
         </label>

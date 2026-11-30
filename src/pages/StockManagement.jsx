@@ -34,6 +34,7 @@ import { formatDate } from '../lib/formatters'
 import { toUserMessage } from '../lib/safeError'
 import useLatestRequest from '../lib/useLatestRequest'
 import { useLanguage } from '../contexts/LanguageContext'
+import NumberInput from '../components/ui/NumberInput'
 import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend,
 } from 'chart.js'
@@ -48,6 +49,7 @@ import {
 import {
   buildCatalogIndex, buildUsageIndex, buildErpVelocityMap, catalogFor, registerCoverage, registerItemCode, USAGE_MONTHS,
 } from '../lib/stockRegisterDetail'
+import CodeSearchInput from '../components/ui/CodeSearchInput'
 
 // exportUtils pulls the PDF/Excel report engines that most sessions never
 // trigger, so it loads on first click instead of riding with the route chunk.
@@ -426,6 +428,8 @@ function StockRegisterView({ embedded = false }) {
   async function save(e) {
     e.preventDefault()
     if (!editId) { setError(t('wmsissue.stockreg.useAddStock')); return }
+    // A cleared level stays blank in the form and is never saved as 0.
+    if (form.min_level === '' || form.critical_level === '') { setError(t('wmsissue.stockreg.levelsRequired')); return }
     setSaving(true)
     setError('')
 
@@ -1061,7 +1065,7 @@ function StockRegisterView({ embedded = false }) {
                 <span className="text-xs text-[var(--text-dim)] mb-1.5 block">{t('wmsissue.filters.search')}</span>
                 <span className="relative block">
                   <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
-                  <input type="search" value={search} onChange={e => setSearch(e.target.value)}
+                  <CodeSearchInput pad="code" type="search" value={search} onChange={e => setSearch(e.target.value)}
                     placeholder={t('wmsissue.stockreg.searchPlaceholder')} className={`w-full ps-9 ${CTRL}`} />
                 </span>
               </label>
@@ -1144,7 +1148,7 @@ function StockRegisterView({ embedded = false }) {
                 </label>
                 <label className="relative block min-w-56 self-end">
                   <Search size={15} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
-                  <input className={`input min-h-[44px] ps-9 ${FOCUS}`} value={siteSizeSearch} onChange={e => setSiteSizeSearch(e.target.value)} placeholder={t('stock.tyreBySite.search')} aria-label={t('stock.tyreBySite.search')} />
+                  <CodeSearchInput pad="mixed" className={`input min-h-[44px] ps-9 ${FOCUS}`} value={siteSizeSearch} onChange={e => setSiteSizeSearch(e.target.value)} placeholder={t('stock.tyreBySite.search')} aria-label={t('stock.tyreBySite.search')} />
                 </label>
               </div>
             </div>
@@ -1269,7 +1273,10 @@ function StockRegisterView({ embedded = false }) {
               </div>
               <div>
                 <label className="label">{t('stock.transfer.quantity')}</label>
-                <input
+                <NumberInput
+                  decimal={false}
+                  padLabel={t('stock.transfer.quantity')}
+                  unit={transferRecord('from') ? stockItem(transferRecord('from')).unit || undefined : undefined}
                   type="number"
                   className="input"
                   min={1}
@@ -1277,7 +1284,7 @@ function StockRegisterView({ embedded = false }) {
                   value={transferForm.qty}
                   onChange={e => {
                     setTransferError('')
-                    setTransferForm(f => ({ ...f, qty: +e.target.value }))
+                    setTransferForm(f => ({ ...f, qty: e.target.value === '' ? '' : +e.target.value }))
                   }}
                   required
                 />
@@ -1531,9 +1538,10 @@ function StockRegisterView({ embedded = false }) {
                   </div>
                   <div>
                     <label className="label text-xs">{t('stock.historyModal.qtyChange')}</label>
-                    <input type="number" className="input text-xs py-1.5"
+                    <NumberInput decimal={false} allowNegative padLabel={t('stock.historyModal.qtyChange')} unit={historyFor.uom || undefined}
+                      type="number" className="input text-xs py-1.5"
                       value={adjForm.qty_change}
-                      onChange={e => setAdjForm(f => ({ ...f, qty_change: +e.target.value }))}
+                      onChange={e => setAdjForm(f => ({ ...f, qty_change: e.target.value === '' ? '' : +e.target.value }))}
                       placeholder={t('stock.historyModal.qtyChangePlaceholder')} />
                   </div>
                   <div>
@@ -1552,7 +1560,7 @@ function StockRegisterView({ embedded = false }) {
                 <div className="flex gap-2 mt-2">
                   <button
                     onClick={saveAdjustment}
-                    disabled={saving || adjForm.qty_change === 0 || wfLocked}
+                    disabled={saving || !adjForm.qty_change || wfLocked}
                     title={wfLocked ? t('wmsissue.stockreg.locked') : undefined}
                     className="btn-primary text-xs px-3 py-1.5 flex items-center gap-1.5 disabled:opacity-50"
                   >
@@ -1618,9 +1626,9 @@ function StockRegisterView({ embedded = false }) {
                 <input className="input" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder={t('stock.form.descriptionPlaceholder')} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div><label className="label">{t('stock.form.stockQty')}</label><input type="number" className="input" value={form.stock_qty} readOnly title={t('wmsissue.stockreg.qtyReadOnly')} min={0} /></div>
-                <div><label className="label">{t('stock.form.minLevel')}</label><input type="number" className="input" value={form.min_level} onChange={e => setForm(f => ({ ...f, min_level: +e.target.value }))} min={0} /></div>
-                <div><label className="label">{t('stock.form.criticalLevel')}</label><input type="number" className="input" value={form.critical_level} onChange={e => setForm(f => ({ ...f, critical_level: +e.target.value }))} min={0} /></div>
+                <div><label className="label">{t('stock.form.stockQty')}</label><NumberInput type="number" className="input" value={form.stock_qty} readOnly title={t('wmsissue.stockreg.qtyReadOnly')} min={0} /></div>
+                <div><label className="label">{t('stock.form.minLevel')}</label><NumberInput decimal={false} padLabel={t('stock.form.minLevel')} type="number" className="input" value={form.min_level} onChange={e => setForm(f => ({ ...f, min_level: e.target.value === '' ? '' : +e.target.value }))} min={0} /></div>
+                <div><label className="label">{t('stock.form.criticalLevel')}</label><NumberInput decimal={false} padLabel={t('stock.form.criticalLevel')} type="number" className="input" value={form.critical_level} onChange={e => setForm(f => ({ ...f, critical_level: e.target.value === '' ? '' : +e.target.value }))} min={0} /></div>
               </div>
               <div>
                 <label className="label">{t('stock.form.managementAction')}</label>

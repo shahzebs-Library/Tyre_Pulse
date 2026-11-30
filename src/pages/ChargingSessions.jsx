@@ -36,6 +36,7 @@ import { toUserMessage } from '../lib/safeError'
 import { isMissingRelation, probeRelation } from '../lib/api/_client'
 import { colorAt, withAlpha } from '../lib/reportColors'
 import { compareValues, isBlank } from '../lib/consoleTable'
+import NumberInput from '../components/ui/NumberInput'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
@@ -464,11 +465,11 @@ export default function ChargingSessions() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="label" htmlFor="cs-kwh">Energy (kWh)</label>
-              <input id="cs-kwh" className="input w-full" type="number" inputMode="decimal" step="0.01" min="0" placeholder="42.5" value={form.energy_kwh} onChange={(e) => set('energy_kwh', e.target.value)} />
+              <NumberInput id="cs-kwh" className="input w-full" type="number" inputMode="decimal" step="0.01" min="0" placeholder="42.5" value={form.energy_kwh} onChange={(e) => set('energy_kwh', e.target.value)} />
             </div>
             <div>
               <label className="label" htmlFor="cs-cost">Cost</label>
-              <input id="cs-cost" className="input w-full" type="number" inputMode="decimal" step="0.01" min="0" placeholder="63.75" value={form.cost} onChange={(e) => set('cost', e.target.value)} />
+              <NumberInput id="cs-cost" className="input w-full" type="number" inputMode="decimal" step="0.01" min="0" placeholder="63.75" value={form.cost} onChange={(e) => set('cost', e.target.value)} />
             </div>
             <div>
               <label className="label" htmlFor="cs-currency">Currency</label>
@@ -476,15 +477,15 @@ export default function ChargingSessions() {
             </div>
             <div>
               <label className="label" htmlFor="cs-ssoc">Start SoC (%)</label>
-              <input id="cs-ssoc" className="input w-full" type="number" inputMode="numeric" step="1" min="0" max="100" placeholder="20" value={form.start_soc} onChange={(e) => set('start_soc', e.target.value)} />
+              <NumberInput id="cs-ssoc" className="input w-full" type="number" inputMode="numeric" step="1" min="0" max="100" placeholder="20" value={form.start_soc} onChange={(e) => set('start_soc', e.target.value)} />
             </div>
             <div>
               <label className="label" htmlFor="cs-esoc">End SoC (%)</label>
-              <input id="cs-esoc" className="input w-full" type="number" inputMode="numeric" step="1" min="0" max="100" placeholder="90" value={form.end_soc} onChange={(e) => set('end_soc', e.target.value)} />
+              <NumberInput id="cs-esoc" className="input w-full" type="number" inputMode="numeric" step="1" min="0" max="100" placeholder="90" value={form.end_soc} onChange={(e) => set('end_soc', e.target.value)} />
             </div>
             <div>
               <label className="label" htmlFor="cs-dur">Duration (min)</label>
-              <input id="cs-dur" className="input w-full" type="number" inputMode="numeric" step="1" min="0" placeholder="45" value={form.duration_min} onChange={(e) => set('duration_min', e.target.value)} />
+              <NumberInput id="cs-dur" className="input w-full" type="number" inputMode="numeric" step="1" min="0" placeholder="45" value={form.duration_min} onChange={(e) => set('duration_min', e.target.value)} />
             </div>
           </div>
           <div>

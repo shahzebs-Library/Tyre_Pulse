@@ -45,6 +45,7 @@ import { formatCurrencyCompact } from '../lib/formatters'
 import { exportToExcel, exportToPdf, reportFileName } from '../lib/exportUtils'
 import { categorical, colorAt, withAlpha } from '../lib/reportColors'
 import { compareValues } from '../lib/consoleTable'
+import NumberInput from '../components/ui/NumberInput'
 
 ChartJS.register(ArcElement, CategoryScale, LinearScale, BarElement, LineElement, PointElement, Tooltip, Legend)
 
@@ -176,17 +177,17 @@ function DeliveryModal({ open, initial, onClose, onSaved, activeCountry }) {
             </div>
             <div>
               <label className="label" htmlFor="fd-litres">Litres</label>
-              <input id="fd-litres" type="number" step="0.01" min="0" className="input w-full" placeholder="1000" value={form.litres}
+              <NumberInput id="fd-litres" type="number" step="0.01" min="0" className="input w-full" placeholder="1000" value={form.litres}
                 onChange={(e) => set('litres', e.target.value)} />
             </div>
             <div>
               <label className="label" htmlFor="fd-unit_price">Unit price / L</label>
-              <input id="fd-unit_price" type="number" step="0.001" min="0" className="input w-full" placeholder="2.85" value={form.unit_price}
+              <NumberInput id="fd-unit_price" type="number" step="0.001" min="0" className="input w-full" placeholder="2.85" value={form.unit_price}
                 onChange={(e) => set('unit_price', e.target.value)} />
             </div>
             <div>
               <label className="label" htmlFor="fd-total_cost">Total cost</label>
-              <input id="fd-total_cost" type="number" step="0.01" min="0" className="input w-full" placeholder="Auto-calculated" value={form.total_cost}
+              <NumberInput id="fd-total_cost" type="number" step="0.01" min="0" className="input w-full" placeholder="Auto-calculated" value={form.total_cost}
                 onChange={(e) => set('total_cost', e.target.value)} />
             </div>
             <div>

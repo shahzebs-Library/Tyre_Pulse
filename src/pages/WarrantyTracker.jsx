@@ -35,10 +35,11 @@ import {
   statusCounts as countStatuses, monthlyCredits as creditsByMonth, creditAnalysis as analyseCredits,
   roiModel, generateClaimNo, optionsOf, lifePct,
   buildWarrantyCandidates, candidateSummary, CANDIDATE_DEFAULTS,
-  KM_STATUS_LABEL, nextClaimStatuses, claimSaveProblem, overdueClaims, SUPPLIER_WAIT_LIMIT_DAYS,
+  KM_STATUS_LABEL, nextClaimStatuses, claimSaveProblem, rejectionReasonToSave, overdueClaims, SUPPLIER_WAIT_LIMIT_DAYS,
 } from '../lib/warrantyTrackerAnalytics'
 import ClaimProcedure from '../components/warranty/ClaimProcedure'
 import { safeJsonToSheet } from '../lib/csvSafe.js'
+import NumberInput from '../components/ui/NumberInput'
 
 ChartJS.register(
   CategoryScale, LinearScale, BarElement, LineElement,
@@ -449,7 +450,7 @@ export default function WarrantyTracker() {
         credit_date: form.credit_date || null,
         supplier_ref: form.supplier_ref.trim() || null,
         decision_date: form.decision_date || null,
-        rejection_reason: form.claim_status === 'Rejected' ? (form.rejection_reason.trim() || null) : null,
+        rejection_reason: rejectionReasonToSave(form, editClaim),
       }
       if (editClaim) {
         await upsertClaim(base, editClaim.id)
@@ -1231,7 +1232,7 @@ export default function WarrantyTracker() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
               <div>
                 <label className="text-xs text-[var(--text-muted)] block mb-1.5">Annual Tyre Count (fleet)</label>
-                <input
+                <NumberInput decimal={false}
                   type="number"
                   value={roiAnnualCount}
                   onChange={e => setRoiAnnualCount(e.target.value)}
@@ -1241,7 +1242,7 @@ export default function WarrantyTracker() {
               </div>
               <div>
                 <label className="text-xs text-[var(--text-muted)] block mb-1.5">Average Tyre Cost ({cur})</label>
-                <input
+                <NumberInput
                   type="number"
                   value={roiAvgCost}
                   onChange={e => setRoiAvgCost(e.target.value)}
@@ -1421,12 +1422,12 @@ export default function WarrantyTracker() {
                   </div>
                   <div className="space-y-1">
                     <label htmlFor="wc-km-at-fitment" className="text-xs text-[var(--text-muted)]">km at Fitment</label>
-                    <input id="wc-km-at-fitment" type="number" value={form.km_at_fitment} onChange={e => setForm(p => ({ ...p, km_at_fitment: e.target.value }))}
+                    <NumberInput id="wc-km-at-fitment" type="number" value={form.km_at_fitment} onChange={e => setForm(p => ({ ...p, km_at_fitment: e.target.value }))}
                       className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-sm text-[var(--text-secondary)] focus:outline-none focus:border-blue-500" />
                   </div>
                   <div className="space-y-1">
                     <label htmlFor="wc-km-at-removal" className="text-xs text-[var(--text-muted)]">km at Removal</label>
-                    <input id="wc-km-at-removal" type="number" value={form.km_at_removal} onChange={e => setForm(p => ({ ...p, km_at_removal: e.target.value }))}
+                    <NumberInput id="wc-km-at-removal" type="number" value={form.km_at_removal} onChange={e => setForm(p => ({ ...p, km_at_removal: e.target.value }))}
                       className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-sm text-[var(--text-secondary)] focus:outline-none focus:border-blue-500" />
                   </div>
                 </div>
@@ -1443,7 +1444,7 @@ export default function WarrantyTracker() {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label htmlFor="wc-expected-life-km" className="text-xs text-[var(--text-muted)]">Expected Life km</label>
-                    <input id="wc-expected-life-km" type="number" value={form.expected_life_km} onChange={e => setForm(p => ({ ...p, expected_life_km: e.target.value }))}
+                    <NumberInput id="wc-expected-life-km" type="number" value={form.expected_life_km} onChange={e => setForm(p => ({ ...p, expected_life_km: e.target.value }))}
                       className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-sm text-[var(--text-secondary)] focus:outline-none focus:border-blue-500" />
                   </div>
                   <div className="space-y-1">
@@ -1490,7 +1491,7 @@ export default function WarrantyTracker() {
                       <>
                         <div className="space-y-1">
                           <label htmlFor="wc-credit-amount" className="text-xs text-[var(--text-muted)]">Credit Amount ({cur})</label>
-                          <input id="wc-credit-amount" type="number" value={form.credit_amount} onChange={e => setForm(p => ({ ...p, credit_amount: e.target.value }))}
+                          <NumberInput decimal id="wc-credit-amount" type="number" value={form.credit_amount} onChange={e => setForm(p => ({ ...p, credit_amount: e.target.value }))}
                             className="w-full px-3 py-2 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg text-sm text-[var(--text-secondary)] focus:outline-none focus:border-blue-500" />
                         </div>
                         <div className="space-y-1">

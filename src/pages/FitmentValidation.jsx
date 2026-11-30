@@ -53,6 +53,7 @@ import { exportToExcel, exportToPdf, reportFileName } from '../lib/exportUtils'
 import { toUserMessage } from '../lib/safeError'
 import { layoutPositionsFor, vehicleTypeIsKnown } from '../lib/tyreBay'
 import './FitmentValidation.css'
+import NumberInput from '../components/ui/NumberInput'
 
 const HISTORY_LIMIT = 100
 const NA = <span className="cc-na">N/A</span>
@@ -596,7 +597,7 @@ export default function FitmentValidation() {
                   <div className="fv-readonly">{chosenCatalog?.recommended_rim || 'N/A'}</div>
                 </div>
                 <label className="cc-field"><span>Current pressure (PSI){positionSpec?.recommended_pressure != null ? ` · Target ${positionSpec.recommended_pressure}` : ''}</span>
-                  <input className="fv-input" type="number" min="0" step="1" value={vForm.pressure} onChange={(e) => setV('pressure', e.target.value)} placeholder="Optional" />
+                  <NumberInput className="fv-input" type="number" min="0" step="1" value={vForm.pressure} onChange={(e) => setV('pressure', e.target.value)} placeholder="Optional" />
                 </label>
               </div>
 

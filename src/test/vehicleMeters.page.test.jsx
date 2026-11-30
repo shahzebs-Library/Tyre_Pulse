@@ -15,6 +15,28 @@ const bundle = () => ({ fleet: [fleet], odometer: [], hours: [], permissions: { 
 const view = () => <MemoryRouter><OdometerLogs /></MemoryRouter>
 beforeEach(() => { sessionStorage.clear(); h.country = 'KSA'; h.load.mockReset().mockResolvedValue(bundle()); h.save.mockReset(); h.audit.mockReset().mockResolvedValue([]) })
 describe('vehicle row meter workflow', () => {
+  it('keeps the number pad open for a whole reading on a touch device', async () => {
+    window.matchMedia = vi.fn(query => ({ matches: query === '(pointer: coarse)', addEventListener: () => {}, removeEventListener: () => {} }))
+    try {
+      render(view()); const input = await screen.findByLabelText('TM651 new km')
+      fireEvent.click(input)
+      for (const digit of ['1', '2', '3']) fireEvent.click(screen.getByRole('button', { name: digit, exact: true }))
+      fireEvent.click(screen.getByRole('button', { name: 'common.numberPad.done' }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(screen.getByLabelText('TM651 new km')).toBe(input)
+      expect(input.value).toBe('123')
+    } finally { delete window.matchMedia }
+  })
+  it('keeps the same input, and its focus, while a reading is typed', async () => {
+    render(view()); const input = await screen.findByLabelText('TM651 new km')
+    input.focus()
+    fireEvent.change(input, { target: { value: '1' } })
+    fireEvent.change(input, { target: { value: '11' } })
+    expect(screen.getByLabelText('TM651 new km')).toBe(input)
+    expect(document.activeElement).toBe(input)
+    expect(input.value).toBe('11')
+    expect(screen.getByRole('button', { name: 'Save TM651' })).not.toBeDisabled()
+  })
   it('combines vehicle type and meter applicability, preserves drafts, and clears all filters', async () => {
     h.load.mockResolvedValue({ fleet: [fleet,
       { ...fleet, id: 'g1', asset_no: 'GEN1', vehicle_type: 'GENERATOR', current_km: null },

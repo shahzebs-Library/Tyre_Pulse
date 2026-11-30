@@ -29,6 +29,7 @@ import { getAssetTwinRecords, searchAssets } from '../lib/api/digitalTwin'
 import { buildTwin, healthBand } from '../lib/digitalTwin'
 import { toUserMessage } from '../lib/safeError'
 import { AGE_BAND_META } from '../lib/tyreAge'
+import CodeSearchInput from '../components/ui/CodeSearchInput'
 
 ChartJS.register(ArcElement, Tooltip, Legend)
 
@@ -67,16 +68,16 @@ function SearchBox({ country, onPick }) {
   return (
     <div className="relative max-w-xl">
       <div className="relative">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-        <input
-          className="input pl-9 w-full"
+        <Search size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+        <CodeSearchInput pad="mixed"
+          className="input ps-9 w-full"
           placeholder="Search a vehicle / asset number…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onFocus={() => results.length && setOpen(true)}
           onKeyDown={(e) => { if (e.key === 'Enter' && q.trim()) onPick(q.trim()) }}
         />
-        {loading && <Loader2 size={14} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-[var(--text-muted)]" />}
+        {loading && <Loader2 size={14} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 animate-spin text-[var(--text-muted)]" />}
       </div>
       {open && results.length > 0 && (
         <div className="absolute z-30 mt-1 w-full max-h-72 overflow-auto rounded-lg border border-[var(--input-border)] bg-[var(--surface-2)] shadow-xl py-1">

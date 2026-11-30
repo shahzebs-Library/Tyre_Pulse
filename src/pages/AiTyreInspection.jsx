@@ -24,6 +24,7 @@ import AiTyreOpsPanel from '../components/aiInspection/AiTyreOpsPanel'
 import ExpertLabellingPanel from '../components/aiInspection/ExpertLabellingPanel'
 import LazyTyrePhoto from '../components/aiInspection/LazyTyrePhoto'
 import { readInspectionMeasurements, recordDepthMeasurement, readInspectionAnalysis, enqueueInspectionPhotos, reviewAiFinding, backfillAiInspectionRange, screenInspectionPhotos, getAiReviewFeedback, getAiLabelledFindings } from '../lib/api/aiTyreInspection'
+import NumberInput from '../components/ui/NumberInput'
 
 /** Calendar day selection in Saudi Arabia; always preserve local midnight. */
 function saudiDay(value) {
@@ -575,7 +576,7 @@ function InspectionDetail({ inspection, related, role, activeTab, onTab, onClose
                 <div className="grid grid-cols-2 gap-3 max-w-md">
                   {[['originalMm','Original tread (required)',true],['minimumMm','Minimum tread (required)',true]].map(([key,label,req])=>
                     <label key={key} className="text-xs text-[var(--text-secondary)]">{label}
-                      <input className="input w-full mt-1" required={req} type="number" step="0.01" min="0" value={form[key]} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))}/>
+                      <NumberInput className="input w-full mt-1" required={req} type="number" step="0.01" min="0" value={form[key]} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))}/>
                     </label>)}
                 </div>
               </fieldset>
@@ -584,11 +585,11 @@ function InspectionDetail({ inspection, related, role, activeTab, onTab, onClose
                 <div className="grid grid-cols-3 gap-3 max-w-xl">
                   {[['innerMm','Inner'],['centerMm','Centre'],['outerMm','Outer']].map(([key,label])=>
                     <label key={key} className="text-xs text-[var(--text-secondary)]">{label}
-                      <input className="input w-full mt-1" type="number" step="0.01" min="0" value={form[key]} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))}/>
+                      <NumberInput className="input w-full mt-1" type="number" step="0.01" min="0" value={form[key]} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))}/>
                     </label>)}
                 </div>
                 <label className="text-xs text-[var(--text-secondary)] block max-w-xs">Odometer km (optional)
-                  <input className="input w-full mt-1" type="number" step="1" min="0" value={form.odometerKm} onChange={e=>setForm(f=>({...f,odometerKm:e.target.value}))}/>
+                  <NumberInput className="input w-full mt-1" type="number" step="1" min="0" value={form.odometerKm} onChange={e=>setForm(f=>({...f,odometerKm:e.target.value}))}/>
                 </label>
               </fieldset>
               <div className="flex items-center gap-3">

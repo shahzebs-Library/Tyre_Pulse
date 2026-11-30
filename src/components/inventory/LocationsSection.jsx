@@ -11,9 +11,9 @@
  * Writes are Admin / Manager / Director only, enforced by inv_location_upsert
  * and inv_location_bulk_create on the server; the gate here only hides buttons.
  */
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import QRCode from 'qrcode'
-import { Plus, Pencil, Printer, FileDown, MapPin, Layers, Box } from 'lucide-react'
+import { Plus, Pencil, Printer, FileDown, MapPin, Layers, Box, RefreshCw } from 'lucide-react'
 import Modal from '../ui/Modal'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { useAuth } from '../../contexts/AuthContext'
@@ -42,8 +42,32 @@ const typeLabel = (t, ty) => {
 
 const EMPTY = { id: null, code: '', name: '', location_type: 'warehouse', parent_id: '', site: '', country: '', responsible_user_id: '', active: true }
 const FONT = { sm: [7, 5], md: [9, 6.5], lg: [10.5, 7.5] }
+const RULES_REASON = { loading: 'rulesLoading', unread: 'rulesUnread', not_provisioned: 'rulesNotSetUp' }
 
-function LocationForm({ draft, setDraft, errors, rows, stores, t }) {
+/**
+ * The saved capacity and storage rules of one location. They are 'known' only
+ * when the read answers ok AND holds that location's row; anything else must not
+ * be edited or sent, or the blanks would erase what is saved.
+ */
+async function readLocationRules(row, country) {
+  try {
+    const u = await listLocationUtilisation({ country, site: row.site })
+    if (u.status === 'not_provisioned') return { rules: 'not_provisioned' }
+    const hit = u.status === 'ok' ? (u.rows || []).find((r) => r.location_id === row.id) : null
+    if (!hit) return { rules: 'unread' }
+    return {
+      rules: 'known',
+      fields: {
+        capacity_qty: hit.capacity_qty ?? '', capacity_uom: hit.capacity_uom || '', restriction: hit.restriction || '',
+        restriction_note: hit.restriction_note || '', van_asset_no: hit.van_asset_no || '',
+      },
+    }
+  } catch {
+    return { rules: 'unread' }
+  }
+}
+
+function LocationForm({ draft, setDraft, errors, rows, stores, rules, onRetryRules, t }) {
   const editing = !!draft.id
   const parents = rows.filter((r) => r.id !== draft.id && draft.site && r.site === String(draft.site).toUpperCase())
   const set = (k) => (e) => {
@@ -63,6 +87,8 @@ function LocationForm({ draft, setDraft, errors, rows, stores, t }) {
   }
   const err = (k) => (errors[k] ? t(errors[k]) : null)
   const siteKnown = stores.some((s) => s.name === draft.site)
+  // A service van whose vehicle was not read cannot be checked, so it stays where it is.
+  const vanUnchecked = editing && rules !== 'known' && draft.location_type === 'service_van'
   return (
     <div className="inv-form">
       <Field label={t('inventory.locations.store')} error={err('site')} full>
@@ -73,13 +99,14 @@ function LocationForm({ draft, setDraft, errors, rows, stores, t }) {
         </select>
       </Field>
       <Field label={t('inventory.locations.parent')} error={err('parent_id')} full>
-        <select className="cc-select" value={draft.parent_id || ''} onChange={set('parent_id')} disabled={!draft.site}>
+        <select className="cc-select" value={draft.parent_id || ''} onChange={set('parent_id')} disabled={!draft.site || vanUnchecked}>
           <option value="">{t('inventory.locations.noParent')}</option>
           {parents.map((p) => <option key={p.id} value={p.id}>{p.path || p.code} ({typeLabel(t, p.location_type)})</option>)}
         </select>
       </Field>
       <Field label={t('inventory.locations.type')} error={err('location_type')}>
-        <select className="cc-select" value={draft.location_type} onChange={set('location_type')}>
+        {/* A type change depends on the saved rules (a service van needs its vehicle), so it waits for them. */}
+        <select className="cc-select" value={draft.location_type} onChange={set('location_type')} disabled={editing && rules !== 'known'}>
           {LOCATION_TYPES.map((ty) => <option key={ty} value={ty}>{typeLabel(t, ty)}</option>)}
         </select>
       </Field>
@@ -92,7 +119,19 @@ function LocationForm({ draft, setDraft, errors, rows, stores, t }) {
       <label className="inv-check inv-full">
         <input type="checkbox" checked={draft.active !== false} onChange={set('active')} /> {t('inventory.locations.active')}
       </label>
-      <div className="inv-full"><LocationRulesFields draft={draft} setDraft={setDraft} errors={errors} /></div>
+      {rules !== 'known' && (
+        <div className="inv-full" aria-busy={rules === 'loading'}>
+          <Note tone={rules === 'loading' ? 'info' : 'warn'} action={rules !== 'loading' && (
+            <button type="button" className="cc-btn-ghost" onClick={onRetryRules}>
+              <RefreshCw size={14} aria-hidden="true" /> {t('inventory.actions.retry')}
+            </button>
+          )}>
+            {t(`inventory.locations.${RULES_REASON[rules]}`)}
+            {vanUnchecked && <> {t('inventory.locations.rulesVanParent')}</>}
+          </Note>
+        </div>
+      )}
+      <div className="inv-full"><LocationRulesFields draft={draft} setDraft={setDraft} errors={errors} rulesLocked={rules !== 'known'} /></div>
     </div>
   )
 }
@@ -138,31 +177,48 @@ export default function LocationsSection({ scope }) {
   const defaultSite = scope.site !== 'all'
     ? (stores.find((s) => s.name.toUpperCase() === String(scope.site).toUpperCase())?.name || '') : ''
 
-  const open = async (row) => {
+  // Each rules read carries a token: a slow answer is applied only to the editor
+  // (same location, same attempt) that asked for it.
+  const readSeq = useRef(0)
+  const loadRules = async (row, token) => {
+    const res = await readLocationRules(row, scope.country)
+    setEditing((e) => {
+      if (!e || e.draft.id !== row.id || e.token !== token) return e
+      if (res.rules !== 'known') return { ...e, rules: res.rules }
+      // The payload now carries the rules, so it is a new request. An edit by id is safe to send again.
+      return { ...e, rules: 'known', key: newIdempotencyKey(), draft: { ...e.draft, ...res.fields } }
+    })
+  }
+
+  const open = (row) => {
     setErrors({}); setSaveErr('')
-    let extra = {}
-    if (row) {
-      try {
-        const u = await listLocationUtilisation({ country: scope.country, site: row.site })
-        const hit = (u.rows || []).find((r) => r.location_id === row.id)
-        if (hit) extra = { capacity_qty: hit.capacity_qty ?? '', capacity_uom: hit.capacity_uom || '', restriction: hit.restriction || '', restriction_note: hit.restriction_note || '', van_asset_no: hit.van_asset_no || '', responsible_user_id: hit.responsible_user_id || row.responsible_user_id || '' }
-      } catch { /* rules not set up: edit the base fields only */ }
-    }
+    const token = ++readSeq.current
     const base = row
-      ? { ...EMPTY, ...row, ...extra, parent_id: row.parent_id || '' }
+      ? { ...EMPTY, ...row, parent_id: row.parent_id || '', responsible_user_id: row.responsible_user_id || '' }
       : { ...EMPTY, site: defaultSite, country: stores.find((s) => s.name === defaultSite)?.country || '' }
-    setEditing({ draft: base, key: newIdempotencyKey() })
+    setEditing({ draft: base, key: newIdempotencyKey(), token, row, rules: row ? 'loading' : 'known' })
+    if (row) loadRules(row, token)
+  }
+
+  const retryRules = () => {
+    const { row } = editing
+    const token = ++readSeq.current
+    setEditing((e) => ({ ...e, token, rules: 'loading' }))
+    loadRules(row, token)
   }
 
   const submit = async () => {
+    const includeRules = editing.rules === 'known'
     const v = validateLocationDraft({ ...editing.draft, site: String(editing.draft.site || '').toUpperCase() }, rows)
-    const c = validateLocationClass(editing.draft, t)
-    const all = { ...v.errors, ...Object.fromEntries(Object.entries(c.errors).map(([k, m]) => [k, m])) }
+    // Only a service van names a vehicle; the field is hidden (and the value not sent) for any other type.
+    const classDraft = editing.draft.location_type === 'service_van' ? editing.draft : { ...editing.draft, van_asset_no: '' }
+    const c = includeRules ? validateLocationClass(classDraft, t) : { ok: true, errors: {} }
+    const all = { ...v.errors, ...c.errors }
     setErrors(all)
     if (!v.ok || !c.ok) return
     setBusy(true); setSaveErr('')
     try {
-      await saveLocationWithRules({ ...editing.draft, country: editing.draft.country || scope.country }, editing.key)
+      await saveLocationWithRules({ ...editing.draft, country: editing.draft.country || scope.country }, editing.key, { includeRules })
       setEditing(null)
       q.retry()
     } catch (err) {
@@ -294,7 +350,12 @@ export default function LocationsSection({ scope }) {
             <button type="button" className="cc-btn-primary" onClick={submit} disabled={busy}>{busy ? t('inventory.actions.saving') : t('inventory.actions.save')}</button>
           </div>
         )}>
-        {editing && <LocationForm draft={editing.draft} setDraft={(fn) => setEditing((e) => ({ ...e, draft: fn(e.draft) }))} errors={errors} rows={flatAll} stores={stores} t={t} />}
+        {editing && (
+          // Nothing is editable while a save is on its way: it would be lost when the save closes the editor.
+          <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+            <LocationForm draft={editing.draft} setDraft={(fn) => setEditing((e) => ({ ...e, draft: fn(e.draft) }))} errors={errors} rows={flatAll} stores={stores} rules={editing.rules} onRetryRules={retryRules} t={t} />
+          </fieldset>
+        )}
         {saveErr && <ErrorNote error={saveErr} />}
       </Modal>
 

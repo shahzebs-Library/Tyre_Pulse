@@ -195,7 +195,8 @@
       "claude/app-speed-web": false,
       "claude/app-speed-flutter": false,
       "claude/handover-full": false,
-      "claude/washing-whole-vehicle": false
+      "claude/washing-whole-vehicle": false,
+      "claude/release-integration": false
     }
   },
   "ignoreCommand": "node scripts/vercel-ignore-build.mjs"

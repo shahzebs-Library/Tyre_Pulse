@@ -7,6 +7,9 @@ name: Flutter CI
 
 on:
   push:
+    # main only: a pull request branch is already covered by pull_request, and
+    # running both built the same commit twice on every push.
+    branches: [main]
     paths:
       - "tyre_pulse_flutter/**"
       - ".github/workflows/flutter-ci.yml"

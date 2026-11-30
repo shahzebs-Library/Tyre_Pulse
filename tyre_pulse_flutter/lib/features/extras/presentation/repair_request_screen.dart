@@ -465,6 +465,8 @@ class _RepairRequestScreenState extends ConsumerState<RepairRequestScreen> {
                       label: l10n.repairReqOdometer,
                       hint: l10n.repairReqOptional,
                       controller: _odometer,
+                      useNumberPad: true,
+                      padUnit: l10n.meterLogRecentKmValue('').trim(),
                       enabled: !_submitting,
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
@@ -482,6 +484,8 @@ class _RepairRequestScreenState extends ConsumerState<RepairRequestScreen> {
                       label: l10n.repairReqEngineHours,
                       hint: l10n.repairReqOptional,
                       controller: _engineHours,
+                      useNumberPad: true,
+                      padUnit: l10n.numberPadUnitHours,
                       enabled: !_submitting,
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
@@ -645,6 +649,7 @@ class _AssetPickerSheetState extends ConsumerState<_AssetPickerSheet> {
             padding: const EdgeInsets.all(TpSpace.lg),
             child: TpSearchField(
               hint: l10n.repairReqSearchHint,
+              pad: TpSearchPad.mixed,
               autofocus: true,
               onChanged: (String value) => setState(() => _term = value),
             ),

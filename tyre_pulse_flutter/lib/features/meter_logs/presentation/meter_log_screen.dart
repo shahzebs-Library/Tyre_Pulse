@@ -402,6 +402,7 @@ class _MeterLogScreenState extends ConsumerState<MeterLogScreen> {
                 label: l10n.meterLogAssetLabel,
                 controller: _assetController,
                 hint: l10n.meterLogAssetHint,
+                searchPad: TpSearchPad.mixed,
                 textCapitalization: TextCapitalization.characters,
                 isRequired: true,
                 prefixIcon: Icons.local_shipping_outlined,
@@ -443,6 +444,8 @@ class _MeterLogScreenState extends ConsumerState<MeterLogScreen> {
                   controller: _odometerController,
                   hint: l10n.meterLogOdometerHint,
                   isRequired: true,
+                  useNumberPad: true,
+                  padUnit: l10n.meterLogRecentKmValue('').trim(),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -514,6 +517,8 @@ class _MeterLogScreenState extends ConsumerState<MeterLogScreen> {
                   label: l10n.meterLogEngineHoursLabel,
                   controller: _engineHoursController,
                   hint: l10n.meterLogEngineHoursHint,
+                  useNumberPad: true,
+                  padUnit: l10n.numberPadUnitHours,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),

@@ -209,8 +209,9 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
                 ],
                 if (widget.route.assetNo == null) ...<Widget>[
                   _SectionHeader(section(copy('asset'))),
-                  TextField(
+                  TpNumberField(
                     key: const Key('reportIssue.asset'),
+                    search: TpSearchPad.mixed,
                     controller: _asset,
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(hintText: copy('assetHint')),

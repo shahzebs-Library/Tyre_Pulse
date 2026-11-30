@@ -187,6 +187,7 @@ class _MyDriversScreenState extends ConsumerState<MyDriversScreen> {
               ),
               child: TpSearchField(
                 key: MyDriversKeys.search,
+                pad: TpSearchPad.mixed,
                 controller: _search,
                 hint: copy('search'),
                 onChanged: _onSearch,

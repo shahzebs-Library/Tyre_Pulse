@@ -858,13 +858,21 @@ class _DriverWorkspaceFormState extends ConsumerState<DriverWorkspaceForm> {
                   onChanged: (String? v) => _set(key, v),
                 );
               }
+              if (type == 'number') {
+                return TpNumberField(
+                  initialValue: '${_values[key] ?? ''}',
+                  decoration: InputDecoration(labelText: label),
+                  maxLength: 4000,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  onChanged: (String v) => _set(key, v),
+                );
+              }
               return TextFormField(
                 initialValue: '${_values[key] ?? ''}',
                 decoration: InputDecoration(labelText: label),
                 maxLength: 4000,
-                keyboardType: type == 'number'
-                    ? const TextInputType.numberWithOptions(decimal: true)
-                    : TextInputType.text,
+                keyboardType: TextInputType.text,
                 onChanged: (String v) => _set(key, v),
               );
             }),
@@ -999,14 +1007,27 @@ class _DriverOptionsState extends ConsumerState<_DriverOptions> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
-          TextField(
-            decoration: InputDecoration(labelText: l10n.driverWsSearch),
-            onChanged: (String value) => _search = value,
-            onSubmitted: (_) {
-              _offset = 0;
-              _load();
-            },
-          ),
+          // Vehicles and records are looked up by number, so they offer
+          // the number pad; people are looked up by name.
+          if (widget.kind == 'users')
+            TextField(
+              decoration: InputDecoration(labelText: l10n.driverWsSearch),
+              onChanged: (String value) => _search = value,
+              onSubmitted: (_) {
+                _offset = 0;
+                _load();
+              },
+            )
+          else
+            TpNumberField(
+              search: TpSearchPad.mixed,
+              decoration: InputDecoration(labelText: l10n.driverWsSearch),
+              onChanged: (String value) => _search = value,
+              onSubmitted: (_) {
+                _offset = 0;
+                _load();
+              },
+            ),
           OutlinedButton(
             onPressed: () {
               _offset = 0;

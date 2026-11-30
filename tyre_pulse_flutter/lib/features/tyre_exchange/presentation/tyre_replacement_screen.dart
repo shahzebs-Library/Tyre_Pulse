@@ -449,6 +449,7 @@ class _TyreReplacementScreenState extends ConsumerState<TyreReplacementScreen> {
                   label: l10n.tyreReplaceAssetLabel,
                   controller: _assetController,
                   hint: l10n.tyreReplaceAssetHint,
+                  searchPad: TpSearchPad.mixed,
                   textCapitalization: TextCapitalization.characters,
                   isRequired: true,
                 ),
@@ -539,6 +540,7 @@ class _TyreReplacementScreenState extends ConsumerState<TyreReplacementScreen> {
               label: l10n.tyreReplaceSerialLabel,
               controller: _serialController,
               hint: l10n.tyreReplaceSerialHint,
+              searchPad: TpSearchPad.mixed,
               textCapitalization: TextCapitalization.characters,
             ),
           ),
@@ -551,6 +553,8 @@ class _TyreReplacementScreenState extends ConsumerState<TyreReplacementScreen> {
                   child: TpInput(
                     label: l10n.tyreReplaceCostLabel,
                     controller: _costController,
+                    useNumberPad: true,
+                    padButtonOnlyWhenEmpty: true,
                     hint: l10n.tyreReplaceCostHint,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
@@ -562,6 +566,9 @@ class _TyreReplacementScreenState extends ConsumerState<TyreReplacementScreen> {
                   child: TpInput(
                     label: l10n.tyreReplaceOdometerLabel,
                     controller: _kmController,
+                    useNumberPad: true,
+                    padButtonOnlyWhenEmpty: true,
+                    padUnit: l10n.meterLogRecentKmValue('').trim(),
                     hint: l10n.tyreReplaceOdometerHint,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
@@ -573,6 +580,9 @@ class _TyreReplacementScreenState extends ConsumerState<TyreReplacementScreen> {
                   child: TpInput(
                     label: l10n.tyreReplaceTreadLabel,
                     controller: _treadController,
+                    useNumberPad: true,
+                    padButtonOnlyWhenEmpty: true,
+                    padUnit: l10n.tyreEditorUnitMm,
                     hint: l10n.tyreReplaceTreadHint,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,

@@ -208,6 +208,7 @@ class _CreateWorkOrderSheetState extends ConsumerState<CreateWorkOrderSheet> {
             label: l10n.workOrderAssetLabel,
             controller: _assetController,
             hint: l10n.workOrderAssetHint,
+            searchPad: TpSearchPad.mixed,
             textCapitalization: TextCapitalization.characters,
             isRequired: true,
             errorText: _assetError,

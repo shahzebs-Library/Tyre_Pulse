@@ -343,8 +343,9 @@ class _JobCardIssueScreenState extends ConsumerState<JobCardIssueScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Expanded(
-                  child: TextField(
+                  child: TpNumberField(
                     key: const Key('inventory.jc.jobCard'),
+                    search: TpSearchPad.mixed,
                     controller: _jobCard,
                     textCapitalization: TextCapitalization.characters,
                     textInputAction: TextInputAction.search,
@@ -393,8 +394,10 @@ class _JobCardIssueScreenState extends ConsumerState<JobCardIssueScreen> {
               onChanged: (num v) => setState(() => _qtyText.text = _qty(v)),
             ),
             const SizedBox(height: TpSpace.md),
-            TextField(
+            TpNumberField(
               key: const Key('inventory.jc.qty'),
+              padLabel: copy('jc_qty'),
+              padUnit: widget.item.uom,
               controller: _qtyText,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),

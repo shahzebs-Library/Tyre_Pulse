@@ -424,9 +424,10 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
                           ],
                         ),
                       ],
-                      TextField(
+                      TpNumberField(
                         key: const Key('stock.add.quantity'),
                         controller: quantity,
+                        padLabel: copy('quantity'),
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: false,
                         ),
@@ -754,8 +755,10 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
                   onSelect: (StockCountFilter f) => setState(() => _filter = f),
                 ),
                 const SizedBox(height: TpSpace.md),
-                TextField(
+                TpNumberField(
                   key: const Key('stock.search'),
+                  search: TpSearchPad.code,
+                  padLabel: copy('searchCodes'),
                   controller: _search,
                   // Never opens the keyboard on entry; a tap outside closes it.
                   autofocus: false,
@@ -1421,7 +1424,7 @@ class _StockRow extends ConsumerWidget {
       local: localBrand,
     );
     final String line2 = <String>[
-      if ((number ?? '').isNotEmpty) number!,
+      if ((number ?? '').isNotEmpty) tpCodeText(context, number!),
       brand ?? copy('brandNotSet'),
     ].join(' · ');
     // Line 3: where it is.
@@ -2265,9 +2268,11 @@ class _CountDialogState extends State<_CountDialog> {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: TpSpace.md),
-              TextField(
+              TpNumberField(
                 key: const Key('stock.quantity'),
                 controller: _quantity,
+                padLabel: copy('physicalCount'),
+                padUnit: widget.item.uom,
                 autofocus: true,
                 enabled: !_saving,
                 keyboardType:

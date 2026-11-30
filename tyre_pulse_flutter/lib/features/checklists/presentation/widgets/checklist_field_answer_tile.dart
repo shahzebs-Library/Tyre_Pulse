@@ -253,6 +253,8 @@ class _ChecklistFieldAnswerTileState extends State<ChecklistFieldAnswerTile> {
       controller: _controller,
       isRequired: widget.field.required,
       enabled: _isEditable,
+      useNumberPad: true,
+      padUnit: widget.field.unit,
       keyboardType: const TextInputType.numberWithOptions(
         decimal: true,
         signed: true,

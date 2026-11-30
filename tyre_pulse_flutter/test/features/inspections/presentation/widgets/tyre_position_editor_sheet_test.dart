@@ -2,6 +2,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tyre_pulse/app/localization/tp_direction.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
@@ -18,22 +19,30 @@ void main() {
     TyrePositionReading reading = TyrePositionReading.seed('R1Li');
 
     await tester.pumpWidget(
-      MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: TpTheme.light,
-        supportedLocales: TpLocalizations.supportedLocales,
-        localizationsDelegates: TpLocalizations.delegates,
-        home: Scaffold(
-          body: StatefulBuilder(
-            builder: (BuildContext context, StateSetter setState) {
-              return TyrePositionEditorSheet(
-                reading: reading,
-                onChanged: (TyrePositionReading next) {
-                  setState(() => reading = next);
-                },
-                onCapturePhoto: (PhotoCaptureSource source) {},
-              );
-            },
+      ProviderScope(
+        overrides: [
+          // Typing tests use the system keyboard; the pad has its own tests.
+          numberInputModeStoreProvider.overrideWithValue(
+            InMemoryNumberInputModeStore(TpNumberInputMode.keyboard),
+          ),
+        ],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: TpTheme.light,
+          supportedLocales: TpLocalizations.supportedLocales,
+          localizationsDelegates: TpLocalizations.delegates,
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (BuildContext context, StateSetter setState) {
+                return TyrePositionEditorSheet(
+                  reading: reading,
+                  onChanged: (TyrePositionReading next) {
+                    setState(() => reading = next);
+                  },
+                  onCapturePhoto: (PhotoCaptureSource source) {},
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -57,20 +66,28 @@ void main() {
     final SemanticsHandle handle = tester.ensureSemantics();
 
     await tester.pumpWidget(
-      MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: TpTheme.light,
-        supportedLocales: TpLocalizations.supportedLocales,
-        localizationsDelegates: TpLocalizations.delegates,
-        home: Scaffold(
-          body: TyrePositionEditorSheet(
-            reading: const TyrePositionReading(
-              position: 'R1Li',
-              condition: TyreReadingCondition.puncture,
-              checked: true,
+      ProviderScope(
+        overrides: [
+          // Typing tests use the system keyboard; the pad has its own tests.
+          numberInputModeStoreProvider.overrideWithValue(
+            InMemoryNumberInputModeStore(TpNumberInputMode.keyboard),
+          ),
+        ],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: TpTheme.light,
+          supportedLocales: TpLocalizations.supportedLocales,
+          localizationsDelegates: TpLocalizations.delegates,
+          home: Scaffold(
+            body: TyrePositionEditorSheet(
+              reading: const TyrePositionReading(
+                position: 'R1Li',
+                condition: TyreReadingCondition.puncture,
+                checked: true,
+              ),
+              onChanged: (TyrePositionReading reading) {},
+              onCapturePhoto: (PhotoCaptureSource source) {},
             ),
-            onChanged: (TyrePositionReading reading) {},
-            onCapturePhoto: (PhotoCaptureSource source) {},
           ),
         ),
       ),
@@ -112,29 +129,37 @@ void main() {
       PhotoCaptureSource? capturedFrom;
 
       await tester.pumpWidget(
-        MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: TpTheme.light,
-          supportedLocales: TpLocalizations.supportedLocales,
-          localizationsDelegates: TpLocalizations.delegates,
-          home: Scaffold(
-            body: StatefulBuilder(
-              builder: (BuildContext context, StateSetter setState) {
-                return TyrePositionEditorSheet(
-                  reading: reading,
-                  onChanged: (TyrePositionReading next) {
-                    setState(() => reading = next);
-                  },
-                  onCapturePhoto: (PhotoCaptureSource source) {
-                    capturedFrom = source;
-                    setState(
-                      () => reading = reading.copyWith(
-                        photoLocalPath: 'C:\\inspection-evidence.jpg',
-                      ),
-                    );
-                  },
-                );
-              },
+        ProviderScope(
+          overrides: [
+            // Typing tests use the system keyboard; the pad has its own tests.
+            numberInputModeStoreProvider.overrideWithValue(
+              InMemoryNumberInputModeStore(TpNumberInputMode.keyboard),
+            ),
+          ],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: TpTheme.light,
+            supportedLocales: TpLocalizations.supportedLocales,
+            localizationsDelegates: TpLocalizations.delegates,
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (BuildContext context, StateSetter setState) {
+                  return TyrePositionEditorSheet(
+                    reading: reading,
+                    onChanged: (TyrePositionReading next) {
+                      setState(() => reading = next);
+                    },
+                    onCapturePhoto: (PhotoCaptureSource source) {
+                      capturedFrom = source;
+                      setState(
+                        () => reading = reading.copyWith(
+                          photoLocalPath: 'C:\\inspection-evidence.jpg',
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -186,17 +211,25 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: TpTheme.light,
-          locale: const Locale('ar'),
-          supportedLocales: TpLocalizations.supportedLocales,
-          localizationsDelegates: TpLocalizations.delegates,
-          home: Scaffold(
-            body: TyrePositionEditorSheet(
-              reading: TyrePositionReading.seed('RHR2-O'),
-              onChanged: (TyrePositionReading reading) {},
-              onCapturePhoto: (PhotoCaptureSource source) {},
+        ProviderScope(
+          overrides: [
+            // Typing tests use the system keyboard; the pad has its own tests.
+            numberInputModeStoreProvider.overrideWithValue(
+              InMemoryNumberInputModeStore(TpNumberInputMode.keyboard),
+            ),
+          ],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: TpTheme.light,
+            locale: const Locale('ar'),
+            supportedLocales: TpLocalizations.supportedLocales,
+            localizationsDelegates: TpLocalizations.delegates,
+            home: Scaffold(
+              body: TyrePositionEditorSheet(
+                reading: TyrePositionReading.seed('RHR2-O'),
+                onChanged: (TyrePositionReading reading) {},
+                onCapturePhoto: (PhotoCaptureSource source) {},
+              ),
             ),
           ),
         ),
@@ -224,28 +257,36 @@ void main() {
 
       bool sheetClosed = false;
       await tester.pumpWidget(
-        MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: TpTheme.light,
-          supportedLocales: TpLocalizations.supportedLocales,
-          localizationsDelegates: TpLocalizations.delegates,
-          home: Scaffold(
-            body: Builder(
-              builder: (BuildContext context) => Center(
-                child: FilledButton(
-                  onPressed: () async {
-                    await TpBottomSheet.show<void>(
-                      context: context,
-                      builder: (BuildContext sheetContext) =>
-                          TyrePositionEditorSheet(
-                        reading: TyrePositionReading.seed('RHR1-I'),
-                        onChanged: (TyrePositionReading reading) {},
-                        onCapturePhoto: (PhotoCaptureSource source) {},
-                      ),
-                    );
-                    sheetClosed = true;
-                  },
-                  child: const Text('Open editor'),
+        ProviderScope(
+          overrides: [
+            // Typing tests use the system keyboard; the pad has its own tests.
+            numberInputModeStoreProvider.overrideWithValue(
+              InMemoryNumberInputModeStore(TpNumberInputMode.keyboard),
+            ),
+          ],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: TpTheme.light,
+            supportedLocales: TpLocalizations.supportedLocales,
+            localizationsDelegates: TpLocalizations.delegates,
+            home: Scaffold(
+              body: Builder(
+                builder: (BuildContext context) => Center(
+                  child: FilledButton(
+                    onPressed: () async {
+                      await TpBottomSheet.show<void>(
+                        context: context,
+                        builder: (BuildContext sheetContext) =>
+                            TyrePositionEditorSheet(
+                          reading: TyrePositionReading.seed('RHR1-I'),
+                          onChanged: (TyrePositionReading reading) {},
+                          onCapturePhoto: (PhotoCaptureSource source) {},
+                        ),
+                      );
+                      sheetClosed = true;
+                    },
+                    child: const Text('Open editor'),
+                  ),
                 ),
               ),
             ),
@@ -288,22 +329,30 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: TpTheme.light,
-          supportedLocales: TpLocalizations.supportedLocales,
-          localizationsDelegates: TpLocalizations.delegates,
-          builder: (BuildContext context, Widget? child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: const TextScaler.linear(2)),
-            child: child!,
-          ),
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: TyrePositionEditorSheet(
-                reading: TyrePositionReading.seed('R1Li'),
-                onChanged: (TyrePositionReading reading) {},
-                onCapturePhoto: (PhotoCaptureSource source) {},
+        ProviderScope(
+          overrides: [
+            // Typing tests use the system keyboard; the pad has its own tests.
+            numberInputModeStoreProvider.overrideWithValue(
+              InMemoryNumberInputModeStore(TpNumberInputMode.keyboard),
+            ),
+          ],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: TpTheme.light,
+            supportedLocales: TpLocalizations.supportedLocales,
+            localizationsDelegates: TpLocalizations.delegates,
+            builder: (BuildContext context, Widget? child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: TyrePositionEditorSheet(
+                  reading: TyrePositionReading.seed('R1Li'),
+                  onChanged: (TyrePositionReading reading) {},
+                  onCapturePhoto: (PhotoCaptureSource source) {},
+                ),
               ),
             ),
           ),

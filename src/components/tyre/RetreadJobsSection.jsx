@@ -26,6 +26,7 @@ import {
 } from '../../lib/retreadView'
 import { COUNTRIES, COUNTRY_CURRENCY } from '../../contexts/SettingsContext'
 import { toUserMessage } from '../../lib/safeError'
+import NumberInput from '../ui/NumberInput'
 
 const NA = <span className="cc-na">N/A</span>
 const EMPTY_FORM = {
@@ -364,7 +365,7 @@ export default function RetreadJobsSection({ activeCountry, site = 'All', roi, r
           <Field label="Last vehicle"><input className="input w-full" value={form.last_asset_no} onChange={(e) => set('last_asset_no', e.target.value)} maxLength={60} /></Field>
           <Field label="Brand"><input className="input w-full" value={form.brand} onChange={(e) => set('brand', e.target.value)} maxLength={80} /></Field>
           <Field label="Size"><input className="input w-full" value={form.size} onChange={(e) => set('size', e.target.value)} maxLength={40} placeholder="315/80R22.5" /></Field>
-          <Field label="First life (km)"><input className="input w-full" type="number" min="0" value={form.first_life_km} onChange={(e) => set('first_life_km', e.target.value)} /></Field>
+          <Field label="First life (km)"><NumberInput className="input w-full" type="number" min="0" value={form.first_life_km} onChange={(e) => set('first_life_km', e.target.value)} /></Field>
           <Field label="Vendor"><input className="input w-full" value={form.vendor_name} onChange={(e) => set('vendor_name', e.target.value)} maxLength={160} list="retread-vendors" /></Field>
           <datalist id="retread-vendors">{vendorOptions.map((v) => <option key={v} value={v} />)}</datalist>
           <Field label="Casing grade">
@@ -373,7 +374,7 @@ export default function RetreadJobsSection({ activeCountry, site = 'All', roi, r
               {RETREAD_GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
             </select>
           </Field>
-          <Field label="Retread cycle"><input className="input w-full" type="number" min="1" max="6" value={form.cycle} onChange={(e) => set('cycle', e.target.value)} /></Field>
+          <Field label="Retread cycle"><NumberInput step="1" className="input w-full" type="number" min="1" max="6" value={form.cycle} onChange={(e) => set('cycle', e.target.value)} /></Field>
           <Field label="Status">
             <select className="input w-full" value={form.status} onChange={(e) => set('status', e.target.value)}>
               {RETREAD_JOB_STATUS_VALUES.map((s) => <option key={s} value={s}>{JOB_STATUS[s].label}</option>)}
@@ -388,10 +389,10 @@ export default function RetreadJobsSection({ activeCountry, site = 'All', roi, r
           <Field label="Sent to vendor on"><input className="input w-full" type="date" value={form.sent_at || ''} onChange={(e) => set('sent_at', e.target.value)} /></Field>
           <Field label="Returned on"><input className="input w-full" type="date" value={form.returned_at || ''} onChange={(e) => set('returned_at', e.target.value)} /></Field>
           <Field label={`Cost${formCurrency ? ` (${formCurrency})` : ''}`} hint={formCurrency ? null : 'Pick a country first so the cost is stored in its own currency.'}>
-            <input className="input w-full" type="number" min="0" step="0.01" value={form.cost} disabled={!formCurrency} onChange={(e) => set('cost', e.target.value)} />
+            <NumberInput className="input w-full" type="number" min="0" step="0.01" value={form.cost} disabled={!formCurrency} onChange={(e) => set('cost', e.target.value)} />
           </Field>
-          <Field label="Life on retread (km)" hint="Fill when the retread is removed. Used for retread CPK."><input className="input w-full" type="number" min="0" value={form.life_km} onChange={(e) => set('life_km', e.target.value)} /></Field>
-          <Field label="Warranty (months)"><input className="input w-full" type="number" min="0" max="60" value={form.warranty_months} onChange={(e) => set('warranty_months', e.target.value)} /></Field>
+          <Field label="Life on retread (km)" hint="Fill when the retread is removed. Used for retread CPK."><NumberInput className="input w-full" type="number" min="0" value={form.life_km} onChange={(e) => set('life_km', e.target.value)} /></Field>
+          <Field label="Warranty (months)"><NumberInput step="1" className="input w-full" type="number" min="0" max="60" value={form.warranty_months} onChange={(e) => set('warranty_months', e.target.value)} /></Field>
           <div className="sm:col-span-2">
             <Field label="Notes"><textarea className="input w-full min-h-[64px]" value={form.notes} onChange={(e) => set('notes', e.target.value)} maxLength={1000} /></Field>
           </div>

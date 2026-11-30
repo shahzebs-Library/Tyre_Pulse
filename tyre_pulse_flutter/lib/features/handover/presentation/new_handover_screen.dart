@@ -983,6 +983,7 @@ class _NewHandoverScreenState extends ConsumerState<NewHandoverScreen> {
         TpSearchField(
           controller: _assetSearch,
           hint: l10n.handoverVehicleSearchHint,
+          pad: TpSearchPad.mixed,
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: TpSpace.md),
@@ -1129,6 +1130,8 @@ class _NewHandoverScreenState extends ConsumerState<NewHandoverScreen> {
         key: const Key('handover.odometer'),
         label: l10n.handoverOdometerLabel,
         controller: _odometer,
+        useNumberPad: true,
+        padUnit: 'km',
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         onChanged: (_) => setState(() {}),
       ),
@@ -1150,6 +1153,8 @@ class _NewHandoverScreenState extends ConsumerState<NewHandoverScreen> {
       TpInput(
         label: l10n.handoverAuthHourMeter,
         controller: _hourMeter,
+        useNumberPad: true,
+        padUnit: l10n.numberPadUnitHours,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         onChanged: (_) => setState(() {}),
       ),
@@ -1161,6 +1166,8 @@ class _NewHandoverScreenState extends ConsumerState<NewHandoverScreen> {
             child: TpInput(
               label: l10n.handoverFuelLabel,
               controller: _fuel,
+              useNumberPad: true,
+              padUnit: '%',
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
             ),
@@ -1170,6 +1177,8 @@ class _NewHandoverScreenState extends ConsumerState<NewHandoverScreen> {
             child: TpInput(
               label: copy('adblue'),
               controller: _adblue,
+              useNumberPad: true,
+              padUnit: '%',
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
             ),

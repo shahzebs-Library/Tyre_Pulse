@@ -58,6 +58,7 @@ import {
   RISK_EXPORT_COLS, RISK_EXPORT_HEADERS, filterReadings, readingRows, readingExportRows,
   READING_EXPORT_COLS, READING_EXPORT_HEADERS,
 } from '../lib/heatIntelligenceAnalytics'
+import NumberInput from '../components/ui/NumberInput'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend, Title)
 
@@ -945,7 +946,7 @@ export default function HeatIntelligence() {
             </p>
             <div className="max-w-xs">
               <label className="label" htmlFor="cold-psi">Cold inflation pressure (PSI)</label>
-              <input id="cold-psi" className="input w-full" type="number" step="1" min="0" value={coldPsi} onChange={(e) => setColdPsi(e.target.value)} />
+              <NumberInput id="cold-psi" className="input w-full" type="number" step="1" min="0" value={coldPsi} onChange={(e) => setColdPsi(e.target.value)} />
               <p className="text-[11px] text-[var(--text-muted)] mt-1">Inflation temperature assumed 25°C (cold).</p>
             </div>
           </Card>
@@ -1203,25 +1204,25 @@ export default function HeatIntelligence() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="label" htmlFor="heat-f3">Temperature (°C)</label>
-                  <input id="heat-f3" className="input w-full" type="number" step="0.1" min="0" placeholder="95" value={form.temperature_c} onChange={(e) => set('temperature_c', e.target.value)} />
+                  <NumberInput id="heat-f3" className="input w-full" type="number" step="0.1" min="0" placeholder="95" value={form.temperature_c} onChange={(e) => set('temperature_c', e.target.value)} />
                 </div>
                 <div>
                   <label className="label" htmlFor="heat-f4">Ambient (°C, optional)</label>
-                  <input id="heat-f4" className="input w-full" type="number" step="0.1" min="0" placeholder="42" value={form.ambient_c} onChange={(e) => set('ambient_c', e.target.value)} />
+                  <NumberInput id="heat-f4" className="input w-full" type="number" step="0.1" min="0" placeholder="42" value={form.ambient_c} onChange={(e) => set('ambient_c', e.target.value)} />
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="label" htmlFor="heat-f5">Pressure (bar, optional)</label>
-                  <input id="heat-f5" className="input w-full" type="number" step="0.1" min="0" placeholder="8.5" value={form.pressure_bar} onChange={(e) => set('pressure_bar', e.target.value)} />
+                  <NumberInput id="heat-f5" className="input w-full" type="number" step="0.1" min="0" placeholder="8.5" value={form.pressure_bar} onChange={(e) => set('pressure_bar', e.target.value)} />
                 </div>
                 <div>
                   <label className="label" htmlFor="heat-f6">Speed (km/h, optional)</label>
-                  <input id="heat-f6" className="input w-full" type="number" step="1" min="0" placeholder="80" value={form.speed_kmh} onChange={(e) => set('speed_kmh', e.target.value)} />
+                  <NumberInput id="heat-f6" className="input w-full" type="number" step="1" min="0" placeholder="80" value={form.speed_kmh} onChange={(e) => set('speed_kmh', e.target.value)} />
                 </div>
                 <div>
                   <label className="label" htmlFor="heat-f7">Alarm threshold (°C, optional)</label>
-                  <input id="heat-f7" className="input w-full" type="number" step="0.1" min="0" placeholder="90" value={form.threshold_c} onChange={(e) => set('threshold_c', e.target.value)} />
+                  <NumberInput id="heat-f7" className="input w-full" type="number" step="0.1" min="0" placeholder="90" value={form.threshold_c} onChange={(e) => set('threshold_c', e.target.value)} />
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

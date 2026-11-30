@@ -158,8 +158,9 @@ class _StoreHistoryScreenState extends ConsumerState<StoreHistoryScreen> {
           ),
           children: <Widget>[
             if (widget.stockId == null) ...<Widget>[
-              TextField(
+              TpNumberField(
                 key: const Key('stock.history.search'),
+                search: TpSearchPad.mixed,
                 controller: _search,
                 onChanged: _onSearch,
                 decoration: tpFieldDecoration(

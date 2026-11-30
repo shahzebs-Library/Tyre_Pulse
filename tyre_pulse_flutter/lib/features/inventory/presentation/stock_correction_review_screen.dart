@@ -26,7 +26,7 @@ import 'package:tyre_pulse/features/inventory/inventory_providers.dart';
 import 'package:tyre_pulse/features/inventory/presentation/inventory_copy.dart';
 import 'package:tyre_pulse/features/inventory/presentation/inventory_widgets.dart';
 
-class StockCorrectionReviewScreen extends ConsumerWidget {
+class StockCorrectionReviewScreen extends ConsumerStatefulWidget {
   const StockCorrectionReviewScreen({this.canApprove = true, super.key});
 
   final bool canApprove;
@@ -37,7 +37,40 @@ class StockCorrectionReviewScreen extends ConsumerWidget {
       );
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StockCorrectionReviewScreen> createState() =>
+      _StockCorrectionReviewScreenState();
+}
+
+class _StockCorrectionReviewScreenState
+    extends ConsumerState<StockCorrectionReviewScreen> {
+  final TextEditingController _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// The waiting requests whose item, site or location holds the typed text.
+  /// Filters the loaded list only; nothing is fetched.
+  List<StockCorrectionRequest> _matching(List<StockCorrectionRequest> rows) {
+    final String query = _search.text.trim().toLowerCase();
+    if (query.isEmpty) return rows;
+    return <StockCorrectionRequest>[
+      for (final StockCorrectionRequest r in rows)
+        if (<String?>[
+          r.itemCode,
+          r.itemName,
+          r.site,
+          r.locationCode,
+          r.locationName,
+        ].any((String? v) => v?.toLowerCase().contains(query) ?? false))
+          r,
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final InventoryCopy copy = InventoryCopy.of(context);
     final AsyncValue<List<StockCorrectionRequest>> state =
         ref.watch(openCorrectionsProvider);
@@ -71,28 +104,50 @@ class StockCorrectionReviewScreen extends ConsumerWidget {
                       ),
                     ],
                   )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(TpSpace.lg),
-                    itemCount: rows.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(height: TpSpace.md),
-                    itemBuilder: (BuildContext context, int i) =>
-                        StockCorrectionCard(
-                      request: rows[i],
-                      copy: copy,
-                      canApprove: canApprove,
-                      onDecided: () {
-                        ref
-                          ..invalidate(openCorrectionsProvider)
-                          ..invalidate(itemCorrectionsProvider);
-                      },
-                    ),
-                  ),
+                : _requests(copy, _matching(rows)),
           ),
         ),
       ),
     );
   }
+
+  Widget _requests(InventoryCopy copy, List<StockCorrectionRequest> rows) =>
+      ListView.separated(
+        padding: const EdgeInsets.all(TpSpace.lg),
+        itemCount: rows.isEmpty ? 2 : rows.length + 1,
+        separatorBuilder: (_, __) => const SizedBox(height: TpSpace.md),
+        itemBuilder: (BuildContext context, int i) {
+          if (i == 0) {
+            return TpSearchField(
+              key: const Key('inventory.corrReview.search'),
+              controller: _search,
+              hint: copy('corr_search'),
+              pad: TpSearchPad.mixed,
+              onChanged: (_) => setState(() {}),
+            );
+          }
+          if (rows.isEmpty) {
+            return Text(
+              copy('corr_noMatch'),
+              key: const Key('inventory.corrReview.noMatch'),
+            );
+          }
+          final StockCorrectionRequest request = rows[i - 1];
+          return StockCorrectionCard(
+            // A card keeps its own state; it must follow its request when
+            // the filter changes the order.
+            key: ValueKey<String>(request.id),
+            request: request,
+            copy: copy,
+            canApprove: widget.canApprove,
+            onDecided: () {
+              ref
+                ..invalidate(openCorrectionsProvider)
+                ..invalidate(itemCorrectionsProvider);
+            },
+          );
+        },
+      );
 }
 
 /// One request: what, where, current vs counted, reason, photos, who, and
@@ -181,7 +236,10 @@ class _StockCorrectionCardState extends ConsumerState<StockCorrectionCard> {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  r.itemName ?? r.itemCode ?? '-',
+                  r.itemName ??
+                      (r.itemCode == null
+                          ? '-'
+                          : tpCodeText(context, r.itemCode!)),
                   style: theme.textTheme.titleSmall
                       ?.copyWith(fontWeight: FontWeight.w800),
                 ),
@@ -193,7 +251,10 @@ class _StockCorrectionCardState extends ConsumerState<StockCorrectionCard> {
             ],
           ),
           if (r.itemCode != null && r.itemName != null)
-            Text(r.itemCode!, style: theme.textTheme.bodySmall),
+            Text(
+              tpCodeText(context, r.itemCode!),
+              style: theme.textTheme.bodySmall,
+            ),
           const SizedBox(height: TpSpace.xs),
           Text(
             <String>[

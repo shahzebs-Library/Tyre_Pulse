@@ -10,6 +10,7 @@ import { usageFor, registerItemCode, USAGE_MONTHS } from '../../lib/stockRegiste
 import {
   buildReorderSuggestions, summarizeSuggestions, levelPatch, DEFAULT_LEAD_DAYS,
 } from '../../lib/inventory/reorderLevels'
+import CodeSearchInput from '../ui/CodeSearchInput'
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-bright,#22c55e)]'
 const APPLY_CONCURRENCY = 4
@@ -205,7 +206,7 @@ export default function ReorderLevelsPanel({ records = [], usageIdx = null, deta
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-xs text-[var(--text-muted)]">
           {t('wmsissue.filters.search')}
-          <input type="search" className="input min-h-[44px] w-56" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('wmsissue.reorder.searchPlaceholder')} />
+          <CodeSearchInput pad="code" type="search" className="input min-h-[44px] w-56" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('wmsissue.reorder.searchPlaceholder')} />
         </label>
         <label className="flex flex-col gap-1 text-xs text-[var(--text-muted)]">
           {t('wmsissue.filters.site')}

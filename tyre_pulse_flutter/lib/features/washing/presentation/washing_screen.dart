@@ -561,6 +561,7 @@ class _WashingScreenState extends ConsumerState<WashingScreen> {
                     label: l10n.washAssetLabel,
                     controller: _assetController,
                     hint: l10n.washAssetHint,
+                    searchPad: TpSearchPad.mixed,
                     textCapitalization: TextCapitalization.characters,
                     isRequired: true,
                     prefixIcon: Icons.local_shipping_outlined,

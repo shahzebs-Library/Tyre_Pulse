@@ -33,6 +33,7 @@ import {
 } from '../../lib/procurement/procurementDepth'
 import { EMERGENCY_EXPORT_HEADERS, emergencyExportValues, categoryLabel, impactText, estimateText } from '../../lib/procurement/emergencyJustification'
 import { EmergencyJustificationView } from './EmergencyJustification'
+import NumberInput from '../ui/NumberInput'
 
 const fmtNum = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? 'N/A' : Number(v).toLocaleString('en-US'))
 const fmtDate = (v) => {
@@ -214,7 +215,7 @@ function NewRfqForm({ scope, onCreated }) {
         <div key={i} className="grid grid-cols-1 sm:grid-cols-[1fr_120px_44px] gap-2 items-end">
           <MaterialPicker id={`rfq-item-${i}`} country={scope.country} value={l.item} onPick={(it) => setLine(i, { item: it })} />
           <div><label className="label" htmlFor={`rfq-qty-${i}`}>{t('wmsprocure.depth.quantity')}</label>
-            <input id={`rfq-qty-${i}`} type="number" min="0" step="any" className="input w-full min-h-[44px]" value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} /></div>
+            <NumberInput id={`rfq-qty-${i}`} type="number" min="0" step="any" className="input w-full min-h-[44px]" value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} /></div>
           <button type="button" className="cc-btn-ghost min-h-[44px]" aria-label={t('wmsprocure.depth.removeLine', { n: i + 1 })} disabled={lines.length === 1}
             onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
         </div>
@@ -276,7 +277,7 @@ function QuoteEntry({ rfq, onSaved }) {
         <div><label className="label" htmlFor={`q-cur-${rfq.id}`}>{t('wmsprocure.depth.currency')}</label>
           <input id={`q-cur-${rfq.id}`} className="input w-full min-h-[44px] uppercase" maxLength={3} value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} /></div>
         <div><label className="label" htmlFor={`q-lead-${rfq.id}`}>{t('wmsprocure.depth.leadTime')}</label>
-          <input id={`q-lead-${rfq.id}`} type="number" min="0" className="input w-full min-h-[44px]" value={lead} onChange={(e) => setLead(e.target.value)} /></div>
+          <NumberInput step="1" id={`q-lead-${rfq.id}`} type="number" min="0" className="input w-full min-h-[44px]" value={lead} onChange={(e) => setLead(e.target.value)} /></div>
         <div><label className="label" htmlFor={`q-valid-${rfq.id}`}>{t('wmsprocure.depth.validUntil')}</label>
           <input id={`q-valid-${rfq.id}`} type="date" className="input w-full min-h-[44px]" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} /></div>
       </div>
@@ -285,7 +286,7 @@ function QuoteEntry({ rfq, onSaved }) {
       {rfq.lines.map((l) => (
         <div key={l.id} className="grid grid-cols-[1fr_130px] gap-2 items-center">
           <span className="text-sm min-w-0 truncate">{l.item_code && <span className="font-mono text-xs" dir="ltr">{l.item_code} </span>}{l.item_name} x {fmtNum(l.qty)}</span>
-          <input aria-label={t('wmsprocure.depth.unitPriceAria', { code: l.item_code || l.line_no })} type="number" min="0" step="any" placeholder={t('wmsprocure.depth.noBid')} className="input min-h-[44px]"
+          <NumberInput aria-label={t('wmsprocure.depth.unitPriceAria', { code: l.item_code || l.line_no })} type="number" min="0" step="any" placeholder={t('wmsprocure.depth.noBid')} className="input min-h-[44px]"
             value={prices[l.id] ?? ''} onChange={(e) => setPrices((p) => ({ ...p, [l.id]: e.target.value }))} />
         </div>
       ))}
@@ -495,7 +496,7 @@ export function SupplierReturnsPanel({ scope = {}, can }) {
                           <Td right>{fmtNum(left.rejected)}</Td><Td right>{fmtNum(left.accepted)}</Td>
                           <Td><select aria-label={t('wmsprocure.depth.returnFrom')} className="input min-h-[40px]" value={e.source || 'rejected'} onChange={(ev) => setE(l.id, { source: ev.target.value })}>
                             <option value="rejected">{t('wmsprocure.depth.rejectedGoods')}</option><option value="accepted">{t('wmsprocure.depth.acceptedDefective')}</option></select></Td>
-                          <Td><input aria-label={t('wmsprocure.depth.qtyToReturn')} type="number" min="0" step="any" max={(e.source || 'rejected') === 'accepted' ? left.accepted : left.rejected}
+                          <Td><NumberInput aria-label={t('wmsprocure.depth.qtyToReturn')} type="number" min="0" step="any" max={(e.source || 'rejected') === 'accepted' ? left.accepted : left.rejected}
                             className="input w-24 min-h-[40px]" value={e.qty ?? ''} onChange={(ev) => setE(l.id, { qty: ev.target.value })} /></Td>
                           <Td><select aria-label={t('wmsprocure.depth.reasonCode')} className="input min-h-[40px]" value={e.reason_code || ''} onChange={(ev) => setE(l.id, { reason_code: ev.target.value })}>
                             <option value="">{t('wmsprocure.depth.asReceived')}</option>{REJECTION_CODES.map((c) => <option key={c.value} value={c.value}>{t(`wmsprocure.rejection.${c.value}`)}</option>)}</select></Td>
@@ -579,7 +580,7 @@ function NewInvoiceForm({ scope, onSaved }) {
         <div><label className="label" htmlFor="inv-no">{t('wmsprocure.depth.invoiceNo')}</label><input id="inv-no" className="input w-full min-h-[44px]" maxLength={60} value={invoiceNo} disabled={!!savedId} onChange={(e) => { setInvoiceNo(e.target.value); renew() }} /></div>
         <div><label className="label" htmlFor="inv-date">{t('wmsprocure.depth.invoiceDate')}</label><input id="inv-date" type="date" className="input w-full min-h-[44px]" value={invoiceDate} disabled={!!savedId} onChange={(e) => setInvoiceDate(e.target.value)} /></div>
       </div>
-      <div className="max-w-[200px]"><label className="label" htmlFor="inv-tol">{t('wmsprocure.depth.tolerance')}</label><input id="inv-tol" type="number" min="0" step="any" className="input w-full min-h-[44px]" value={tol} disabled={!!savedId} onChange={(e) => setTol(e.target.value)} /></div>
+      <div className="max-w-[200px]"><label className="label" htmlFor="inv-tol">{t('wmsprocure.depth.tolerance')}</label><NumberInput id="inv-tol" type="number" min="0" step="any" className="input w-full min-h-[44px]" value={tol} disabled={!!savedId} onChange={(e) => setTol(e.target.value)} /></div>
       {po && !po.currency && <p className="text-xs text-amber-300">{t('wmsprocure.depth.poNoCurrency')}</p>}
       {po && (lines.loading ? <p className="text-xs text-[var(--text-muted)]">{t('wmsprocure.depth.loadingLines')}</p> : (
         <Table>
@@ -588,8 +589,8 @@ function NewInvoiceForm({ scope, onSaved }) {
             <tr key={l.po_line_id} className="border-t border-[var(--hairline)]">
               <Td>{l.item_code && <span className="font-mono text-xs" dir="ltr">{l.item_code} </span>}{l.item_name}</Td>
               <Td right>{fmtNum(l.qty_ordered)}</Td><Td right>{fmtNum(l.qty_accepted)}</Td><Td right>{formatMoneyIn(l.unit_price, l.currency, t)}</Td>
-              <Td><input aria-label={t('wmsprocure.depth.invoicedQtyAria')} type="number" min="0" step="any" className="input w-24 min-h-[40px]" value={entries[l.po_line_id]?.qty ?? ''} disabled={!!savedId} onChange={(e) => setEntries((x) => ({ ...x, [l.po_line_id]: { ...x[l.po_line_id], qty: e.target.value } }))} /></Td>
-              <Td><input aria-label={t('wmsprocure.depth.invoiceUnitPriceAria')} type="number" min="0" step="any" className="input w-28 min-h-[40px]" value={entries[l.po_line_id]?.price ?? ''} disabled={!!savedId} onChange={(e) => setEntries((x) => ({ ...x, [l.po_line_id]: { ...x[l.po_line_id], price: e.target.value } }))} /></Td>
+              <Td><NumberInput aria-label={t('wmsprocure.depth.invoicedQtyAria')} type="number" min="0" step="any" className="input w-24 min-h-[40px]" value={entries[l.po_line_id]?.qty ?? ''} disabled={!!savedId} onChange={(e) => setEntries((x) => ({ ...x, [l.po_line_id]: { ...x[l.po_line_id], qty: e.target.value } }))} /></Td>
+              <Td><NumberInput aria-label={t('wmsprocure.depth.invoiceUnitPriceAria')} type="number" min="0" step="any" className="input w-28 min-h-[40px]" value={entries[l.po_line_id]?.price ?? ''} disabled={!!savedId} onChange={(e) => setEntries((x) => ({ ...x, [l.po_line_id]: { ...x[l.po_line_id], price: e.target.value } }))} /></Td>
             </tr>
           ))}</tbody>
         </Table>

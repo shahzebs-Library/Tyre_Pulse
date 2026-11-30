@@ -97,6 +97,8 @@
     "errors": {
       "noLines": "Add at least one order line before creating a PO.",
       "noSupplier": "Enter a supplier name on at least one line to set the PO vendor.",
+      "noQty": "Enter a quantity on every order line.",
+      "noCost": "Enter the unit cost on every order line. Enter 0 if it is free.",
       "createFailed": "Failed to create purchase order."
     },
     "createSuccess": "Purchase order {poNumber} created as Draft. Manage it in Procurement.",

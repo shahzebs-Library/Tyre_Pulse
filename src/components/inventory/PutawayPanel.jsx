@@ -21,6 +21,7 @@ import { formatQty } from '../../lib/inventory/inventoryMoney'
 import { toUserMessage } from '../../lib/inventory/errorText'
 import { useInvQuery, PagedTable, Field, ErrorNote, Note, SectionCard, SearchBox } from './InvUi'
 import { useLanguage } from '../../contexts/LanguageContext'
+import NumberInput from '../ui/NumberInput'
 
 const freshAction = () => ({ dispatchKey: newIdempotencyKey(), receiveKey: newIdempotencyKey(), transferId: null, ref: null, done: false })
 
@@ -109,7 +110,7 @@ export default function PutawayPanel({ scope, can }) {
   return (
     <>
       <SectionCard title={p('title')} sub={p('sub')}>
-        <SearchBox value={search} onChange={(v) => { setSearch(v); setPage(0) }} placeholder={p('searchPlaceholder')} label={p('searchLabel')} />
+        <SearchBox pad="code" value={search} onChange={(v) => { setSearch(v); setPage(0) }} placeholder={p('searchPlaceholder')} label={p('searchLabel')} />
         {query.data?.status === 'ok' && !query.loading && !(query.data.rows || []).length && !search && (
           <Note>{p('nothingWaiting')}</Note>
         )}
@@ -134,7 +135,7 @@ export default function PutawayPanel({ scope, can }) {
                 </select>
               </Field>
               <Field label={p('qty')}>
-                <input className="inv-input inv-num" type="number" min="0" step="any" value={form.qty} onChange={(e) => setForm((f) => ({ ...f, qty: e.target.value }))} />
+                <NumberInput className="inv-input inv-num" type="number" min="0" step="any" value={form.qty} onChange={(e) => setForm((f) => ({ ...f, qty: e.target.value }))} />
               </Field>
               <Field label={p('note')} full>
                 <input className="inv-input" maxLength={200} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} />

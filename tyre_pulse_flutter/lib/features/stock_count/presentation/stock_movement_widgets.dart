@@ -376,9 +376,11 @@ class _ReceiveStockSheetState extends State<_ReceiveStockSheet> {
                               setState(() => _type = v.single),
                     ),
                     const SizedBox(height: TpSpace.sm),
-                    TextField(
+                    TpNumberField(
                       key: const Key('stock.receive.qty'),
                       controller: _qty,
+                      padLabel: copy('quantity'),
+                      padUnit: widget.item.uom,
                       enabled: !_saving,
                       keyboardType: TextInputType.number,
                       decoration: tpFieldDecoration(

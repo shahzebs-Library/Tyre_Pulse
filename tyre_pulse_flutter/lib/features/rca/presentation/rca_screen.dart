@@ -452,14 +452,22 @@ class _RcaInput extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: TpSpace.md),
-        child: TextField(
-          key: Key('rca.$keyName'),
-          controller: controller,
-          keyboardType: keyboardType,
-          minLines: minLines,
-          maxLines: minLines == 1 ? 1 : 6,
-          decoration: InputDecoration(labelText: label),
-        ),
+        // Only the number rows (km) get the number pad.
+        child: keyboardType?.index == TextInputType.number.index
+            ? TpNumberField(
+                key: Key('rca.$keyName'),
+                controller: controller,
+                keyboardType: keyboardType,
+                decoration: InputDecoration(labelText: label),
+              )
+            : TextField(
+                key: Key('rca.$keyName'),
+                controller: controller,
+                keyboardType: keyboardType,
+                minLines: minLines,
+                maxLines: minLines == 1 ? 1 : 6,
+                decoration: InputDecoration(labelText: label),
+              ),
       );
 }
 

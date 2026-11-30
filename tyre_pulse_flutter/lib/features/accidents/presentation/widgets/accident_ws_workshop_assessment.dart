@@ -868,6 +868,7 @@ class _NumberInput extends StatelessWidget {
         controller: controller,
         enabled: enabled,
         helperText: helper,
+        useNumberPad: true,
         keyboardType: TextInputType.numberWithOptions(decimal: !integer),
         onChanged: (_) => onChanged(),
       );

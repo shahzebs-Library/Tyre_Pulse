@@ -1769,16 +1769,21 @@ class _PmInput extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: TpSpace.md),
-        child: TextField(
-          key: Key('pm.$keyName'),
-          controller: controller,
-          keyboardType: numeric
-              ? const TextInputType.numberWithOptions(decimal: true)
-              : null,
-          minLines: lines,
-          maxLines: lines == 1 ? 1 : 5,
-          decoration: InputDecoration(labelText: label),
-        ),
+        child: numeric
+            ? TpNumberField(
+                key: Key('pm.$keyName'),
+                controller: controller,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(labelText: label),
+              )
+            : TextField(
+                key: Key('pm.$keyName'),
+                controller: controller,
+                minLines: lines,
+                maxLines: lines == 1 ? 1 : 5,
+                decoration: InputDecoration(labelText: label),
+              ),
       );
 }
 

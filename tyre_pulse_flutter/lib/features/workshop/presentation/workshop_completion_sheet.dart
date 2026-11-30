@@ -450,9 +450,10 @@ class _WorkshopCompletionSheetState extends State<WorkshopCompletionSheet> {
                   ),
                   const SizedBox(width: TpSpace.sm),
                   Expanded(
-                    child: TextField(
+                    child: TpNumberField(
                       key: WorkshopCompletionKeys.partQty,
                       controller: _partQty,
+                      padButtonOnlyWhenEmpty: true,
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
@@ -487,7 +488,7 @@ class _WorkshopCompletionSheetState extends State<WorkshopCompletionSheet> {
               _copy('c_meters'),
               <Widget>[
                 if (_meters.hasKm)
-                  TextField(
+                  TpNumberField(
                     key: WorkshopCompletionKeys.km,
                     controller: _km,
                     keyboardType: TextInputType.number,
@@ -502,7 +503,7 @@ class _WorkshopCompletionSheetState extends State<WorkshopCompletionSheet> {
                     ),
                   ),
                 if (_meters.hasHours)
-                  TextField(
+                  TpNumberField(
                     key: WorkshopCompletionKeys.hours,
                     controller: _hours,
                     keyboardType: TextInputType.number,

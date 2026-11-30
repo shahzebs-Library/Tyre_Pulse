@@ -37,6 +37,9 @@ import {
   seasonalVariance, orderTotals, matrixExportRows, MATRIX_EXPORT_COLS, MATRIX_EXPORT_HEADERS,
 } from '../lib/stockReplenishmentAnalytics'
 import { safeJsonToSheet } from '../lib/csvSafe.js'
+import NumberInput from '../components/ui/NumberInput'
+import useStableCell from '../lib/useStableCell'
+import CodeSearchInput from '../components/ui/CodeSearchInput'
 
 ChartJS.register(
   CategoryScale, LinearScale, BarElement, PointElement, LineElement,
@@ -102,6 +105,8 @@ function SortedPagedTable({ columns, rows, defaultSort, getRowId, emptyMessage, 
     return col?.sort ? sortRows(rows, sort, { [col.id]: col.sort }) : rows
   }, [rows, columns, sort])
   const pager = usePagedRows(sorted)
+  // One cell function per column, so a quantity being typed is not remounted.
+  const stableCell = useStableCell((id, { row }) => columns.find(c => c.id === id).cell(row.original))
   const tableColumns = useMemo(() => columns.map(c => ({
     id: c.id,
     accessorFn: c.sort || (r => r[c.id]),
@@ -109,11 +114,11 @@ function SortedPagedTable({ columns, rows, defaultSort, getRowId, emptyMessage, 
       ? () => <SortButton label={c.header} align={c.align} active={sort?.key === c.id} dir={sort?.dir}
           onClick={() => setSort(s => nextSort(s, c.id, c.firstDir || 'desc'))} />
       : c.header,
-    cell: c.cell ? ({ row }) => c.cell(row.original) : undefined,
+    cell: c.cell ? stableCell(c.id) : undefined,
     size: c.size,
     enableSorting: false,
     meta: { align: c.align, export: c.id !== 'actions' },
-  })), [columns, sort])
+  })), [columns, sort, stableCell])
   return (
     <div className="space-y-2">
       <EnterpriseTable
@@ -393,6 +398,15 @@ export default function StockReplenishment() {
       setPoResult({ type: 'error', message: t('stockreplenish.order.errors.noLines') })
       return
     }
+    if (orderLines.some(l => l.qty === '')) {
+      setPoResult({ type: 'error', message: t('stockreplenish.order.errors.noQty') })
+      return
+    }
+    // A cleared cost would be saved as a free line and understate the order total.
+    if (orderLines.some(l => l.unitCost === '')) {
+      setPoResult({ type: 'error', message: t('stockreplenish.order.errors.noCost') })
+      return
+    }
     const vendorName = (orderLines.find(l => l.supplier?.trim())?.supplier || '').trim()
     if (!vendorName) {
       setPoResult({ type: 'error', message: t('stockreplenish.order.errors.noSupplier') })
@@ -472,9 +486,9 @@ export default function StockReplenishment() {
       ) },
     { id: 'plannedQty', header: t('wmsprocure.repl.orderQty'), sort: r => plannedQty(r, editingQty), size: 110, align: 'right',
       cell: r => (
-        <input type="number" min="0" value={plannedQty(r, editingQty)}
+        <NumberInput step="1" type="number" min="0" value={plannedQty(r, editingQty)}
           aria-label={t('wmsprocure.repl.orderQtyAria', { brand: r.brand || '', size: r.size || '', site: r.site || t('wmsprocure.repl.siteWord') })}
-          onChange={e => setEditingQty(prev => ({ ...prev, [r._key]: Math.max(0, parseInt(e.target.value, 10) || 0) }))}
+          onChange={e => setEditingQty(prev => ({ ...prev, [r._key]: e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value, 10) || 0) }))}
           className={`w-20 text-center ${CELL_INPUT}`} />
       ) },
     { id: 'estimatedCost', header: t('wmsprocure.repl.estCost'), sort: r => (moneyOk && r.unitCost !== null ? plannedQty(r, editingQty) * r.unitCost : null), size: 120, align: 'right',
@@ -529,11 +543,11 @@ export default function StockReplenishment() {
       cell: l => <input value={l.site} aria-label={t('wmsprocure.repl.siteLine', { n: l.index + 1 })} placeholder={t('wmsprocure.repl.site')}
         onChange={e => updateOrderLine(l.index, 'site', e.target.value)} className={`w-full ${CELL_INPUT}`} /> },
     { id: 'qty', header: t('wmsprocure.repl.qty'), size: 90, align: 'right',
-      cell: l => <input type="number" min="1" value={l.qty} aria-label={t('wmsprocure.repl.qtyLine', { n: l.index + 1 })}
-        onChange={e => updateOrderLine(l.index, 'qty', parseInt(e.target.value, 10) || 1)} className={`w-20 text-center ${CELL_INPUT}`} /> },
+      cell: l => <NumberInput step="1" type="number" min="1" value={l.qty} aria-label={t('wmsprocure.repl.qtyLine', { n: l.index + 1 })}
+        onChange={e => updateOrderLine(l.index, 'qty', e.target.value === '' ? '' : parseInt(e.target.value, 10) || 1)} className={`w-20 text-center ${CELL_INPUT}`} /> },
     { id: 'unitCost', header: t('wmsprocure.repl.unitCost'), size: 130, align: 'right',
-      cell: l => <input type="number" min="0" step="0.01" value={l.unitCost} aria-label={t('wmsprocure.repl.unitCostLine', { n: l.index + 1 })}
-        onChange={e => updateOrderLine(l.index, 'unitCost', parseFloat(e.target.value) || 0)} className={`w-28 text-end ${CELL_INPUT}`} /> },
+      cell: l => <NumberInput type="number" min="0" step="0.01" value={l.unitCost} aria-label={t('wmsprocure.repl.unitCostLine', { n: l.index + 1 })}
+        onChange={e => updateOrderLine(l.index, 'unitCost', e.target.value === '' ? '' : parseFloat(e.target.value) || 0)} className={`w-28 text-end ${CELL_INPUT}`} /> },
     { id: 'totalCost', header: t('wmsprocure.repl.total'), size: 120, align: 'right',
       cell: l => <span className="tabular-nums font-medium text-[var(--text-primary)] whitespace-nowrap">{fmtCurrency(l.totalCost, currency || activeCurrency)}</span> },
     { id: 'supplier', header: t('wmsprocure.repl.supplier'), size: 170,
@@ -565,7 +579,7 @@ export default function StockReplenishment() {
             {leadTimeEdit ? (
               <div className="flex items-center gap-1">
                 <label className="sr-only" htmlFor="lead-time-input">{t('wmsprocure.repl.leadTimeLabel')}</label>
-                <input id="lead-time-input" type="number" min="1" max="365" value={leadTimeInput}
+                <NumberInput decimal={false} id="lead-time-input" type="number" min="1" max="365" value={leadTimeInput}
                   onChange={e => setLeadTimeInput(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') saveLeadTime(); if (e.key === 'Escape') setLeadTimeEdit(false) }}
                   className={`w-20 ${CTRL}`} autoFocus />
@@ -672,7 +686,7 @@ export default function StockReplenishment() {
                 <span className="text-xs text-[var(--text-dim)] mb-1.5 block">{t('wmsprocure.repl.search')}</span>
                 <span className="relative block">
                   <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
-                  <input type="search" value={search} onChange={e => setSearch(e.target.value)}
+                  <CodeSearchInput pad="mixed" type="search" value={search} onChange={e => setSearch(e.target.value)}
                     placeholder={t('wmsprocure.repl.searchPlaceholder')} className={`w-full ps-9 ${CTRL}`} />
                 </span>
               </label>

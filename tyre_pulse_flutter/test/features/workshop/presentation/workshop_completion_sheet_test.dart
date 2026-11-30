@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_theme.dart';
@@ -42,26 +43,28 @@ Future<WorkshopCompletionDraft?> _open(
   addTearDown(() => tester.binding.setSurfaceSize(null));
   WorkshopCompletionDraft? result;
   await tester.pumpWidget(
-    MaterialApp(
-      theme: TpTheme.light,
-      locale: const Locale('en'),
-      supportedLocales: TpLocalizations.supportedLocales,
-      localizationsDelegates: TpLocalizations.delegates,
-      home: Builder(
-        builder: (BuildContext context) => TextButton(
-          onPressed: () async {
-            result = await showWorkshopCompletionSheet(
-              context: context,
-              copy: WorkshopCopy.of(context),
-              job: _job,
-              picker: picker ?? _Picker(),
-              requestedParts: Future<List<WorkshopPartUsed>>.value(requested),
-              meters: Future<WorkshopAssetMeters>.value(meters),
-              initial: initial,
-              onDraftChanged: (_) {},
-            );
-          },
-          child: const Text('open'),
+    ProviderScope(
+      child: MaterialApp(
+        theme: TpTheme.light,
+        locale: const Locale('en'),
+        supportedLocales: TpLocalizations.supportedLocales,
+        localizationsDelegates: TpLocalizations.delegates,
+        home: Builder(
+          builder: (BuildContext context) => TextButton(
+            onPressed: () async {
+              result = await showWorkshopCompletionSheet(
+                context: context,
+                copy: WorkshopCopy.of(context),
+                job: _job,
+                picker: picker ?? _Picker(),
+                requestedParts: Future<List<WorkshopPartUsed>>.value(requested),
+                meters: Future<WorkshopAssetMeters>.value(meters),
+                initial: initial,
+                onDraftChanged: (_) {},
+              );
+            },
+            child: const Text('open'),
+          ),
         ),
       ),
     ),

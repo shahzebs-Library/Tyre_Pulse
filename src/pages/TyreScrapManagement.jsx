@@ -45,6 +45,7 @@ import {
   siteScrapAnalysis, siteMonthlySeries, brandSiteMatrix, heatLevel,
   filterDisposalLog, disposalSummary,
 } from '../lib/tyreScrapManagementAnalytics'
+import NumberInput from '../components/ui/NumberInput'
 
 // exportUtils carries the PDF/Excel engines; load it on first click only.
 const loadExportUtils = () => import('../lib/exportUtils')
@@ -1178,7 +1179,7 @@ export default function TyreScrapManagement() {
                       </label>
                       <label className="cc-field">
                         <span>Recovery value{selectedCurrency ? ` (${selectedCurrency})` : ''}</span>
-                        <input className="tsm-input" type="number" min="0" step="0.01" inputMode="decimal" value={dispForm.recovery_value}
+                        <NumberInput className="tsm-input" type="number" min="0" step="0.01" inputMode="decimal" value={dispForm.recovery_value}
                           disabled={!selectedCurrency}
                           title={selectedCurrency ? undefined : 'This tyre has no country, so its currency is unknown'}
                           onChange={e => setDispForm(f => ({ ...f, recovery_value: e.target.value }))} />

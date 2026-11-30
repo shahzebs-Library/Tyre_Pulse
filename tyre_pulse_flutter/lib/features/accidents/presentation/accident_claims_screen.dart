@@ -268,27 +268,39 @@ class _AccidentClaimRegistrationFormState
       String label, {
       bool amount = false,
       bool optional = false,
-    }) =>
-        TextFormField(
+    }) {
+      String? check(String? value) {
+        final text = value?.trim() ?? '';
+        if (optional && text.isEmpty) return null;
+        if (text.isEmpty) return copy('required');
+        if (amount) {
+          final number = num.tryParse(text);
+          if (number == null || !number.isFinite || number < 0) {
+            return copy('invalidAmount');
+          }
+        }
+        return null;
+      }
+
+      final decoration = InputDecoration(labelText: copy(label));
+      if (amount) {
+        return TpNumberField(
           controller: controller,
           enabled: !_saving,
-          decoration: InputDecoration(labelText: copy(label)),
-          keyboardType: amount
-              ? const TextInputType.numberWithOptions(decimal: true)
-              : TextInputType.text,
-          validator: (value) {
-            final text = value?.trim() ?? '';
-            if (optional && text.isEmpty) return null;
-            if (text.isEmpty) return copy('required');
-            if (amount) {
-              final number = num.tryParse(text);
-              if (number == null || !number.isFinite || number < 0) {
-                return copy('invalidAmount');
-              }
-            }
-            return null;
-          },
+          decoration: decoration,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          validator: check,
         );
+      }
+      return TextFormField(
+        controller: controller,
+        enabled: !_saving,
+        decoration: decoration,
+        keyboardType: TextInputType.text,
+        validator: check,
+      );
+    }
+
     return PopScope(
       canPop: !_saving,
       child: AlertDialog(

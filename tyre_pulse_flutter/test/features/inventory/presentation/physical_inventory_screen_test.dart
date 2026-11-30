@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_theme.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/workspace/workspace_context.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/features/inventory/data/physical_inventory_repository.dart';
@@ -210,7 +211,7 @@ void main() {
     await tester.pump();
     expect(
       tester
-          .widget<TextField>(find.byKey(const Key('pi.qty')))
+          .widget<TpNumberField>(find.byKey(const Key('pi.qty')))
           .controller!
           .text,
       '11',
@@ -221,7 +222,7 @@ void main() {
     }
     expect(
       tester
-          .widget<TextField>(find.byKey(const Key('pi.qty')))
+          .widget<TpNumberField>(find.byKey(const Key('pi.qty')))
           .controller!
           .text,
       '0',
@@ -240,6 +241,8 @@ void main() {
     // A TP:LOC label selects the bin (shown in the location bar).
     final Finder scan = find.byKey(const Key('inventory.scan.field')).first;
     await _reveal(tester, scan);
+    // Labels, SKUs and part numbers carry letters: the keyboard comes first.
+    expect(tester.widget<TpNumberField>(scan).search, TpSearchPad.mixed);
     await tester.enterText(scan, 'TP:LOC:bin-7');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();

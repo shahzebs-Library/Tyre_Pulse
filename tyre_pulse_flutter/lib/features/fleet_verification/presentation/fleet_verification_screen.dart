@@ -438,6 +438,7 @@ class _FleetVerificationScreenState
                 textDirection: TextDirection.ltr,
                 label: label,
                 controller: c,
+                searchPad: TpSearchPad.mixed,
                 helperText: helper,
                 onChanged: (_) => setState(() {}),
               ),

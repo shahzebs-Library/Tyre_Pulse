@@ -36,6 +36,7 @@ import { getAssetByNo } from '../lib/api/assets'
 import { safeHref, safeImageSrc } from '../lib/safeUrl'
 import { toUserMessage } from '../lib/safeError'
 import { isMissingRelation } from '../lib/api/_client'
+import NumberInput from '../components/ui/NumberInput'
 
 /**
  * THE HEADER MUST NOT ASK WHAT THE SHEET ALREADY ASKS.
@@ -972,7 +973,7 @@ function FieldRenderer({
 
       {!readOnlyBox && type === 'number' && (
         <div>
-          <input
+          <NumberInput decimal allowNegative={field.min == null || Number(field.min) < 0}
             type="number" className="input" value={value ?? ''}
             min={field.min ?? undefined} max={field.max ?? undefined}
             onChange={(e) => onChange(e.target.value)} placeholder="0"

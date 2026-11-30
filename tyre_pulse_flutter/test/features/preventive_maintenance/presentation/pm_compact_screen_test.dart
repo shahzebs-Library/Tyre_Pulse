@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/router/routes.dart';
 import 'package:tyre_pulse/app/theme/tp_theme.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/permissions/access_resolver.dart';
 import 'package:tyre_pulse/core/permissions/permission_providers.dart';
 import 'package:tyre_pulse/core/permissions/roles.dart';
@@ -330,6 +331,10 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        // Typing tests use the system keyboard; the pad has its own tests.
+        numberInputModeStoreProvider.overrideWithValue(
+          InMemoryNumberInputModeStore(TpNumberInputMode.keyboard),
+        ),
         pmClockProvider.overrideWithValue(() => _fixedNow),
         pmRepositoryProvider.overrideWithValue(repository),
         maintenanceWorkOrderRepositoryProvider.overrideWithValue(

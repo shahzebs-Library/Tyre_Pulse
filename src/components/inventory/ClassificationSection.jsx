@@ -157,7 +157,7 @@ export default function ClassificationSection({ scope, can, tab: linkedTab, onTa
           <SectionCard title={t('inventory.classify.tableTitle', { axis: t(`inventory.classify.axis.${axis}`) })}
             sub={t('inventory.classify.tableSub', { n: filtered.length, total: result.rows.length })}>
             <div className="inv-toolbar">
-              <SearchBox value={search} onChange={setSearch} placeholder={t('inventory.classify.search')} label={t('inventory.classify.search')} />
+              <SearchBox pad="code" value={search} onChange={setSearch} placeholder={t('inventory.classify.search')} label={t('inventory.classify.search')} />
               <label className="cc-field">
                 <span>{t('inventory.classify.classFilter')}</span>
                 <select className="cc-select" value={cls} onChange={(e) => setCls(e.target.value)}>
@@ -328,7 +328,7 @@ function VariantReviewPanel({ can }) {
 
       <SectionCard title={t('inventory.classify.review.title')} sub={t('inventory.classify.review.sub', { n: rows.length, total: all.length })}>
         <div className="inv-toolbar">
-          <SearchBox value={search} onChange={setSearch} placeholder={t('inventory.classify.review.search')} label={t('inventory.classify.review.search')} />
+          <SearchBox pad="code" value={search} onChange={setSearch} placeholder={t('inventory.classify.review.search')} label={t('inventory.classify.review.search')} />
           <label className="cc-field">
             <span>{t('inventory.classify.review.fieldFilter')}</span>
             <select className="cc-select" value={field} onChange={(e) => setField(e.target.value)}>

@@ -44,6 +44,8 @@ import { colorAt, withAlpha } from '../lib/reportColors'
 import EnterpriseTable from '../components/ui/EnterpriseTable'
 import { isMissingRelation } from '../lib/api/_client'
 import useAssetPositionCodes from '../hooks/useAssetPositionCodes'
+import NumberInput from '../components/ui/NumberInput'
+import CodeSearchInput from '../components/ui/CodeSearchInput'
 
 ChartJS.register(ArcElement, CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
@@ -218,15 +220,15 @@ function EventModal({ open, initial, onClose, onSaved }) {
           </div>
           <div>
             <label className="label">Tread depth (mm)</label>
-            <input type="number" step="0.1" min="0" className="input w-full" value={form.tread_depth} onChange={(e) => set('tread_depth', e.target.value)} />
+            <NumberInput type="number" step="0.1" min="0" className="input w-full" value={form.tread_depth} onChange={(e) => set('tread_depth', e.target.value)} />
           </div>
           <div>
             <label className="label">Pressure (PSI)</label>
-            <input type="number" step="0.1" min="0" className="input w-full" value={form.pressure} onChange={(e) => set('pressure', e.target.value)} />
+            <NumberInput type="number" step="0.1" min="0" className="input w-full" value={form.pressure} onChange={(e) => set('pressure', e.target.value)} />
           </div>
           <div>
             <label className="label">Cost</label>
-            <input type="number" step="0.01" min="0" className="input w-full" value={form.cost} onChange={(e) => set('cost', e.target.value)} />
+            <NumberInput type="number" step="0.01" min="0" className="input w-full" value={form.cost} onChange={(e) => set('cost', e.target.value)} />
           </div>
           <div>
             <label className="label">Technician</label>
@@ -655,8 +657,8 @@ export default function TyreServiceEvents() {
           <Card className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative flex-1 min-w-[200px]">
-                <Search size={15} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-                <input type="search" aria-label="Search service events" className="input pl-9 w-full" placeholder="Search serial, asset, position, technician, notes..." value={search} onChange={(e) => setSearch(e.target.value)} />
+                <Search size={15} aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                <CodeSearchInput pad="mixed" type="search" aria-label="Search service events" className="input ps-9 w-full" placeholder="Search serial, asset, position, technician, notes..." value={search} onChange={(e) => setSearch(e.target.value)} />
               </div>
               <select className="input" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label="Event type">
                 <option value="all">All types</option>

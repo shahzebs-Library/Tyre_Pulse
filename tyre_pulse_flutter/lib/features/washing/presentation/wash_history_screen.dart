@@ -233,8 +233,9 @@ class _WashHistoryScreenState extends ConsumerState<WashHistoryScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  TextField(
+                  TpNumberField(
                     key: WashHistoryKeys.search,
+                    search: TpSearchPad.mixed,
                     controller: _searchController,
                     decoration: InputDecoration(
                       labelText: l10n.washSearchHistory,

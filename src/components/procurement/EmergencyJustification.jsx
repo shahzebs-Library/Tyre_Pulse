@@ -5,6 +5,7 @@
  */
 import { EMERGENCY_CATEGORIES, ROUTE_REASON_MIN, categoryLabel, justificationFields } from '../../lib/procurement/emergencyJustification'
 import { useLanguage } from '../../contexts/LanguageContext'
+import NumberInput from '../ui/NumberInput'
 
 const L = ({ htmlFor, children }) => <label htmlFor={htmlFor} className="text-[var(--text-secondary)] text-xs mb-1 block">{children}</label>
 const Err = ({ children }) => (children ? <p className="text-xs text-amber-300 mt-1">{children}</p> : null)
@@ -58,7 +59,7 @@ export function EmergencyJustificationFields({ value, onChange, errors = {}, sho
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <L htmlFor="em-hours">{t('wmsprocure.emergency.downtime')}</L>
-          <input id="em-hours" className="input w-full" type="number" min="0" step="0.5" inputMode="decimal" value={v.downtimeHours ?? ''} onChange={set('downtimeHours')} />
+          <NumberInput id="em-hours" className="input w-full" type="number" min="0" step="0.5" inputMode="decimal" value={v.downtimeHours ?? ''} onChange={set('downtimeHours')} />
           <Err>{er('downtimeHours')}</Err>
         </div>
         <div className="sm:col-span-2">
@@ -76,7 +77,7 @@ export function EmergencyJustificationFields({ value, onChange, errors = {}, sho
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <L htmlFor="em-est">{t('wmsprocure.emergency.estValue')}</L>
-          <input id="em-est" className="input w-full" type="number" min="0" step="0.01" inputMode="decimal" value={v.estValue ?? ''} onChange={set('estValue')} />
+          <NumberInput id="em-est" className="input w-full" type="number" min="0" step="0.01" inputMode="decimal" value={v.estValue ?? ''} onChange={set('estValue')} />
           <Err>{er('estValue')}</Err>
         </div>
         <div>

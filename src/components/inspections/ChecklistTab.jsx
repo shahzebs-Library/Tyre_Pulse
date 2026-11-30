@@ -10,6 +10,7 @@ import { damagedPositions } from '../../lib/inspectionTyreFlags'
 import { inferVehicleTypeFromAsset, checklistProgress, checklistConditionTally } from '../../lib/inspectionsAnalytics'
 import TyreDueBanner from './TyreDueBanner'
 import PositionSheet from './PositionSheet'
+import NumberInput from '../ui/NumberInput'
 import { CHECKLIST_LABELS } from './checklistLabels'
 import TyreConditionGlyph from '../tyre/TyreConditionGlyph'
 import { conditionRisk, conditionKind, kindHex } from '../../lib/tyreLayoutSpec'
@@ -467,12 +468,12 @@ export default function ChecklistTab({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label htmlFor="cl-odometer" className="label flex items-center gap-1.5"><Gauge size={12} className="text-[var(--text-secondary)]" /> {t('inspections.form.odometer')}</label>
-                <input id="cl-odometer" type="number" inputMode="numeric" className="input" placeholder={t('inspections.form.odometerPlaceholder')} min="0"
+                <NumberInput decimal={false} padLabel={t('inspections.form.odometer')} unit="km" id="cl-odometer" type="number" inputMode="numeric" className="input" placeholder={t('inspections.form.odometerPlaceholder')} min="0"
                   value={clOdometer} onChange={e => setClOdometer(e.target.value)} />
               </div>
               <div>
                 <label htmlFor="cl-hours" className="label flex items-center gap-1.5"><Clock size={12} className="text-[var(--text-secondary)]" /> {t('inspections.form.hourMeter')}</label>
-                <input id="cl-hours" type="number" inputMode="decimal" className="input" placeholder={t('inspections.form.hourMeterPlaceholder')} min="0"
+                <NumberInput decimal padLabel={t('inspections.form.hourMeter')} id="cl-hours" type="number" inputMode="decimal" className="input" placeholder={t('inspections.form.hourMeterPlaceholder')} min="0"
                   value={clHourMeter} onChange={e => setClHourMeter(e.target.value)} />
               </div>
             </div>

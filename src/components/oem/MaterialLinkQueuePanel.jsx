@@ -182,7 +182,7 @@ export default function MaterialLinkQueuePanel({ scope, can, userId }) {
                     <option value="normalized_oem">{t('wmsparts.basis.normalized_oem')}</option>
                   </select>
                 </label>
-                <SearchBox value={filters.search} onChange={(v) => setFilters((f) => ({ ...f, search: v }))}
+                <SearchBox pad="code" value={filters.search} onChange={(v) => setFilters((f) => ({ ...f, search: v }))}
                   placeholder={t('wmsparts.queue.searchPh')} label={t('wmsparts.queue.search')} />
               </div>
               <div className="inv-scroll">

@@ -32,6 +32,7 @@ import { exportToExcel, exportToPdf, reportFileName } from '../lib/exportUtils'
 import { toUserMessage } from '../lib/safeError'
 import EnterpriseTable from '../components/ui/EnterpriseTable'
 import { isMissingRelation, probeRelation } from '../lib/api/_client'
+import NumberInput from '../components/ui/NumberInput'
 
 // listPodRecords reads at most this many rows; the page says so when it bites.
 const READ_CAP = 500
@@ -480,7 +481,7 @@ export default function ProofOfDelivery() {
                 </div>
                 <div>
                   <label className="label" htmlFor="pod-items">Items count (optional)</label>
-                  <input id="pod-items" className="input w-full" type="number" step="1" min="0" placeholder="12" value={form.items_count} onChange={(e) => set('items_count', e.target.value)} />
+                  <NumberInput id="pod-items" className="input w-full" type="number" step="1" min="0" placeholder="12" value={form.items_count} onChange={(e) => set('items_count', e.target.value)} />
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

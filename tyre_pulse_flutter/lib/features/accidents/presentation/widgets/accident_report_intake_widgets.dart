@@ -1309,8 +1309,9 @@ class _AccidentAssetScanSheetState extends State<AccidentAssetScanSheet> {
               ),
             ),
             const SizedBox(height: TpSpace.md),
-            TextField(
+            TpNumberField(
               key: AccidentReportIntakeKeys.scanCodeField,
+              search: TpSearchPad.mixed,
               controller: _code,
               textCapitalization: TextCapitalization.characters,
               decoration: InputDecoration(

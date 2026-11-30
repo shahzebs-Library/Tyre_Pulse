@@ -23,6 +23,7 @@ import { consumptionByAsset, qtyByUnitText, validateDispense } from '../../lib/w
 import { monthsAgoStart } from '../../lib/inventory/warehouseAssets'
 import { formatMoney, formatQty } from '../../lib/inventory/inventoryMoney'
 import { toUserMessage } from '../../lib/inventory/errorText'
+import NumberInput from '../ui/NumberInput'
 
 const PERIODS = [3, 6, 12]
 
@@ -95,7 +96,7 @@ export default function LubricantsPanel({ scope, can = () => false }) {
           )}>
           {usage.error && <ErrorNote error={usage.error} onRetry={usage.retry} />}
           {usage.data?.truncated && <Note tone="warn">{t('wmsparts.lub.consTruncated')}</Note>}
-          <SearchBox value={term} onChange={setTerm} placeholder={t('wmsparts.common.assetNumber')} label={t('wmsparts.lub.searchAssets')} />
+          <SearchBox pad="mixed" value={term} onChange={setTerm} placeholder={t('wmsparts.common.assetNumber')} label={t('wmsparts.lub.searchAssets')} />
           <div className="inv-scroll" style={{ marginTop: 8 }}>
             <KitTable compact loading={usage.loading && !usage.data} rows={shownAssets} empty={t('wmsparts.lub.consEmpty')}
               columns={alignNumeric([
@@ -185,7 +186,7 @@ function DispenseModal({ line, onClose, onDone }) {
       <div className="inv-form">
         {error && <p className="inv-err" role="alert">{error}</p>}
         <Field label={t('wmsparts.lub.qtyUnit', { unit })} id="ld-qty">
-          <input id="ld-qty" className="cc-input" type="number" min="0" step="any" value={form.qty} onChange={set('qty')} />
+          <NumberInput id="ld-qty" className="cc-input" type="number" min="0" step="any" value={form.qty} onChange={set('qty')} />
         </Field>
         <Field label={t('wmsparts.common.assetNumber')} id="ld-asset">
           <input id="ld-asset" className="cc-input" value={form.asset_no} onChange={set('asset_no')} maxLength={60} />
@@ -194,7 +195,7 @@ function DispenseModal({ line, onClose, onDone }) {
           <input id="ld-jc" className="cc-input" value={form.job_card_no} onChange={set('job_card_no')} maxLength={80} />
         </Field>
         <Field label={t('wmsparts.lub.meterOptional')} id="ld-meter">
-          <input id="ld-meter" className="cc-input" type="number" min="0" step="any" value={form.meter_reading} onChange={set('meter_reading')} />
+          <NumberInput id="ld-meter" className="cc-input" type="number" min="0" step="any" value={form.meter_reading} onChange={set('meter_reading')} />
         </Field>
         <Field label={t('wmsparts.lub.readingIn')} id="ld-mtype">
           <select id="ld-mtype" className="cc-select" value={form.meter_type} onChange={set('meter_type')}>

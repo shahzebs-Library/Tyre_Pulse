@@ -1,4 +1,5 @@
 import Modal from '../ui/Modal'
+import NumberInput from '../ui/NumberInput'
 import { AlertTriangle, Camera } from 'lucide-react'
 import EntityApprovalPanel from '../workflow/EntityApprovalPanel'
 import VehicleTyreDiagram from '../VehicleTyreDiagram'
@@ -118,7 +119,7 @@ export default function InspectionFormModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
           <div>
             <label className="label" htmlFor="insp-odo">{t('inspections.formExtra.odometer')}</label>
-            <input id="insp-odo" type="number" inputMode="decimal" min="0" step="1" className="input"
+            <NumberInput decimal unit="km" id="insp-odo" type="number" inputMode="decimal" min="0" step="1" className="input"
               disabled={meterDisabled}
               value={form.odometer_km ?? ''}
               onChange={e => setForm(f => ({ ...f, odometer_km: e.target.value === '' ? null : e.target.value }))} />
@@ -131,7 +132,7 @@ export default function InspectionFormModal({
           </div>
           <div>
             <label className="label" htmlFor="insp-hrs">{t('inspections.formExtra.engineHours')}</label>
-            <input id="insp-hrs" type="number" inputMode="decimal" min="0" step="0.1" className="input"
+            <NumberInput decimal unit="hrs" id="insp-hrs" type="number" inputMode="decimal" min="0" step="0.1" className="input"
               disabled={meterDisabled}
               value={form.hour_meter ?? ''}
               onChange={e => setForm(f => ({ ...f, hour_meter: e.target.value === '' ? null : e.target.value }))} />
@@ -279,7 +280,10 @@ export default function InspectionFormModal({
                       ))}
                     </div>
                     <label className="label" htmlFor="insp-tyre-pressure">{t('inspections.formExtra.pressure')}</label>
-                    <input
+                    <NumberInput
+                      decimal
+                      padLabel={`${t('inspections.formExtra.pressure')} | ${displayPositionCode(form?.vehicle_type, selectedTyre) || selectedTyre}`}
+                      unit="PSI"
                       id="insp-tyre-pressure"
                       type="number"
                       aria-label={`Pressure for tyre ${displayPositionCode(form?.vehicle_type, selectedTyre) || selectedTyre}`}

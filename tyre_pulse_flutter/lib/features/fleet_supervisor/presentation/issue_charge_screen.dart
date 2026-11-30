@@ -291,6 +291,8 @@ class _IssueChargeScreenState extends ConsumerState<IssueChargeScreen> {
                     key: IssueChargeKeys.amount,
                     label: copy('amount'),
                     controller: _amount,
+                    useNumberPad: true,
+                    padUnit: _currency.text,
                     isRequired: true,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),

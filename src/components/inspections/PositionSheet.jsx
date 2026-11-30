@@ -4,6 +4,7 @@ import { useLanguage } from '../../contexts/LanguageContext'
 import { vibrate } from '../../hooks/useWakeLock'
 import { CHECKLIST_LABELS } from './checklistLabels'
 import TyreConditionGlyph from '../tyre/TyreConditionGlyph'
+import NumberInput from '../ui/NumberInput'
 import { conditionKind, CONDITION_KIND, kindHex, currentTheme } from '../../lib/tyreLayoutSpec'
 
 /**
@@ -157,7 +158,10 @@ export default function PositionSheet({ pos, posIdx, total, isLast, unfilledCoun
             <label htmlFor={`${titleId}-psi`} className="text-[11px] font-bold uppercase tracking-widest mb-2 block text-[var(--text-muted)]">
               {L.pressure}
             </label>
-            <input
+            <NumberInput
+              decimal={false}
+              padLabel={`${L.pressure} | ${pos.label || pos.position}`}
+              unit="PSI"
               id={`${titleId}-psi`}
               ref={pressureRef}
               type="number"

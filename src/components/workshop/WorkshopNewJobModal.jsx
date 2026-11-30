@@ -25,6 +25,7 @@ import { getAssetByNo } from '../../lib/api/assets'
 import { useSettings } from '../../contexts/SettingsContext'
 import { listPmPrograms } from '../../lib/api/pmPrograms'
 import { toUserMessage } from '../../lib/safeError'
+import NumberInput from '../ui/NumberInput'
 
 // Valid work_orders.work_type values (mirrors the Work Orders page vocab + the
 // V253-widened 'Preventive Maintenance'). Kept local so this modal has no page dep.
@@ -278,13 +279,13 @@ export default function WorkshopNewJobModal({ technicians = [], busy = false, on
               <div className="grid grid-cols-2 gap-3">
                 <Field label={nj('estMinutes')}>
                   <div className="relative">
-                    <Clock className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
-                    <input
+                    <Clock className="pointer-events-none w-4 h-4 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted" />
+                    <NumberInput
                       value={form.est_minutes}
                       onChange={(e) => set({ est_minutes: e.target.value.replace(/[^0-9]/g, '') })}
                       inputMode="numeric"
                       placeholder={nj('estPlaceholder')}
-                      className="w-full text-sm rounded-lg pl-8 pr-2 py-2 border"
+                      className="w-full text-sm rounded-lg ps-8 pe-2 py-2 border"
                       style={inputStyle}
                     />
                   </div>

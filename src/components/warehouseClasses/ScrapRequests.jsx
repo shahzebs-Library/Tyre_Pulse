@@ -18,6 +18,7 @@ import { scrapProposal } from '../../lib/inventory/warehouseAssets'
 import { SCRAP_STATUS, scrapNextAction, recoverySummary, currencyForCountry } from '../../lib/warehouseClasses/specialClasses'
 import { formatMoney, formatQty } from '../../lib/inventory/inventoryMoney'
 import { toUserMessage } from '../../lib/inventory/errorText'
+import NumberInput from '../ui/NumberInput'
 
 const EVAL_RESULTS = ['scrap', 'repair', 'return_to_supplier', 'reuse']
 
@@ -99,7 +100,7 @@ export function ScrapProposeModal({ stock, onClose, onDone }) {
       <div className="inv-form">
         {error && <p className="inv-err" role="alert">{error}</p>}
         <Field label={t('wmsparts.common.quantity')} id="sp-qty">
-          <input id="sp-qty" className="cc-input" type="number" min="0" step="any" value={form.qty} onChange={set('qty')} />
+          <NumberInput id="sp-qty" className="cc-input" type="number" min="0" step="any" value={form.qty} onChange={set('qty')} />
         </Field>
         <Field label={t('wmsparts.common.reason')} id="sp-reason" full>
           <textarea id="sp-reason" className="cc-input" rows={3} value={form.reason} onChange={set('reason')} maxLength={1000} />
@@ -203,7 +204,7 @@ function ScrapActionModal({ acting, onClose, onDone }) {
               <input id="sa-ref" className="cc-input" value={form.disposal_ref} onChange={set('disposal_ref')} maxLength={120} />
             </Field>
             <Field label={`${t('wmsparts.scrap.recoveryValue')}${expected ? ` (${expected})` : ''}`} id="sa-val">
-              <input id="sa-val" className="cc-input" type="number" min="0" step="any" value={form.recovery_value} onChange={set('recovery_value')} />
+              <NumberInput id="sa-val" className="cc-input" type="number" min="0" step="any" value={form.recovery_value} onChange={set('recovery_value')} />
             </Field>
             <p className="cc-card-sub">{t('wmsparts.scrap.valueFoot')}</p>
           </>

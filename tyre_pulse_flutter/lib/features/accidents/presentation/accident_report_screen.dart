@@ -985,8 +985,9 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
               isFullWidth: true,
             ),
             const SizedBox(height: TpSpace.sm),
-            TextFormField(
+            TpNumberField(
               key: const ValueKey<String>('accident.report.assetSearch'),
+              search: TpSearchPad.mixed,
               controller: _assetSearch,
               decoration: InputDecoration(
                 hintText: copy('assetSearch'),
@@ -1106,6 +1107,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             errorText: _fieldError(AccidentReportIssueCode.assetMissing),
             isRequired: true,
             hint: _l10n.accReportManualAssetHint,
+            searchPad: TpSearchPad.mixed,
             prefixIcon: Icons.pin_outlined,
             textCapitalization: TextCapitalization.characters,
           ),
@@ -1153,6 +1155,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
           TpInput(
             label: _l10n.accReportMeterAtIncident,
             controller: _meterAtIncident,
+            useNumberPad: true,
             hint: _selectedVehicle?.currentKm == null
                 ? _l10n.accReportMeterHint
                 : _l10n.accReportMeterFleetMaster(
@@ -1238,6 +1241,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             TpInput(
               label: _l10n.accReportPassengerCount,
               controller: _passengerCount,
+              useNumberPad: true,
               errorText: _fieldError(AccidentReportIssueCode.passengerCount),
               isRequired: true,
               keyboardType: TextInputType.number,
@@ -1263,6 +1267,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             TpInput(
               label: _l10n.accReportInjuryCount,
               controller: _injuryCount,
+              useNumberPad: true,
               errorText: _fieldError(AccidentReportIssueCode.injuryDetails),
               isRequired: true,
               keyboardType: TextInputType.number,
@@ -1910,6 +1915,7 @@ class _VehiclePickerSheetState extends State<_VehiclePickerSheet> {
               TpSearchField(
                 controller: _search,
                 hint: widget.copy('assetSearch'),
+                pad: TpSearchPad.mixed,
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: TpSpace.xs),

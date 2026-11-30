@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/features/stock_count/data/stock_history_repository.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_item.dart';
@@ -168,6 +169,13 @@ void main() {
     final _FakeRepo repo = _FakeRepo(_rows());
     await tester.pumpWidget(_app(const StoreHistoryScreen(), _overrides(repo)));
     await tester.pumpAndSettle();
+    // It searches item descriptions (names): the keyboard comes first.
+    expect(
+      tester
+          .widget<TpNumberField>(find.byKey(const Key('stock.history.search')))
+          .search,
+      TpSearchPad.mixed,
+    );
     expect(find.byKey(const Key('stock.totals.in')), findsOneWidget);
     expect(
       find.descendant(

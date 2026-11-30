@@ -894,7 +894,8 @@ class _ChecklistAssetSearch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
-    return TextField(
+    return TpNumberField(
+      search: TpSearchPad.mixed,
       onChanged: onChanged,
       onSubmitted: onSubmitted,
       textInputAction: TextInputAction.search,

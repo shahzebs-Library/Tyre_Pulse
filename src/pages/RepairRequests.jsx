@@ -69,6 +69,7 @@ import { exportToExcel, exportToPdf, reportFileName } from '../lib/exportUtils'
 import { toUserMessage } from '../lib/safeError'
 import { safeImageSrc } from '../lib/safeUrl'
 import { compareValues } from '../lib/consoleTable'
+import NumberInput from '../components/ui/NumberInput'
 
 ChartJS.register(
   CategoryScale, LinearScale, BarElement, LineElement, PointElement, ArcElement,
@@ -1594,12 +1595,12 @@ export default function RepairRequests() {
               </label>
               <label className="block">
                 <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{t('repairrequests.form.odometer')}</span>
-                <input type="number" className={`${inputCls} mt-1`} value={form.odometer}
+                <NumberInput type="number" className={`${inputCls} mt-1`} value={form.odometer}
                   onChange={(e) => setForm((f) => ({ ...f, odometer: e.target.value }))} />
               </label>
               <label className="block">
                 <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{t('repairrequests.form.hourMeter')}</span>
-                <input type="number" className={`${inputCls} mt-1`} value={form.engine_hours}
+                <NumberInput decimal type="number" className={`${inputCls} mt-1`} value={form.engine_hours}
                   onChange={(e) => setForm((f) => ({ ...f, engine_hours: e.target.value }))} />
               </label>
               <label className="block md:col-span-2">

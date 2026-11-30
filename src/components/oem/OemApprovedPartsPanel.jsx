@@ -15,6 +15,7 @@ import { toUserMessage } from '../../lib/inventory/errorText'
 import { formatQty } from '../../lib/inventory/inventoryMoney'
 import { useInvQuery, ErrorNote, NotSetUp, Note, SectionCard, SearchBox, Field, fmtDate } from '../inventory/InvUi'
 import OemPartDetail from './OemPartDetail'
+import NumberInput from '../ui/NumberInput'
 
 export default function OemApprovedPartsPanel({ scope, can }) {
   const { t } = useLanguage()
@@ -82,7 +83,7 @@ export default function OemApprovedPartsPanel({ scope, can }) {
               <>
                 {q.data?.truncated && <Note tone="warn">{t('wmsparts.approved.truncated')}</Note>}
                 <div className="inv-toolbar">
-                  <SearchBox value={search} onChange={setSearch} placeholder={t('wmsparts.approved.searchPh')} label={t('wmsparts.approved.search')} />
+                  <SearchBox pad="mixed" value={search} onChange={setSearch} placeholder={t('wmsparts.approved.searchPh')} label={t('wmsparts.approved.search')} />
                 </div>
                 <div className="inv-scroll">
                   <KitTable compact scroll columns={columns} rows={rows} loading={q.loading && !q.data}
@@ -102,7 +103,7 @@ export default function OemApprovedPartsPanel({ scope, can }) {
             <>
               <div className="inv-form-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 10 }}>
                 <Field label={t('wmsparts.approved.qtyEach')}>
-                  <input className="inv-input" type="number" min="1" step="1" value={form.quantity}
+                  <NumberInput className="inv-input" type="number" min="1" step="1" value={form.quantity}
                     onChange={(e) => setForm((f) => ({ ...f, quantity: e.target.value }))} />
                 </Field>
                 <Field label={t('wmsparts.approved.neededBy')}>

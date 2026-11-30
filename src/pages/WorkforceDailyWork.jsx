@@ -25,6 +25,7 @@ import {listWorkEvidence,uploadWorkEvidence,openWorkEvidence} from '../lib/api/w
 import {addDailyEntry,getMyDailyReport,getDailyReportForReview,ensureDailyReport,submitDailyReport,listReviewQueue,reviewDailyReport,correctDailyEntry,DAILY_ENTRY_CATEGORIES,DAILY_REASON_CATEGORIES} from '../lib/api/workforceDaily'
 import {accountDay,categoryLabel} from '../lib/workforceTimeAccounting'
 import {supabase} from '../lib/supabase'
+import NumberInput from '../components/ui/NumberInput'
 ChartJS.register(CategoryScale,LinearScale,BarElement,Tooltip,Legend)
 const dateNow=()=>new Date().toLocaleDateString('en-CA')
 const categories=DAILY_ENTRY_CATEGORIES||['productive','coordination','reporting','training','break','blocked','unassigned']
@@ -199,7 +200,7 @@ export default function WorkforceDailyWork(){
  <label className="text-sm">{t('workforce.assign.instructions')}<input className="input w-full" value={newWork.instructions} onChange={e=>setNewWork(w=>({...w,instructions:e.target.value}))}/></label>
  <label className="text-sm">{t('workforce.assign.taskType')}<input className="input w-full" list="workforce-task-types" maxLength={80} placeholder={t('workforce.assign.taskTypePlaceholder')} value={newWork.task_type} onChange={e=>setNewWork(w=>({...w,task_type:e.target.value}))}/><datalist id="workforce-task-types">{[...new Set(standards.map(x=>x.work_type).filter(Boolean))].map(wt=><option key={wt} value={wt}/>)}</datalist></label>
  <label className="text-sm">{t('workforce.assign.vehicleType')}<input className="input w-full" maxLength={80} placeholder={t('workforce.assign.vehicleTypePlaceholder')} value={newWork.vehicle_type} onChange={e=>setNewWork(w=>({...w,vehicle_type:e.target.value}))}/></label>
- <label className="text-sm">{t('workforce.assign.estimatedMinutes')}<input type="number" min="1" step="1" className="input w-full" value={newWork.estimated_minutes} onChange={e=>setNewWork(w=>({...w,estimated_minutes:e.target.value}))}/></label>
+ <label className="text-sm">{t('workforce.assign.estimatedMinutes')}<NumberInput type="number" min="1" step="1" className="input w-full" value={newWork.estimated_minutes} onChange={e=>setNewWork(w=>({...w,estimated_minutes:e.target.value}))}/></label>
  <EstimatePanel taskType={newWork.task_type} vehicleType={newWork.vehicle_type} role={selectedEmployee?.role||null} onUse={m=>setNewWork(w=>({...w,estimated_minutes:String(m)}))}/>
  <button className="btn-primary" disabled={saving}>{t('workforce.assign.submit')}</button></form></details>}
  <div className="grid grid-cols-1 md:grid-cols-4 gap-3" role="search" aria-label={t('workforce.board.filterLabel')}>
@@ -228,7 +229,7 @@ export default function WorkforceDailyWork(){
  <h3 className="font-semibold">{t('workforce.standards.heading')}</h3>
  <input className="input w-full" placeholder={t('workforce.standards.workType')} required value={standardForm.work_type} onChange={e=>setStandardForm(x=>({...x,work_type:e.target.value}))}/>
  <input className="input w-full" placeholder={t('workforce.standards.roleOptional')} value={standardForm.role_name} onChange={e=>setStandardForm(x=>({...x,role_name:e.target.value}))}/>
- <input className="input w-full" type="number" min="1" placeholder={t('workforce.standards.minutesPerUnit')} required value={standardForm.minutes_per_unit} onChange={e=>setStandardForm(x=>({...x,minutes_per_unit:e.target.value}))}/>
+ <NumberInput decimal={false} className="input w-full" type="number" min="1" placeholder={t('workforce.standards.minutesPerUnit')} required value={standardForm.minutes_per_unit} onChange={e=>setStandardForm(x=>({...x,minutes_per_unit:e.target.value}))}/>
  <button type="submit" className="btn-primary" disabled={saving}>{t('workforce.standards.add')}</button>
  <p className="text-xs text-[var(--text-muted)]">{t('workforce.standards.count',{count:standards.length})}</p>
  </form></div></details>}
@@ -279,7 +280,7 @@ export default function WorkforceDailyWork(){
  </div>
  <div className="card space-y-3"><div><h2 className="text-lg font-semibold">{t('workforce.dayEstimate.heading')}</h2><p className="text-sm text-[var(--text-muted)]">{t('workforce.dayEstimate.note')}</p></div>
  <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
- {(['qty','standard','complexity','delay','actual']).map(key=>[key,t(`workforce.dayEstimate.${key}`)]).map(([key,label])=><label className="text-xs space-y-1" key={key}>{label}<input className="input w-full" type="number" min={key==='qty'||key==='standard'||key==='complexity'?'0.01':'0'} step="any" value={est[key]} onChange={e=>setEst(x=>({...x,[key]:e.target.value}))}/></label>)}
+ {(['qty','standard','complexity','delay','actual']).map(key=>[key,t(`workforce.dayEstimate.${key}`)]).map(([key,label])=><label className="text-xs space-y-1" key={key}>{label}<NumberInput className="input w-full" type="number" min={key==='qty'||key==='standard'||key==='complexity'?'0.01':'0'} step="any" value={est[key]} onChange={e=>setEst(x=>({...x,[key]:e.target.value}))}/></label>)}
  </div>
  {estimate?<div className="grid grid-cols-2 md:grid-cols-3 gap-3">
  <Tile label={t('workforce.dayEstimate.expectedEffort')} value={estimate.effort_minutes} Icon={Clock}/>

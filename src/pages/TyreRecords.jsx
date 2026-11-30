@@ -61,6 +61,8 @@ import { costDisplay } from '../lib/tyreCostAudit'
 import { manualTyreCostWarning } from '../lib/importCostPreview'
 import { csvCell } from '../lib/csvSafe.js'
 import './TyreRecords.css'
+import NumberInput from '../components/ui/NumberInput'
+import CodeSearchInput from '../components/ui/CodeSearchInput'
 
 // exportUtils pulls the PDF/Excel report engines (~41 kB gz) that most sessions
 // never trigger, so it loads on first click instead of with the route chunk.
@@ -660,7 +662,7 @@ export default function TyreRecords() {
           </label>
           <label className="cc-search">
             <Search size={15} aria-hidden="true" />
-            <input type="search" aria-label="Search tyre records" placeholder="Search by serial, asset, MIS or job card" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <CodeSearchInput pad="mixed" type="search" aria-label="Search tyre records" placeholder="Search by serial, asset, MIS or job card" value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
           <button type="button" className="cc-btn-ghost" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}>
             <SlidersHorizontal size={15} aria-hidden="true" /> More filters{moreCount ? ` (${moreCount})` : ''}
@@ -810,7 +812,7 @@ export default function TyreRecords() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <FormField label={t('records.form.assetNo')} required error={formErrors.asset_no} {...register('asset_no')} />
               <FormField label={t('records.form.serialNo')} error={formErrors.serial_no} {...register('serial_no')} />
-              <FormField label={t('records.form.qty')} type="number" min={1} error={formErrors.qty} {...register('qty')} />
+              <FormField numberPad label={t('records.form.qty')} type="number" min={1} error={formErrors.qty} {...register('qty')} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <FormField label="Tyre size" list="size-list" placeholder="e.g. 315/80R22.5" error={formErrors.size} {...register('size')}>
@@ -839,11 +841,11 @@ export default function TyreRecords() {
                   <p className="mt-1 text-xs text-amber-300">{COUNTRY_REQUIRED_HINT}</p>
                 )}
               </div>
-              <FormField label={t('records.form.kmAtFitment')} type="number" min={0} placeholder={t('records.form.optional')} error={formErrors.km_at_fitment} {...register('km_at_fitment')} />
-              <FormField label={t('records.form.kmAtRemoval')} type="number" min={0} placeholder={t('records.form.optional')} error={formErrors.km_at_removal} {...register('km_at_removal')} />
+              <FormField numberPad label={t('records.form.kmAtFitment')} type="number" min={0} placeholder={t('records.form.optional')} error={formErrors.km_at_fitment} {...register('km_at_fitment')} />
+              <FormField numberPad label={t('records.form.kmAtRemoval')} type="number" min={0} placeholder={t('records.form.optional')} error={formErrors.km_at_removal} {...register('km_at_removal')} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <FormField label={t('records.form.cost')} type="number" min={0} step={100} error={formErrors.cost_per_tyre} {...register('cost_per_tyre')} />
+              <FormField numberPad decimal label={t('records.form.cost')} type="number" min={0} step={100} error={formErrors.cost_per_tyre} {...register('cost_per_tyre')} />
               <FormSelect label={t('records.form.riskLevel')} placeholder={t('records.form.none')} options={RISK_LEVELS} error={formErrors.risk_level} {...register('risk_level')} />
               <FormSelect label={t('records.form.category')} placeholder={t('records.form.none')} options={ALL_CATEGORY_LABELS} error={formErrors.category} {...register('category')} />
             </div>
@@ -880,7 +882,7 @@ export default function TyreRecords() {
               <datalist id="brand-list-bulk">{brands.map(b => <option key={b} value={b} />)}</datalist>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div><label className="label">{t('records.bulkEdit.cost')}</label><input type="number" className="input" value={bulkForm.cost_per_tyre} onChange={e => setBulkForm(f => ({ ...f, cost_per_tyre: e.target.value }))} placeholder="-" min={0} /></div>
+              <div><label className="label">{t('records.bulkEdit.cost')}</label><NumberInput decimal type="number" className="input" value={bulkForm.cost_per_tyre} onChange={e => setBulkForm(f => ({ ...f, cost_per_tyre: e.target.value }))} placeholder="-" min={0} /></div>
               <div>
                 <label className="label">{t('records.bulkEdit.riskLevel')}</label>
                 <select className="input" value={bulkForm.risk_level} onChange={e => setBulkForm(f => ({ ...f, risk_level: e.target.value }))}>

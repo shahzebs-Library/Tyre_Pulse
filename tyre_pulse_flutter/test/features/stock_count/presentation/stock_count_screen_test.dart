@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/router/routes.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/permissions/access_resolver.dart';
@@ -224,6 +225,10 @@ List<Override> _overrides(
   final _Store store = _Store();
   int n = 0;
   return <Override>[
+    // Typing tests use the system keyboard; the number pad has its own tests.
+    numberInputModeStoreProvider.overrideWithValue(
+      InMemoryNumberInputModeStore(TpNumberInputMode.keyboard),
+    ),
     accessStateProvider
         .overrideWithValue(AccessState(role: UserRole.known(role))),
     workspaceContextProvider.overrideWithValue(_workspace(role)),

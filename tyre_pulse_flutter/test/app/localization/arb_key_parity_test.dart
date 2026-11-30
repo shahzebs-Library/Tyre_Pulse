@@ -735,17 +735,17 @@ void main() {
     // action, "Mark complete", not the status). Earlier: 3037 + 1 = 3038:
     // stockBrandCopyCatalog, the brand picker and genuine
     // marks on Stock Count (one catalog key).
-    test('en, ar and ur each carry exactly 3039 translatable keys today', () {
+    test('en, ar and ur each carry exactly 3067 translatable keys today', () {
       // 3039 + 7 = 3046: the brand picker's Add new brand dialog
       // (storeBrandAdd*). + 7 = 3053: physical inventory item details,
       // brand picker and typable quantity hint (pi*). + 4 = 3057: ICU
       // plurals for days down (workshopStatusDaysDown), PM days overdue / left
       // (pmDaysOverdue, pmDaysLeft) and photos saved for later upload
       // (handoverSavedPhotosLater); accidentTasksDays became a plural in
-      // place (no new key).
-      expect(_translatableKeys(en).length, 3057);
-      expect(_translatableKeys(ar).length, 3057);
-      expect(_translatableKeys(ur).length, 3057);
+      // place (no new key). + 8 = 3065: the in-app number pad (numberPad*), + 2 = 3067 (hyphen and minus keys).
+      expect(_translatableKeys(en).length, 3067);
+      expect(_translatableKeys(ar).length, 3067);
+      expect(_translatableKeys(ur).length, 3067);
     });
   });
 

@@ -204,6 +204,7 @@ class _SearchBar extends StatelessWidget {
                 child: TpSearchField(
                   controller: controller,
                   hint: l10n.serialSearchPlaceholder,
+                  pad: TpSearchPad.mixed,
                   onChanged: onChanged,
                   onSubmitted: onSubmitted,
                 ),

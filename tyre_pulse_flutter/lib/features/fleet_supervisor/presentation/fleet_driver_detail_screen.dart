@@ -470,6 +470,7 @@ class _FleetVehiclePickerState extends ConsumerState<FleetVehiclePicker> {
           TpSearchField(
             controller: _q,
             hint: copy('vehicleSearch'),
+            pad: TpSearchPad.mixed,
             onChanged: (_) {
               _debounce?.cancel();
               _debounce = Timer(const Duration(milliseconds: 300), () {

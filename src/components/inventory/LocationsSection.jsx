@@ -218,7 +218,7 @@ export default function LocationsSection({ scope }) {
   return (
     <div className="inv-hub">
       <div className="cc-filters">
-        <SearchBox value={search} onChange={setSearch} placeholder={t('inventory.locations.search')} />
+        <SearchBox pad="mixed" value={search} onChange={setSearch} placeholder={t('inventory.locations.search')} />
         <div className="inv-actions">
           <button type="button" className="cc-btn-ghost" aria-pressed={show3d} onClick={() => setShow3d((v) => !v)}>
             <Box size={14} aria-hidden="true" /> {t('inventory.store3d.toggle')}

@@ -24,6 +24,7 @@ import 'package:tyre_pulse/core/auth/auth_dependency_providers.dart';
 import 'package:tyre_pulse/core/auth/auth_providers.dart';
 import 'package:tyre_pulse/core/database/app_database.dart';
 import 'package:tyre_pulse/core/database/app_database_provider.dart';
+import 'package:tyre_pulse/core/design_system/tp_number_input_mode.dart';
 import 'package:tyre_pulse/core/design_system/tp_report_problem_scope.dart';
 import 'package:tyre_pulse/core/network/supabase_bootstrap.dart';
 import 'package:tyre_pulse/core/permissions/access_resolver.dart';
@@ -167,6 +168,8 @@ final ConnectivitySyncTrigger _connectivitySyncTrigger =
 /// other provider reads are never two different instances of the same file.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // A mouse used before the first number field already counts.
+  TpPointerUse.ensureWatching();
 
   final configResult = AppConfig.resolve();
   // A `sealed class` with exactly two subtypes does not reliably promote
@@ -216,10 +219,30 @@ Future<void> main() async {
   final IntroSeenStore introSeenStore =
       await SharedPreferencesIntroSeenStore.load();
 
+  // Number pad or system keyboard for number fields, read with the other
+  // device preferences. Never throws; unreadable means the number pad.
+  final TpNumberInputModeStore numberInputModeStore =
+      await SharedPreferencesNumberInputModeStore.load(
+    onWriteError: (Object error, StackTrace stackTrace) => debugPrint(
+      'Number input choice could not be saved: ${error.runtimeType}',
+    ),
+  );
+
+  // The item-code search choice is separate from the quantity-field one.
+  final TpNumberInputModeStore searchInputModeStore =
+      await SharedPreferencesNumberInputModeStore.load(
+    key: SharedPreferencesNumberInputModeStore.searchModeKey,
+    onWriteError: (Object error, StackTrace stackTrace) => debugPrint(
+      'Search input choice could not be saved: ${error.runtimeType}',
+    ),
+  );
+
   runApp(
     ProviderScope(
       overrides: [
         displaySettingsStoreProvider.overrideWithValue(displaySettingsStore),
+        numberInputModeStoreProvider.overrideWithValue(numberInputModeStore),
+        searchInputModeStoreProvider.overrideWithValue(searchInputModeStore),
         introSeenStoreProvider.overrideWithValue(introSeenStore),
         ...authLayerOverrides,
         secureStoreProvider.overrideWithValue(secureStore),

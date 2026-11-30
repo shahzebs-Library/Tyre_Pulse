@@ -31,7 +31,7 @@ export function ProcurementSection({ can }) {
       <Note>{t('inventory.supply.erpRule')}</Note>
       <SectionCard title={t('inventory.supply.poLines')} sub={t('inventory.supply.poLinesSub')}>
         <div className="cc-filters" style={{ marginBottom: 10 }}>
-          <SearchBox value={search} onChange={(v) => { setSearch(v); p.reset() }} placeholder={t('inventory.supply.poSearch')} />
+          <SearchBox pad="mixed" value={search} onChange={(v) => { setSearch(v); p.reset() }} placeholder={t('inventory.supply.poSearch')} />
         </div>
         <PagedTable query={p.q} page={p.page} pageSize={p.pageSize} onPage={p.setPage} onPageSize={p.setPageSize}
           empty={t('inventory.supply.poEmpty')} what={t('inventory.objects.purchase_order_lines')} noun={t('inventory.supply.linesNoun')}
@@ -62,7 +62,7 @@ export function ReceivingSection({ scope, can }) {
       <ReserveIssuePanel scope={scope} can={can} />
       <SectionCard title={t('inventory.supply.grnLines')} sub={t('inventory.supply.grnLinesSub')}>
         <div className="cc-filters" style={{ marginBottom: 10 }}>
-          <SearchBox value={search} onChange={(v) => { setSearch(v); p.reset() }} placeholder={t('inventory.supply.grnSearch')} />
+          <SearchBox pad="mixed" value={search} onChange={(v) => { setSearch(v); p.reset() }} placeholder={t('inventory.supply.grnSearch')} />
         </div>
         <PagedTable query={p.q} page={p.page} pageSize={p.pageSize} onPage={p.setPage} onPageSize={p.setPageSize}
           empty={t('inventory.supply.grnEmpty')} what={t('inventory.objects.goods_receipt_lines')} noun={t('inventory.supply.linesNoun')}

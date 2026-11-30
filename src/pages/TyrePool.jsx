@@ -46,6 +46,7 @@ import { formatCurrencyCompact } from '../lib/formatters'
 import { categorical, colorAt, withAlpha } from '../lib/reportColors'
 import { toUserMessage } from '../lib/safeError'
 import useAssetPositionCodes from '../hooks/useAssetPositionCodes'
+import NumberInput from '../components/ui/NumberInput'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend)
 
@@ -635,7 +636,7 @@ export default function TyrePool() {
             </div>
             <div>
               <label htmlFor="pa-min" className="label">Minimum quantity (reorder trigger)</label>
-              <input id="pa-min" className={FIELD} type="number" min="0" step="1" inputMode="numeric" value={addForm.min_qty} onChange={(e) => setAdd('min_qty', e.target.value)} />
+              <NumberInput id="pa-min" className={FIELD} type="number" min="0" step="1" inputMode="numeric" value={addForm.min_qty} onChange={(e) => setAdd('min_qty', e.target.value)} />
             </div>
           </div>
           <div>

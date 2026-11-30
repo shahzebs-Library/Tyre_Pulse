@@ -19,6 +19,7 @@
  * awaiting review, one vehicle), Excel and PDF export, and the permission gates.
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import NumberInput from '../components/ui/NumberInput'
 import {
   Gauge, Search, SlidersHorizontal, ChevronDown, AlertTriangle, CalendarX2, ListChecks,
   RefreshCw, ShieldCheck, Activity, Plus, Eye, FileSpreadsheet, FileText, Truck, Info,
@@ -235,7 +236,7 @@ function MeterWorkspace({ country }) {
     else exportToPdf(rows, cols.map((key, i) => ({ key, header: headers[i] })), 'Odometer and engine hour readings', file, 'landscape')
   }
 
-  const columns = useMemo(() => {
+  const liveColumns = useMemo(() => {
     const meterCell = (row, kind) => {
       const label = kind === 'km' ? 'km' : 'hours'
       const current = kind === 'km' ? row.km : row.engineHours
@@ -249,7 +250,7 @@ function MeterWorkspace({ country }) {
         <div className="font-semibold tabular-nums">{meterNumber(current)} {current == null ? '' : label}</div>
         <div className="ol-sub">{matchesCurrent ? readingDate(last.reading_date) : 'Measurement date not recorded'}</div>
         {matchesCurrent && <div className="ol-sub" title={`Received ${receivedDate(last.created_at, row.country)}`}>{meterSource(last.source)}</div>}
-        {enabled ? <input className="input w-full mt-2 min-h-[44px]" aria-label={`${row.asset_no} new ${label}`} type="number" min="0" step={kind === 'km' ? '1' : '0.1'} inputMode="decimal"
+        {enabled ? <NumberInput decimal unit={label} className="input w-full mt-2 min-h-[44px]" aria-label={`${row.asset_no} new ${label}`} type="number" min="0" step={kind === 'km' ? '1' : '0.1'} inputMode="decimal"
           placeholder={`New ${label}`} value={draft[kind]} disabled={saving || !canSave} onChange={e => changeDraft(row, kind, e.target.value)} />
           : <div className="ol-sub mt-3">Not applicable</div>}
         {enabled && draft[kind] !== '' && current != null && Number(draft[kind]) < current && <p className="ol-warn">Below the last reading. This will be saved for Admin review.</p>}
@@ -305,6 +306,12 @@ function MeterWorkspace({ country }) {
   // changeDraft / save / showHistory only read state through setters and refs.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drafts, statuses, canSave])
+  // The table renders a cell function as a component, so a new function after
+  // every keystroke remounted the row inputs (focus and the number pad were
+  // lost). The functions stay the same; they read the latest definitions.
+  const liveRef = useRef(liveColumns)
+  liveRef.current = liveColumns
+  const columns = useMemo(() => liveRef.current.map((column, i) => ({ ...column, cell: (context) => liveRef.current[i].cell(context) })), [])
 
   const selectedVehicle = filters.assetId ? vehicles.find(v => v.id === filters.assetId) : null
   const tabs = [
@@ -562,7 +569,7 @@ function DistanceChart({ points }) {
 
 function SettingsCard({ settings, onChange, canSave, canCorrect, canReview }) {
   const [draft, setDraft] = useState(settings)
-  const field = (key, label, hint) => <label className="cc-field"><span>{label}</span><input className="cc-select" type="number" value={draft[key]} onChange={e => setDraft(old => ({ ...old, [key]: e.target.value }))} /><small className="ol-sub">{hint}</small></label>
+  const field = (key, label, hint) => <label className="cc-field"><span>{label}</span><NumberInput className="cc-select" type="number" value={draft[key]} onChange={e => setDraft(old => ({ ...old, [key]: e.target.value }))} /><small className="ol-sub">{hint}</small></label>
   return <Card title="Settings" sub="These checks run in your browser and are saved on this device only. They change what this page flags; they never change a stored reading.">
     <div className="cc-filters">
       {field('missingDays', 'Missing after (days)', '1 to 365')}

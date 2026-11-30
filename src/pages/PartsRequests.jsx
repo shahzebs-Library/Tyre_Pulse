@@ -40,6 +40,7 @@ import {
 import { compareValues } from '../lib/consoleTable'
 import { toUserMessage } from '../lib/safeError'
 import { isMissingRelation } from '../lib/api/_client'
+import NumberInput from '../components/ui/NumberInput'
 
 const WRITE_ROLES = new Set(['Admin', 'Manager', 'Director'])
 
@@ -657,7 +658,7 @@ export default function PartsRequests() {
 
               <label className="text-xs text-[var(--text-muted)] space-y-1">
                 <span>Quantity</span>
-                <input type="number" min="1" step="any" value={form.qty} onChange={(e) => setField('qty', e.target.value)} className={inputCls} />
+                <NumberInput type="number" min="1" step="any" value={form.qty} onChange={(e) => setField('qty', e.target.value)} className={inputCls} />
               </label>
               <label className="text-xs text-[var(--text-muted)] space-y-1">
                 <span>Priority</span>

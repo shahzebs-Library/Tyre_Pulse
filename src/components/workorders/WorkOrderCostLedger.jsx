@@ -12,6 +12,8 @@ import {
   summarizeWorkOrderCosts, COST_STATUS_LABEL, COST_RECON_LABEL, COST_SOURCE_LABEL, COST_SOURCES, COST_UNAPPROVED,
 } from '../../lib/workOrderCosts'
 import { toUserMessage } from '../../lib/safeError'
+import NumberInput from '../ui/NumberInput'
+import CodeSearchInput from '../ui/CodeSearchInput'
 
 const SAFE_CODES = new Set(['42501', '22023', 'PT409'])
 // The ledger functions raise plain sentences with these codes; anything else is sanitised.
@@ -134,8 +136,8 @@ export default function WorkOrderCostLedger({ order, currency, userId, canAdd, c
           <p className="text-xs" style={dim}>Add a cost (draft until approved)</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <input aria-label="What the cost is" placeholder="What the cost is" className={field} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-            <input aria-label="Item code, if known" placeholder="Item code, if known" className={field} value={form.itemCode} onChange={(e) => setForm({ ...form, itemCode: e.target.value })} />
-            <input aria-label={`Amount in ${currency || 'the work order currency'}`} placeholder={`Amount (${currency || 'currency'})`} type="number" min="0" step="0.01" className={field} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+            <CodeSearchInput pad="code" aria-label="Item code, if known" placeholder="Item code, if known" className={field} value={form.itemCode} onChange={(e) => setForm({ ...form, itemCode: e.target.value })} />
+            <NumberInput aria-label={`Amount in ${currency || 'the work order currency'}`} placeholder={`Amount (${currency || 'currency'})`} type="number" min="0" step="0.01" className={field} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
             <select aria-label="Source" className={field} value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })}>
               {COST_SOURCES.map((s) => <option key={s} value={s}>{COST_SOURCE_LABEL[s]}</option>)}
             </select>

@@ -35,6 +35,7 @@ import {
 import { exportToExcel, exportToPdf, reportFileName } from '../lib/exportUtils'
 import { toUserMessage } from '../lib/safeError'
 import { isMissingRelation } from '../lib/api/_client'
+import NumberInput from '../components/ui/NumberInput'
 
 const SEVERITY_BADGE = {
   low: 'bg-sky-500/15 text-sky-300 border border-sky-500/40',
@@ -502,7 +503,7 @@ export default function BreakdownCallouts() {
               <input className="input w-full" placeholder="e.g. RoadCare KSA" value={form.provider} maxLength={200} onChange={(e) => set('provider', e.target.value)} />
             </label>
             <label className="block"><span className="label">Cost (optional)</span>
-              <input className="input w-full" type="number" step="0.01" min="0" placeholder="850" value={form.cost} onChange={(e) => set('cost', e.target.value)} />
+              <NumberInput className="input w-full" type="number" step="0.01" min="0" placeholder="850" value={form.cost} onChange={(e) => set('cost', e.target.value)} />
             </label>
             <label className="block"><span className="label">Currency (optional)</span>
               <input className="input w-full" placeholder="SAR" value={form.currency} maxLength={8} onChange={(e) => set('currency', e.target.value)} />

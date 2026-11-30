@@ -82,6 +82,7 @@ import { formatCurrencyCompact } from '../lib/formatters'
 import { toUserMessage } from '../lib/safeError'
 import { isMissingRelation } from '../lib/api/_client'
 import './PmPrograms.css'
+import NumberInput from '../components/ui/NumberInput'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
@@ -1181,7 +1182,7 @@ export default function PmPrograms() {
               </div>
               <div>
                 <label className="label">Interval value</label>
-                <input type="number" min="0" step="1" className="input w-full" placeholder="e.g. 6" value={form.interval_value} onChange={(e) => setField('interval_value', e.target.value)} />
+                <NumberInput type="number" min="0" step="1" className="input w-full" placeholder="e.g. 6" value={form.interval_value} onChange={(e) => setField('interval_value', e.target.value)} />
               </div>
               <div>
                 <label className="label">Last done</label>
@@ -1208,15 +1209,15 @@ export default function PmPrograms() {
                 <>
                   <div>
                     <label className="label">Interval ({meterUnit(form.meter_source)})</label>
-                    <input type="number" min="0" step="any" className="input w-full" placeholder={`e.g. ${form.meter_source === 'engine_hours' ? '250' : '5000'}`} value={form.meter_interval} onChange={(e) => setField('meter_interval', e.target.value)} />
+                    <NumberInput type="number" min="0" step="any" className="input w-full" placeholder={`e.g. ${form.meter_source === 'engine_hours' ? '250' : '5000'}`} value={form.meter_interval} onChange={(e) => setField('meter_interval', e.target.value)} />
                   </div>
                   <div>
                     <label className="label">Last done ({meterUnit(form.meter_source)})</label>
-                    <input type="number" min="0" step="any" className="input w-full" value={form.last_done_meter} onChange={(e) => setField('last_done_meter', e.target.value)} />
+                    <NumberInput type="number" min="0" step="any" className="input w-full" value={form.last_done_meter} onChange={(e) => setField('last_done_meter', e.target.value)} />
                   </div>
                   <div>
                     <label className="label">Next due ({meterUnit(form.meter_source)})</label>
-                    <input type="number" min="0" step="any" className="input w-full" value={form.next_due_meter} onChange={(e) => setField('next_due_meter', e.target.value)} />
+                    <NumberInput type="number" min="0" step="any" className="input w-full" value={form.next_due_meter} onChange={(e) => setField('next_due_meter', e.target.value)} />
                   </div>
                 </>
               )}
@@ -1250,7 +1251,7 @@ export default function PmPrograms() {
             </div>
             <div>
               <label className="label">Estimated cost ({activeCurrency})</label>
-              <input type="number" min="0" step="any" className="input w-full" placeholder="0" value={form.estimated_cost} onChange={(e) => setField('estimated_cost', e.target.value)} />
+              <NumberInput type="number" min="0" step="any" className="input w-full" placeholder="0" value={form.estimated_cost} onChange={(e) => setField('estimated_cost', e.target.value)} />
               <label className="label mt-4">Notes</label>
               <textarea className="input w-full min-h-[80px] resize-y" value={form.notes} maxLength={4000} onChange={(e) => setField('notes', e.target.value)} />
             </div>
@@ -1289,7 +1290,7 @@ export default function PmPrograms() {
               {recordMeter.source !== 'none' && (
                 <div>
                   <label className="label">Meter reading ({recordMeter.unit})</label>
-                  <input type="number" min="0" step="any" className="input w-full" value={recordForm.meter_reading} onChange={(e) => setRecordField('meter_reading', e.target.value)} />
+                  <NumberInput type="number" min="0" step="any" className="input w-full" value={recordForm.meter_reading} onChange={(e) => setRecordField('meter_reading', e.target.value)} />
                 </div>
               )}
               <div>
@@ -1353,8 +1354,8 @@ export default function PmPrograms() {
                   value={partDraft.name}
                   onChange={(e) => onPartNameChange(e.target.value)}
                 />
-                <input type="number" min="1" step="1" className="input w-20" placeholder="Qty" value={partDraft.qty} onChange={(e) => setPartDraft((d) => ({ ...d, qty: e.target.value }))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addPart() } }} />
-                <input type="number" min="0" step="any" className="input w-32" placeholder={`Unit cost (${activeCurrency})`} value={partDraft.cost} onChange={(e) => setPartDraft((d) => ({ ...d, cost: e.target.value }))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addPart() } }} />
+                <NumberInput type="number" min="1" step="1" className="input w-20" placeholder="Qty" value={partDraft.qty} onChange={(e) => setPartDraft((d) => ({ ...d, qty: e.target.value }))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addPart() } }} />
+                <NumberInput type="number" min="0" step="any" className="input w-32" placeholder={`Unit cost (${activeCurrency})`} value={partDraft.cost} onChange={(e) => setPartDraft((d) => ({ ...d, cost: e.target.value }))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addPart() } }} />
                 <button type="button" onClick={addPart} className="btn-secondary text-sm inline-flex items-center gap-1"><Plus size={14} /> Add</button>
               </div>
               <p className="text-[11px] text-[var(--text-muted)] mt-1">
@@ -1383,11 +1384,11 @@ export default function PmPrograms() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="label">Parts cost ({activeCurrency})</label>
-                <input type="number" min="0" step="any" className="input w-full" placeholder="0" value={recordForm.parts_cost} onChange={(e) => setRecordField('parts_cost', e.target.value)} />
+                <NumberInput type="number" min="0" step="any" className="input w-full" placeholder="0" value={recordForm.parts_cost} onChange={(e) => setRecordField('parts_cost', e.target.value)} />
               </div>
               <div>
                 <label className="label">Labour cost ({activeCurrency})</label>
-                <input type="number" min="0" step="any" className="input w-full" placeholder="0" value={recordForm.labour_cost} onChange={(e) => setRecordField('labour_cost', e.target.value)} />
+                <NumberInput type="number" min="0" step="any" className="input w-full" placeholder="0" value={recordForm.labour_cost} onChange={(e) => setRecordField('labour_cost', e.target.value)} />
               </div>
               <div className="flex flex-col justify-end">
                 <label className="label">Total</label>

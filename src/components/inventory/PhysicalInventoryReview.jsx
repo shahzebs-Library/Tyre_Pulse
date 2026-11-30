@@ -13,6 +13,7 @@ import { Check, X, Link2, Search, Truck, Image as ImageIcon, FileWarning } from 
 import { KitTable, Pager } from '../commandCenter/kit'
 import Modal from '../ui/Modal'
 import { useLanguage } from '../../contexts/LanguageContext'
+import NumberInput from '../ui/NumberInput'
 import { newIdempotencyKey, searchItems } from '../../lib/api/inventory'
 import {
   listCaptures, mapCapture, listMaterials, listVariants, decideMaterial, decideMaterialsBulk, decideVariant, linkErpItem, searchMaterials,
@@ -69,14 +70,14 @@ function MaterialPicker({ onPick, t, placeholder }) {
   return (
     <div className="inv-hub" style={{ gap: 8 }}>
       <div className="cc-filters">
-        <SearchBox value={q} onChange={setQ} placeholder={placeholder || t('inventory.pi.search.placeholder')} />
+        <SearchBox pad="code" value={q} onChange={setQ} placeholder={placeholder || t('inventory.pi.search.placeholder')} />
         <button type="button" className="cc-btn" onClick={find} disabled={q.trim().length < 2}><Search size={14} aria-hidden="true" /> {t('inventory.pi.capture.find')}</button>
       </div>
       {err && <ErrorNote error={err} />}
       {res?.results?.length === 0 && <Note>{t('inventory.pi.capture.noMatch')}</Note>}
       <ul className="inv-picklist">
         {(res?.results || []).filter((r) => r.status === 'active').flatMap((r) => [
-          <li key={r.canonical_id}><button type="button" onClick={() => onPick({ canonicalId: r.canonical_id, variantId: null, label: r.description, result: r })}>{r.description} {r.company_sku ? `(${r.company_sku})` : ''}</button></li>,
+          <li key={r.canonical_id}><button type="button" onClick={() => onPick({ canonicalId: r.canonical_id, variantId: null, label: r.description, result: r })}>{r.description} {r.company_sku ? <bdi dir="ltr">({r.company_sku})</bdi> : ''}</button></li>,
           ...(r.variants || []).filter((v) => v.status === 'active').map((v) => (
             <li key={v.variant_id}><button type="button" onClick={() => onPick({ canonicalId: r.canonical_id, variantId: v.variant_id, label: `${r.description} / ${v.manufacturer || ''} ${v.part_number || ''}`, result: r })}>
               &nbsp;&nbsp;{t(`inventory.pi.cls.${v.classification}`)}: {v.manufacturer || ''} {v.part_number || ''}</button></li>
@@ -180,7 +181,7 @@ function ReviewView({ scope, t }) {
   return (
     <SectionCard title={t('inventory.pi.review.title')} sub={t('inventory.pi.review.sub')}>
       <div className="cc-filters">
-        <SearchBox value={search} onChange={(v) => { setSearch(v); setPage(0) }} placeholder={t('inventory.pi.review.searchPlaceholder')} />
+        <SearchBox pad="mixed" value={search} onChange={(v) => { setSearch(v); setPage(0) }} placeholder={t('inventory.pi.review.searchPlaceholder')} />
         <select className="cc-select" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0) }} aria-label={t('inventory.pi.common.status')}>
           {['pending_review', 'identified', 'mapped', 'rejected', 'all'].map((s) => <option key={s} value={s}>{t(`inventory.pi.status.${s}`)}</option>)}
         </select>
@@ -321,7 +322,7 @@ function MaterialsView({ scope, t }) {
           : <MaterialPicker t={t} onPick={(p) => setLink((l) => ({ ...l, pick: p }))} />}
         <Field label={t('inventory.pi.materials.erpSku')}><input className="inv-input" value={link.term} onChange={(e) => setLink((l) => ({ ...l, term: e.target.value, item: null }))} /></Field>
         <ul className="inv-picklist">
-          {link.hits.map((h) => <li key={h.id}><button type="button" onClick={() => setLink((l) => ({ ...l, item: h, term: `${h.item_code} ${h.item_name || ''}`, hits: [] }))}>{h.item_code} - {h.item_name} ({h.country})</button></li>)}
+          {link.hits.map((h) => <li key={h.id}><button type="button" onClick={() => setLink((l) => ({ ...l, item: h, term: `${h.item_code} ${h.item_name || ''}`, hits: [] }))}><bdi dir="ltr">{h.item_code}</bdi> - {h.item_name} ({h.country})</button></li>)}
         </ul>
         <button type="button" className="cc-btn" disabled={a.busy || !link.pick || !link.item} onClick={() => a.run((k) => linkErpItem({ itemId: link.item.id, canonicalId: link.pick.canonicalId, variantId: link.pick.variantId }, k), t('inventory.pi.materials.linked'))}>
           <Link2 size={14} aria-hidden="true" /> {t('inventory.pi.materials.link')}
@@ -505,7 +506,7 @@ function SearchView({ scope, t }) {
   return (
     <SectionCard title={t('inventory.pi.search.title')} sub={t('inventory.pi.search.sub')}>
       <form className="cc-filters" onSubmit={run}>
-        <SearchBox value={term} onChange={setTerm} placeholder={t('inventory.pi.search.placeholder')} />
+        <SearchBox pad="code" value={term} onChange={setTerm} placeholder={t('inventory.pi.search.placeholder')} />
         <button type="submit" className="cc-btn-primary" disabled={busy || term.trim().length < 2}><Search size={14} aria-hidden="true" /> {busy ? t('inventory.actions.searching') : t('inventory.pi.capture.find')}</button>
       </form>
       {err && <ErrorNote error={err} />}
@@ -518,7 +519,7 @@ function SearchView({ scope, t }) {
           return (
             <div key={r.canonical_id} className="inv-pi-result">
               <div>
-                <strong>{r.description}</strong> <span className="cc-na">{r.company_sku || t('inventory.pi.common.noCompanySku')}</span>
+                <strong>{r.description}</strong> <span className="cc-na">{r.company_sku ? <bdi dir="ltr">{r.company_sku}</bdi> : t('inventory.pi.common.noCompanySku')}</span>
                 {r.status !== 'active' && <StatusPill value={r.status} tone="warn" label={t(`inventory.pi.status.${r.status}`)} />}
                 <span className="cc-na"> / {t('inventory.pi.search.matchedOn')}: {(r.matched_on || []).join(', ')}</span>
               </div>
@@ -558,7 +559,7 @@ function SearchView({ scope, t }) {
         {tr && (
           <div className="inv-form">
             <p className="inv-full">{tr.result.description}: {tr.fromSite} &rarr; {here}</p>
-            <Field label={t('inventory.pi.common.qty')}><input className="inv-input" inputMode="decimal" value={tr.qty} onChange={(e) => setTr((x) => ({ ...x, qty: e.target.value }))} /></Field>
+            <Field label={t('inventory.pi.common.qty')}><NumberInput decimal padLabel={t('inventory.pi.common.qty')} className="inv-input" inputMode="decimal" value={tr.qty} onChange={(e) => setTr((x) => ({ ...x, qty: e.target.value }))} /></Field>
             <Field label={t('inventory.pi.corr.reason')} full><input className="inv-input" value={tr.reason} onChange={(e) => setTr((x) => ({ ...x, reason: e.target.value }))} /></Field>
             {a.msg && <Note tone={a.msg.tone}>{a.msg.text}</Note>}
           </div>

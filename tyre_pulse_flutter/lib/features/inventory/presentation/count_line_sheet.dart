@@ -181,9 +181,11 @@ class _CountLineSheetState extends ConsumerState<_CountLineSheet> {
                 onChanged: _setQty,
               ),
               const SizedBox(height: TpSpace.sm),
-              TextField(
+              TpNumberField(
                 key: const Key('inventory.line.qty'),
                 controller: _qtyText,
+                padLabel: copy('countedQty'),
+                padUnit: prompt?.uom,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: <TextInputFormatter>[

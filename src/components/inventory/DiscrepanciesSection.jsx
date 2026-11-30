@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react'
 import { Save, CheckCircle2, XCircle, RotateCcw, PauseCircle } from 'lucide-react'
 import SideDrawer from '../ui/SideDrawer'
 import { useLanguage } from '../../contexts/LanguageContext'
+import NumberInput from '../ui/NumberInput'
 import {
   listDiscrepancies, updateDiscrepancy, decideAdjustment, getAudit, newIdempotencyKey,
   recountDiscrepancies, listAdjustments, listAssignablePeople,
@@ -101,7 +102,7 @@ export default function DiscrepanciesSection({ scope, can, userId }) {
   return (
     <div className="inv-hub">
       <div className="cc-filters">
-        <SearchBox value={search} onChange={(v) => { setSearch(v); setPage(0) }} placeholder={t('inventory.disc.search')} />
+        <SearchBox pad="mixed" value={search} onChange={(v) => { setSearch(v); setPage(0) }} placeholder={t('inventory.disc.search')} />
         <label className="cc-field">
           <span>{t('inventory.common.status')}</span>
           <select className="cc-select" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0) }}>
@@ -138,7 +139,7 @@ export default function DiscrepanciesSection({ scope, can, userId }) {
                 </select>
               </Field>
               <Field label={t('inventory.disc.proposedQty')}>
-                <input className="inv-input inv-num" type="number" min="0" step="any" disabled={!canReview} value={edit.proposed_qty} aria-describedby="inv-disc-correction"
+                <NumberInput decimal padLabel={t('inventory.disc.proposedQty')} className="inv-input inv-num" type="number" min="0" step="any" disabled={!canReview} value={edit.proposed_qty} aria-describedby="inv-disc-correction"
                   onChange={(e) => setEdit((x) => ({ ...x, proposed_qty: e.target.value }))} />
                 {edit.proposed_qty !== '' && targetToCorrection(open, edit.proposed_qty) !== null && (
                   <span id="inv-disc-correction" className="cc-card-sub">{t('inventory.disc.correctionPreview', { change: formatQty(targetToCorrection(open, edit.proposed_qty)), expected: formatQty(open.expected_qty) })}</span>

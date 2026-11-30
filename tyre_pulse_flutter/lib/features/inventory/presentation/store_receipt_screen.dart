@@ -207,6 +207,7 @@ class _StoreReceiptScreenState extends ConsumerState<StoreReceiptScreen> {
                     ),
                     child: TpSearchField(
                       key: const Key('inventory.sr.search'),
+                      pad: TpSearchPad.mixed,
                       controller: _search,
                       hint: copy('sr_search'),
                       onChanged: (_) => setState(() {}),
@@ -266,7 +267,12 @@ class _LineCard extends ConsumerWidget {
     // trailing edge (said once, not also "Ordered / Open" in the text).
     return InventoryListCard(
       key: Key('inventory.sr.line.${line.poLineId}'),
-      title: line.itemLabel.isEmpty ? line.poNumber : line.itemLabel,
+      title: line.itemLabel.isEmpty
+          ? line.poNumber
+          : <String>[
+              if (line.itemCode != null) tpCodeText(context, line.itemCode!),
+              if (line.itemName != null) line.itemName!,
+            ].join(' '),
       details: <String>[
         <String>[
           line.poNumber,
@@ -363,7 +369,7 @@ class _MineTileState extends ConsumerState<_MineTile> {
     return InventoryListCard(
       key: Key('inventory.sr.mine.${r.id}'),
       title: <String>[
-        if (r.itemCode != null) r.itemCode!,
+        if (r.itemCode != null) tpCodeText(context, r.itemCode!),
         if (r.itemName != null) r.itemName!,
       ].join(' '),
       details: <String>[
@@ -662,8 +668,10 @@ class _StoreReceiptFormScreenState
               copy: copy,
               onChanged: (num v) => setState(() => _received.text = _qty(v)),
             ),
-            TextField(
+            TpNumberField(
               key: const Key('inventory.sr.qty'),
+              padLabel: copy('sr_qtyReceived'),
+              padUnit: line.uom,
               controller: _received,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
@@ -674,8 +682,10 @@ class _StoreReceiptFormScreenState
               ),
             ),
             const SizedBox(height: TpSpace.md),
-            TextField(
+            TpNumberField(
               key: const Key('inventory.sr.rejected'),
+              padLabel: copy('sr_qtyRejected'),
+              padUnit: line.uom,
               controller: _rejected,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),

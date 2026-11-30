@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/permissions/access_resolver.dart';
@@ -389,6 +390,10 @@ void main() {
       bool online = true,
     }) =>
         <Override>[
+          // Typing tests use the system keyboard; the pad has its own tests.
+          numberInputModeStoreProvider.overrideWithValue(
+            InMemoryNumberInputModeStore(TpNumberInputMode.keyboard),
+          ),
           entryCorrectionRepositoryProvider.overrideWithValue(repo),
           stockCorrectionOutboxProvider.overrideWithValue(outbox(store)),
           inventoryOnlineCheckProvider.overrideWithValue(() async => online),
@@ -487,6 +492,59 @@ void main() {
         await outbox(store).pending('user-1'),
         hasLength(1),
       );
+    });
+
+    testWidgets('review list: the item search filters the loaded requests',
+        (WidgetTester tester) async {
+      await tall(tester);
+      StockCorrectionRequest request(String id, String code, bool mine) =>
+          StockCorrectionRequest.fromJson(<String, Object?>{
+            'id': id,
+            'status': 'submitted',
+            'item_code': code,
+            'item_name': 'DEMO item $id',
+            'current_qty': 4,
+            'proposed_qty': 2,
+            'mine': mine,
+          });
+      final FakeRepo repo = FakeRepo()
+        ..rows = <StockCorrectionRequest>[
+          request('r1', '003105-O', false),
+          request('r2', '412200-A', false),
+        ];
+      await tester.pumpWidget(
+        app(overrides(repo, MemStore()), const StockCorrectionReviewScreen()),
+      );
+      await tester.pumpAndSettle();
+      Finder card(String id) => find.byKey(Key('inventory.corr.card.$id'));
+      expect(card('r1'), findsOneWidget);
+      expect(card('r2'), findsOneWidget);
+
+      final Finder search =
+          find.byKey(const Key('inventory.corrReview.search'));
+      // It also matches names, sites and locations: the keyboard comes first.
+      expect(tester.widget<TpSearchField>(search).pad, TpSearchPad.mixed);
+      Future<void> type(String text) async {
+        tester.widget<TpSearchField>(search).controller!.value =
+            TextEditingValue(text: text);
+        tester.widget<TpSearchField>(search).onChanged!(text);
+        await tester.pumpAndSettle();
+      }
+
+      await type('0031');
+      expect(card('r1'), findsOneWidget);
+      expect(card('r2'), findsNothing);
+
+      await type('zzz');
+      expect(card('r1'), findsNothing);
+      expect(
+        find.byKey(const Key('inventory.corrReview.noMatch')),
+        findsOneWidget,
+      );
+
+      await type('');
+      expect(card('r1'), findsOneWidget);
+      expect(card('r2'), findsOneWidget);
     });
 
     testWidgets('approver card: approve, reject needs a note, own is hidden',

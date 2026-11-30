@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/features/inspections/data/inspection_photo_capture.dart';
@@ -139,13 +140,15 @@ void main() {
   ) async {
     await pumpTp(
       tester,
-      TyrePositionEditorSheet(
-        reading: TyrePositionReading.seed('RHR1-I').copyWith(
-          condition: TyreReadingCondition.flat,
-          checked: true,
+      ProviderScope(
+        child: TyrePositionEditorSheet(
+          reading: TyrePositionReading.seed('RHR1-I').copyWith(
+            condition: TyreReadingCondition.flat,
+            checked: true,
+          ),
+          onChanged: (_) {},
+          onCapturePhoto: (PhotoCaptureSource _) {},
         ),
-        onChanged: (_) {},
-        onCapturePhoto: (PhotoCaptureSource _) {},
       ),
     );
 
@@ -223,12 +226,15 @@ Future<void> _pumpEditor(
   WidgetTester tester, {
   required ValueChanged<TyrePositionReading> onChanged,
 }) {
+  // The editor's number fields read the saved pad/keyboard choice.
   return pumpTp(
     tester,
-    TyrePositionEditorSheet(
-      reading: TyrePositionReading.seed('RHR1-I'),
-      onChanged: onChanged,
-      onCapturePhoto: (PhotoCaptureSource _) {},
+    ProviderScope(
+      child: TyrePositionEditorSheet(
+        reading: TyrePositionReading.seed('RHR1-I'),
+        onChanged: onChanged,
+        onCapturePhoto: (PhotoCaptureSource _) {},
+      ),
     ),
   );
 }

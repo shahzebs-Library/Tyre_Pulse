@@ -681,6 +681,7 @@ class _QueueSummary extends StatelessWidget {
             const SizedBox(height: TpSpace.md),
             TpSearchField(
               controller: searchController,
+              pad: TpSearchPad.mixed,
               onChanged: onSearchChanged,
             ),
             const SizedBox(height: TpSpace.md),

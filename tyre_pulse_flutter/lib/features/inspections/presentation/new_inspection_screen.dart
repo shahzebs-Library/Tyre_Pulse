@@ -268,6 +268,7 @@ class _HeaderStep extends ConsumerWidget {
                   value: state.odometerText,
                   label: l10n.inspectionOdometerLabel,
                   hint: l10n.inspectionOdometerHint,
+                  padUnit: l10n.meterLogRecentKmValue('').trim(),
                   errorText: state.odometerInput.looksLikeDate
                       ? l10n.inspectionMeterLooksLikeDate
                       : state.odometerInput.isInvalid
@@ -286,6 +287,7 @@ class _HeaderStep extends ConsumerWidget {
                   value: state.hourMeterText,
                   label: l10n.inspectionHourMeterLabel,
                   hint: l10n.inspectionHourMeterHint,
+                  padUnit: l10n.numberPadUnitHours,
                   errorText: state.hourMeterInput.looksLikeDate
                       ? l10n.inspectionMeterLooksLikeDate
                       : state.hourMeterInput.isInvalid
@@ -1067,6 +1069,7 @@ class _VehiclePickerState extends ConsumerState<_VehiclePicker> {
           TpInput(
             label: l10n.inspectionManualAssetLabel,
             controller: _manualAsset,
+            searchPad: TpSearchPad.mixed,
             textCapitalization: TextCapitalization.characters,
           ),
           const SizedBox(height: TpSpace.md),
@@ -1166,6 +1169,7 @@ class _VehiclePickerState extends ConsumerState<_VehiclePicker> {
         TpSearchField(
           controller: _search,
           hint: l10n.inspectionVehicleSearchPlaceholder,
+          pad: TpSearchPad.mixed,
           onChanged: (_) => setState(() {}),
         ),
         if (chips.isNotEmpty) ...<Widget>[
@@ -3814,6 +3818,7 @@ class _StateSyncedInput extends StatefulWidget {
     this.helperText,
     this.keyboardType,
     this.maxLines = 1,
+    this.padUnit,
   });
 
   final String value;
@@ -3825,6 +3830,9 @@ class _StateSyncedInput extends StatefulWidget {
   final String? helperText;
   final TextInputType? keyboardType;
   final int maxLines;
+
+  /// Set on a meter reading: the field uses the number pad, showing this unit.
+  final String? padUnit;
   final ValueChanged<String> onChanged;
 
   @override
@@ -3862,6 +3870,8 @@ class _StateSyncedInputState extends State<_StateSyncedInput> {
       controller: _controller,
       keyboardType: widget.keyboardType,
       maxLines: widget.maxLines,
+      useNumberPad: widget.padUnit != null,
+      padUnit: widget.padUnit,
       onChanged: widget.onChanged,
     );
   }

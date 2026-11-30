@@ -261,6 +261,7 @@ class _State extends ConsumerState<AccidentInsuranceClaimMockWorkspace> {
         TpInput(
           label: l10n.accClaimAmount,
           controller: _claimAmount,
+          useNumberPad: true,
           isRequired: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           onChanged: (_) => setState(() {}),
@@ -269,6 +270,7 @@ class _State extends ConsumerState<AccidentInsuranceClaimMockWorkspace> {
         TpInput(
           label: l10n.accDeductible,
           controller: _deductible,
+          useNumberPad: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           onChanged: (_) => setState(() {}),
         ),
@@ -1224,6 +1226,7 @@ class _RecoveryForm extends StatelessWidget {
         TpInput(
           label: l10n.accRecoveredAmount,
           controller: amount,
+          useNumberPad: true,
           isRequired: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
         ),

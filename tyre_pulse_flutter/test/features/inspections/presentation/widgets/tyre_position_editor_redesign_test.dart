@@ -34,6 +34,12 @@ Widget _app({
   double textScale = 1,
 }) {
   return ProviderScope(
+    overrides: [
+      // Typing tests use the system keyboard; the pad has its own tests.
+      numberInputModeStoreProvider.overrideWithValue(
+        InMemoryNumberInputModeStore(TpNumberInputMode.keyboard),
+      ),
+    ],
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: theme ?? TpTheme.light,

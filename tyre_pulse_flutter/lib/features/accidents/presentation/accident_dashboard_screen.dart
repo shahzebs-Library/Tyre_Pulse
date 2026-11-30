@@ -267,6 +267,7 @@ class _AccidentDashboardScreenState
           const SizedBox(height: TpSpace.md),
           TpSearchField(
             key: AccidentDashboardScreenKeys.search,
+            pad: TpSearchPad.mixed,
             controller: _search,
             hint: copy('searchHint'),
             onChanged: (_) => setState(() {}),

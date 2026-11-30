@@ -937,7 +937,7 @@ class _WorkshopNoteDialogState extends State<_WorkshopNoteDialog> {
                 maxLength: 120,
                 decoration: InputDecoration(labelText: copy('partName')),
               ),
-              TextField(
+              TpNumberField(
                 key: WorkshopTechnicianKeys.partQty,
                 controller: _qty,
                 keyboardType: const TextInputType.numberWithOptions(

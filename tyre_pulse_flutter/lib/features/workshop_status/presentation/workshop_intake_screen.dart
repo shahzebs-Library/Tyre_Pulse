@@ -630,6 +630,7 @@ class _AddVehicleFormState extends ConsumerState<_AddVehicleForm> {
       children: <Widget>[
         TpInput(
           key: WorkshopIntakeKeys.asset,
+          searchPad: TpSearchPad.mixed,
           label: copy('assetCode'),
           controller: _asset,
           isRequired: true,

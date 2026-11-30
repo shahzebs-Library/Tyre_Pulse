@@ -71,6 +71,10 @@ List<Override> _overrides(
   Set<String>? capabilities,
 }) =>
     <Override>[
+      // Typing tests use the system keyboard; the number pad has its own tests.
+      numberInputModeStoreProvider.overrideWithValue(
+        InMemoryNumberInputModeStore(TpNumberInputMode.keyboard),
+      ),
       accidentCapabilityCheckerProvider.overrideWithValue(
         FakeAccidentCapabilityChecker(allowed: capabilities),
       ),

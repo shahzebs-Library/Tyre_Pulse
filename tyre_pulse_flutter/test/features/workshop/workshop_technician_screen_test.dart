@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:signature/signature.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_theme.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/permissions/access_resolver.dart';
 import 'package:tyre_pulse/core/permissions/roles.dart';
 import 'package:tyre_pulse/core/workspace/workspace_context.dart';
@@ -197,6 +198,10 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        // Typing tests use the system keyboard; the pad has its own tests.
+        numberInputModeStoreProvider.overrideWithValue(
+          InMemoryNumberInputModeStore(TpNumberInputMode.keyboard),
+        ),
         workshopRepositoryProvider.overrideWithValue(repo),
         workspaceContextProvider.overrideWithValue(_tyreMan),
         workshopPhotoPickerProvider.overrideWithValue(picker ?? _FakePicker()),

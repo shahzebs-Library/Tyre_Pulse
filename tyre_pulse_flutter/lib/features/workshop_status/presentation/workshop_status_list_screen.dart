@@ -185,6 +185,7 @@ class _WorkshopStatusListScreenState
               const _IntakeEntry(),
               TpSearchField(
                 key: WorkshopStatusKeys.search,
+                pad: TpSearchPad.mixed,
                 controller: _search,
                 hint: copy('searchHint'),
                 onChanged: (String v) => setState(() => _query = v),

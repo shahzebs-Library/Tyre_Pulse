@@ -378,6 +378,7 @@ class _TyrePositionEditorSheetState
                       TpInput(
                         label: l10n.inspectionSerialLabel,
                         controller: _serialController,
+                        searchPad: TpSearchPad.mixed,
                         hint: fittedSerial.isEmpty ? null : fittedSerial,
                         textCapitalization: TextCapitalization.characters,
                         suffix: IconButton(
@@ -890,6 +891,8 @@ class _MeasurementFields extends StatelessWidget {
     final Widget pressure = TpInput(
       label: l10n.inspectionPressureLabel,
       controller: pressureController,
+      useNumberPad: true,
+      padUnit: l10n.tyreEditorUnitPsi,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       hint: l10n.inspectionPressureHint,
       errorText: _error(l10n, pressureInput, l10n.tyreEditorPressureRange),
@@ -899,6 +902,8 @@ class _MeasurementFields extends StatelessWidget {
     final Widget tread = TpInput(
       label: l10n.inspectionTreadLabel,
       controller: treadController,
+      useNumberPad: true,
+      padUnit: l10n.tyreEditorUnitMm,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       hint: l10n.inspectionTreadHint,
       errorText: _error(l10n, treadInput, l10n.tyreEditorTreadRange),

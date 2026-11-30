@@ -81,6 +81,8 @@ export default function NumberPad({
       if (!e.repeat) onEnter()
       return
     }
+    // Space on a focused button presses that button, even where Space can be typed.
+    if (e.key === ' ' && e.target.closest?.('button')) return
     // A search takes letters too, exactly as typed.
     const key = !text ? keyFromKeyboard(e.key)
       : e.key === 'Backspace' || e.key === 'Delete' ? 'back' : e.key.length === 1 ? e.key : null

@@ -6,7 +6,7 @@ beforeEach(()=>{
  h.results=[];h.queries=[];h.from.mockReset().mockImplementation(table=>{
   const result=h.results.shift() || {data:[],error:null}
   const q={table,steps:[],then:(resolve,reject)=>Promise.resolve(result).then(resolve,reject)}
-  for(const name of ['select','not','order','limit','eq','is','gte','lte','range','or'])q[name]=(...args)=>{q.steps.push([name,...args]);return q}
+  for(const name of ['select','not','order','limit','eq','is','gte','lte','range','or','filter'])q[name]=(...args)=>{q.steps.push([name,...args]);return q}
   h.queries.push(q);return q
  })
 })
@@ -23,12 +23,14 @@ it('keeps unavailable history distinct from an empty history',async()=>{
  expect(await getMaterialIssueCoverage({country:'UAE'})).toEqual({first:null,last:null})
 })
 it('reads all material categories and source details within a selected historical year',async()=>{
- h.results=[{data:[{id:'a',issue_number:'GC/MIS/2018/1',country:'KSA',event_date:'2018-10-01',item_description:'Oil filter',qty:2,source_system:'ERP grid import',source_row:'480'}]},{count:0}]
+ const row={id:'a',issue_number:'GC/MIS/2018/1',country:'KSA',event_date:'2018-10-01',item_description:'Oil filter',qty:2,source_system:'ERP grid import',source_row:'480'}
+ h.results=[{data:[row]},{count:0},{data:[]},{data:[row]}]
  const r=await listSlipsFromConsumption({country:'KSA',from:'2018-01-01',to:'2018-12-31',max:100})
  expect(r.lines[0].item_description).toBe('Oil filter');expect(r.lines[0].source_row).toBe('480')
  expect(h.queries[0].steps).toContainEqual(['gte','event_date','2018-01-01'])
  expect(h.queries[0].steps).toContainEqual(['lte','event_date','2018-12-31'])
- expect(h.queries[0].steps.find(s=>s[0]==='select')[1]).toContain('source_system')
+ // The first read picks the slips; the last reads all of their lines.
+ expect(h.queries[3].steps.find(s=>s[0]==='select')[1]).toContain('source_system')
 })
 it('applies site, store and text search in the database query',async()=>{
  h.results=[{data:[]},{count:0}]

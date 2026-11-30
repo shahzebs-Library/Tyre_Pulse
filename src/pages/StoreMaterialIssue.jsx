@@ -270,15 +270,16 @@ export default function StoreMaterialIssue() {
   const historyYears = useMemo(() => issueHistoryYears(coverage), [coverage])
   const [from, setFrom] = useState(monthStart())
   const [to, setTo] = useState(isoDay(new Date()))
-  const [filters, setFilters] = useState({ site: 'All', store: 'All', docType: 'All', search: '' })
+  // Blank means every site or store: any word could be a stored site's name.
+  const [filters, setFilters] = useState({ site: '', store: '', docType: 'All', search: '' })
   const [querySearch, setQuerySearch] = useState('')
   useEffect(() => {
     const timer = setTimeout(() => setQuerySearch(filters.search), 300)
     return () => clearTimeout(timer)
   }, [filters.search])
   const setFilter = (k, v) => setFilters((f) => ({ ...f, [k]: v }))
-  const clearFilters = () => setFilters({ site: 'All', store: 'All', docType: 'All', search: '' })
-  const hasFilters = filters.site !== 'All' || filters.store !== 'All'
+  const clearFilters = () => setFilters({ site: '', store: '', docType: 'All', search: '' })
+  const hasFilters = Boolean(filters.site) || Boolean(filters.store)
     || filters.docType !== 'All' || Boolean(filters.search)
 
   const [expanded, setExpanded] = useState(null)
@@ -347,12 +348,18 @@ export default function StoreMaterialIssue() {
   const options = useMemo(() => {
     const available = slipFilterOptions(slips)
     return {
-      sites: [...new Set([...available.sites, ...(filters.site !== 'All' ? [filters.site] : [])])].sort(),
-      stores: [...new Set([...available.stores, ...(filters.store !== 'All' ? [filters.store] : [])])].sort(),
+      sites: [...new Set([...available.sites, ...(filters.site ? [filters.site] : [])])].sort(),
+      stores: [...new Set([...available.stores, ...(filters.store ? [filters.store] : [])])].sort(),
     }
   }, [slips, filters.site, filters.store])
 
-  const filtered = useMemo(() => filterSlips(slips, filters), [slips, filters])
+  // Site, store and search are applied by the server, against every line of a
+  // slip. Re-applying them to the slip header here would hide a slip that
+  // matched on a later line, so only the document type is filtered locally.
+  const filtered = useMemo(
+    () => filterSlips(slips, { docType: filters.docType }),
+    [slips, filters.docType],
+  )
 
   // The tiles are computed over the SAME filtered set the table shows, so a
   // headline can never describe a different population from the rows beneath it.
@@ -361,10 +368,7 @@ export default function StoreMaterialIssue() {
     [filtered],
   )
 
-  const returns = useMemo(
-    () => filterSlips(slips, { ...filters, docType: 'MRT' }),
-    [slips, filters],
-  )
+  const returns = useMemo(() => filterSlips(slips, { docType: 'MRT' }), [slips])
   const returnsSummary = useMemo(
     () => summarizeIssues(returns, { now: new Date() }),
     [returns],
@@ -493,14 +497,14 @@ export default function StoreMaterialIssue() {
           <label className="text-xs text-[var(--text-muted)] space-y-1">
             <span>{t('wmsissue.filters.site')}</span>
             <select value={filters.site} onChange={(e) => setFilter('site', e.target.value)} className={inputCls}>
-              <option value="All">{t('wmsissue.filters.allSites')}</option>
+              <option value="">{t('wmsissue.filters.allSites')}</option>
               {options.sites.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </label>
           <label className="text-xs text-[var(--text-muted)] space-y-1">
             <span>{t('wmsissue.filters.store')}</span>
             <select value={filters.store} onChange={(e) => setFilter('store', e.target.value)} className={inputCls}>
-              <option value="All">{t('wmsissue.filters.allStores')}</option>
+              <option value="">{t('wmsissue.filters.allStores')}</option>
               {options.stores.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </label>
@@ -525,7 +529,7 @@ export default function StoreMaterialIssue() {
       {truncated && (
         <Notice tone="warn" icon={AlertTriangle} title={t('wmsissue.notices.cappedTitle')}>
           <p>
-            {t('wmsissue.notices.cappedBody', { max: nOr(DEFAULT_LINE_MAX) })}
+            {t('wmsissue.notices.cappedBody')}
             {serverSummary?.slips != null && (
               <> {t('wmsissue.notices.cappedServer', { count: nOr(serverSummary.slips) })}</>
             )}
@@ -749,6 +753,8 @@ function RegisterTab({
           }
         />
 
+        <p className="text-[11px] text-[var(--text-muted)] mb-2">{t('wmsissue.notices.accessNote')}</p>
+
         {/* The page filters above drive this table (and the tiles), so the
             table's own search stays off: two searches would let the rows and
             the headline figures describe different populations. */}
@@ -928,6 +934,7 @@ function ReturnsTab({ loading, returns, summary, singleCurrency, onExcel, onPdf 
           }
         />
 
+        <p className="text-[11px] text-[var(--text-muted)] mb-2">{t('wmsissue.notices.accessNote')}</p>
         <EnterpriseTable
           columns={columns}
           data={returns}

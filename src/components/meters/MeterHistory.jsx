@@ -5,6 +5,7 @@ import { toUserMessage } from '../../lib/safeError'
 import { compareValues, isBlank } from '../../lib/consoleTable'
 import EnterpriseTable from '../ui/EnterpriseTable'
 import Modal from '../ui/Modal'
+import NumberInput from '../ui/NumberInput'
 
 const valueSort = (a, b, id) => compareValues(a.getValue(id), b.getValue(id))
 const blank = (v) => (isBlank(v) ? undefined : v)
@@ -53,7 +54,7 @@ export function Correction({ row, onSaved, onCancel }) {
         <p className="text-xs text-[var(--text-muted)]">Original source is retained. For a flagged reading, saving records your Admin review; keep the reading unchanged to accept it. The old value, new value, your identity, and reason are recorded. A lower correction may not lower the fleet current meter.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm text-[var(--text-secondary)]">Corrected reading
-            <input className="input block w-full min-h-[44px]" aria-label="Corrected reading" type="number" min="0" step="any" value={value} disabled={busy} onChange={e => setValue(e.target.value)} />
+            <NumberInput decimal unit={row.kind} className="input block w-full min-h-[44px]" aria-label="Corrected reading" type="number" min="0" step="any" value={value} disabled={busy} onChange={e => setValue(e.target.value)} />
           </label>
           <label className="text-sm text-[var(--text-secondary)]">Reading date
             <input className="input block w-full min-h-[44px]" aria-label="Corrected reading date" type="date" max={meterToday(row.country)} value={date} disabled={busy} onChange={e => setDate(e.target.value)} />

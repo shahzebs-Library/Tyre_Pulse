@@ -22,6 +22,7 @@ import {
 import { RESERVATION_STATUS_LABEL } from '../../lib/vehicleReservationsAnalytics'
 import { durationHours } from '../../lib/vehicleReservations'
 import { toUserMessage } from '../../lib/safeError'
+import NumberInput from '../ui/NumberInput'
 
 function fmtDT(v) {
   if (!v) return null
@@ -156,7 +157,7 @@ export default function ReservationDrawer({ row, fleet, now, elevated, conflicte
         {mode === 'checkout' && (
           <div className="vr-d-action">
             <label className="vr-lbl"><span>Odometer at pickup (km)</span>
-              <input className="vr-input" type="number" min="0" step="1" inputMode="numeric" value={odoOut} onChange={(e) => setOdoOut(e.target.value)} placeholder="Leave empty if not read" /></label>
+              <NumberInput className="vr-input" type="number" min="0" step="1" inputMode="numeric" value={odoOut} onChange={(e) => setOdoOut(e.target.value)} placeholder="Leave empty if not read" /></label>
             <div className="vr-form-actions">
               <button type="button" className="cc-btn-ghost" onClick={() => setMode(null)} disabled={!!busy}>Cancel</button>
               <button type="button" className="cc-btn-primary" disabled={!!busy} onClick={() => act('checkout', () => checkOutReservation(id, { odometerOut: odoOut }))}>
@@ -168,7 +169,7 @@ export default function ReservationDrawer({ row, fleet, now, elevated, conflicte
         {mode === 'return' && (
           <div className="vr-d-action">
             <label className="vr-lbl"><span>Odometer at return (km){row.odometer_out != null ? `, pickup read ${fmtInt(row.odometer_out)}` : ''}</span>
-              <input className="vr-input" type="number" min={row.odometer_out ?? 0} step="1" inputMode="numeric" value={odoIn} onChange={(e) => setOdoIn(e.target.value)} placeholder="Leave empty if not read" /></label>
+              <NumberInput className="vr-input" type="number" min={row.odometer_out ?? 0} step="1" inputMode="numeric" value={odoIn} onChange={(e) => setOdoIn(e.target.value)} placeholder="Leave empty if not read" /></label>
             <div className="vr-form-actions">
               <button type="button" className="cc-btn-ghost" onClick={() => setMode(null)} disabled={!!busy}>Cancel</button>
               <button type="button" className="cc-btn-primary" disabled={!!busy} onClick={() => act('return', () => returnReservation(id, { odometerIn: odoIn, odometerOut: row.odometer_out }))}>

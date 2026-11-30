@@ -29,6 +29,7 @@ import { normalizeWoStatus, WO_STATUSES, KANBAN_COLUMNS as WO_KANBAN_COLUMNS } f
 import { toTs, fmtMins, relTime, delayTotals } from '../../lib/workshopLiveAnalytics'
 import { reportFileName } from '../../lib/exportUtils'
 import { useLanguage } from '../../contexts/LanguageContext'
+import NumberInput from '../ui/NumberInput'
 
 // Display keys for the vocabularies shown here (stored values never change).
 const STATUS_I18N = {
@@ -584,7 +585,7 @@ export function TaskModal({ job, tasks, technicians, busy, onClose, onCreate, on
             className="text-sm rounded-lg px-3 py-2 border flex-1 min-w-0"
             style={{ background: 'var(--surface-2)', borderColor: 'var(--border-dim)', color: 'var(--panel-ink)' }}
           />
-          <input
+          <NumberInput
             value={est}
             onChange={(e) => setEst(e.target.value.replace(/[^0-9]/g, ''))}
             placeholder={wp('tasks.estPlaceholder')}

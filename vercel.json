@@ -136,6 +136,8 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "claude/number-pad": false,
+      "claude/inventory-fixes": false,
       "claude/intake-asset-only": false,
       "claude/owner-batch-1126": false,
       "claude/stock-lookup-photos": false,

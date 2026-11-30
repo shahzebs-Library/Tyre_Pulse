@@ -171,7 +171,8 @@
   },
   "discStatus": {
     "open": "Open", "investigating": "Investigating", "proposed": "Correction proposed", "approved": "Approved", "rejected": "Rejected",
-    "posted": "Posted", "closed": "Closed"
+    "posted": "Posted", "closed": "Closed",
+    "recount_requested": "Recount requested", "written_off": "Written off", "superseded": "Superseded"
   },
   "controls": {
     "tabs": { "approvals": "Approvals", "permissions": "My permissions", "opening": "Opening balances", "master": "Master data reviews" },
@@ -306,7 +307,21 @@
     "discrepancies": "Discrepancies", "tyres": "Tyre custody", "conflicts": "Tyre custody conflicts", "scope": "This report will cover",
     "building": "Building...", "notSetUp": "This report's data is not set up yet.",
     "done": "Report {ref} created", "doneBody": "{rows} rows, snapshot {snapshot}.", "truncated": "First {max} rows only",
-    "currencyRule": "Money columns always sit beside their currency. Totals across currencies are never calculated."
+    "currencyRule": "Money columns always sit beside their currency. Totals across currencies are never calculated.",
+    "na": "N/A",
+    "col": {"item_code": "Item code", "description": "Description", "site": "Site", "location_code": "Location", "condition": "Condition", "ownership": "Ownership", "qty_on_hand": "On hand", "qty_reserved": "Reserved", "avg_unit_cost": "Average unit cost", "currency": "Currency", "posted_at": "Posted", "movement_type": "Type", "qty_change": "Quantity change", "unit_cost": "Unit cost", "value_change": "Value change", "source_doc_type": "Source document", "source_doc_id": "Source reference", "reason": "Reason", "ref": "Audit reference", "audit_type": "Type", "status": "Status", "due_at": "Due", "snapshot_at": "Snapshot taken", "created_at": "Created", "audit_ref": "Audit", "category": "Category", "variance_qty": "Variance quantity", "value_impact": "Value impact", "raised_at": "Raised", "serial_no": "Serial", "custody_state": "Custody state", "asset_no": "Asset", "position": "Position", "purchase_cost": "Purchase cost", "conflict_type": "Conflict", "detected_at": "Detected", "evidence_text": "Evidence"},
+    "values": {
+      "condition": {"new": "New", "good": "Good", "serviceable": "Serviceable", "used": "Used", "used_serviceable": "Used, serviceable", "retread": "Retread", "repairable": "Repairable", "damaged": "Damaged", "quarantine": "Quarantine", "scrap": "Scrap", "unspecified": "Unspecified"},
+      "ownership": {"owned": "Owned", "consignment": "Consignment", "supplier": "Supplier owned"},
+      "movementType": {"In": "In", "Out": "Out", "Adjustment": "Adjustment", "Initial": "Initial", "Reorder": "Reorder", "Scrap": "Scrap", "receipt": "Receipt", "return": "Return", "transfer_in": "Transfer in", "adjustment_up": "Adjustment up", "issue": "Issue", "transfer_out": "Transfer out", "scrap": "Scrap", "adjustment_down": "Adjustment down", "stocktake": "Stock count", "opening": "Opening balance", "reversal": "Reversal", "reserve": "Reservation", "release": "Release", "consignment_receipt": "Consignment receipt", "issue_return": "Issue return", "supplier_return": "Supplier return", "supplier_credit": "Supplier credit", "landed_cost": "Landed cost", "cost_assignment": "Cost assignment", "cost_allocation": "Cost allocation"},
+      "sourceDoc": {"legacy": "Older record", "reversal": "Reversal", "goods_receipt": "Goods receipt", "work_order": "Work order", "job_card": "Job card", "issue": "Stock issue", "issue_allocation": "Issue cost split", "issue_allocation_holder": "Issue cost split holder", "opening_balance": "Opening balance", "inventory_adjustment": "Inventory adjustment", "cost_reconciliation": "Cost reconciliation", "erp_ledger": "ERP ledger", "post_stock_movement": "Manual stock movement", "set_stock_count": "Stock count", "save_stock_entry": "Stock entry", "transfer_stock_entry": "Stock transfer", "stock_transfer": "Stock transfer", "stock_reservation": "Stock reservation", "stock_correction": "Stock correction", "putaway": "Putaway", "scrap_request": "Scrap request", "supplier_return": "Supplier return", "warranty_claim": "Warranty claim"},
+      "conflictType": {"scrapped_but_active": "Scrapped but still active", "fitted_and_in_stock": "Fitted and also in stock", "serial_on_two_assets": "Serial on two assets"},
+      "conflictStatus": {"open": "Open", "resolved": "Resolved", "dismissed": "Dismissed"},
+      "operation": {"insert": "New record", "update": "Record change"}
+    },
+    "filters": {"country": "Country: {value}", "allCountries": "All countries", "site": "Site: {value}", "status": "Status: {value}", "range": "From {from} to {to}", "start": "start", "today": "today"},
+    "meta": {"sheet": "Report", "ref": "Report reference", "filters": "Filters", "snapshot": "Snapshot taken", "snapshotShort": "Snapshot {snapshot}", "truncated": "Truncated", "truncatedYes": "Yes, first {max} rows"},
+    "evidence": {"yes": "Yes", "no": "No", "activeRows": "Active fitments", "scrapMarks": "Scrap marks", "holdings": "Store holdings", "asset_no": "Asset", "position": "Position", "issue_date": "Issue date", "created_at": "Recorded", "reason": "Reason", "createdAfterScrapMark": "Added after the scrap mark", "operation": "Change", "custody_state": "Custody state", "note": "Note", "text": "Text", "type": "Type", "label": "Label", "source": "Source", "value": "Value", "detail": "Detail", "id": "Record reference", "location_id": "Location reference", "tyre_record_id": "Tyre record reference"}
   },
   "approvals": {
     "rule": "Adjustment posting, opening balance approval, recount assignment and cost reconciliation each need an approved request first. Ask for approval where the evidence is; another person decides it here; then the posting step applies exactly what was approved. The database decides who may decide and says why when you cannot.",

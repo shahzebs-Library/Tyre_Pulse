@@ -931,6 +931,27 @@ export async function listAssignablePeople() {
   return data || []
 }
 
+/** The instant a picked 'YYYY-MM-DD' day (plus `addDays`) starts in the user's time zone. */
+function localDayStart(day, addDays = 0) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day))
+  const [y, mo, d] = m ? [Number(m[1]), Number(m[2]) - 1, Number(m[3])] : []
+  const picked = m ? new Date(y, mo, d) : null
+  if (!picked || picked.getMonth() !== mo || picked.getDate() !== d) {
+    throw new ServiceError('Choose a valid date.', 'INV_BAD_DATE')
+  }
+  // Built from the calendar parts, so a 23 or 25 hour day still ends at the next midnight.
+  return new Date(y, mo, d + addDays).toISOString()
+}
+
+/**
+ * ISO bounds for picked calendar days: `gte` is local midnight opening `from`,
+ * `lt` is local midnight AFTER `to` (exclusive), so the whole last second of
+ * the day, fractions included, is inside. A blank day gives a null bound.
+ */
+export function localDayBounds(from, to) {
+  return { gte: from ? localDayStart(from) : null, lt: to ? localDayStart(to, 1) : null }
+}
+
 /** Bounded full read for report exports (max SNAPSHOT_MAX rows, `truncated` reported). */
 export async function loadReportRows(source, { country, site, from, to, status } = {}) {
   const spec = {
@@ -945,13 +966,14 @@ export async function loadReportRows(source, { country, site, from, to, status }
   const [table, cols, dateCol] = spec
   // Conflicts carry a country but no site, so only the country filter applies.
   const siteScoped = source !== 'conflicts'
+  const days = dateCol ? localDayBounds(from, to) : null
   try {
     const { data, error, truncated } = await fetchAllPages((a, b) => {
       let q = supabase.from(table).select(cols)
       q = applyCountry(q, country)
       if (siteScoped) q = applySite(q, site)
-      if (dateCol && from) q = q.gte(dateCol, `${from}T00:00:00`)
-      if (dateCol && to) q = q.lte(dateCol, `${to}T23:59:59`)
+      if (days?.gte) q = q.gte(dateCol, days.gte)
+      if (days?.lt) q = q.lt(dateCol, days.lt)
       if (status && status !== 'all') q = q.eq('status', status)
       return q.order('id', { ascending: true }).range(a, b)
     }, { max: SNAPSHOT_MAX })

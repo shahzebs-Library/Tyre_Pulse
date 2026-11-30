@@ -764,7 +764,9 @@ export async function exportToExcel(rows, columns, headers, filename = 'export',
       'workshop', 'liab', 'stage', 'status', 'severity', 'responsible', 'owner', 'position']
     let catKey = null
     for (const p of catPriority) { catKey = columns.find(k => k.toLowerCase().includes(p)); if (catKey) break }
-    const numKeys = columns.filter(k => _colIsNumeric(rows, k))
+    // opts.numericSummary === false: no column totals. The dataset holds codes,
+    // dates or several currencies that must never be added.
+    const numKeys = opts.numericSummary === false ? [] : columns.filter(k => _colIsNumeric(rows, k))
 
     if (riskKey) {
       aoa.push([xt('common.riskDistribution')]); aoa.push([xt('common.level'), xt('common.count'), xt('common.pctOfTotal')])
@@ -1017,7 +1019,8 @@ export async function exportToPdf(rows, columns, title, filename = 'report', ori
     catCol = columns.find(c => (c.key || '').toLowerCase().includes(p) || (c.header || '').toLowerCase().includes(p))
     if (catCol) break
   }
-  const numCols = columns.filter(c => _colIsNumeric(rows, c.key))
+  // opts.numericSummary === false: no totals, averages or value charts (see above).
+  const numCols = opts.numericSummary === false ? [] : columns.filter(c => _colIsNumeric(rows, c.key))
   // opts.summaryMoney === false: the dataset has no single-currency money column
   // (inventory digest: a quantity named 'owned_valued_qty' matched /value/ and was
   // printed as "SAR 11", and its amounts span currencies that must never be added).

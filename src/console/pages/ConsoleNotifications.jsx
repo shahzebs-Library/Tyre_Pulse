@@ -44,7 +44,7 @@ const TAB_KEYS = TABS.map((t) => t.key)
 const ROLES = ['Driver', 'Tyre Man', 'Inspector', 'Tyre Data Collector', 'Fleet Supervisor', 'Maintenance Supervisor',
   'Workshop Supervisor', 'Reporter', 'Manager', 'Director', 'Admin']
 const COUNTRIES = ['KSA', 'UAE', 'Egypt']
-const INPUT = 'w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+const INPUT = 'w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
 const on = (v, d = true) => (v === undefined || v === null || v === '' ? d : v === true || String(v).toLowerCase() === 'true')
 
 const LOG_COLUMNS = [
@@ -345,7 +345,7 @@ function Composer({ open, preset, onClose, onPublished, logAction }) {
     finally { setBusy(false); setConfirm(false) }
   }
 
-  const chip = (active) => `px-2 py-1 rounded border text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${active ? 'border-orange-600/60 bg-orange-500/15 text-orange-200' : 'border-gray-800 text-gray-400 hover:text-gray-200'}`
+  const chip = (active) => `px-2 py-1 rounded border text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${active ? 'border-green-600/60 bg-green-500/15 text-green-200' : 'border-gray-800 text-gray-400 hover:text-gray-200'}`
 
   return (
     <>
@@ -370,7 +370,7 @@ function Composer({ open, preset, onClose, onPublished, logAction }) {
             </div>
           </fieldset>
           <label className="flex items-start gap-2 text-xs text-gray-300">
-            <input type="checkbox" className="accent-orange-500 mt-0.5" checked={sendPush} onChange={(e) => setSendPush(e.target.checked)} />
+            <input type="checkbox" className="accent-green-500 mt-0.5" checked={sendPush} onChange={(e) => setSendPush(e.target.checked)} />
             <span>Also send to phones. The phone buzzes; the global push switch above still applies.</span>
           </label>
           <div className="grid grid-cols-3 gap-3">

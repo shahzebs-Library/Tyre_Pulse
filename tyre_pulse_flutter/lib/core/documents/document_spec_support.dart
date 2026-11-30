@@ -124,3 +124,11 @@ String enUsNumber(double value) {
       parts.length > 1 ? '${grouped.toString()}.${parts[1]}' : '$grouped';
   return negative && body != '0' ? '-$body' : body;
 }
+
+final RegExp _swallowedSpace = RegExp('([رزڑژ]) ');
+
+/// The pdf package draws the word gap after a final ر, ز, ڑ or ژ with no
+/// width, so "غير متاح" printed as "غيرمتاح". A second space there gives the
+/// gap its normal width; nothing else in the text changes.
+String pdfArabicSpaces(String text) =>
+    text.replaceAllMapped(_swallowedSpace, (Match m) => '${m[1]}  ');

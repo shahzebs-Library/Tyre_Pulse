@@ -30,6 +30,7 @@
  */
 
 import { stageCompletion } from './accidentStages'
+import { stageLabel as workflowStageLabel, STAGE_KEYS as WORKFLOW_STAGE_KEYS } from './accidentWorkflow'
 
 // ── tiny shared helpers (same shapes as the sibling engines) ──────────────────
 // A BLANK value (null / undefined / '' / whitespace) is "not measured", NOT 0.
@@ -712,7 +713,15 @@ export const CASE_STATUS_STAGE = Object.freeze(
   Object.fromEntries(CASE_STATUSES.map((c) => [c.token, c.stage])),
 )
 export function caseStatusStage(token) { return CASE_STATUS_STAGE[str(token)] ?? null }
-export function caseStatusLabel(token) { return CASE_STATUS_BY_TOKEN[str(token)]?.label || str(token) }
+// Older cases carry a workflow_stage token (insurance_claim, reported) in
+// case_status. Name those through the single stage vocabulary instead of
+// printing the raw token on screen.
+export function caseStatusLabel(token) {
+  const key = str(token)
+  if (CASE_STATUS_BY_TOKEN[key]) return CASE_STATUS_BY_TOKEN[key].label
+  if (WORKFLOW_STAGE_KEYS.includes(key)) return workflowStageLabel(key)
+  return key
+}
 export const TERMINAL_STATUSES = new Set(['closed', 'cancelled_duplicate'])
 
 // ── transition machine (§1.2) ─────────────────────────────────────────────────

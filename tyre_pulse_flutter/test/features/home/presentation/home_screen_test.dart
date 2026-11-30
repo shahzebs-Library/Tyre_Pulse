@@ -36,6 +36,7 @@ import 'package:tyre_pulse/features/alerts/domain/tyre_alert.dart';
 import 'package:tyre_pulse/features/home/domain/home_work.dart';
 import 'package:tyre_pulse/features/home/home_providers.dart';
 import 'package:tyre_pulse/features/home/presentation/home_screen.dart';
+import 'package:tyre_pulse/features/home/presentation/home_services_menu.dart';
 import 'package:tyre_pulse/features/inspections/domain/inspection_draft_summary.dart';
 import 'package:tyre_pulse/features/my_work/data/my_work_loader.dart';
 import 'package:tyre_pulse/features/my_work/domain/my_work_item.dart';
@@ -274,7 +275,7 @@ void main() {
       expect(find.byKey(HomeScreenKeys.workRow('empty')), findsNothing);
 
       expect(
-        find.descendant(of: draftRow, matching: find.text('DRAFT')),
+        find.descendant(of: draftRow, matching: find.text('Draft')),
         findsOneWidget,
       );
       expect(find.text('Resume inspection'), findsOneWidget);
@@ -291,12 +292,13 @@ void main() {
 
       expect(find.text('Inspection Approvals'), findsOneWidget);
       expect(find.text('3 awaiting sign-off'), findsOneWidget);
+      // "3 awaiting sign-off" says it once; no "Awaiting signature" chip.
       expect(
         find.descendant(
           of: approvalsRow,
-          matching: find.text('AWAITING SIGNATURE'),
+          matching: find.text('Awaiting signature'),
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
         find.descendant(of: approvalsRow, matching: find.text('25m ago')),
@@ -432,17 +434,25 @@ void main() {
     expect(find.textContaining('All synced'), findsOneWidget);
   });
 
-  testWidgets('the Pending sync summary tile opens the quick sync sheet', (
+  testWidgets('pending sync is said once, in the header, not as a tile', (
     WidgetTester tester,
   ) async {
-    await _pumpHome(tester, access: _admin);
+    await _pumpHome(
+      tester,
+      access: _admin,
+      pendingSync: const AsyncData<int>(2),
+    );
     await tester.pumpAndSettle();
-    final Finder tile = find.byKey(HomeScreenKeys.summaryTile('sync'));
-    await tester.ensureVisible(tile);
-    await tester.pumpAndSettle();
-    await tester.tap(tile);
-    await tester.pumpAndSettle();
-    expect(find.byType(SyncQueueSheet), findsOneWidget);
+    // Owner, 2026-11-29: the header chip already says how many changes are
+    // waiting; a summary tile repeating it was removed.
+    expect(find.byKey(HomeScreenKeys.summaryTile('sync')), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(HomeScreenKeys.syncStatus),
+        matching: find.text('2 changes waiting to sync'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('an empty queue reads as all synced', (
@@ -1104,23 +1114,21 @@ void main() {
       await tester.pumpAndSettle();
 
       Finder tile(String id) => find.byKey(HomeScreenKeys.summaryTile(id));
-      await tester.ensureVisible(tile('approvals'));
+      await tester.ensureVisible(tile('tyres'));
       expect(
         find.descendant(of: tile('inspections'), matching: find.text('1+')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: tile('sync'), matching: find.text('7')),
         findsOneWidget,
       );
       expect(
         find.descendant(of: tile('tyres'), matching: find.text('1')),
         findsOneWidget,
       );
-      expect(
-        find.descendant(of: tile('approvals'), matching: find.text('9')),
-        findsOneWidget,
-      );
+      // Said once: the header chip carries the queue and Today's work the
+      // approvals row, so neither repeats as a tile.
+      expect(tile('sync'), findsNothing);
+      expect(tile('approvals'), findsNothing);
+      expect(find.text('7 changes waiting to sync'), findsOneWidget);
+      expect(find.text('9 awaiting sign-off'), findsOneWidget);
     });
 
     testWidgets('a failed queue read is said, not shown as zero', (
@@ -1132,8 +1140,7 @@ void main() {
         pendingSync: AsyncError<int>(StateError('x'), StackTrace.empty),
       );
       await tester.pumpAndSettle();
-      final Finder sync = find.byKey(HomeScreenKeys.summaryTile('sync'));
-      await tester.ensureVisible(sync);
+      final Finder sync = find.byKey(HomeScreenKeys.syncStatus);
       expect(
         find.descendant(of: sync, matching: find.text('Could not check')),
         findsOneWidget,
@@ -1233,6 +1240,154 @@ void main() {
           findsNothing,
         );
       }
+    });
+  });
+
+  group('All services menu', () {
+    Future<void> openMenu(WidgetTester tester) async {
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(HomeScreenKeys.action('menu')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the header menu icon opens a full page with grouped sections',
+        (WidgetTester tester) async {
+      await _pumpHome(tester, access: _admin);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Menu'), findsOneWidget);
+      await openMenu(tester);
+
+      expect(find.text('All services'), findsOneWidget);
+      expect(find.byKey(HomeServicesMenuKeys.search), findsOneWidget);
+      expect(find.byKey(HomeServicesMenuKeys.list), findsOneWidget);
+      expect(find.text('Field work'), findsOneWidget);
+      expect(find.byKey(HomeServicesMenuKeys.tile('scanner')), findsOneWidget);
+      // A pushed page, not a sheet: there is no modal bottom sheet.
+      expect(find.byType(BottomSheet), findsNothing);
+      final Finder scroll = find.descendant(
+        of: find.byKey(HomeServicesMenuKeys.list),
+        matching: find.byType(Scrollable),
+      );
+      for (final String heading in <String>[
+        'Fleet',
+        'Maintenance and workshop',
+        'Management',
+        'Approvals',
+      ]) {
+        await tester.scrollUntilVisible(
+          find.descendant(
+            of: find.byKey(HomeServicesMenuKeys.list),
+            matching: find.text(heading),
+          ),
+          200,
+          scrollable: scroll,
+        );
+      }
+      expect(tester.takeException(), isNull);
+
+      // Back returns to Home.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byKey(HomeScreenKeys.hero), findsOneWidget);
+    });
+
+    testWidgets('More opens the same page', (WidgetTester tester) async {
+      await _pumpHome(tester, access: _admin);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(HomeScreenKeys.action('more')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(HomeScreenKeys.action('more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(HomeScreenKeys.action('more')));
+      await tester.pumpAndSettle();
+      expect(find.text('All services'), findsOneWidget);
+    });
+
+    testWidgets('search filters tiles and shows an empty state',
+        (WidgetTester tester) async {
+      await _pumpHome(tester, access: _admin);
+      await openMenu(tester);
+
+      await tester.enterText(find.byKey(HomeServicesMenuKeys.search), 'TEAM');
+      await tester.pumpAndSettle();
+      expect(find.byKey(HomeServicesMenuKeys.tile('team')), findsOneWidget);
+      expect(find.byKey(HomeServicesMenuKeys.tile('scanner')), findsNothing);
+      expect(find.text('Field work'), findsNothing);
+      expect(find.text('Management'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(HomeServicesMenuKeys.search),
+        'zzzz-nothing',
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(HomeServicesMenuKeys.empty), findsOneWidget);
+      expect(find.text('No services match'), findsOneWidget);
+    });
+
+    testWidgets('tapping a tile closes the menu and opens it',
+        (WidgetTester tester) async {
+      final GoRouter router = GoRouter(
+        initialLocation: '/',
+        routes: <RouteBase>[
+          GoRoute(
+            path: '/',
+            builder: (BuildContext context, GoRouterState state) =>
+                const HomeScreen(route: HomeRoute()),
+          ),
+          GoRoute(
+            path: TpRoutePaths.scanner,
+            builder: (BuildContext context, GoRouterState state) =>
+                const Text('scanner-screen'),
+          ),
+        ],
+      );
+      await _pumpHome(tester, access: _admin, router: router);
+      await openMenu(tester);
+      await tester.tap(find.byKey(HomeServicesMenuKeys.tile('scanner')));
+      await tester.pumpAndSettle();
+      expect(find.text('scanner-screen'), findsOneWidget);
+      expect(find.text('All services'), findsNothing);
+    });
+
+    testWidgets('fits 360x640 at 2x text with no overflow',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _pumpHome(tester, access: _admin);
+      await openMenu(tester);
+      expect(find.text('All services'), findsOneWidget);
+      final Finder scroll = find.descendant(
+        of: find.byKey(HomeServicesMenuKeys.list),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(HomeServicesMenuKeys.tile('checklistApprovals')),
+        200,
+        scrollable: scroll,
+      );
+      expect(tester.takeException(), isNull);
+      expect(homeServicesColumns(360, 2), 2);
+      expect(homeServicesColumns(390, 1), 3);
+      expect(homeServicesColumns(700, 1), 4);
+    });
+
+    testWidgets('Arabic renders right-to-left with Arabic headings',
+        (WidgetTester tester) async {
+      await _pumpHome(tester, access: _admin, locale: const Locale('ar'));
+      await openMenu(tester);
+      expect(find.text('جميع الخدمات'), findsOneWidget);
+      expect(find.text('العمل الميداني'), findsOneWidget);
+      final BuildContext ctx =
+          tester.element(find.byKey(HomeServicesMenuKeys.list));
+      expect(Directionality.of(ctx), TextDirection.rtl);
+      await tester.enterText(find.byKey(HomeServicesMenuKeys.search), 'zzzz');
+      await tester.pumpAndSettle();
+      expect(find.text('لا توجد خدمات مطابقة'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

@@ -6,19 +6,24 @@
 /// is work already submitted and awaiting delivery. Photos are kept as local
 /// paths (the image files live in the durable `handover_draft_photos` folder);
 /// the driver signature is an embedded `data:` URL.
+///
+/// [clientUuid] is generated ONCE when the draft starts and kept with it, so a
+/// submit that is tapped twice, or retried after a crash, always writes the
+/// same `client_uuid` and can never create a second server row.
 library;
 
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_damage_marker.dart';
+import 'package:tyre_pulse/features/handover/domain/handover_inspection.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_payload.dart';
 
 @immutable
 class HandoverDraft {
   const HandoverDraft({
     this.assetNo = '',
-    this.handoverType = HandoverType.checkout,
+    this.handoverType = HandoverType.shiftChange,
     this.fromDriver = '',
     this.toDriver = '',
     this.odometerText = '',
@@ -33,6 +38,16 @@ class HandoverDraft {
     this.toDriverId,
     this.hourMeterText = '',
     this.site = '',
+    this.clientUuid,
+    this.shift,
+    this.toSite = '',
+    this.adblueText = '',
+    this.checklist = const <HandoverCheckEntry>[],
+    this.equipment = const <HandoverEquipmentEntry>[],
+    this.documents = const <HandoverDocumentEntry>[],
+    this.fitToDrive,
+    this.openIssuesReviewed = false,
+    this.previousHandoverId,
   });
 
   /// Driver register ids for the two parties, when picked from the register.
@@ -59,6 +74,18 @@ class HandoverDraft {
   final String? signatureDataUrl;
   final String notes;
 
+  /// The idempotency key this draft will be submitted under.
+  final String? clientUuid;
+  final HandoverShift? shift;
+  final String toSite;
+  final String adblueText;
+  final List<HandoverCheckEntry> checklist;
+  final List<HandoverEquipmentEntry> equipment;
+  final List<HandoverDocumentEntry> documents;
+  final bool? fitToDrive;
+  final bool openIssuesReviewed;
+  final String? previousHandoverId;
+
   bool get isEmpty =>
       assetNo.trim().isEmpty &&
       fromDriver.trim().isEmpty &&
@@ -72,7 +99,13 @@ class HandoverDraft {
       (signatureDataUrl == null || signatureDataUrl!.isEmpty) &&
       notes.trim().isEmpty &&
       hourMeterText.trim().isEmpty &&
-      site.trim().isEmpty;
+      site.trim().isEmpty &&
+      toSite.trim().isEmpty &&
+      adblueText.trim().isEmpty &&
+      checklist.isEmpty &&
+      equipment.isEmpty &&
+      documents.isEmpty &&
+      fitToDrive == null;
 
   HandoverDraft copyWith({
     String? assetNo,
@@ -90,6 +123,7 @@ class HandoverDraft {
     String? signatureDataUrl,
     bool clearSignature = false,
     String? notes,
+    String? clientUuid,
   }) {
     return HandoverDraft(
       assetNo: assetNo ?? this.assetNo,
@@ -111,11 +145,21 @@ class HandoverDraft {
       toDriverId: toDriverId,
       hourMeterText: hourMeterText,
       site: site,
+      clientUuid: clientUuid ?? this.clientUuid,
+      shift: shift,
+      toSite: toSite,
+      adblueText: adblueText,
+      checklist: checklist,
+      equipment: equipment,
+      documents: documents,
+      fitToDrive: fitToDrive,
+      openIssuesReviewed: openIssuesReviewed,
+      previousHandoverId: previousHandoverId,
     );
   }
 
   Map<String, Object?> toJson() => <String, Object?>{
-        'schemaVersion': 1,
+        'schemaVersion': 2,
         'assetNo': assetNo,
         'handoverType': handoverType.key,
         'fromDriver': fromDriver,
@@ -125,17 +169,7 @@ class HandoverDraft {
         'conditionRating': conditionRating?.key,
         'cleanliness': cleanliness?.key,
         'damages': <Map<String, Object?>>[
-          for (final HandoverDamageMarker m in damages)
-            <String, Object?>{
-              'view': m.view.key,
-              'x': m.x,
-              'y': m.y,
-              'type': m.type.key,
-              'level': m.level.key,
-              'note': m.note,
-              'photo_url': m.photoUrl,
-              'photoLocalPath': m.photoLocalPath,
-            },
+          for (final HandoverDamageMarker m in damages) m.toLocalJson(),
         ],
         'photos': List<String>.of(photos),
         'signatureDataUrl': signatureDataUrl,
@@ -144,46 +178,44 @@ class HandoverDraft {
         'toDriverId': toDriverId,
         'hourMeterText': hourMeterText,
         'site': site,
+        'clientUuid': clientUuid,
+        'shift': shift?.key,
+        'toSite': toSite,
+        'adblueText': adblueText,
+        'checklist': <Map<String, Object?>>[
+          for (final HandoverCheckEntry e in checklist) e.toLocalJson(),
+        ],
+        'equipment': <Map<String, Object?>>[
+          for (final HandoverEquipmentEntry e in equipment) e.toJson(),
+        ],
+        'documents': <Map<String, Object?>>[
+          for (final HandoverDocumentEntry e in documents) e.toJson(),
+        ],
+        'fitToDrive': fitToDrive,
+        'openIssuesReviewed': openIssuesReviewed,
+        'previousHandoverId': previousHandoverId,
       };
 
   String toJsonString() => jsonEncode(toJson());
 
   static HandoverDraft fromJson(Map<String, Object?> json) {
-    final List<HandoverDamageMarker> damages = <HandoverDamageMarker>[];
-    final Object? rawDamages = json['damages'];
-    if (rawDamages is List) {
-      for (final Object? item in rawDamages) {
-        if (item is Map) {
-          final Map<String, Object?> m = item.cast<String, Object?>();
-          damages.add(
-            HandoverDamageMarker(
-              view: HandoverDamageView.fromKey(m['view'] as String?) ??
-                  HandoverDamageView.front,
-              type: HandoverDamageType.fromKey(m['type'] as String?) ??
-                  HandoverDamageType.other,
-              level: HandoverDamageLevel.fromKey(m['level'] as String?) ??
-                  HandoverDamageLevel.minor,
-              x: (m['x'] as num?)?.toDouble(),
-              y: (m['y'] as num?)?.toDouble(),
-              note: m['note']?.toString(),
-              photoUrl: m['photo_url']?.toString(),
-              photoLocalPath: m['photoLocalPath']?.toString(),
-            ),
-          );
-        }
-      }
-    }
-    final List<String> photos = <String>[];
-    final Object? rawPhotos = json['photos'];
-    if (rawPhotos is List) {
-      for (final Object? item in rawPhotos) {
-        if (item is String && item.trim().isNotEmpty) photos.add(item);
-      }
-    }
+    final List<HandoverDamageMarker> damages = <HandoverDamageMarker>[
+      if (json['damages'] case final List<Object?> raw)
+        for (final Object? item in raw)
+          if (item is Map)
+            HandoverDamageMarker.fromLocalJson(item.cast<String, Object?>()),
+    ];
+    final List<String> photos = <String>[
+      if (json['photos'] case final List<Object?> raw)
+        for (final Object? item in raw)
+          if (item is String && item.trim().isNotEmpty) item,
+    ];
+    final Object? fit = json['fitToDrive'];
     return HandoverDraft(
       assetNo: json['assetNo'] as String? ?? '',
+      // An old (schemaVersion 1) draft carries checkout / checkin and keeps it.
       handoverType: HandoverType.fromKey(json['handoverType'] as String?) ??
-          HandoverType.checkout,
+          HandoverType.shiftChange,
       fromDriver: json['fromDriver'] as String? ?? '',
       toDriver: json['toDriver'] as String? ?? '',
       odometerText: json['odometerText'] as String? ?? '',
@@ -199,6 +231,16 @@ class HandoverDraft {
       toDriverId: json['toDriverId'] as String?,
       hourMeterText: json['hourMeterText'] as String? ?? '',
       site: json['site'] as String? ?? '',
+      clientUuid: json['clientUuid'] as String?,
+      shift: HandoverShift.fromKey(json['shift'] as String?),
+      toSite: json['toSite'] as String? ?? '',
+      adblueText: json['adblueText'] as String? ?? '',
+      checklist: HandoverCheckEntry.listFromJson(json['checklist']),
+      equipment: HandoverEquipmentEntry.listFromJson(json['equipment']),
+      documents: HandoverDocumentEntry.listFromJson(json['documents']),
+      fitToDrive: fit is bool ? fit : null,
+      openIssuesReviewed: json['openIssuesReviewed'] == true,
+      previousHandoverId: json['previousHandoverId'] as String?,
     );
   }
 

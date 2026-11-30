@@ -377,7 +377,7 @@ export default function ConsoleTrustAlerts({ tabParam = 'tab' } = {}) {
               <>
                 <Table>
                   <THead>
-                    <Th><input type="checkbox" aria-label="Select every alert on this page" className="accent-orange-500" checked={allOnPage} onChange={togglePage} /></Th>
+                    <Th><input type="checkbox" aria-label="Select every alert on this page" className="accent-green-500" checked={allOnPage} onChange={togglePage} /></Th>
                     <Th sortKey="severity" sort={sort} onSort={onSort}>Severity</Th>
                     <Th sortKey="source" sort={sort} onSort={onSort}>Source</Th>
                     <Th sortKey="ref_key" sort={sort} onSort={onSort}>Ref</Th>
@@ -394,7 +394,7 @@ export default function ConsoleTrustAlerts({ tabParam = 'tab' } = {}) {
                         <Tr key={r.id} tone={r.status === 'open' ? 'warning' : undefined}
                           onClick={() => setDetail(r)} ariaLabel={`Alert ${r.ref_key || ''} ${r.message || ''}`.trim()}>
                           <Td>
-                            <input type="checkbox" aria-label={`Select alert ${r.ref_key || r.id}`} className="accent-orange-500"
+                            <input type="checkbox" aria-label={`Select alert ${r.ref_key || r.id}`} className="accent-green-500"
                               checked={selected.has(r.id)} onClick={(e) => e.stopPropagation()} onChange={() => toggleRow(r.id)} />
                           </Td>
                           <Td><Badge tone={alertTone(r.severity)}>{r.severity || 'N/A'}</Badge></Td>

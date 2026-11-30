@@ -68,7 +68,7 @@ void main() {
           text: 'tyre_failure',
         ),
       ),
-      'Tyre Failure',
+      'Tyre failure',
     );
   });
 

@@ -21,7 +21,7 @@ import { exportConsoleRows } from '../../../lib/consoleTable'
 import { openFile } from './StorageDialogs'
 
 const pct = (a, b) => (Number(b) ? (Number(a) / Number(b)) * 100 : 0)
-const SPACE_TONES = ['bg-orange-500', 'bg-blue-500', 'bg-emerald-500', 'bg-amber-500', 'bg-gray-500', 'bg-gray-600', 'bg-gray-700']
+const SPACE_TONES = ['bg-green-500', 'bg-blue-500', 'bg-emerald-500', 'bg-amber-500', 'bg-gray-500', 'bg-gray-600', 'bg-gray-700']
 
 export function SpacePanel({ buckets, folders, total }) {
   const used = (buckets || []).filter((b) => Number(b.bytes) > 0)
@@ -77,7 +77,7 @@ export function GrowthPanel({ series, buckets, largestPhoto }) {
   const bars = (series?.points || []).map((p) => ({
     label: p.label,
     value: mode === 'bytes' ? Math.round((p.bytes / (1024 * 1024)) * 10) / 10 : p.files,
-    color: p.estimate ? 'rgba(249,115,22,0.35)' : undefined,
+    color: p.estimate ? 'rgba(22,163,74,0.35)' : undefined,
   }))
   return (
     <Panel>
@@ -172,7 +172,7 @@ export function BucketsPanel({ buckets, rules, tenantExportDays, onOpen, onRule,
           ]} />
         </div>
         {sel.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-orange-800/50 bg-orange-950/20 px-3 py-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-green-800/50 bg-green-950/20 px-3 py-2 text-xs">
             <span className="text-gray-200">{sel.length} selected</span>
             <span className="text-gray-500 truncate">{sel.map((b) => `${b.id}, ${fmtInt(b.files)} files, ${fmtBytes(b.bytes)}`).join('; ')}</span>
             <span className="flex-1" />
@@ -194,7 +194,7 @@ export function BucketsPanel({ buckets, rules, tenantExportDays, onOpen, onRule,
               return (
                 <Tr key={b.id} onClick={() => onOpen(b)} ariaLabel={`Open bucket ${b.id}`}>
                   <Td><input type="checkbox" checked={selected.has(b.id)} aria-label={`Select ${b.id}`}
-                    onClick={(e) => e.stopPropagation()} onChange={() => toggle(b.id)} className="accent-orange-500" /></Td>
+                    onClick={(e) => e.stopPropagation()} onChange={() => toggle(b.id)} className="accent-green-500" /></Td>
                   <Td className="max-w-[16rem]"><span className="block font-mono text-[11.5px] text-gray-200">{b.id}</span>
                     <span className="block text-[11px] text-gray-500 truncate">{BUCKET_INFO[b.id]?.description || 'Storage bucket'}</span></Td>
                   <Td align="right" className="tabular-nums">{fmtInt(b.files)}</Td>
@@ -383,7 +383,7 @@ export function AccessPanel({ buckets }) {
           sub={noDelete.length ? `${noDelete.join(', ')} ${noDelete.length === 1 ? 'has' : 'have'} no delete rule, so app users cannot delete those files` : 'Every bucket in use has a delete rule'}
           right={<Badge tone="quiet">By design</Badge>} />
         <ListRow tone="default" title="Security Audit check" sub="The weekly scan checks for public buckets."
-          right={<Link to="/console/security-audit" className="text-xs text-orange-300 hover:text-orange-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded">Open</Link>} />
+          right={<Link to="/console/security-audit" className="text-xs text-green-300 hover:text-green-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded">Open</Link>} />
       </ul>
     </Panel>
   )

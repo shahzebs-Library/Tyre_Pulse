@@ -289,8 +289,8 @@ export default function ConsoleOperations() {
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {TABS.filter((t) => t.help).map((t) => (
                 <button key={t.key} type="button" onClick={() => setTab(t.key)}
-                  className="text-left rounded-lg border border-gray-800 p-3 hover:bg-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
-                  <p className="text-xs text-gray-200 flex items-center gap-1.5"><t.icon size={13} className="text-orange-400" aria-hidden="true" />{t.label}</p>
+                  className="text-left rounded-lg border border-gray-800 p-3 hover:bg-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
+                  <p className="text-xs text-gray-200 flex items-center gap-1.5"><t.icon size={13} className="text-green-400" aria-hidden="true" />{t.label}</p>
                   <p className="text-[11px] text-gray-500 mt-1">{t.help}</p>
                 </button>
               ))}

@@ -34,7 +34,7 @@ import {
   Select, StatTile,
 } from '../../components/ui'
 
-const INPUT = 'w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+const INPUT = 'w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
 
 export default function BulkOperations() {
   const [users, setUsers] = useState(null)
@@ -200,7 +200,7 @@ export default function BulkOperations() {
               options={[{ value: 'all', label: 'All roles' }, ...roleOptions.map((r) => ({ value: r, label: r }))]} />
             <div className="flex items-center justify-between gap-2">
               <label className="inline-flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
-                <input type="checkbox" className="w-4 h-4 accent-orange-500" checked={allVisibleSelected}
+                <input type="checkbox" className="w-4 h-4 accent-green-500" checked={allVisibleSelected}
                   disabled={filteredUsers.length === 0} onChange={toggleSelectAllVisible} />
                 Select all shown
               </label>
@@ -224,9 +224,9 @@ export default function BulkOperations() {
                   return (
                     <li key={u.id}>
                       <label className={`w-full px-3 py-2.5 flex items-center gap-2.5 border-b border-gray-800/60 cursor-pointer transition-colors ${
-                        on ? 'bg-orange-950/30' : 'hover:bg-gray-900/60'
+                        on ? 'bg-green-950/30' : 'hover:bg-gray-900/60'
                       }`}>
-                        <input type="checkbox" className="w-4 h-4 accent-orange-500 shrink-0" checked={on} onChange={() => toggleUser(u.id)} />
+                        <input type="checkbox" className="w-4 h-4 accent-green-500 shrink-0" checked={on} onChange={() => toggleUser(u.id)} />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium text-gray-100 truncate flex items-center gap-1.5">
                             {displayName(u)}
@@ -357,7 +357,7 @@ export default function BulkOperations() {
           <span className="block text-[11px] font-semibold text-gray-400 mb-1">Reason (goes to the audit log)</span>
           <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} autoComplete="off"
             placeholder="Why are you making this change?"
-            className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+            className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
         </label>
         {mode === 'role' && selectedSupers > 0 && (
           <p className="text-xs text-amber-200 mt-2">{plural(selectedSupers)} in the selection {selectedSupers === 1 ? 'is a super admin and' : 'are super admins and'} will be skipped.</p>

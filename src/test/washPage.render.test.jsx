@@ -13,6 +13,7 @@ vi.mock('react-chartjs-2',()=>({Bar:()=>null,Line:()=>null,Doughnut:()=>null}))
 vi.mock('../components/checklist/ReferencePicker',()=>({default:()=>null}))
 vi.mock('../lib/api/washRecords',async importOriginal=>({...await importOriginal(),listWashRecords:vi.fn(async()=>h.rows),enrichWashPeople:vi.fn(async rows=>rows),washExportFleet:vi.fn(async()=>[]),listWashCorrections:vi.fn(async()=>[])}))
 import VehicleWashing from '../pages/VehicleWashing'
+vi.mock('../contexts/LanguageContext', async (importOriginal) => (await import('./helpers/washingLanguageMock.js')).washingLanguage(importOriginal))
 
 it('opens a wash record from the register without exposing legacy checklist data',async()=>{
   render(<MemoryRouter><VehicleWashing/></MemoryRouter>)

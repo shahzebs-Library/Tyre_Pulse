@@ -222,7 +222,7 @@ class _ReportProblemScreenState extends ConsumerState<ReportProblemScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(
           TpSpace.lg,
-          TpSpace.lg,
+          TpSpace.md,
           TpSpace.lg,
           TpSpace.xxxl,
         ),
@@ -233,8 +233,8 @@ class _ReportProblemScreenState extends ConsumerState<ReportProblemScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Text(l10n.problemReportIntro, style: text.bodyMedium),
-                  const SizedBox(height: TpSpace.lg),
+                  // No intro paragraph: what is sent automatically is listed
+                  // once, in the card below (owner, 2026-11-29).
                   TpInput(
                     key: ReportProblemScreenKeys.description,
                     label: l10n.problemReportDescriptionLabel,
@@ -291,7 +291,7 @@ class _ReportProblemScreenState extends ConsumerState<ReportProblemScreen> {
                     onChanged: (ProblemSeverity? value) =>
                         setState(() => _severity = value),
                   ),
-                  const SizedBox(height: TpSpace.lg),
+                  const SizedBox(height: TpSpace.xl),
                   TpCard(
                     key: ReportProblemScreenKeys.attached,
                     background: palette.surfaceAlt,
@@ -300,7 +300,8 @@ class _ReportProblemScreenState extends ConsumerState<ReportProblemScreen> {
                       children: <Widget>[
                         Text(
                           l10n.problemReportAttachedTitle,
-                          style: text.titleSmall,
+                          style: text.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: TpSpace.sm),
                         _AttachedLine(

@@ -81,9 +81,18 @@ const rowsFor = (bank, countries) => (countries || []).flatMap((c) => bank[c] ||
 /* ── Mocks ─────────────────────────────────────────────────────────────────── */
 
 vi.mock('../contexts/SettingsContext', () => ({ useSettings: () => h.settings }))
-vi.mock('../contexts/LanguageContext', () => ({
-  useLanguage: () => ({ t: (k) => k, isRTL: false }),
-}))
+// The board's copy lives in locales/en/boardoverview.json; resolve those keys
+// to their English text so the assertions keep reading the real wording.
+vi.mock('../contexts/LanguageContext', async () => {
+  const en = (await import('../locales/en/boardoverview.json')).default
+  const t = (k, vars) => {
+    if (!k.startsWith('boardoverview.')) return k
+    const val = k.split('.').slice(1).reduce((o, p) => (o && typeof o === 'object' ? o[p] : undefined), en)
+    if (typeof val !== 'string') return k
+    return vars ? val.replace(/\{(\w+)\}/g, (m, n) => (vars[n] != null ? String(vars[n]) : m)) : val
+  }
+  return { useLanguage: () => ({ t, isRTL: false }) }
+})
 vi.mock('../components/ui/PageHeader', () => ({
   default: ({ title, actions }) => <div><h1>{title}</h1>{actions}</div>,
 }))

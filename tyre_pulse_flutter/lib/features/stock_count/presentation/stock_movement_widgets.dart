@@ -3,11 +3,15 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
+import 'package:tyre_pulse/features/inventory/domain/stock_correction.dart'
+    show StockCorrectionSource;
+import 'package:tyre_pulse/features/inventory/presentation/entry_correction_sheet.dart';
+import 'package:tyre_pulse/features/inventory/presentation/inventory_copy.dart';
 import 'package:tyre_pulse/features/stock_count/data/stock_history_repository.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_item.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_movement.dart';
@@ -38,12 +42,17 @@ class StockMovementTile extends StatelessWidget {
     required this.balance,
     required this.copy,
     this.showItem = false,
+    this.onRequestCorrection,
     super.key,
   });
 
   final StockMovement movement;
   final num? balance;
   final StoreHistoryCopy copy;
+
+  /// Shown only on a movement the signed-in person recorded: asks a
+  /// different person to correct it (never edits it).
+  final VoidCallback? onRequestCorrection;
 
   /// Store history shows which item moved; the item detail does not.
   final bool showItem;
@@ -65,7 +74,8 @@ class StockMovementTile extends StatelessWidget {
     final List<String> meta = <String>[
       when,
       if (movement.site != null && showItem) movement.site!,
-      '${copy('by')}: ${movement.actorName ?? copy('unknownUser')}',
+      // An unknown actor is not news: "By: Not recorded" was filler.
+      if (movement.actorName != null) '${copy('by')}: ${movement.actorName}',
       if (movement.reference != null) '${copy('ref')}: ${movement.reference}',
     ];
     return TpCard(
@@ -96,6 +106,19 @@ class StockMovementTile extends StatelessWidget {
                     style:
                         text.bodySmall?.copyWith(color: palette.textSecondary),
                   ),
+                if (onRequestCorrection != null)
+                  TextButton.icon(
+                    key: Key('stock.movement.correct.${movement.id}'),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 48),
+                    ),
+                    onPressed: onRequestCorrection,
+                    icon: const Icon(Icons.edit_note_rounded, size: 20),
+                    label: Text(
+                      InventoryCopy.of(context)('corr_action'),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -106,16 +129,21 @@ class StockMovementTile extends StatelessWidget {
               Text(
                 signedQty(movement.change),
                 key: Key('stock.movement.change.${movement.id}'),
+                // The sign stays before the number in Arabic ("-2", not
+                // "2-").
+                textDirection: TextDirection.ltr,
                 style: text.titleMedium?.copyWith(
                   color: changeColor,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              Text(
-                '${copy('balanceAfter')} ${balance == null ? '-' : formatQty(balance!)}',
-                key: Key('stock.movement.balance.${movement.id}'),
-                style: text.bodySmall,
-              ),
+              // A balance that cannot be worked out is left off, not "-".
+              if (balance != null)
+                Text(
+                  '${copy('balanceAfter')} ${formatQty(balance!)}',
+                  key: Key('stock.movement.balance.${movement.id}'),
+                  style: text.bodySmall,
+                ),
             ],
           ),
         ],
@@ -353,19 +381,28 @@ class _ReceiveStockSheetState extends State<_ReceiveStockSheet> {
                       controller: _qty,
                       enabled: !_saving,
                       keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: copy('quantity')),
+                      decoration: tpFieldDecoration(
+                        context,
+                        labelText: copy('quantity'),
+                      ),
                     ),
                     TextField(
                       key: const Key('stock.receive.ref'),
                       controller: _ref,
                       enabled: !_saving,
-                      decoration: InputDecoration(labelText: copy('reference')),
+                      decoration: tpFieldDecoration(
+                        context,
+                        labelText: copy('reference'),
+                      ),
                     ),
                     TextField(
                       key: const Key('stock.receive.reason'),
                       controller: _reason,
                       enabled: !_saving,
-                      decoration: InputDecoration(labelText: copy('reason')),
+                      decoration: tpFieldDecoration(
+                        context,
+                        labelText: copy('reason'),
+                      ),
                     ),
                     if (_problem != null) ...<Widget>[
                       const SizedBox(height: TpSpace.sm),
@@ -407,4 +444,32 @@ class _ReceiveStockSheetState extends State<_ReceiveStockSheet> {
       ),
     );
   }
+}
+
+/// True when [movement] is one the person [userId] recorded and that can
+/// still be corrected (a reversal cannot). Pure, for tests.
+bool canRequestMovementCorrection(StockMovement movement, String? userId) =>
+    userId != null &&
+    userId.isNotEmpty &&
+    movement.actorId == userId &&
+    movement.type != 'reversal';
+
+/// Opens the "Request correction" sheet for [movement].
+Future<void> requestMovementCorrection(
+  BuildContext context,
+  StockMovement movement,
+  StoreHistoryCopy copy,
+) async {
+  await showCorrectStockScreen(
+    context: context,
+    source: StockCorrectionSource.stockMovement,
+    sourceId: movement.id,
+    stockId: movement.stockId,
+    loadCurrent: true,
+    subject: <String>[
+      copy.category(movement.category),
+      if (movement.description != null) movement.description!,
+    ].join(' · '),
+    locationLabel: movement.site ?? '',
+  );
 }

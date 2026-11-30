@@ -2,14 +2,15 @@
    reference designs. Dark is the default; html.light re-points the tokens. */
 .cc {
   --cc-bg: transparent;
-  --cc-card: linear-gradient(180deg, rgba(14, 28, 20, 0.92), rgba(8, 17, 12, 0.96));
-  --cc-card-flat: #0b1610;
-  --cc-border: rgba(34, 197, 94, 0.14);
-  --cc-inner: rgba(255, 255, 255, 0.03);
-  --cc-inner-border: rgba(255, 255, 255, 0.07);
-  --cc-ink: #f1f5f2;
-  --cc-ink-2: #b7c3bb;
-  --cc-ink-3: #86958c;
+  /* A flat grey card on the charcoal canvas, no green gradient tint. */
+  --cc-card: var(--surface-1, #272b32);
+  --cc-card-flat: var(--surface-1, #272b32);
+  --cc-border: rgba(255, 255, 255, 0.08);
+  --cc-inner: rgba(255, 255, 255, 0.04);
+  --cc-inner-border: rgba(255, 255, 255, 0.08);
+  --cc-ink: #f3f4f6;
+  --cc-ink-2: #c3c9d1;
+  --cc-ink-3: #9aa39d;
   --cc-green: #22c55e;
   --cc-green-strong: #16a34a;
   --cc-green-tint: rgba(34, 197, 94, 0.14);
@@ -25,8 +26,8 @@
   --cc-track: rgba(255, 255, 255, 0.08);
   --cc-land: rgba(34, 197, 94, 0.16);
   --cc-land-stroke: rgba(34, 197, 94, 0.28);
-  --cc-map-bg: rgba(0, 0, 0, 0.18);
-  --cc-hero-fade: #050c08;
+  --cc-map-bg: rgba(0, 0, 0, 0.12);
+  --cc-hero-fade: #15181c;
   --cc-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
   color: var(--cc-ink);
   display: flex;
@@ -85,6 +86,15 @@ html.light .cc {
 }
 html.light .cc-select { background-color: #fff; }
 .cc-select option { color: #101828; }
+/* Plain text/date inputs used next to .cc-select had no style of their own,
+   so they rendered as white browser boxes in dark mode. Same surface as the
+   select; color-scheme makes the native date picker icon and popup match. */
+.cc-input {
+  font-size: 12px; color: var(--cc-ink); background: var(--cc-inner); border: 1px solid var(--cc-inner-border);
+  border-radius: 8px; padding: 6px 10px; color-scheme: dark; min-width: 0;
+}
+html.light .cc-input { background-color: #fff; color-scheme: light; }
+.cc-input::placeholder { color: var(--cc-ink-3); }
 
 /* Hero */
 .cc-hero { position: relative; min-height: 132px; border-radius: 14px; overflow: hidden; display: flex; align-items: center; }
@@ -112,6 +122,8 @@ button.cc-kpi { text-align: start; font: inherit; color: inherit; }
 /* Keep the trend label clear of the figure: the body reserves its corner. */
 .cc-kpi:has(.cc-kpi-trend) .cc-kpi-body { padding-top: 12px; }
 .cc-kpi-val { font-size: 24px; font-weight: 700; line-height: 1; color: var(--cc-ink); }
+/* A word state (N/A, not measured) is small and muted, not a big number. */
+.cc-kpi-val.is-text { font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--cc-ink-3); }
 .cc-kpi-label { font-size: 12px; color: var(--cc-ink-2); margin-top: 5px; line-height: 1.25; }
 .cc-kpi-trend { position: absolute; inset-inline-end: 10px; top: 8px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 
@@ -176,6 +188,8 @@ button.cc-kpi { text-align: start; font: inherit; color: inherit; }
 .t-red { color: var(--cc-red); background: var(--cc-red-tint); }
 .t-amber { color: var(--cc-amber); background: var(--cc-amber-tint); }
 .t-blue { color: var(--cc-blue); background: var(--cc-blue-tint); }
+/* Neutral: a count that is not a status (total vehicles, nothing flagged). */
+.t-neutral { color: var(--cc-ink-2); background: var(--cc-inner); }
 .t-purple { color: var(--cc-purple); background: var(--cc-purple-tint); }
 .t-orange { color: var(--cc-orange); background: var(--cc-amber-tint); }
 .up-bad, .down-bad { color: var(--cc-red); }
@@ -217,6 +231,7 @@ button.cc-kpi { text-align: start; font: inherit; color: inherit; }
 .cc-cmp-body { display: flex; align-items: center; gap: 10px; margin-top: 7px; }
 .cc-cmp-body b { display: block; font-size: 18px; font-weight: 700; color: var(--cc-ink); line-height: 1.1; }
 .cc-cmp-body small { font-size: 11px; color: var(--cc-ink-3); }
+.cc-cmp-body .cc-cmp-na { font-size: 12px; font-weight: 600; line-height: 1.3; }
 
 /* Charts */
 .cc-headline { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }

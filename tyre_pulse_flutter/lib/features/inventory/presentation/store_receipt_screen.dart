@@ -19,12 +19,14 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
+import 'package:tyre_pulse/features/inventory/data/count_photo_capture.dart';
 import 'package:tyre_pulse/features/inventory/data/store_receipt_repository.dart';
 import 'package:tyre_pulse/features/inventory/domain/store_receipt.dart';
 import 'package:tyre_pulse/features/inventory/inventory_providers.dart';
@@ -82,8 +84,13 @@ class _OnlineBanner extends StatelessWidget {
         vertical: TpSpace.sm,
       ),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        // The neutral info surface, not a green tint (owner, 2026-11-29).
+        color: palette.surfaceAlt,
+        borderRadius: BorderRadius.circular(TpRadius.md),
+        border: Border.all(
+          color: palette.border,
+          width: TpBorderWidth.hairline,
+        ),
       ),
       child: Row(
         children: <Widget>[
@@ -153,7 +160,6 @@ class _StoreReceiptScreenState extends ConsumerState<StoreReceiptScreen> {
   @override
   Widget build(BuildContext context) {
     final InventoryCopy copy = InventoryCopy.of(context);
-    final TpPalette palette = TpPalette.of(context);
     final AsyncValue<StoreReceiptBoard> state =
         ref.watch(storeReceiptBoardProvider);
     Future<void> refresh() async {
@@ -190,25 +196,20 @@ class _StoreReceiptScreenState extends ConsumerState<StoreReceiptScreen> {
               .toList(growable: false);
           // Lazily built rows: header widgets, then lines, then my receipts.
           final List<Widget Function()> rows = <Widget Function()>[
+            // The banner already says stock waits for a second person; the
+            // intro paragraph that repeated it was removed (said once).
             () => _OnlineBanner(copy: copy),
-            () => Padding(
-                  padding: const EdgeInsets.only(top: TpSpace.sm),
-                  child: Text(
-                    copy('sr_intro'),
-                    style: TextStyle(color: palette.textSecondary),
-                  ),
-                ),
             if (board.lines.isNotEmpty)
               () => Padding(
-                    padding: const EdgeInsets.only(top: TpSpace.md),
-                    child: TextField(
+                    padding: const EdgeInsets.only(
+                      top: TpSpace.md,
+                      bottom: TpSpace.md,
+                    ),
+                    child: TpSearchField(
                       key: const Key('inventory.sr.search'),
                       controller: _search,
+                      hint: copy('sr_search'),
                       onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        labelText: copy('sr_search'),
-                        prefixIcon: const Icon(Icons.search_rounded),
-                      ),
                     ),
                   ),
             if (board.lines.isEmpty)
@@ -229,13 +230,7 @@ class _StoreReceiptScreenState extends ConsumerState<StoreReceiptScreen> {
             for (final OpenPoLine line in lines)
               () => _LineCard(line: line, board: board, copy: copy),
             if (board.mine.isNotEmpty)
-              () => Padding(
-                    padding: const EdgeInsets.only(top: TpSpace.lg),
-                    child: Text(
-                      copy('sr_mine'),
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
+              () => InventorySectionHeader(title: copy('sr_mine')),
             for (final MyStoreReceipt r in board.mine)
               () => _MineTile(receipt: r, copy: copy),
           ];
@@ -267,33 +262,35 @@ class _LineCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Card(
+    // Name, then the order facts; the open quantity is the number on the
+    // trailing edge (said once, not also "Ordered / Open" in the text).
+    return InventoryListCard(
       key: Key('inventory.sr.line.${line.poLineId}'),
-      child: ListTile(
-        minTileHeight: inventoryTouchTarget,
-        title: Text(line.itemLabel.isEmpty ? line.poNumber : line.itemLabel),
-        subtitle: Text(
-          <String>[
-            line.poNumber,
-            if (line.supplier != null) line.supplier!,
-            if (line.site != null) line.site!,
-            copy('sr_ordered').replaceAll('%n', _qty(line.qtyOrdered)),
-            copy('sr_open').replaceAll(
-              '%n',
-              '${_qty(line.qtyOpen)}${line.uom == null ? '' : ' ${line.uom}'}',
-            ),
-          ].join(' · '),
-        ),
-        onTap: () => unawaited(
-          Navigator.of(context)
-              .push<bool>(
-                StoreReceiptFormScreen.route(
-                  line: line,
-                  locations: board.locationsFor(line),
-                ),
-              )
-              .then((_) => ref.invalidate(storeReceiptBoardProvider)),
-        ),
+      title: line.itemLabel.isEmpty ? line.poNumber : line.itemLabel,
+      details: <String>[
+        <String>[
+          line.poNumber,
+          if (line.supplier != null) line.supplier!,
+          if (line.site != null) line.site!,
+        ].join(' · '),
+        copy('sr_ordered').replaceAll('%n', _qty(line.qtyOrdered)),
+      ],
+      trailing: InventoryQtyValue(
+        value: _qty(line.qtyOpen),
+        label: copy('sr_open')
+            .replaceAll('%n', '')
+            .trim()
+            .replaceAll(RegExp(r'[:\s]+$'), ''),
+      ),
+      onTap: () => unawaited(
+        Navigator.of(context)
+            .push<bool>(
+              StoreReceiptFormScreen.route(
+                line: line,
+                locations: board.locationsFor(line),
+              ),
+            )
+            .then((_) => ref.invalidate(storeReceiptBoardProvider)),
       ),
     );
   }
@@ -356,35 +353,80 @@ class _MineTileState extends ConsumerState<_MineTile> {
   Widget build(BuildContext context) {
     final MyStoreReceipt r = widget.receipt;
     final InventoryCopy copy = widget.copy;
-    return Card(
+    final String? photo = r.deliveryNotePhotoRef;
+    final TpStatus? tone = switch (r.status) {
+      'pending' => TpStatus.warning,
+      'approved' => TpStatus.ok,
+      'rejected' => TpStatus.critical,
+      _ => null,
+    };
+    return InventoryListCard(
       key: Key('inventory.sr.mine.${r.id}'),
-      child: ListTile(
-        minTileHeight: inventoryTouchTarget,
-        title: Text(
-          <String>[
-            if (r.itemCode != null) r.itemCode!,
-            if (r.itemName != null) r.itemName!,
-          ].join(' '),
-        ),
-        subtitle: Text(
-          <String>[
-            if (r.poNumber != null) r.poNumber!,
-            '${_qty(r.qtyReceived)}'
-                '${r.qtyRejected > 0 ? ' (${copy('sr_qtyRejected')} ${_qty(r.qtyRejected)})' : ''}',
-            copy.label('sr_status_', r.status),
-            if (r.decisionNote != null) r.decisionNote!,
-          ].join(' · '),
-        ),
-        trailing: r.isPending
-            ? TextButton(
-                key: Key('inventory.sr.withdraw.${r.id}'),
-                onPressed: _busy ? null : () => unawaited(_withdraw()),
-                child: Text(copy('sr_withdraw')),
-              )
-            : null,
+      title: <String>[
+        if (r.itemCode != null) r.itemCode!,
+        if (r.itemName != null) r.itemName!,
+      ].join(' '),
+      details: <String>[
+        if (r.poNumber != null) r.poNumber!,
+        if (r.qtyRejected > 0)
+          '${copy('sr_qtyRejected')} ${_qty(r.qtyRejected)}',
+        if (r.decisionNote != null) r.decisionNote!,
+      ],
+      trailing: InventoryQtyValue(value: _qty(r.qtyReceived)),
+      // The state is the one coloured fact on the card; a withdrawn
+      // receipt says so quietly in the details instead.
+      status: Wrap(
+        spacing: TpSpace.sm,
+        runSpacing: TpSpace.xs,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: <Widget>[
+          if (tone != null)
+            TpStatusChip(
+              status: tone,
+              label: copy.label('sr_status_', r.status),
+              isCompact: true,
+            )
+          else
+            Text(
+              copy.label('sr_status_', r.status),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: TpPalette.of(context).textSecondary,
+                  ),
+            ),
+          if (r.isPending)
+            TextButton(
+              key: Key('inventory.sr.withdraw.${r.id}'),
+              onPressed: _busy ? null : () => unawaited(_withdraw()),
+              child: Text(copy('sr_withdraw')),
+            ),
+        ],
       ),
+      footer: photo == null
+          ? null
+          : InventoryPhotoStrip(
+              key: Key('inventory.sr.mine.photo.${r.id}'),
+              photos: <String>[photo],
+              fileNameStem: 'delivery_note_${r.poNumber ?? r.id}',
+            ),
     );
   }
+}
+
+/// Copies a picked delivery-note photo into an app-owned folder so it
+/// survives until the receipt is sent (the picker's cache can be cleared).
+Future<String> keepReceiptPhotoOnPhone(String pickedPath, String key) async {
+  final Directory base = await getApplicationDocumentsDirectory();
+  final Directory folder = Directory(
+    '${base.path}${Platform.pathSeparator}inventory_receipts',
+  );
+  await folder.create(recursive: true);
+  final String safe = key.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+  final File target = File(
+    '${folder.path}${Platform.pathSeparator}'
+    '${safe}_${DateTime.now().millisecondsSinceEpoch}.jpg',
+  );
+  await File(pickedPath).copy(target.path);
+  return target.path;
 }
 
 /// Returns a picked photo's path, or null when cancelled. Overridable in tests.
@@ -472,14 +514,9 @@ class _StoreReceiptFormScreenState
   }
 
   Future<void> _takePhoto(InventoryCopy copy) async {
-    // The photo is uploaded before the receipt is sent; say so up front
-    // rather than after the keeper has framed the shot.
-    final bool online = await ref.read(inventoryOnlineCheckProvider)();
-    if (!mounted) return;
-    if (!online) {
-      setState(() => _problem = copy('sr_photoOffline'));
-      return;
-    }
+    // The photo can be taken without signal: it is kept in an app-owned
+    // folder on this phone (the picker's cache file can be cleared by the
+    // OS) and uploaded when the receipt is sent.
     final StoreReceiptPhotoPicker pick = widget.pickPhoto ??
         () async {
           final XFile? f = await ImagePicker().pickImage(
@@ -488,9 +525,16 @@ class _StoreReceiptFormScreenState
             maxHeight: 1280,
             imageQuality: 60,
           );
-          return f?.path;
+          if (f == null) return null;
+          return keepReceiptPhotoOnPhone(f.path, _key());
         };
-    final String? path = await pick();
+    final String? path;
+    try {
+      path = await pick();
+    } on Object {
+      if (mounted) setState(() => _problem = copy('sr_photoFailed'));
+      return;
+    }
     if (path == null || !mounted) return;
     setState(() {
       _problem = null;
@@ -515,6 +559,11 @@ class _StoreReceiptFormScreenState
         ref.read(storeReceiptRepositoryProvider);
     try {
       if (_photoLocalPath != null && _photoUploadedPath == null) {
+        if (!await ref.read(inventoryOnlineCheckProvider)()) {
+          // The photo stays on this phone; Send again once there is signal.
+          if (mounted) setState(() => _problem = copy('sr_photoKept'));
+          return;
+        }
         final ctx = ref.read(workspaceContextProvider);
         // app_current_org() reads profiles.org_id (tenantId); the server
         // checks the photo path against it.
@@ -541,6 +590,10 @@ class _StoreReceiptFormScreenState
       ref
           .read(storeReceiptKeysProvider.notifier)
           .confirmed(widget.line.poLineId);
+      final String? sentPhoto = _photoLocalPath;
+      if (sentPhoto != null && _photoUploadedPath != null) {
+        unawaited(CountPhotoCapture.discardUploaded(<String>[sentPhoto]));
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -615,7 +668,10 @@ class _StoreReceiptFormScreenState
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(labelText: copy('sr_qtyReceived')),
+              decoration: tpFieldDecoration(
+                context,
+                labelText: copy('sr_qtyReceived'),
+              ),
             ),
             const SizedBox(height: TpSpace.md),
             TextField(
@@ -624,14 +680,19 @@ class _StoreReceiptFormScreenState
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               onChanged: _rejectedChanged,
-              decoration: InputDecoration(labelText: copy('sr_qtyRejected')),
+              decoration: tpFieldDecoration(
+                context,
+                labelText: copy('sr_qtyRejected'),
+              ),
             ),
             if (rejected > 0)
               TextField(
                 key: const Key('inventory.sr.reason'),
                 controller: _reason,
-                decoration:
-                    InputDecoration(labelText: copy('sr_rejectionReason')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('sr_rejectionReason'),
+                ),
               ),
             const SizedBox(height: TpSpace.md),
             if (widget.locations.isEmpty)
@@ -645,7 +706,10 @@ class _StoreReceiptFormScreenState
                 key: const Key('inventory.sr.location'),
                 initialValue: _locationId,
                 isExpanded: true,
-                decoration: InputDecoration(labelText: copy('sr_location')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('sr_location'),
+                ),
                 items: <DropdownMenuItem<String>>[
                   for (final ReceivingLocation l in widget.locations)
                     DropdownMenuItem<String>(
@@ -659,13 +723,19 @@ class _StoreReceiptFormScreenState
             TextField(
               key: const Key('inventory.sr.noteNo'),
               controller: _noteNo,
-              decoration: InputDecoration(labelText: copy('sr_deliveryNoteNo')),
+              decoration: tpFieldDecoration(
+                context,
+                labelText: copy('sr_deliveryNoteNo'),
+              ),
             ),
             TextField(
               key: const Key('inventory.sr.notes'),
               controller: _notes,
               maxLines: 2,
-              decoration: InputDecoration(labelText: copy('sr_notes')),
+              decoration: tpFieldDecoration(
+                context,
+                labelText: copy('sr_notes'),
+              ),
             ),
             const SizedBox(height: TpSpace.md),
             Row(
@@ -710,6 +780,15 @@ class _StoreReceiptFormScreenState
                   ),
               ],
             ),
+            if (_photoLocalPath != null) ...<Widget>[
+              const SizedBox(height: TpSpace.sm),
+              InventoryPhotoStrip(
+                key: const Key('inventory.sr.photoThumb'),
+                photos: <String>[_photoLocalPath!],
+                fileNameStem: 'delivery_note_${line.poNumber}',
+                size: 96,
+              ),
+            ],
             const SizedBox(height: TpSpace.md),
             Text(
               copy('sr_noPrice'),

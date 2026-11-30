@@ -212,6 +212,8 @@ class _SiteCard extends StatelessWidget {
     final TextTheme text = Theme.of(context).textTheme;
     final String detail = <String?>[
       site.country,
+      // Kept: on this screen a missing region is the admin's job to fix,
+      // and it sits in the quiet detail line, not a badge.
       site.region ?? l10n.adminSitesNoRegion,
       site.siteCode,
     ].whereType<String>().join(' · ');
@@ -228,7 +230,7 @@ class _SiteCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(site.name, style: text.titleSmall),
-                const SizedBox(height: 2),
+                const SizedBox(height: TpSpace.xs),
                 Text(
                   detail,
                   style: text.bodySmall?.copyWith(
@@ -238,12 +240,13 @@ class _SiteCard extends StatelessWidget {
               ],
             ),
           ),
-          TpStatusChip(
-            status: site.isActive ? TpStatus.ok : TpStatus.neutral,
-            label:
-                site.isActive ? l10n.adminSitesActive : l10n.adminSitesInactive,
-            isCompact: true,
-          ),
+          // Only an inactive site is worth flagging; active is the norm.
+          if (!site.isActive)
+            TpStatusChip(
+              status: TpStatus.neutral,
+              label: l10n.adminSitesInactive,
+              isCompact: true,
+            ),
         ],
       ),
     );
@@ -288,7 +291,10 @@ class _SiteEditorState extends State<_SiteEditor> {
             key: const Key('admin.sites.regionField'),
             controller: _region,
             textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(labelText: l10n.adminSitesRegionLabel),
+            decoration: tpFieldDecoration(
+              context,
+              labelText: l10n.adminSitesRegionLabel,
+            ),
           ),
           const SizedBox(height: TpSpace.sm),
           SwitchListTile(

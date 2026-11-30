@@ -20,6 +20,7 @@ import { useLanguage } from '../../contexts/LanguageContext'
 import { useSettings } from '../../contexts/SettingsContext'
 import { toUserMessage } from '../../lib/safeError'
 import { listActivity, listRecentUploads, ACTIVITY_PAGE_SIZE } from '../../lib/api/workshopStatusActivity'
+import { logWorkshopExport } from '../../lib/api/workshopStatus'
 import { CURRENT_STAGES, DELAY_REASONS } from '../../lib/workshopStatus/vocab'
 import { fmtDateTime, fmtDay, localDay } from '../../lib/workshopStatus/activeView'
 import {
@@ -227,6 +228,7 @@ export default function ActivityLogPanel({ permissions, permState = 'ready', onR
       await exportToExcel(data, keys, headers,
         reportFileName('Workshop Activity Log', isAll ? 'All countries' : country, server.from, server.to),
         'Activity log', { title: l('exportTitle') })
+      logWorkshopExport({ report: 'activity', country, format: 'xlsx', rows: data.length, filters: { from: server.from ?? null, to: server.to ?? null } })
     } catch (err) {
       setExportError(toUserMessage(err, l('exportError')))
     } finally {

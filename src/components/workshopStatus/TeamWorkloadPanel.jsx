@@ -15,6 +15,7 @@ import { useLanguage } from '../../contexts/LanguageContext'
 import { useSettings } from '../../contexts/SettingsContext'
 import { toUserMessage } from '../../lib/safeError'
 import { loadWorkloadRecords } from '../../lib/api/workshopStatusActivity'
+import { logWorkshopExport } from '../../lib/api/workshopStatus'
 import { localDay } from '../../lib/workshopStatus/activeView'
 import { workload, WORKLOAD_METRICS } from '../../lib/workshopStatus/activityView'
 import './workshopStatus.css'
@@ -83,6 +84,7 @@ export default function TeamWorkloadPanel({ permissions, permState = 'ready', on
       await exportToExcel(out, keys, headers,
         reportFileName('Workshop Team Workload', isAll ? 'All countries' : country, localDay(now)),
         'Team workload', { title: w('exportTitle') })
+      logWorkshopExport({ report: 'workload', country, format: 'xlsx', rows: data.rows.length })
     } catch (err) {
       setExportError(toUserMessage(err, w('exportError')))
     } finally {

@@ -152,7 +152,7 @@ export function ReviewDrawer({ open, onClose, summary, initialScope = 'all', onS
       <label className="block">
         <span className="block text-[11px] font-semibold text-gray-400 mb-1">Review name</span>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120}
-          className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+          className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
       </label>
 
       <div>
@@ -160,8 +160,8 @@ export function ReviewDrawer({ open, onClose, summary, initialScope = 'all', onS
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Review scope">
           {REVIEW_SCOPES.map((s) => (
             <button key={s.key} type="button" aria-pressed={scope === s.key} onClick={() => { setScope(s.key); setLimit(PAGE) }}
-              className={`px-2.5 py-1 rounded-full border text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
-                scope === s.key ? 'border-orange-600/60 bg-orange-500/15 text-orange-300' : 'border-gray-800 text-gray-400 hover:text-gray-200'}`}>
+              className={`px-2.5 py-1 rounded-full border text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
+                scope === s.key ? 'border-green-600/60 bg-green-500/15 text-green-300' : 'border-gray-800 text-gray-400 hover:text-gray-200'}`}>
               {s.label} {scopeCounts[s.key]}
             </button>
           ))}
@@ -187,8 +187,8 @@ export function ReviewDrawer({ open, onClose, summary, initialScope = 'all', onS
                   <span className="inline-flex rounded-md border border-gray-800 overflow-hidden" role="group" aria-label={`Decision for ${p.name}`}>
                     {[['keep', 'Keep'], ['edit', 'Edit'], ['remove', 'Remove']].map(([k, label]) => (
                       <button key={k} type="button" aria-pressed={dec === k} onClick={() => setOne(p.id, k)}
-                        className={`px-2 py-1 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
-                          dec === k ? (k === 'remove' ? 'bg-red-500/20 text-red-300' : 'bg-orange-500/20 text-orange-300') : 'text-gray-400 hover:text-gray-200'}`}>
+                        className={`px-2 py-1 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
+                          dec === k ? (k === 'remove' ? 'bg-red-500/20 text-red-300' : 'bg-green-500/20 text-green-300') : 'text-gray-400 hover:text-gray-200'}`}>
                         {label}
                       </button>
                     ))}
@@ -225,7 +225,7 @@ export function ReviewDrawer({ open, onClose, summary, initialScope = 'all', onS
       <label className="block">
         <span className="block text-[11px] font-semibold text-gray-400 mb-1">Reason (goes to the audit log)</span>
         <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="For example: quarterly access review"
-          className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+          className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
       </label>
       {notice && <Note icon={Info}>{notice}</Note>}
       {error && <p role="alert" className="text-xs text-red-300">{error}</p>}

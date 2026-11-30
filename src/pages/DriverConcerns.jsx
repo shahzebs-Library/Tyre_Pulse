@@ -125,7 +125,10 @@ export default function DriverConcerns() {
           <span style={{ color: 'var(--text-secondary)' }}>{t('driverConcerns.search')}</span>
           <input className="input text-sm" value={filters.search} onChange={e => set('search', e.target.value)} />
         </label>
-        {select('status', [all, ['open', t('driverConcerns.filters.open')], ['closed', t('driverConcerns.filters.closed')], ...STATUSES.map(s => [s, t(`driverConcerns.statuses.${s}`)])])}
+        {/* 'open' and 'closed' are group filters; listing the same values again as
+            single statuses gave duplicate option keys and the group always won. */}
+        {select('status', [all, ['open', t('driverConcerns.filters.open')], ['closed', t('driverConcerns.filters.closed')],
+          ...STATUSES.filter(s => s !== 'open' && s !== 'closed').map(s => [s, t(`driverConcerns.statuses.${s}`)])])}
         {select('category', [all, ...CATEGORIES.map(c => [c.key, t(`driverConcerns.categories.${c.key}`)])])}
         {select('level', [all, ...LEVELS.map(l => [l, t(`driverConcerns.levels.${l}`)])])}
         {select('deadline', [all, ...['overdue', 'due_soon', 'ok'].map(d => [d, t(`driverConcerns.deadline.${d}`)])])}

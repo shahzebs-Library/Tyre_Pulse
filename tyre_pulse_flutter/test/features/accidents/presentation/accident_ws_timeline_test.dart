@@ -190,7 +190,47 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
+/// Holds every read open briefly so the test can see how many overlap.
+final class _SlowTimelineRemote extends FakeTimelineRemote {
+  int inFlight = 0;
+  int peak = 0;
+
+  Future<T> _track<T>(Future<T> Function() read) async {
+    inFlight++;
+    if (inFlight > peak) peak = inFlight;
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    inFlight--;
+    return read();
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> communications(String accidentId) =>
+      _track(() => super.communications(accidentId));
+
+  @override
+  Future<List<Map<String, Object?>>> evidence(String accidentId) =>
+      _track(() => super.evidence(accidentId));
+
+  @override
+  Future<List<Map<String, Object?>>> slaInstances(String accidentId) =>
+      _track(() => super.slaInstances(accidentId));
+
+  @override
+  Future<Map<String, Object?>?> latestDispatch(String accidentId) =>
+      _track(() => super.latestDispatch(accidentId));
+
+  @override
+  Future<Map<String, Object?>?> accidentPosition(String accidentId) =>
+      _track(() => super.accidentPosition(accidentId));
+}
+
 void main() {
+  test('the five ledgers are read at once, not one after another', () async {
+    final _SlowTimelineRemote remote = _SlowTimelineRemote();
+    await AccidentTimelineRepository(remote, clock: () => _now).load('acc-1');
+    expect(remote.peak, 5);
+  });
+
   testWidgets('renders the M1 chips, filter chips and the merged feed',
       (WidgetTester tester) async {
     await _pump(tester, FakeTimelineRemote());

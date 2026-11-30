@@ -144,8 +144,10 @@ class _WorkOrdersListScreenState extends ConsumerState<WorkOrdersListScreen> {
             .toList(growable: false),
       };
 
-  int get _activeCount => _items
-      .where((WorkOrderItem item) => isWorkOrderStatusOpenLike(item.status))
+  int _countOf(String status) => _items
+      .where(
+        (WorkOrderItem item) => item.status?.trim().toLowerCase() == status,
+      )
       .length;
 
   @override
@@ -154,18 +156,15 @@ class _WorkOrdersListScreenState extends ConsumerState<WorkOrdersListScreen> {
     final String fallback = TpBackFallbacks.forRoute(widget.route);
     return TpScaffold(
       backFallback: fallback,
-      backgroundColor: TpPalette.of(context).surface,
+      // The grey canvas with white cards, like every other list (the white
+      // canvas made the cards disappear).
       appBar: TpAppBar(
+        // The counts are said once, in the filter strip below (owner rule:
+        // one fact once, one filter control).
         title: l10n.workOrdersNavTitle,
-        subtitle: _loading ? null : l10n.workOrdersActiveCount(_activeCount),
         backFallback: fallback,
         actions: <Widget>[
           ...widget.leadingActions,
-          IconButton(
-            icon: const Icon(Icons.filter_alt_outlined),
-            tooltip: l10n.workOrdersFilterAll,
-            onPressed: () => unawaited(_showFilterSheet(l10n)),
-          ),
           IconButton(
             icon: const Icon(Icons.add_rounded),
             tooltip: l10n.workOrderNewTitle,
@@ -177,49 +176,6 @@ class _WorkOrdersListScreenState extends ConsumerState<WorkOrdersListScreen> {
     );
   }
 
-  Future<void> _showFilterSheet(AppLocalizations l10n) async {
-    final _WorkOrdersFilter? selected =
-        await showModalBottomSheet<_WorkOrdersFilter>(
-      context: context,
-      showDragHandle: true,
-      builder: (BuildContext context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            ListTile(
-              leading: Icon(
-                _filter == _WorkOrdersFilter.all
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-              ),
-              title: Text(l10n.workOrdersFilterAll),
-              onTap: () => Navigator.pop(context, _WorkOrdersFilter.all),
-            ),
-            ListTile(
-              leading: Icon(
-                _filter == _WorkOrdersFilter.inProgress
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-              ),
-              title: Text(l10n.workOrderAdvanceToInProgress),
-              onTap: () => Navigator.pop(context, _WorkOrdersFilter.inProgress),
-            ),
-            ListTile(
-              leading: Icon(
-                _filter == _WorkOrdersFilter.completed
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-              ),
-              title: Text(l10n.workOrderAdvanceToCompleted),
-              onTap: () => Navigator.pop(context, _WorkOrdersFilter.completed),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (selected != null && mounted) setState(() => _filter = selected);
-  }
-
   Widget _body(AppLocalizations l10n) {
     if (_loading) return const TpLoadingState();
     if (_error != null) return TpErrorState(error: _error!, onRetry: _load);
@@ -227,36 +183,29 @@ class _WorkOrdersListScreenState extends ConsumerState<WorkOrdersListScreen> {
 
     return Column(
       children: <Widget>[
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        Padding(
           padding: const EdgeInsets.fromLTRB(
             TpSpace.lg,
             TpSpace.md,
             TpSpace.lg,
-            TpSpace.sm,
+            TpSpace.md,
           ),
-          child: Row(
+          // One strip: each status's count, and the list's only filter.
+          child: _FilterStrip(
             key: WorkOrdersListScreenKeys.filters,
-            children: <Widget>[
-              ChoiceChip(
-                label: Text(l10n.workOrdersFilterAll),
-                selected: _filter == _WorkOrdersFilter.all,
-                onSelected: (_) =>
-                    setState(() => _filter = _WorkOrdersFilter.all),
+            selected: _filter,
+            onSelect: (_WorkOrdersFilter f) => setState(() => _filter = f),
+            segments: <(_WorkOrdersFilter, int, String)>[
+              (_WorkOrdersFilter.all, _items.length, l10n.workOrdersFilterAll),
+              (
+                _WorkOrdersFilter.inProgress,
+                _countOf('in progress'),
+                l10n.workOrderAdvanceToInProgress,
               ),
-              const SizedBox(width: TpSpace.sm),
-              ChoiceChip(
-                label: Text(l10n.workOrderAdvanceToInProgress),
-                selected: _filter == _WorkOrdersFilter.inProgress,
-                onSelected: (_) =>
-                    setState(() => _filter = _WorkOrdersFilter.inProgress),
-              ),
-              const SizedBox(width: TpSpace.sm),
-              ChoiceChip(
-                label: Text(l10n.workOrderAdvanceToCompleted),
-                selected: _filter == _WorkOrdersFilter.completed,
-                onSelected: (_) =>
-                    setState(() => _filter = _WorkOrdersFilter.completed),
+              (
+                _WorkOrdersFilter.completed,
+                _countOf('completed'),
+                l10n.workOrderAdvanceToCompleted,
               ),
             ],
           ),
@@ -280,20 +229,25 @@ class _WorkOrdersListScreenState extends ConsumerState<WorkOrdersListScreen> {
                 )
               : RefreshIndicator(
                   onRefresh: _load,
-                  child: ListView.builder(
+                  child: ListView.separated(
                     key: WorkOrdersListScreenKeys.results,
                     padding: const EdgeInsets.fromLTRB(
                       TpSpace.lg,
                       0,
                       TpSpace.lg,
-                      TpSpace.xxl,
+                      TpSpace.xxxl,
                     ),
                     itemCount: shown.length,
+                    separatorBuilder: (BuildContext context, int index) =>
+                        const SizedBox(height: TpSpace.sm),
                     itemBuilder: (BuildContext context, int index) {
                       final WorkOrderItem item = shown[index];
                       return _WorkOrderRow(
                         item: item,
                         isAdvancing: _advancingId == item.id,
+                        // Every row in the In progress view is in progress:
+                        // its status is not repeated on each card.
+                        showStatus: _filter != _WorkOrdersFilter.inProgress,
                         onTap: () => _open(item),
                         onAdvance: () => unawaited(_advance(item)),
                       );
@@ -322,12 +276,16 @@ class _WorkOrderRow extends StatelessWidget {
   const _WorkOrderRow({
     required this.item,
     required this.isAdvancing,
+    required this.showStatus,
     required this.onTap,
     required this.onAdvance,
   });
 
   final WorkOrderItem item;
   final bool isAdvancing;
+
+  /// False when the list is already filtered to this row's status.
+  final bool showStatus;
   final VoidCallback onTap;
   final VoidCallback onAdvance;
 
@@ -335,94 +293,85 @@ class _WorkOrderRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    final TextStyle? muted = text.bodySmall?.copyWith(
+      color: palette.textSecondary,
+    );
     final String? next = nextWorkOrderStatus(item.status);
     final String? priority = item.priority?.trim();
-    final WorkOrderTone accentTone = priority?.isNotEmpty == true
-        ? workOrderPriorityTone(priority)
-        : workOrderStatusTone(item.status);
-    final Color accent =
-        palette.forStatus(workOrderToneToStatus(accentTone)).base;
     final String title = item.description?.trim().isNotEmpty == true
         ? item.description!.trim()
         : workOrderWorkTypeLabel(l10n, item.workType);
+    // Colour only where it means something: a completed job (good news) and
+    // a High / Critical priority (needs action). Other statuses and Low /
+    // Medium priority are quiet text.
+    final WorkOrderTone statusTone = workOrderStatusTone(item.status);
+    final bool statusChip = statusTone == WorkOrderTone.ok;
+    final bool urgent = priority != null &&
+        priority.isNotEmpty &&
+        workOrderPriorityTone(priority) == WorkOrderTone.critical;
+    final List<String> metaText = <String>[
+      if (item.site?.trim().isNotEmpty == true) item.site!.trim(),
+      if (item.openedAt?.trim().isNotEmpty == true)
+        _formatTimestamp(item.openedAt!) ?? l10n.valueNotMeasured,
+      if (showStatus && !statusChip) workOrderStatusLabel(l10n, item.status),
+      if (priority != null && priority.isNotEmpty && !urgent)
+        workOrderPriorityOptionLabel(l10n, priority),
+    ];
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: TpSpace.sm),
-      child: Material(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(TpRadius.md),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: WorkOrdersListScreenKeys.row(item.id),
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(TpRadius.md),
-          child: Container(
-            decoration: BoxDecoration(
-              border: BorderDirectional(
-                start: BorderSide(color: accent, width: TpBorderWidth.strong),
-                top: BorderSide(color: palette.border),
-                end: BorderSide(color: palette.border),
-                bottom: BorderSide(color: palette.border),
-              ),
-            ),
-            padding: const EdgeInsets.all(TpSpace.md),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Expanded(
-                            child: TpIdentifierText(
-                              item.workOrderNo ?? l10n.valueNotMeasured,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(color: palette.textMuted),
-                            ),
-                          ),
-                          WorkOrderStatusChip(
-                            status: item.status,
-                            isCompact: true,
-                          ),
-                        ],
+    // Each job is its own card with space between (owner, 2026-11-29).
+    return Material(
+      color: palette.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(TpRadius.lg),
+        side: BorderSide(color: palette.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: WorkOrdersListScreenKeys.row(item.id),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(TpSpace.md),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
                       ),
-                      const SizedBox(height: TpSpace.xs),
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                      ),
-                      const SizedBox(height: 2),
-                      TpIdentifierText(
+                    ),
+                    const SizedBox(height: TpSpace.xs),
+                    TpIdentifierText(
+                      <String>[
                         item.assetNo ?? l10n.valueNotMeasured,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+                        if (item.workOrderNo != null) item.workOrderNo!,
+                      ].join(' · '),
+                      style: muted,
+                    ),
+                    if (metaText.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: TpSpace.xs),
+                      Text(metaText.join(' · '), style: muted),
+                    ],
+                    if (statusChip && showStatus || urgent) ...<Widget>[
                       const SizedBox(height: TpSpace.sm),
                       Wrap(
-                        spacing: TpSpace.md,
+                        spacing: TpSpace.sm,
                         runSpacing: TpSpace.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
-                          if (item.site?.trim().isNotEmpty == true)
-                            _MetaLine(
-                              icon: Icons.location_on_outlined,
-                              value: item.site!.trim(),
+                          if (statusChip && showStatus)
+                            WorkOrderStatusChip(
+                              status: item.status,
+                              isCompact: true,
                             ),
-                          if (item.openedAt?.trim().isNotEmpty == true)
-                            _MetaLine(
-                              icon: Icons.schedule_outlined,
-                              value: _formatTimestamp(item.openedAt!) ??
-                                  l10n.valueNotMeasured,
-                            ),
-                          if (priority != null && priority.isNotEmpty)
+                          if (urgent)
                             WorkOrderPriorityChip(
                               priority: priority,
                               isCompact: true,
@@ -430,22 +379,119 @@ class _WorkOrderRow extends StatelessWidget {
                         ],
                       ),
                     ],
+                  ],
+                ),
+              ),
+              if (next != null) ...<Widget>[
+                const SizedBox(width: TpSpace.sm),
+                _AdvanceButton(
+                  key: WorkOrdersListScreenKeys.advance(item.id),
+                  label: next == kWorkOrderStatusInProgress
+                      ? l10n.workOrderAdvanceToInProgress
+                      : l10n.workOrderMarkComplete,
+                  isBusy: isAdvancing,
+                  onPressed: onAdvance,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The list's counts as one short strip (the same strip as Stock Count): a
+/// number and a one-line label per status, divided by hairlines. A tap
+/// filters the list; the chosen count is tinted and underlined.
+class _FilterStrip extends StatelessWidget {
+  const _FilterStrip({
+    required this.segments,
+    required this.selected,
+    required this.onSelect,
+    super.key,
+  });
+
+  final List<(_WorkOrdersFilter, int, String)> segments;
+  final _WorkOrdersFilter selected;
+  final ValueChanged<_WorkOrdersFilter> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    return TpCard(
+      padding: EdgeInsets.zero,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int i = 0; i < segments.length; i++) ...<Widget>[
+              if (i > 0)
+                VerticalDivider(
+                  width: TpBorderWidth.hairline,
+                  thickness: TpBorderWidth.hairline,
+                  color: palette.border,
+                ),
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: selected == segments[i].$1,
+                  label: '${segments[i].$2} ${segments[i].$3}',
+                  excludeSemantics: true,
+                  child: InkWell(
+                    key: Key('workOrders.list.filter.${segments[i].$1.name}'),
+                    onTap: () => onSelect(segments[i].$1),
+                    child: DecoratedBox(
+                      decoration: selected == segments[i].$1
+                          ? BoxDecoration(
+                              color: palette.primary.withValues(alpha: 0.10),
+                              border: Border(
+                                bottom: BorderSide(
+                                  color: palette.primary,
+                                  width: TpBorderWidth.strong,
+                                ),
+                              ),
+                            )
+                          : const BoxDecoration(),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: TpSpace.xs,
+                          vertical: TpSpace.md,
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text.rich(
+                            TextSpan(
+                              children: <InlineSpan>[
+                                TextSpan(
+                                  text: '${segments[i].$2}',
+                                  style: text.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: palette.text,
+                                    fontFeatures: const <FontFeature>[
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: ' ${segments[i].$3}',
+                                  style: text.bodySmall?.copyWith(
+                                    color: palette.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            maxLines: 1,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-                if (next != null) ...<Widget>[
-                  const SizedBox(width: TpSpace.sm),
-                  _AdvanceButton(
-                    key: WorkOrdersListScreenKeys.advance(item.id),
-                    label: next == kWorkOrderStatusInProgress
-                        ? l10n.workOrderAdvanceToInProgress
-                        : l10n.workOrderAdvanceToCompleted,
-                    isBusy: isAdvancing,
-                    onPressed: onAdvance,
-                  ),
-                ],
-              ],
-            ),
-          ),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -492,23 +538,6 @@ class _AdvanceButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _MetaLine extends StatelessWidget {
-  const _MetaLine({required this.icon, required this.value});
-
-  final IconData icon;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          TpIcon(icon, size: 14, color: TpPalette.of(context).textMuted),
-          const SizedBox(width: TpSpace.xs),
-          Text(value, style: Theme.of(context).textTheme.labelSmall),
-        ],
-      );
 }
 
 String? _formatTimestamp(String iso) {

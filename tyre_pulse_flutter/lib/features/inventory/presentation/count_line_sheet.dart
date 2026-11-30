@@ -7,12 +7,12 @@
 library;
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/features/inventory/domain/count_models.dart';
 import 'package:tyre_pulse/features/inventory/domain/count_session.dart';
 import 'package:tyre_pulse/features/inventory/inventory_providers.dart';
@@ -189,7 +189,10 @@ class _CountLineSheetState extends ConsumerState<_CountLineSheet> {
                 inputFormatters: <TextInputFormatter>[
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                 ],
-                decoration: InputDecoration(labelText: copy('countedQty')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('countedQty'),
+                ),
                 onChanged: (String v) => setState(() {
                   _qty = num.tryParse(v.trim());
                   _zero = false;
@@ -217,7 +220,10 @@ class _CountLineSheetState extends ConsumerState<_CountLineSheet> {
             DropdownButtonFormField<CountCondition>(
               key: const Key('inventory.line.condition'),
               initialValue: _condition,
-              decoration: InputDecoration(labelText: copy('condition')),
+              decoration: tpFieldDecoration(
+                context,
+                labelText: copy('condition'),
+              ),
               items: <DropdownMenuItem<CountCondition>>[
                 for (final CountCondition c in CountCondition.values)
                   DropdownMenuItem<CountCondition>(
@@ -233,35 +239,60 @@ class _CountLineSheetState extends ConsumerState<_CountLineSheet> {
               key: const Key('inventory.line.remarks'),
               controller: _remarks,
               maxLines: 2,
-              decoration: InputDecoration(labelText: copy('remarks')),
+              decoration: tpFieldDecoration(
+                context,
+                labelText: copy('remarks'),
+              ),
             ),
             const SizedBox(height: TpSpace.sm),
+            if (line.photoRefs.isNotEmpty) ...<Widget>[
+              // Already uploaded with an earlier send: shown, never removed
+              // here (a sent photo is evidence).
+              Text(
+                copy.count('photosN', line.photoRefs.length),
+                style: theme.textTheme.labelMedium,
+              ),
+              const SizedBox(height: TpSpace.xs),
+              InventoryPhotoStrip(
+                key: const Key('inventory.line.sentPhotos'),
+                photos: line.photoRefs,
+                fileNameStem: 'count_${line.scannedCode}',
+                size: 64,
+              ),
+              const SizedBox(height: TpSpace.sm),
+            ],
             Wrap(
               spacing: TpSpace.sm,
               runSpacing: TpSpace.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
                 for (final String path in _photos)
-                  InputChip(
-                    avatar: ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: Image.file(
-                        File(path),
-                        width: 32,
-                        height: 32,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
-                            const Icon(Icons.broken_image_outlined),
+                  Stack(
+                    key: Key('inventory.line.localPhoto.$path'),
+                    clipBehavior: Clip.none,
+                    children: <Widget>[
+                      InventoryPhotoStrip(
+                        photos: <String>[path],
+                        fileNameStem: 'count_${line.scannedCode}',
+                        size: 64,
                       ),
-                    ),
-                    label: Text(copy('photo')),
-                    onDeleted: () => setState(
-                      () => _photos =
-                          _photos.where((String p) => p != path).toList(),
-                    ),
-                  ),
-                if (line.photoRefs.isNotEmpty)
-                  Chip(
-                    label: Text(copy.count('photosN', line.photoRefs.length)),
+                      PositionedDirectional(
+                        top: -10,
+                        end: -10,
+                        child: IconButton(
+                          tooltip: copy('removePhoto'),
+                          visualDensity: VisualDensity.compact,
+                          style: IconButton.styleFrom(
+                            backgroundColor: theme.colorScheme.surface,
+                          ),
+                          onPressed: () => setState(
+                            () => _photos =
+                                _photos.where((String p) => p != path).toList(),
+                          ),
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                        ),
+                      ),
+                    ],
                   ),
                 SizedBox(
                   height: inventoryTouchTarget,

@@ -13,7 +13,6 @@ import 'package:tyre_pulse/core/errors/app_error.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/storage/private_storage_reference_resolver.dart';
 import 'package:tyre_pulse/features/accidents/accidents_providers.dart';
-import 'package:tyre_pulse/features/accidents/domain/accident_models.dart';
 import 'package:tyre_pulse/features/accidents/presentation/accident_copy.dart';
 
 AppError accidentAppError(Object error, AccidentCopy copy) => switch (error) {
@@ -166,7 +165,7 @@ String workstreamLabel(AccidentCopy copy, String key) => switch (key) {
       'handover' => copy('wsHandover'),
       'finance' => copy('wsFinance'),
       'corrective' => copy('wsCorrective'),
-      _ => humaniseAccidentToken(key),
+      _ => accidentTokenLabel(copy, key),
     };
 
 enum AccidentProgressState { done, current, pending, unknown }
@@ -287,16 +286,32 @@ class _ProgressNode extends StatelessWidget {
             ),
           ),
           const SizedBox(height: TpSpace.xs),
-          Text(
-            step.label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: active ? palette.text : palette.textSecondary,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                ),
-          ),
+          // A one-word label shrinks to fit its column rather than break
+          // mid-word ("Evidenc / e"); a phrase may still wrap to two lines.
+          if (!step.label.trim().contains(' '))
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                step.label,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: active ? palette.text : palette.textSecondary,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                    ),
+              ),
+            )
+          else
+            Text(
+              step.label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: active ? palette.text : palette.textSecondary,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  ),
+            ),
         ],
       ),
     );

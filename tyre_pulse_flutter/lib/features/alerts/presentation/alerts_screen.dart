@@ -85,21 +85,22 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
       appBar: TpAppBar(
         title: copy('title'),
         showBack: Navigator.of(context).canPop(),
-        actions: <Widget>[
-          IconButton(
-            key: const Key('alerts.filter.action'),
-            tooltip: copy('all'),
-            icon: const Icon(Icons.filter_alt_outlined),
-            onPressed: () => unawaited(_openFilterSheet(copy)),
-          ),
-          const SizedBox(width: TpSpace.xs),
-        ],
+        // No filter action here: the counted tabs below are the one filter
+        // (the header sheet repeated them, owner 2026-11-29).
       ),
       body: Column(
         children: <Widget>[
           _AlertTabs(
             selected: _filter,
             copy: copy,
+            counts: switch (alerts) {
+              AsyncData<List<TyreAlert>>(:final List<TyreAlert> value) =>
+                <TyreAlertFilter, int>{
+                  for (final TyreAlertFilter f in TyreAlertFilter.values)
+                    f: value.where((TyreAlert a) => a.matches(f)).length,
+                },
+              _ => null,
+            },
             onSelected: _selectFilter,
           ),
           Expanded(
@@ -149,62 +150,63 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
       ).location,
     );
   }
-
-  Future<void> _openFilterSheet(AlertsCopy copy) async {
-    final TyreAlertFilter? selected = await TpBottomSheet.show<TyreAlertFilter>(
-      context: context,
-      title: copy('title'),
-      builder: (BuildContext sheetContext) => _AlertFilterSheet(
-        selected: _filter,
-        copy: copy,
-      ),
-    );
-    if (!mounted || selected == null) return;
-    _selectFilter(selected);
-  }
 }
 
+/// The one filter on this screen: each tab carries its count, and the chosen
+/// one is tinted green and underlined - the same strip Stock Count uses.
 class _AlertTabs extends StatelessWidget {
   const _AlertTabs({
     required this.selected,
     required this.copy,
+    required this.counts,
     required this.onSelected,
   });
 
   final TyreAlertFilter selected;
   final AlertsCopy copy;
+
+  /// Null while the feed loads or when it failed: no count is guessed.
+  final Map<TyreAlertFilter, int>? counts;
   final ValueChanged<TyreAlertFilter> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
-    return ColoredBox(
-      color: palette.surface,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          TpSpace.md,
-          TpSpace.sm,
-          TpSpace.md,
-          TpSpace.sm,
-        ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: palette.surfaceAlt,
-            borderRadius: BorderRadius.circular(TpRadius.sm),
-            border: Border.all(color: palette.border),
-          ),
-          child: Row(
-            children: <Widget>[
-              for (final TyreAlertFilter filter in TyreAlertFilter.values)
-                Expanded(
-                  child: _AlertTab(
-                    filter: filter,
-                    label: _filterLabel(copy, filter),
-                    selected: selected == filter,
-                    onTap: () => onSelected(filter),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        TpSpace.lg,
+        TpSpace.md,
+        TpSpace.lg,
+        TpSpace.sm,
+      ),
+      child: TpCard(
+        padding: EdgeInsets.zero,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(TpRadius.lg),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (final TyreAlertFilter filter
+                    in TyreAlertFilter.values) ...<Widget>[
+                  if (filter != TyreAlertFilter.values.first)
+                    VerticalDivider(
+                      width: TpBorderWidth.hairline,
+                      thickness: TpBorderWidth.hairline,
+                      color: palette.border,
+                    ),
+                  Expanded(
+                    child: _AlertTab(
+                      filter: filter,
+                      label: _filterLabel(copy, filter),
+                      count: counts?[filter],
+                      selected: selected == filter,
+                      onTap: () => onSelected(filter),
+                    ),
                   ),
-                ),
-            ],
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -216,46 +218,88 @@ class _AlertTab extends StatelessWidget {
   const _AlertTab({
     required this.filter,
     required this.label,
+    required this.count,
     required this.selected,
     required this.onTap,
   });
 
   final TyreAlertFilter filter;
   final String label;
+  final int? count;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    final Color countColor = switch (filter) {
+      TyreAlertFilter.critical when (count ?? 0) > 0 => palette.critical.base,
+      TyreAlertFilter.warnings when (count ?? 0) > 0 => palette.warning.base,
+      _ => palette.text,
+    };
     return Semantics(
       button: true,
       selected: selected,
-      child: Material(
-        color: selected ? palette.primary : Colors.transparent,
-        borderRadius: BorderRadius.circular(TpRadius.sm),
-        child: InkWell(
-          key: Key('alerts.filter.${filter.name}'),
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(TpRadius.sm),
+      label: label,
+      value: count == null ? null : '$count',
+      child: InkWell(
+        key: Key('alerts.filter.${filter.name}'),
+        onTap: onTap,
+        child: DecoratedBox(
+          key: selected ? Key('alerts.filter.${filter.name}.selected') : null,
+          decoration: selected
+              ? BoxDecoration(
+                  color: palette.primary.withValues(alpha: 0.10),
+                  border: Border(
+                    bottom: BorderSide(
+                      color: palette.primary,
+                      width: TpBorderWidth.strong,
+                    ),
+                  ),
+                )
+              : const BoxDecoration(),
           child: ConstrainedBox(
             constraints: const BoxConstraints(
               minHeight: TpSizing.minTouchTarget,
             ),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: TpSpace.xs),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: selected
-                            ? palette.onPrimary
-                            : palette.textSecondary,
-                        fontWeight:
-                            selected ? FontWeight.w800 : FontWeight.w600,
-                      ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: TpSpace.xs,
+                vertical: TpSpace.sm,
+              ),
+              child: Center(
+                child: ExcludeSemantics(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        if (count != null)
+                          Text(
+                            '$count',
+                            style: text.titleMedium?.copyWith(
+                              color: countColor,
+                              fontWeight: FontWeight.w800,
+                              height: 1.1,
+                              fontFeatures: const <FontFeature>[
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        Text(
+                          label,
+                          maxLines: 1,
+                          style: text.bodySmall?.copyWith(
+                            color:
+                                selected ? palette.text : palette.textSecondary,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -310,9 +354,9 @@ class _AlertsList extends StatelessWidget {
               key: const Key('alerts.list'),
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(
-                TpSpace.md,
+                TpSpace.lg,
                 TpSpace.xs,
-                TpSpace.md,
+                TpSpace.lg,
                 TpSpace.xxxl,
               ),
               itemCount: items.length,
@@ -360,51 +404,50 @@ class _AlertCard extends StatelessWidget {
       child: TpCard(
         onTap: onTap,
         padding: const EdgeInsets.all(TpSpace.md),
-        background: palette.surfaceAlt,
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: tone.soft,
-                shape: BoxShape.circle,
-              ),
-              child: SizedBox(
-                width: 40,
-                height: 40,
-                child: Icon(
-                  alert.isCritical
-                      ? Icons.priority_high_rounded
-                      : Icons.warning_amber_rounded,
-                  size: 21,
-                  color: tone.base,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: tone.soft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Icon(
+                      alert.isCritical
+                          ? Icons.priority_high_rounded
+                          : Icons.warning_amber_rounded,
+                      size: TpSizing.iconMd,
+                      color: tone.base,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            const SizedBox(width: TpSpace.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
+                const SizedBox(width: TpSpace.md),
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Expanded(
-                        child: TpIdentifierText(
-                          asset,
-                          style:
-                              Theme.of(context).textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                      TpIdentifierText(
+                        asset,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
+                      const SizedBox(height: TpSpace.xs),
+                      _AlertDetailLine(alert: alert, copy: copy),
                       if (alert.issueDate != null) ...<Widget>[
-                        const SizedBox(width: TpSpace.sm),
+                        const SizedBox(height: TpSpace.xs),
                         Text(
                           alert.issueDate!,
                           style:
-                              Theme.of(context).textTheme.labelSmall?.copyWith(
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
                                     color: palette.textMuted,
                                   ),
                           maxLines: 1,
@@ -413,45 +456,48 @@ class _AlertCard extends StatelessWidget {
                       ],
                     ],
                   ),
-                  const SizedBox(height: TpSpace.xs),
-                  _AlertDetailLine(alert: alert, copy: copy),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      key: Key('alerts.ack.${alert.id}'),
-                      onPressed: acknowledging ? null : onAcknowledge,
-                      icon: acknowledging
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.done_all_rounded, size: 18),
-                      label: Text(copy('acknowledge')),
-                    ),
+                ),
+                if (alert.treadDepthMm != null) ...<Widget>[
+                  const SizedBox(width: TpSpace.sm),
+                  // The measurement is the reason for the alert: the one
+                  // figure on the card, beside the asset.
+                  Text(
+                    '${_formatNumber(alert.treadDepthMm!)} mm',
+                    key: Key('alerts.metric.${alert.id}'),
+                    textDirection: TextDirection.ltr,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: tone.base,
+                          fontWeight: FontWeight.w800,
+                        ),
                   ),
-                  if (alert.treadDepthMm != null) ...<Widget>[
-                    const SizedBox(height: TpSpace.xs),
-                    Text(
-                      '${_formatNumber(alert.treadDepthMm!)} mm',
-                      key: Key('alerts.metric.${alert.id}'),
-                      textDirection: TextDirection.ltr,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: tone.base,
-                            fontWeight: FontWeight.w800,
-                          ),
-                    ),
-                  ],
                 ],
+                if (onTap != null) ...<Widget>[
+                  const SizedBox(width: TpSpace.xs),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: palette.textMuted,
+                  ),
+                ],
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 44),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  key: Key('alerts.ack.${alert.id}'),
+                  onPressed: acknowledging ? null : onAcknowledge,
+                  icon: acknowledging
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.done_all_rounded, size: 18),
+                  label: Text(copy('acknowledge')),
+                ),
               ),
             ),
-            if (onTap != null) ...<Widget>[
-              const SizedBox(width: TpSpace.xs),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: palette.textMuted,
-              ),
-            ],
           ],
         ),
       ),
@@ -468,67 +514,23 @@ class _AlertDetailLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
-    final List<Widget> parts = <Widget>[];
-    final String? position = alert.position;
-    if (position != null) {
-      parts.add(
-        Flexible(
-          child: TpIdentifierText(
-            position,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: palette.textSecondary,
-                ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      );
-    }
-    if (alert.treadDepthMm != null) {
-      if (parts.isNotEmpty) {
-        parts.add(
-          Text(' • ', style: TextStyle(color: palette.textMuted)),
-        );
-      }
-      parts.add(
-        Flexible(
-          child: Text(
-            copy('treadLow'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: palette.textSecondary,
-                ),
-          ),
-        ),
-      );
-    }
+    // One line of text: two Flexible pieces in a Row shared the width
+    // 50/50 and cut "Tread depth is low" in half.
+    final List<String> parts = <String>[
+      // First-strong isolate keeps a Latin position code in order in Arabic.
+      if (alert.position != null) '\u2068${alert.position}\u2069',
+      if (alert.treadDepthMm != null) copy('treadLow'),
+    ];
     final String? fallback = alert.site ?? alert.brand ?? alert.serialNo;
-    if (parts.isEmpty && fallback != null) {
-      parts.add(
-        Flexible(
-          child: Text(
-            fallback,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: palette.textSecondary,
-                ),
+    if (parts.isEmpty) parts.add(fallback ?? alert.riskLevel);
+    return Text(
+      parts.join(' \u2022 '),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: palette.textSecondary,
           ),
-        ),
-      );
-    }
-    if (parts.isEmpty) {
-      parts.add(
-        Text(
-          alert.riskLevel,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: palette.textSecondary,
-              ),
-        ),
-      );
-    }
-    return Row(children: parts);
+    );
   }
 }
 
@@ -566,38 +568,6 @@ class _AlertsFailure extends StatelessWidget {
         isRetryable: true,
       ),
       onRetry: () => unawaited(onRetry()),
-    );
-  }
-}
-
-class _AlertFilterSheet extends StatelessWidget {
-  const _AlertFilterSheet({required this.selected, required this.copy});
-
-  final TyreAlertFilter selected;
-  final AlertsCopy copy;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: TpSpace.xl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          for (final TyreAlertFilter filter in TyreAlertFilter.values)
-            ListTile(
-              key: Key('alerts.sheet.${filter.name}'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(_filterLabel(copy, filter)),
-              trailing: filter == selected
-                  ? Icon(
-                      Icons.check_rounded,
-                      color: TpPalette.of(context).primary,
-                    )
-                  : null,
-              onTap: () => Navigator.of(context).pop(filter),
-            ),
-        ],
-      ),
     );
   }
 }

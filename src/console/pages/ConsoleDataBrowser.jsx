@@ -489,8 +489,8 @@ export default function ConsoleDataBrowser() {
                       return (
                         <button key={t.table_name} onClick={() => selectTable(t.table_name)} aria-pressed={on}
                           className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-colors border ${
-                            on ? 'bg-orange-500/15 border-orange-600/50' : 'border-transparent hover:bg-gray-800/60'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500`}>
-                          <span className={`text-xs font-medium truncate ${on ? 'text-orange-200' : 'text-gray-300'}`}>{t.table_name}</span>
+                            on ? 'bg-green-500/15 border-green-600/50' : 'border-transparent hover:bg-gray-800/60'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500`}>
+                          <span className={`text-xs font-medium truncate ${on ? 'text-green-200' : 'text-gray-300'}`}>{t.table_name}</span>
                           <span className="text-[10px] text-gray-500 tabular-nums flex-shrink-0">{fmtNum(t.row_count)}</span>
                         </button>
                       )
@@ -513,7 +513,7 @@ export default function ConsoleDataBrowser() {
                 onKeyDown={(e) => { if (e.key === 'Enter') handleRun() }}
                 placeholder="Value" aria-label="Filter value"
                 title="The value to compare against. Leave blank with All columns to see every row."
-                className="sm:col-span-3 px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-600 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                className="sm:col-span-3 px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-600 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
               />
               <div className="sm:col-span-2">
                 <Btn variant="primary" icon={Play} onClick={handleRun} busy={running} disabled={!selected}>Run</Btn>
@@ -574,12 +574,12 @@ export default function ConsoleDataBrowser() {
                                   <span className="flex items-center gap-1">
                                     <button type="button" onClick={() => openEdit(r)} disabled={busy} aria-label={`Edit row ${r.id ?? i + 1}`}
                                       title="Correct a value in this row"
-                                      className="p-1 rounded text-gray-400 hover:text-orange-300 hover:bg-gray-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                                      className="p-1 rounded text-gray-400 hover:text-green-300 hover:bg-gray-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                                       <Pencil size={12} aria-hidden="true" />
                                     </button>
                                     <button type="button" onClick={() => { setConfirmDelete(r); setNotice('') }} disabled={busy} aria-label={`Delete row ${r.id ?? i + 1}`}
                                       title="Delete this row (can be undone)"
-                                      className="p-1 rounded text-gray-400 hover:text-red-300 hover:bg-gray-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                                      className="p-1 rounded text-gray-400 hover:text-red-300 hover:bg-gray-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                                       <Trash2 size={12} aria-hidden="true" />
                                     </button>
                                   </span>
@@ -634,8 +634,8 @@ export default function ConsoleDataBrowser() {
                     disabled={locked || busy}
                     aria-label={k}
                     onChange={(e) => setEditDraft((d) => ({ ...d, [k]: e.target.value }))}
-                    className={`sm:col-span-2 px-2.5 py-1.5 rounded-lg text-xs bg-gray-900 border text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:opacity-50 disabled:cursor-not-allowed ${
-                      dirty ? 'border-orange-500' : 'border-gray-800 focus:border-gray-700'
+                    className={`sm:col-span-2 px-2.5 py-1.5 rounded-lg text-xs bg-gray-900 border text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed ${
+                      dirty ? 'border-green-500' : 'border-gray-800 focus:border-gray-700'
                     }`}
                   />
                 </div>

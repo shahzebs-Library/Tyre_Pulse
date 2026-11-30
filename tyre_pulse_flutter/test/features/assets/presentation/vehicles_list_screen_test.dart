@@ -543,7 +543,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('2 active assets · 3 vehicles in fleet'), findsOneWidget);
+    // The total is the "All (N)" chip; the header carries the active
+    // count only (layout pass 2026-11-29: each fact once).
+    expect(find.text('2 active assets'), findsOneWidget);
     expect(find.text('All countries · All authorized sites'), findsOneWidget);
 
     await tester.tap(

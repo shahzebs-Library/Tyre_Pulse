@@ -75,7 +75,8 @@
   },
   "removedReason": {
     "missing_from_upload": "غير موجودة في آخر ملف Excel",
-    "listed_as_closed": "مدرجة ضمن المغلقة في ملف Excel"
+    "listed_as_closed": "مدرجة ضمن المغلقة في ملف Excel",
+    "released_by_person": "أفرج عنها شخص"
   },
   "count": "عرض {shown} من {total}",
   "truncated": "تُعرض أحدث 20,000 سجل فقط.",

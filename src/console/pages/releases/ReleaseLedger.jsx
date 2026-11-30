@@ -370,7 +370,7 @@ export default function ReleaseLedger({ embedded = false, tab: controlledTab, on
           </Panel>
           <Panel>
             <PanelHeader icon={BarChart3} title="Metrics touched most" subtitle="Metrics that releases were recorded as affecting."
-              actions={<a href="/console/metric-catalogue" className="text-xs text-orange-300 hover:text-orange-200 inline-flex items-center gap-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Metric catalogue <ExternalLink size={11} aria-hidden="true" /></a>} />
+              actions={<a href="/console/metric-catalogue" className="text-xs text-green-300 hover:text-green-200 inline-flex items-center gap-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">Metric catalogue <ExternalLink size={11} aria-hidden="true" /></a>} />
             {state.loading ? <LoadingState rows={2} /> : (
               <BarsChart bars={topMetrics} summary={topMetrics.map((b) => `${b.label} ${b.value}`).join(', ')} emptyText="No impact names a metric yet." />
             )}

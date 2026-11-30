@@ -284,11 +284,11 @@ class AccidentCaseWorkspaceView extends StatelessWidget {
                     _Fact(copy('caseId'), record.reference),
                     _Fact(
                       copy('type'),
-                      humaniseAccidentToken(record.accidentType),
+                      accidentTokenText(context, record.accidentType),
                     ),
                     _Fact(
                       copy('severity'),
-                      humaniseAccidentToken(record.severity),
+                      accidentTokenText(context, record.severity),
                     ),
                     _Fact(
                       copy('incidentDateLabel'),
@@ -380,42 +380,49 @@ class _WorkspaceHeader extends StatelessWidget {
         rtl ? TpDirection.isolateLtr(record.assetNo) : record.assetNo,
     ].join(' • ');
     final String statusToken = current?.status?.trim() ?? '';
-    return Column(
+    // One card for who / what / which step, so the header reads as a unit
+    // on the grey canvas, like the case sections below it.
+    return TpCard(
       key: const Key('accident.case.workspaceHeader'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Semantics(
-          header: true,
-          child: Text(
-            title,
-            key: const Key('accident.case.headline'),
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
-                ),
+      padding: const EdgeInsets.all(TpSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              key: const Key('accident.case.headline'),
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
           ),
-        ),
-        const SizedBox(height: TpSpace.sm),
-        if (workspace == AccidentCaseWorkspace.fleet) ...<Widget>[
-          _CaseStateLine(record: record),
           const SizedBox(height: TpSpace.sm),
+          if (workspace == AccidentCaseWorkspace.fleet) ...<Widget>[
+            _CaseStateLine(record: record),
+            const SizedBox(height: TpSpace.sm),
+          ],
+          AccidentWorkstreamHeader(
+            snapshot: snapshot,
+            workstreamKey: workspace.flowKey,
+            statusToken: statusToken.isEmpty ? null : statusToken,
+          ),
+          // The next handoff only when one is recorded: "no later handoff"
+          // on every step is filler, not information.
+          if (next != null) ...<Widget>[
+            const SizedBox(height: TpSpace.sm),
+            Divider(height: 1, color: TpPalette.of(context).border),
+            const SizedBox(height: TpSpace.sm),
+            _OwnershipItem(
+              icon: Icons.arrow_forward_rounded,
+              label: workflowCopy('nextHandoff'),
+              value:
+                  '${workstreamLabel(copy, next!.key)} • ${_owner(next, copy)}',
+            ),
+          ],
         ],
-        AccidentWorkstreamHeader(
-          snapshot: snapshot,
-          workstreamKey: workspace.flowKey,
-          statusToken: statusToken.isEmpty ? null : statusToken,
-        ),
-        const SizedBox(height: TpSpace.sm),
-        Divider(height: 1, color: TpPalette.of(context).border),
-        const SizedBox(height: TpSpace.sm),
-        _OwnershipItem(
-          icon: Icons.arrow_forward_rounded,
-          label: workflowCopy('nextHandoff'),
-          value: next == null
-              ? workflowCopy('noNextHandoff')
-              : '${workstreamLabel(copy, next!.key)} • ${_owner(next, copy)}',
-        ),
-      ],
+      ),
     );
   }
 }

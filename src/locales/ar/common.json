@@ -77,5 +77,16 @@
     "skipLabel": "تخطي المقدمة",
     "tagline": "إدارة إطارات الأسطول",
     "secondary": "FLEET TYRE OPERATIONS"
+  },
+  "approval": {
+    "notConfigured": "لا يوجد مسار اعتماد مهيأ لهذا النوع من المستندات بعد.",
+    "loading": "جار تحميل حالة الاعتماد..."
+  },
+  "table": {
+    "columns": "الأعمدة",
+    "perPage": "{size} / صفحة",
+    "range": "{from} إلى {to} من {total}",
+    "compact": "مضغوط",
+    "comfortable": "مريح"
   }
 }

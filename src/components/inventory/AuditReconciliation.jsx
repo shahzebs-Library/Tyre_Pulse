@@ -15,6 +15,7 @@ import { formatMoney, formatQty, formatTotals } from '../../lib/inventory/invent
 import { toUserMessage } from '../../lib/inventory/errorText'
 import { useInvQuery, ErrorNote, NotSetUp, Note, StatusPill, Field, alignNumeric, ExplainedKpi } from './InvUi'
 import { RequestApprovalButton, ApprovalState } from './ApprovalsPanel'
+import StoragePhotoThumbs from './StoragePhotoThumbs'
 
 const STATUS_TONE = { match: 'good', over: 'warning', short: 'bad', not_counted: 'muted', unexpected: 'warning' }
 
@@ -47,6 +48,9 @@ export default function AuditReconciliation({ audit, can, userId, people = [], o
 
   const columns = [
     { key: 'item_code', header: t('inventory.common.item'), cell: (r) => r.item_code || r.serial_no || <span className="cc-na">{t('wmsfloor.common.na')}</span> },
+    { key: 'photos', header: t('inventory.photos.column'), cell: (r) => (r.photos?.length
+      ? <StoragePhotoThumbs refs={r.photos} size={36} label={r.item_code || r.serial_no || t('inventory.photos.countPhoto')} />
+      : <span className="cc-na">{t('wmsfloor.common.na')}</span>) },
     { key: 'location_code', header: t('inventory.common.location'), cell: (r) => r.location_code || <span className="cc-na">{t('wmsfloor.common.na')}</span> },
     { key: 'expected_qty', header: t('inventory.recon.expected'), numeric: true, cell: (r) => formatQty(r.expected_qty) },
     { key: 'counted_qty', header: t('inventory.recon.counted'), numeric: true, cell: (r) => formatQty(r.counted_qty) },
@@ -83,7 +87,13 @@ export default function AuditReconciliation({ audit, can, userId, people = [], o
           </button>
         </div>
       </div>
-      <KitTable compact columns={alignNumeric(columns)} rows={visible} loading={q.loading && !q.data}
+      {/* Wide screens get the table; below 600px each line is a stacked card,
+          so the photos and every figure are in view without sideways scroll. */}
+      <div className="inv-scroll inv-recon-table">
+        <KitTable compact columns={alignNumeric(columns)} rows={visible} loading={q.loading && !q.data}
+          empty={rows.length ? t('inventory.recon.noExceptions') : t('inventory.recon.noLines')} />
+      </div>
+      <ReconCards rows={visible} columns={columns} loading={q.loading && !q.data}
         empty={rows.length ? t('inventory.recon.noExceptions') : t('inventory.recon.noLines')} />
 
       {can('recount') && recountRows.length > 0 && (
@@ -114,5 +124,42 @@ export default function AuditReconciliation({ audit, can, userId, people = [], o
       )}
       {err && <ErrorNote error={err} />}
     </div>
+  )
+}
+
+/**
+ * Phone layout of the reconciliation lines: one card per line with the item
+ * and status on top, then the count photos and each figure as a labelled row. Built from the same column definitions as the table so the two never
+ * show different values.
+ */
+function ReconCards({ rows, columns, loading, empty }) {
+  const head = new Set(['item_code', 'status'])
+  const byKey = Object.fromEntries(columns.map((c) => [c.key, c]))
+  const rest = columns.filter((c) => !head.has(c.key))
+  if (loading) return <p className="inv-recon-cards cc-card-sub" aria-busy="true">...</p>
+  if (!rows.length) return <p className="inv-recon-cards cc-card-sub">{empty}</p>
+  return (
+    <ul className="inv-recon-cards">
+      {rows.map((r) => (
+        <li key={r.key} className="inv-recon-card">
+          <div className="inv-recon-card-head">
+            <strong>{byKey.item_code.cell(r)}</strong>
+            {byKey.status.cell(r)}
+          </div>
+          <dl>
+            {rest.map((c) => {
+              const v = c.cell(r)
+              if (v === null || v === undefined || v === false) return null
+              return (
+                <div key={c.key} className={c.key === 'photos' ? 'is-wide' : c.numeric ? 'is-num' : undefined}>
+                  <dt>{c.header}</dt>
+                  <dd>{v}</dd>
+                </div>
+              )
+            })}
+          </dl>
+        </li>
+      ))}
+    </ul>
   )
 }

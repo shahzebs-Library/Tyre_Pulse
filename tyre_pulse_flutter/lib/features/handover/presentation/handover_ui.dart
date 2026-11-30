@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:tyre_pulse/app/localization/tp_direction.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
@@ -75,6 +76,9 @@ String? formatHandoverDateTime(Object? value) {
   if (parsed == null) return null;
   final DateTime local = parsed.toLocal();
   String two(int v) => v.toString().padLeft(2, '0');
-  return '${local.year.toString().padLeft(4, '0')}-${two(local.month)}-'
-      '${two(local.day)} ${two(local.hour)}:${two(local.minute)}';
+  // Isolated left to right so an Arabic screen does not flip date and time.
+  return TpDirection.isolateLtr(
+    '${local.year.toString().padLeft(4, '0')}-${two(local.month)}-'
+    '${two(local.day)} ${two(local.hour)}:${two(local.minute)}',
+  );
 }

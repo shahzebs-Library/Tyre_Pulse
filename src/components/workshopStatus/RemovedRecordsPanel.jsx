@@ -16,15 +16,17 @@ import {
 import { Card, Kpi, fmtInt } from '../commandCenter/kit'
 import Modal from '../ui/Modal'
 import { useLanguage } from '../../contexts/LanguageContext'
+import ActionMenu from '../ui/ActionMenu'
 import { useSettings } from '../../contexts/SettingsContext'
 import { toUserMessage } from '../../lib/safeError'
 import { loadRemovedRecords, runRecordAction } from '../../lib/api/workshopStatusRemoved'
+import { logWorkshopExport } from '../../lib/api/workshopStatus'
 import { fmtDateTime, localDay } from '../../lib/workshopStatus/activeView'
 import { makeEnglishT, toAscii } from '../../lib/workshopStatus/pdfText'
 import {
   DISPOSITIONS, DISPOSITION_OTHER, REMOVED_STATUS, STATUS_ORDER, MIN_REASON,
   activeRemovedFilterCount, availableActions, emptyRemovedFilters, filterRemoved, needsReason,
-  reasonValid, removedSites, removedStatus, sortRemoved, summarizeRemoved,
+  reasonValid, removalReasonLabel, removedSites, removedStatus, sortRemoved, summarizeRemoved,
 } from '../../lib/workshopStatus/removedView'
 import './workshopStatus.css'
 import './activeVehicles.css'
@@ -92,7 +94,7 @@ export default function RemovedRecordsPanel({ permissions, permState = 'ready', 
   const setFilter = (k, v) => setFilters((f) => ({ ...f, [k]: v }))
 
   const dispLabel = (v) => (v ? m(`disposition.${v}`) : m('noDisposition'))
-  const reasonLabel = (v) => (v ? m(`removedReason.${v}`) : m('na'))
+  const reasonLabel = (v) => removalReasonLabel(m, v, m('na'))
   const uploadLabel = (u) => (u ? (u.upload_no ? `#${u.upload_no}` : m('upload')) : m('na'))
 
   const onDone = (action) => {
@@ -122,7 +124,7 @@ export default function RemovedRecordsPanel({ permissions, permState = 'ready', 
         status: tr(`status.${removedStatus(r)}`),
         removed_at: r.removed_at ? fmtDateTime(r.removed_at) : na,
         removed_by_upload: r.removed_by_upload ? (r.removed_by_upload.upload_no ? `#${r.removed_by_upload.upload_no}` : tr('upload')) : na,
-        removed_reason: r.removed_reason ? tr(`removedReason.${r.removed_reason}`) : na,
+        removed_reason: removalReasonLabel(tr, r.removed_reason, na),
         previous_stage: fix(r.previous_current_stage) || na,
         previous_reason: fix(r.previous_delay_reason) || na,
         previous_responsible: fix(r.previous_responsible_name) || na,
@@ -138,6 +140,7 @@ export default function RemovedRecordsPanel({ permissions, permState = 'ready', 
       } else {
         await exportToExcel(out, keys, headers, name, 'Released', { title: m('exportTitle') })
       }
+      logWorkshopExport({ report: 'released', country, format: kind === 'pdf' ? 'pdf' : 'xlsx', rows: out.length, filters: { filtered: filterCount > 0 } })
     } catch (err) {
       setExportError(toUserMessage(err, m('exportError')))
     } finally {
@@ -234,14 +237,19 @@ export default function RemovedRecordsPanel({ permissions, permState = 'ready', 
               <SlidersHorizontal size={14} aria-hidden="true" /> {filterCount ? m('filtersCount', { n: filterCount }) : m('filters')}
             </button>
             {canExport && (
-              <>
-                <button type="button" className="cc-btn-ghost wks-tap" onClick={() => exportFile('excel')} disabled={!shown.length || !!exporting}>
-                  {exporting === 'excel' ? <Loader2 size={14} className="wks-spin" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />} {m('export')}
-                </button>
-                <button type="button" className="cc-btn-ghost wks-tap" onClick={() => exportFile('pdf')} disabled={!shown.length || !!exporting}>
-                  {exporting === 'pdf' ? <Loader2 size={14} className="wks-spin" aria-hidden="true" /> : <FileText size={14} aria-hidden="true" />} {m('exportPdf')}
-                </button>
-              </>
+              <ActionMenu
+                label={t('common.export')}
+                icon={Download}
+                className="cc-btn-ghost wks-tap"
+                bare
+                busy={!!exporting}
+                busyLabel={t('common.export')}
+                disabled={!shown.length || !!exporting}
+                items={[
+                  { label: m('export'), icon: Download, onClick: () => exportFile('excel') },
+                  { label: m('exportPdf'), icon: FileText, onClick: () => exportFile('pdf') },
+                ]}
+              />
             )}
             <button type="button" className="cc-btn-ghost wks-tap" onClick={load} disabled={loading} aria-label={m('refresh')}>
               <RotateCcw size={14} aria-hidden="true" className={loading ? 'wks-spin' : ''} />

@@ -260,7 +260,7 @@ class _JobCardIssueScreenState extends ConsumerState<JobCardIssueScreen> {
           padding: const EdgeInsets.only(top: TpSpace.sm),
           child: Text(
             <String>[
-              _found!.workOrderNo,
+              // The number is already in the field above; say it once.
               if ((_found!.assetNo ?? '').isNotEmpty)
                 '${copy('jc_asset')} ${_found!.assetNo}',
               if ((_found!.site ?? '').isNotEmpty) _found!.site!,
@@ -350,7 +350,10 @@ class _JobCardIssueScreenState extends ConsumerState<JobCardIssueScreen> {
                     textInputAction: TextInputAction.search,
                     onChanged: (_) => _jobCardChanged(),
                     onSubmitted: (_) => unawaited(_check(copy)),
-                    decoration: InputDecoration(labelText: copy('jc_jobCard')),
+                    decoration: tpFieldDecoration(
+                      context,
+                      labelText: copy('jc_jobCard'),
+                    ),
                   ),
                 ),
                 const SizedBox(width: TpSpace.sm),
@@ -382,27 +385,31 @@ class _JobCardIssueScreenState extends ConsumerState<JobCardIssueScreen> {
             _lookupLine(copy, palette),
             if (_isIssue && _lookup == _Lookup.found)
               _reservationLine(copy, palette),
+            // The quantity field below carries the label; no separate heading.
             const SizedBox(height: TpSpace.lg),
-            Text(copy('jc_qty'), style: theme.textTheme.titleSmall),
-            const SizedBox(height: TpSpace.xs),
             InventoryQtyStepper(
               value: stepperValue,
               copy: copy,
               onChanged: (num v) => setState(() => _qtyText.text = _qty(v)),
             ),
+            const SizedBox(height: TpSpace.md),
             TextField(
               key: const Key('inventory.jc.qty'),
               controller: _qtyText,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(labelText: copy('jc_qty')),
+              decoration: tpFieldDecoration(
+                context,
+                labelText: copy('jc_qty'),
+              ),
             ),
             const SizedBox(height: TpSpace.md),
             TextField(
               key: const Key('inventory.jc.reason'),
               controller: _reason,
-              decoration: InputDecoration(
+              decoration: tpFieldDecoration(
+                context,
                 labelText:
                     _isIssue ? copy('jc_reasonOptional') : copy('jc_reason'),
               ),

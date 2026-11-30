@@ -12,6 +12,7 @@ import 'package:tyre_pulse/features/handover/data/handover_remote_repository.dar
 import 'package:tyre_pulse/features/handover/data/handover_submission_queue.dart';
 import 'package:tyre_pulse/features/handover/data/handover_sync_engine.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_record.dart';
+import 'package:tyre_pulse/features/handover/domain/queued_handover.dart';
 
 final Provider<HandoverRemoteRepository> handoverRemoteRepositoryProvider =
     Provider<HandoverRemoteRepository>(
@@ -74,4 +75,66 @@ final FutureProvider<List<HandoverRecord>> pendingHandoversProvider =
   return ref
       .watch(handoverRemoteRepositoryProvider)
       .pendingHandovers(country: context.activeCountry);
+});
+
+/// What the on-device queue is still holding, split so the screen can say
+/// "1 handover waiting to send" apart from "3 photos waiting to upload" (a
+/// record whose row is already on the server but whose photos are not).
+final class HandoverQueueSummary {
+  const HandoverQueueSummary({
+    this.recordsWaiting = 0,
+    this.photosWaiting = 0,
+    this.readable = true,
+    this.refused = const <HandoverRefusedPhotos>[],
+  });
+
+  final int recordsWaiting;
+  final int photosWaiting;
+
+  /// Handovers whose late photos the server refused (one line each).
+  final List<HandoverRefusedPhotos> refused;
+
+  /// False when the queue folder could not be read at all.
+  final bool readable;
+
+  bool get isEmpty =>
+      recordsWaiting == 0 && photosWaiting == 0 && refused.isEmpty;
+}
+
+/// One handover whose photos the server refused: its asset and how many.
+final class HandoverRefusedPhotos {
+  const HandoverRefusedPhotos({required this.assetNo, required this.count});
+  final String assetNo;
+  final int count;
+}
+
+final FutureProvider<HandoverQueueSummary> handoverQueueSummaryProvider =
+    FutureProvider<HandoverQueueSummary>((ref) async {
+  final HandoverQueueReadResult read =
+      await ref.watch(handoverSubmissionQueueProvider).list();
+  if (!read.isReadable) {
+    return const HandoverQueueSummary(readable: false);
+  }
+  int records = 0;
+  int photos = 0;
+  final List<HandoverRefusedPhotos> refused = <HandoverRefusedPhotos>[];
+  for (final QueuedHandover q in read.items) {
+    if (q.status == HandoverQueueStatus.synced) continue;
+    if (!q.isRecordSynced) records++;
+    if (q.isRecordSynced && q.photosRefused && q.photosNotOnServer > 0) {
+      refused.add(
+        HandoverRefusedPhotos(
+          assetNo: q.payload.assetNo,
+          count: q.photosNotOnServer,
+        ),
+      );
+    } else {
+      photos += q.photosNotOnServer;
+    }
+  }
+  return HandoverQueueSummary(
+    recordsWaiting: records,
+    photosWaiting: photos,
+    refused: refused,
+  );
 });

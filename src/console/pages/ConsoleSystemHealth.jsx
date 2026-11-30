@@ -63,7 +63,7 @@ const TREND_MAX_ROWS = 20000
 function InfoDot({ text }) {
   return (
     <span tabIndex={0} role="img" aria-label={text} title={text}
-      className="inline-flex align-middle ml-1 rounded text-gray-500 hover:text-gray-300 cursor-help focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+      className="inline-flex align-middle ml-1 rounded text-gray-500 hover:text-gray-300 cursor-help focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
       <Info size={11} aria-hidden="true" />
     </span>
   )
@@ -675,7 +675,7 @@ export default function ConsoleSystemHealth() {
                       <li key={m.module}>
                         <button type="button" onClick={() => { setFModule(m.module); setFResolved('open') }}
                           title={`Filter the log to ${m.module}`}
-                          className="w-full flex items-center justify-between gap-2 text-xs rounded px-1.5 py-1 text-gray-300 hover:bg-gray-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                          className="w-full flex items-center justify-between gap-2 text-xs rounded px-1.5 py-1 text-gray-300 hover:bg-gray-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                           <span className="truncate">{m.module}</span>
                           <span className="tabular-nums text-gray-400">{m.count}</span>
                         </button>
@@ -929,7 +929,7 @@ export default function ConsoleSystemHealth() {
         </label>
         <textarea id="resolve-reason" rows={3} value={resolveReason}
           onChange={(e) => setResolveReason(e.target.value)}
-          className="w-full rounded-md border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+          className="w-full rounded-md border border-gray-700 bg-gray-900 px-3 py-2 text-sm text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
           placeholder="For example: fixed in release 2026-11-16" />
       </Modal>
     </div>

@@ -1,5 +1,5 @@
 import { WorkspaceNavigationContext } from '../contexts/WorkspaceNavigationContext'
-import NavEmoji from './ui/NavEmoji'
+import NavIcon from './ui/NavIcon'
 import useAppShellScrollLock from '../hooks/useAppShellScrollLock'
 import { moduleAvailable } from '../lib/workspaceAccess'
 import { Fragment, useState, useEffect, useCallback, useMemo, useRef } from 'react'
@@ -186,10 +186,10 @@ const NAV_GROUPS = [
       { to: '/tyre-lifecycle',         label: 'Tyre Lifecycle', parent: 'Lifecycle',         icon: RefreshCw, adminOnly: A },
       { to: '/tyre-service-events',    label: 'Tyre Service Events', parent: 'Lifecycle',    icon: Activity, roles: ANALYTICS_ROLES },
       { to: '/tyre-pool',           label: 'Tyre Pool', parent: 'Lifecycle',           icon: PackageCheck, roles: ANALYTICS_ROLES },
-      { to: '/scrap',               label: 'Scrap Management', parent: 'Lifecycle',    icon: ScrapBinIc },
+      { to: '/scrap',               label: 'Scrap Management', parent: 'Lifecycle',    icon: ScrapBinIc, roles: ['Admin', 'Manager', 'Director', 'Tyre Man'] },
       { to: '/retread',                label: 'Retread Management', parent: 'Lifecycle',  icon: Recycle, adminOnly: A },
       { to: '/retread-claims',         label: 'Retread Claims', parent: 'Lifecycle',      icon: Recycle, adminOnly: A },
-      { to: '/warranty',       label: 'Warranty Tracker', parent: 'Lifecycle', icon: ShieldCheck },
+      { to: '/warranty',       label: 'Warranty Tracker', parent: 'Lifecycle', icon: ShieldCheck, roles: ['Admin', 'Manager', 'Director', 'Tyre Man'] },
       { to: '/brand-perf',   label: 'Brand Performance', parent: 'Performance',  icon: Shield,         roles: ANALYTICS_ROLES },
       { to: '/cpk-intelligence',  label: 'CPK Intelligence', parent: 'Performance',  icon: Gauge,      roles: ANALYTICS_ROLES },
       { to: '/fleet-risk-score',       label: 'Fleet Risk Score', parent: 'Performance',       icon: ShieldAlert, roles: ANALYTICS_ROLES },
@@ -250,8 +250,8 @@ const NAV_GROUPS = [
     label: 'Drivers & Safety',
     items: [
       { to: '/driver-management',      label: 'Driver Intelligence', icon: Users, adminOnly: A },
-      { to: '/driver-workspace',       label: 'Driver workspace', icon: Users, roles: ['Driver', 'Manager', 'Director'] },
-      { to: '/driver-concerns',        label: 'Driver Concerns',  icon: ShieldAlert, roles: ['Fleet Supervisor', 'Fleet Foreman', 'Fleet Incharge', 'HR Officer', 'Manager', 'Director'] },
+      { to: '/driver-workspace',       label: 'Driver workspace', icon: Users, roles: ['Driver', 'Admin', 'Manager', 'Director'] },
+      { to: '/driver-concerns',        label: 'Driver Concerns',  icon: ShieldAlert, roles: ['Admin', 'Fleet Supervisor', 'Fleet Foreman', 'Fleet Incharge', 'HR Officer', 'Manager', 'Director'] },
       { to: '/driver-safety',          label: 'Driver Safety',       icon: ShieldAlert, adminOnly: A },
       { to: '/driver-training',        label: 'Driver Training',     icon: GraduationCap, adminOnly: A },
       { to: '/driver-coaching',        label: 'Driver Coaching',     icon: Award, adminOnly: A },
@@ -392,7 +392,7 @@ const NAV_GROUPS = [
     items: [
       { to: '/events',            label: 'Event Stream',       icon: Radio, adminOnly: A, flag: 'automation_platform' },
       { to: '/workflow-settings', label: 'Approval Workflows', icon: GitBranch, adminOnly: A, flag: 'automation_platform' },
-      { to: '/approval-delegations', label: 'Approval Delegations', icon: ArrowLeftRight, flag: 'automation_platform' },
+      { to: '/approval-delegations', label: 'Approval Delegations', icon: ArrowLeftRight, flag: 'automation_platform', roles: ['Admin', 'Manager', 'Director'] },
       { to: '/approval-matrix', label: 'Approval Matrix', icon: ShieldCheck, adminOnly: true },
       { to: '/automation-rules',  label: 'Automation Rules',   icon: Zap, adminOnly: A, flag: 'automation_platform' },
       { to: '/integrations',      label: 'API & Webhooks',     icon: Webhook, adminOnly: A, flag: 'automation_platform' },
@@ -1347,13 +1347,14 @@ export default function Layout({ children }) {
                   <NavLink
                     to={route}
                     end={route === '/'}
+                    aria-current={navActive(route, true, location.search) ? 'page' : false}
                     title={favGroup ? `${favGroup}: ${label}` : label}
                     className={({ isActive }) =>
                       `relative flex items-center gap-2.5 ps-2.5 pe-7 py-[6.5px] rounded-xl text-[12.5px] font-medium
                        transition-all duration-150 mb-px group
-                       ${isActive ? 'text-[var(--accent-ink)]' : 'text-gray-600 hover:text-gray-200'}`
+                       ${navActive(route, isActive, location.search) ? 'text-[var(--accent-ink)]' : 'text-gray-600 hover:text-gray-200'}`
                     }
-                    style={({ isActive }) => isActive ? {
+                    style={({ isActive }) => navActive(route, isActive, location.search) ? {
                       background: 'linear-gradient(135deg, rgba(var(--accent-rgb),0.16) 0%, rgba(var(--accent-rgb),0.07) 100%)',
                       border: '1px solid rgba(var(--accent-rgb),0.24)',
                     } : { border: '1px solid transparent' }}
@@ -1450,6 +1451,11 @@ export default function Layout({ children }) {
                           to={to}
                           aria-label={navLabel}
                           end={end}
+                          // NavLink marks every `/stock?section=...` link as the
+                          // current page (it compares the path only); light mode
+                          // paints aria-current, so all Inventory items looked
+                          // selected. Only the matching section is "page".
+                          aria-current={navActive(to, true, location.search) ? 'page' : false}
                           title={_outOfContext
                             ? `${navLabel} - no data in ${activeCountry}`
                             : (!sidebarOpen ? navLabel : undefined)}
@@ -1489,16 +1495,15 @@ export default function Layout({ children }) {
                                 />
                               )}
 
-                              <NavEmoji
-                                path={to}
-                                fallback={Icon}
-                                size={15}
+                              <NavIcon
+                                icon={Icon}
+                                size={13.5}
                                 tile={22}
-                                fallbackProps={{ size: 13.5, strokeWidth: isActive ? 2.2 : 1.8 }}
+                                iconProps={{ strokeWidth: isActive ? 2.2 : 1.8 }}
                                 className={`transition-colors duration-150 ${
                                   isActive
-                                    ? 'text-[var(--accent-icon)]'
-                                    : 'text-gray-600 group-hover:text-gray-300'
+                                    ? 'is-active text-[var(--accent-icon)]'
+                                    : 'text-[var(--panel-ink-3)] group-hover:text-[var(--panel-ink)]'
                                 }`}
                               />
 
@@ -1610,9 +1615,11 @@ export default function Layout({ children }) {
                 {typeof window !== 'undefined' && window.history.length > 1 && (
                   <button
                     onClick={() => navigate(-1)}
-                    title="Back to previous page"
-                    aria-label="Back to previous page"
-                    className="flex-shrink-0 inline-flex items-center gap-1.5 h-7 px-2 rounded-lg text-[12px] font-medium transition-colors hover:text-[var(--brand-electric)]"
+                    title={t('common.back')}
+                    aria-label={t('common.back')}
+                    // One back control on desktop: the breadcrumb. The Back
+                    // pill is the phone affordance only (below 768px).
+                    className="md:hidden flex-shrink-0 inline-flex items-center gap-1.5 h-7 px-2 rounded-lg text-[12px] font-medium transition-colors hover:text-[var(--brand-electric)]"
                     style={{
                       color: 'var(--text-muted)',
                       background: 'rgba(var(--accent-rgb),0.05)',
@@ -1620,7 +1627,7 @@ export default function Layout({ children }) {
                     }}
                   >
                     <ArrowLeft size={13} aria-hidden="true" className="flex-shrink-0 rtl:rotate-180" />
-                    <span className="hidden sm:inline">Back</span>
+                    <span className="hidden sm:inline">{t('common.back')}</span>
                   </button>
                 )}
                 <Breadcrumbs navGroups={NAV_GROUPS} t={t} className="tp-shell-crumb min-w-0 flex-1" />

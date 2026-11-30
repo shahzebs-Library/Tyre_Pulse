@@ -281,11 +281,8 @@ class _SummaryCard extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final TextTheme text = Theme.of(context).textTheme;
     final TpPalette palette = TpPalette.of(context);
-    final String locale = Localizations.localeOf(context).toLanguageTag();
     final (TpStatus tone, String label) =
         _approvalChip(l10n, detail.approvalStatus);
-    final String? submitted =
-        formatChecklistTimestamp(detail.submittedAt, locale);
     final String where = <String?>[detail.assetNo, detail.site]
         .where((String? v) => v != null && v.isNotEmpty)
         .join(' - ');
@@ -308,13 +305,7 @@ class _SummaryCard extends StatelessWidget {
               TpStatusChip(status: tone, label: label, isCompact: true),
             ],
           ),
-          if (detail.documentNo != null && heading != null) ...<Widget>[
-            const SizedBox(height: TpSpace.xs),
-            Text(
-              detail.documentNo!,
-              style: text.labelMedium?.copyWith(color: palette.textMuted),
-            ),
-          ],
+          // The document number is the app bar title; not repeated here.
           if (where.isNotEmpty) ...<Widget>[
             const SizedBox(height: TpSpace.sm),
             Row(
@@ -329,25 +320,7 @@ class _SummaryCard extends StatelessWidget {
               ],
             ),
           ],
-          if (submitted != null) ...<Widget>[
-            const SizedBox(height: TpSpace.xs),
-            Row(
-              children: <Widget>[
-                Icon(
-                  Icons.schedule_outlined,
-                  size: 18,
-                  color: palette.textSecondary,
-                ),
-                const SizedBox(width: TpSpace.xs),
-                Expanded(
-                  child: Text(
-                    l10n.checklistDetailSubmittedOn(submitted),
-                    style: text.bodyMedium,
-                  ),
-                ),
-              ],
-            ),
-          ],
+          // When it was submitted is on the "Filled by" sign-off below.
           if (detail.scorePct != null) ...<Widget>[
             const SizedBox(height: TpSpace.sm),
             TpStatusChip(
@@ -719,6 +692,8 @@ class _EvidencePhoto extends ConsumerWidget {
           ? Image.file(
               file,
               fit: BoxFit.cover,
+              // A camera file is decoded at the tile's size, not 4000 px.
+              cacheWidth: tpThumbnailCacheWidth(context, _size),
               errorBuilder: (BuildContext c, Object e, StackTrace? s) =>
                   unavailable(),
             )

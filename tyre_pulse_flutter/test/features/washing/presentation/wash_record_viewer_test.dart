@@ -206,8 +206,8 @@ void main() {
     expect(find.text('TM514 · TR-MIXER'), findsOneWidget);
     expect(find.text('DIRIYAH-G1'), findsOneWidget);
     expect(find.text('Ahmed Saleh'), findsOneWidget);
-    expect(find.text('Left, Rear'), findsOneWidget);
-    expect(find.text('Engine bay, Mixer drum and hopper'), findsOneWidget);
+    // Sides and parts are no longer shown: a wash is the whole vehicle.
+    expect(find.text('Left, Rear'), findsNothing);
     expect(find.text('No charge · washed in-house'), findsOneWidget);
     expect(find.textContaining('24.71361, 46.67535'), findsOneWidget);
     expect(find.textContaining('No GPS'), findsOneWidget);

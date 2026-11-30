@@ -75,7 +75,8 @@
   },
   "removedReason": {
     "missing_from_upload": "Not in the latest Excel",
-    "listed_as_closed": "Listed under closed in the Excel"
+    "listed_as_closed": "Listed under closed in the Excel",
+    "released_by_person": "Released by a person"
   },
   "count": "Showing {shown} of {total}",
   "truncated": "Only the most recent 20,000 records are shown.",

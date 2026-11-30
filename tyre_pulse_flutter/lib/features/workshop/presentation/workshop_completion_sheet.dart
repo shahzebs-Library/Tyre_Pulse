@@ -244,22 +244,36 @@ class _WorkshopCompletionSheetState extends State<WorkshopCompletionSheet> {
     final String title =
         widget.job.workOrderNo ?? widget.job.assetNo ?? widget.job.id;
 
+    // Sections are numbered in the order they show (Meter readings only
+    // appears for a vehicle with a meter). "Required" is a quiet note: what
+    // is still missing is said once, in red-free words, above Send.
+    int sectionNo = 0;
     Widget section(String heading, List<Widget> children, {bool req = false}) =>
         Padding(
-          padding: const EdgeInsets.only(bottom: TpSpace.lg),
+          padding: const EdgeInsets.only(bottom: TpSpace.md),
           child: TpCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
                   children: <Widget>[
-                    Expanded(child: Text(heading, style: text.titleSmall)),
-                    if (req)
+                    Expanded(
+                      child: Text(
+                        '${++sectionNo}. $heading',
+                        style: text.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    if (req) ...<Widget>[
+                      const SizedBox(width: TpSpace.sm),
                       Text(
                         _copy('c_required'),
-                        style: text.labelSmall
-                            ?.copyWith(color: palette.critical.base),
+                        style: text.bodySmall
+                            ?.copyWith(color: palette.textSecondary),
                       ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: TpSpace.sm),
@@ -333,19 +347,22 @@ class _WorkshopCompletionSheetState extends State<WorkshopCompletionSheet> {
       );
     }
 
-    return Scaffold(
+    return TpScaffold(
       key: WorkshopCompletionKeys.sheet,
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(_copy('completeTitle')),
-            Text(title, style: text.bodySmall),
-          ],
-        ),
+      // The same bar as every other screen; Back leaves the sheet (the draft
+      // is kept through onDraftChanged).
+      appBar: TpAppBar(
+        title: _copy('completeTitle'),
+        subtitle: title,
+        onBack: () => unawaited(Navigator.of(context).maybePop()),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(TpSpace.lg),
+        padding: const EdgeInsets.fromLTRB(
+          TpSpace.lg,
+          TpSpace.md,
+          TpSpace.lg,
+          TpSpace.xxxl,
+        ),
         children: <Widget>[
           section(
             _copy('c_whatDone'),
@@ -515,7 +532,6 @@ class _WorkshopCompletionSheetState extends State<WorkshopCompletionSheet> {
               ),
             ],
           ),
-          const SizedBox(height: TpSpace.xxl),
         ],
       ),
       bottomNavigationBar: SafeArea(

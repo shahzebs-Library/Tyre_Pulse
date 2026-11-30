@@ -5,7 +5,7 @@ publish_to: "none"
 # The Android versionCode is set by CI. Read docs/BOOTSTRAP.md before changing
 # this by hand: the production listing already has a version code and Play
 # rejects a lower one (spec section 69).
-version: 0.1.4+10
+version: 0.1.5+11
 
 environment:
   # Deliberately broad. CI pins the real SDK by using the Flutter stable
@@ -112,6 +112,10 @@ flutter:
     - assets/wash_types/
     - assets/wash_vehicles/
     - assets/document_specs/
+    # Noto Naskh Arabic (SIL OFL, licence beside it) so printed papers carry
+    # the driver's Arabic or Urdu text offline.
+    - assets/fonts/NotoNaskhArabic-Regular.ttf
+    - assets/fonts/NotoNaskhArabic-OFL.txt
     # Condition tile pictures for the inspection tyre editor (optional: the
     # drawn glyph is the fallback). See the folder's README.
     - assets/tyre_conditions/

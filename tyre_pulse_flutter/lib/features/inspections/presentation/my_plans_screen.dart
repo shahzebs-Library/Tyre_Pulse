@@ -35,6 +35,7 @@ import 'package:tyre_pulse/app/router/routes.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
+import 'package:tyre_pulse/core/design_system/tp_summary_strip.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
@@ -138,7 +139,7 @@ class _PlanList extends StatelessWidget {
             _PlanCard(plan: plan, myName: myName),
             const SizedBox(height: TpSpace.sm),
           ],
-          const SizedBox(height: TpSpace.md),
+          const SizedBox(height: TpSpace.lg),
         ],
       ],
     );
@@ -158,80 +159,32 @@ class _SummaryRow extends StatelessWidget {
     // carrying a second vocabulary of their own. A row reading "Missed" and a
     // chip reading something else for the same state is how two views of one
     // fact drift apart.
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: _Tally(
-            label: l10n.myPlansStateMissed,
-            value: summary.missed,
-            status: TpStatus.critical,
-          ),
+    //
+    // One compact strip (owner look, Stock Count 2026-11-29) instead of four
+    // separate boxes. Only Missed and Due colour their number, and only when
+    // there is something to do.
+    return TpSummaryStrip<InspectionPlanState>(
+      key: const Key('myPlans.summary'),
+      segments: <TpSummarySegment<InspectionPlanState>>[
+        TpSummarySegment<InspectionPlanState>(
+          value: '${summary.missed}',
+          label: l10n.myPlansStateMissed,
+          tone: summary.missed > 0 ? TpStatus.critical : null,
         ),
-        const SizedBox(width: TpSpace.sm),
-        Expanded(
-          child: _Tally(
-            label: l10n.myPlansStateDue,
-            value: summary.due,
-            status: TpStatus.warning,
-          ),
+        TpSummarySegment<InspectionPlanState>(
+          value: '${summary.due}',
+          label: l10n.myPlansStateDue,
+          tone: summary.due > 0 ? TpStatus.warning : null,
         ),
-        const SizedBox(width: TpSpace.sm),
-        Expanded(
-          child: _Tally(
-            label: l10n.myPlansStateUpcoming,
-            value: summary.upcoming,
-            status: TpStatus.info,
-          ),
+        TpSummarySegment<InspectionPlanState>(
+          value: '${summary.upcoming}',
+          label: l10n.myPlansStateUpcoming,
         ),
-        const SizedBox(width: TpSpace.sm),
-        Expanded(
-          child: _Tally(
-            label: l10n.myPlansStateDone,
-            value: summary.done,
-            status: TpStatus.ok,
-          ),
+        TpSummarySegment<InspectionPlanState>(
+          value: '${summary.done}',
+          label: l10n.myPlansStateDone,
         ),
       ],
-    );
-  }
-}
-
-class _Tally extends StatelessWidget {
-  const _Tally({
-    required this.label,
-    required this.value,
-    required this.status,
-  });
-
-  final String label;
-  final int value;
-  final TpStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return TpCard(
-      padding: const EdgeInsets.symmetric(
-        vertical: TpSpace.md,
-        horizontal: TpSpace.sm,
-      ),
-      child: Column(
-        children: <Widget>[
-          Text(
-            '$value',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: value == 0 ? theme.disabledColor : null,
-            ),
-          ),
-          const SizedBox(height: TpSpace.xs),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.labelSmall,
-          ),
-        ],
-      ),
     );
   }
 }
@@ -288,6 +241,7 @@ class _PlanCard extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final bool actionable = plan.isOutstanding;
     final String? footnote = _footnoteFor(context, plan, myName);
+    final Color muted = TpPalette.of(context).textSecondary;
 
     return TpCard(
       // Only outstanding work is tappable. Offering "start inspection" on a
@@ -309,15 +263,28 @@ class _PlanCard extends StatelessWidget {
                   ),
                 ),
               ),
-              TpStatusChip(
-                status: _statusFor(plan.state),
-                label: _labelFor(l10n, plan.state),
-                isCompact: true,
-              ),
+              // A chip only when the plan needs action (missed, due,
+              // started) or is good news (done). Upcoming already sits
+              // under its day heading; cancelled and unknown are said
+              // quietly in the line below.
+              if (_chipFor(plan.state))
+                TpStatusChip(
+                  status: _statusFor(plan.state),
+                  label: _labelFor(l10n, plan.state),
+                  isCompact: true,
+                ),
             ],
           ),
           const SizedBox(height: TpSpace.xs),
-          Text(_subtitleFor(l10n, plan), style: theme.textTheme.bodySmall),
+          Text(
+            <String>[
+              _subtitleFor(l10n, plan),
+              if (plan.state == InspectionPlanState.cancelled ||
+                  plan.state == InspectionPlanState.unknown)
+                _labelFor(l10n, plan.state),
+            ].join('  |  '),
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+          ),
           if (plan.notes != null) ...<Widget>[
             const SizedBox(height: TpSpace.xs),
             Text(plan.notes!, style: theme.textTheme.bodySmall),
@@ -328,6 +295,7 @@ class _PlanCard extends StatelessWidget {
               footnote,
               style: theme.textTheme.labelSmall?.copyWith(
                 fontStyle: FontStyle.italic,
+                color: muted,
               ),
             ),
           ],
@@ -336,6 +304,16 @@ class _PlanCard extends StatelessWidget {
     );
   }
 }
+
+/// Whether a plan row carries a status chip at all.
+bool _chipFor(InspectionPlanState state) => switch (state) {
+      InspectionPlanState.missed ||
+      InspectionPlanState.due ||
+      InspectionPlanState.started ||
+      InspectionPlanState.done =>
+        true,
+      _ => false,
+    };
 
 /// The one place a plan state becomes a colour.
 TpStatus _statusFor(InspectionPlanState state) => switch (state) {

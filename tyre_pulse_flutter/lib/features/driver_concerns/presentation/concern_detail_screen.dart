@@ -11,9 +11,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
+import 'package:tyre_pulse/app/theme/tp_colors.dart';
+import 'package:tyre_pulse/app/theme/tp_spacing.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/features/driver_concerns/data/driver_concern_repository.dart';
 import 'package:tyre_pulse/features/driver_concerns/domain/driver_concern_rules.dart';
 import 'package:tyre_pulse/features/driver_concerns/presentation/driver_concerns_copy.dart';
+import 'package:tyre_pulse/features/driver_concerns/presentation/driver_list_ui.dart';
 import 'package:tyre_pulse/features/inspections/presentation/widgets/inspection_signature_pad.dart';
 
 abstract final class ConcernDetailKeys {
@@ -176,10 +180,16 @@ class _ConcernDetailScreenState extends ConsumerState<ConcernDetailScreen> {
   Widget build(BuildContext context) {
     final DriverConcernsCopy c = DriverConcernsCopy.of(context);
     final ThemeData theme = Theme.of(context);
+    final TpPalette palette = TpPalette.of(context);
+    final TextStyle? muted =
+        theme.textTheme.bodySmall?.copyWith(color: palette.textSecondary);
     final ConcernDetail? d = _detail;
     if (d == null) {
-      return Scaffold(
-        appBar: AppBar(),
+      return TpScaffold(
+        appBar: TpAppBar(
+          title: c('title'),
+          onBack: () => Navigator.of(context).maybePop(),
+        ),
         body: Center(
           child: _error == null
               ? const CircularProgressIndicator()
@@ -201,157 +211,241 @@ class _ConcernDetailScreenState extends ConsumerState<ConcernDetailScreen> {
     );
     final String lang = c.language;
     final String? outcomeShown = k.outcomeText;
+    final String status = c('status.${k.status}');
+    // The status is a chip only when it asks something (an answer to see and
+    // sign) or is good news; otherwise it is quiet text in the header.
+    final TpStatus? statusTone = switch (k.status) {
+      'outcome_shared' when d.isDriver => TpStatus.warning,
+      'proposed' when !d.isDriver => TpStatus.warning,
+      'accepted' => TpStatus.ok,
+      _ => null,
+    };
 
-    Widget section(String title, List<Widget> children) => Padding(
-          padding: const EdgeInsets.only(top: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(title, style: theme.textTheme.titleMedium),
-              const SizedBox(height: 6),
-              ...children,
-            ],
-          ),
+    // Each part of the case is its own card under a plain header.
+    Widget section(String title, List<Widget> children) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            DriverSectionHeader(title),
+            TpCard(
+              padding: const EdgeInsets.all(TpSpace.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
+            ),
+          ],
         );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(c.fill('caseLabel', <String, String>{'case': k.caseNo})),
+    return TpScaffold(
+      appBar: TpAppBar(
+        title: c.fill('caseLabel', <String, String>{'case': k.caseNo}),
+        onBack: () => Navigator.of(context).maybePop(),
       ),
-      body: SafeArea(
-        child: AbsorbPointer(
-          absorbing: _busy,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: <Widget>[
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
+      body: AbsorbPointer(
+        absorbing: _busy,
+        child: ListView(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            TpSpace.lg,
+            TpSpace.md,
+            TpSpace.lg,
+            TpSpace.xxxl,
+          ),
+          children: <Widget>[
+            // What the case is about, said once (the case number is in the
+            // app bar).
+            TpCard(
+              padding: const EdgeInsets.all(TpSpace.md),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Chip(
-                    avatar: Icon(categoryFor(k.category)?.icon, size: 18),
-                    label: Text(
-                      '${c('category.${k.category}')} · ${c('subtype.${k.subtype}')}',
-                    ),
+                  Icon(
+                    categoryFor(k.category)?.icon ?? Icons.help_outline,
+                    color: palette.textSecondary,
                   ),
-                  Chip(label: Text(c('status.${k.status}'))),
-                  if (!d.isDriver) Chip(label: Text(c('level.${k.level}'))),
-                  if (k.sensitive)
-                    Chip(
-                      avatar: const Icon(Icons.lock_outline, size: 18),
-                      label: Text(c('category.treatment')),
-                    ),
-                ],
-              ),
-              section(c('youWrote'), <Widget>[
-                Text(
-                  k.originalText ?? '',
-                  textDirection: _dirOf(k.originalText),
-                ),
-                if (_photoUrls.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                  const SizedBox(width: TpSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        for (final String u in _photoUrls)
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.network(
-                              u,
-                              width: 88,
-                              height: 88,
-                              fit: BoxFit.cover,
-                            ),
+                        Text(
+                          c('subtype.${k.subtype}'),
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: TpSpace.xs),
+                        Text(
+                          <String>[
+                            c('category.${k.category}'),
+                            if (!d.isDriver) c('level.${k.level}'),
+                            if (statusTone == null) status,
+                          ].join(' · '),
+                          style: muted,
+                        ),
+                        if (statusTone != null || k.sensitive) ...<Widget>[
+                          const SizedBox(height: TpSpace.sm),
+                          Wrap(
+                            spacing: TpSpace.sm,
+                            runSpacing: TpSpace.xs,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: <Widget>[
+                              if (statusTone != null)
+                                TpStatusChip(
+                                  status: statusTone,
+                                  label: status,
+                                  isCompact: true,
+                                ),
+                              // Private (HR only): a quiet lock, not a second
+                              // "Treatment" label.
+                              if (k.sensitive)
+                                Icon(
+                                  Icons.lock_outline,
+                                  size: TpSizing.iconSm,
+                                  color: palette.textSecondary,
+                                  semanticLabel: c('sensitiveNote'),
+                                ),
+                            ],
                           ),
+                        ],
                       ],
                     ),
                   ),
-              ]),
-              if (k.outcomeText != null)
-                section(c('answer'), <Widget>[
-                  Text(
-                    outcomeShown ?? '',
-                    style: theme.textTheme.bodyLarge,
-                    textDirection: _dirOf(outcomeShown),
-                  ),
-                ]),
-              if (can.contains('view_outcome') && k.outcomeSeenAt == null)
+                ],
+              ),
+            ),
+            section(c('youWrote'), <Widget>[
+              Text(
+                k.originalText ?? '',
+                textDirection: _dirOf(k.originalText),
+              ),
+              if (_photoUrls.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: FilledButton.tonalIcon(
-                    key: ConcernDetailKeys.seen,
-                    onPressed: () => _run('view_outcome'),
-                    icon: const Icon(Icons.visibility_outlined),
-                    label: Text(c('seenConfirm')),
+                  padding: const EdgeInsets.only(top: TpSpace.sm),
+                  child: Wrap(
+                    spacing: TpSpace.sm,
+                    runSpacing: TpSpace.sm,
+                    children: <Widget>[
+                      for (final String u in _photoUrls)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(TpRadius.sm),
+                          child: Image.network(
+                            u,
+                            width: 88,
+                            height: 88,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-              if (k.status == 'outcome_shared' &&
-                  k.outcomeSeenAt == null &&
-                  d.isDriver)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(c('mustSee'), style: theme.textTheme.bodySmall),
+            ]),
+            if (k.outcomeText != null)
+              section(c('answer'), <Widget>[
+                Text(
+                  outcomeShown ?? '',
+                  style: theme.textTheme.bodyLarge,
+                  textDirection: _dirOf(outcomeShown),
                 ),
-              if (can.contains('sign'))
-                section(c('signHere'), <Widget>[
-                  if (!d.isDriver)
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: _driverPresent,
-                      onChanged: (bool? v) =>
-                          setState(() => _driverPresent = v ?? false),
-                      title: Text(c('driverPresent')),
+                if (can.contains('view_outcome') && k.outcomeSeenAt == null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: TpSpace.md),
+                    child: FilledButton.tonalIcon(
+                      key: ConcernDetailKeys.seen,
+                      onPressed: () => _run('view_outcome'),
+                      icon: const Icon(Icons.visibility_outlined),
+                      label: Text(c('seenConfirm')),
                     ),
-                  InspectionSignaturePad(
+                  ),
+                if (k.status == 'outcome_shared' &&
+                    k.outcomeSeenAt == null &&
+                    d.isDriver)
+                  Padding(
+                    padding: const EdgeInsets.only(top: TpSpace.xs),
+                    child: Text(c('mustSee'), style: muted),
+                  ),
+              ]),
+            if (k.outcomeText == null &&
+                can.contains('view_outcome') &&
+                k.outcomeSeenAt == null)
+              Padding(
+                padding: const EdgeInsets.only(top: TpSpace.md),
+                child: FilledButton.tonalIcon(
+                  key: ConcernDetailKeys.seen,
+                  onPressed: () => _run('view_outcome'),
+                  icon: const Icon(Icons.visibility_outlined),
+                  label: Text(c('seenConfirm')),
+                ),
+              ),
+            if (k.outcomeText == null &&
+                k.status == 'outcome_shared' &&
+                k.outcomeSeenAt == null &&
+                d.isDriver)
+              Padding(
+                padding: const EdgeInsets.only(top: TpSpace.xs),
+                child: Text(c('mustSee'), style: muted),
+              ),
+            if (can.contains('sign'))
+              section(c('signHere'), <Widget>[
+                if (!d.isDriver)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _driverPresent,
+                    onChanged: (bool? v) =>
+                        setState(() => _driverPresent = v ?? false),
+                    title: Text(c('driverPresent')),
+                  ),
+                // A hairline around the pad: on a white card the white pad
+                // otherwise has no visible edge.
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: palette.border,
+                      width: TpBorderWidth.hairline,
+                    ),
+                    borderRadius: BorderRadius.circular(TpRadius.sm),
+                  ),
+                  child: InspectionSignaturePad(
                     height: 160,
                     onChanged: (InspectionSignatureCapture? s) =>
                         setState(() => _signature = s?.dataUrl),
                   ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _reason,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      labelText: c('reason'),
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(c('notAcceptHint'), style: theme.textTheme.bodySmall),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: FilledButton(
-                          key: ConcernDetailKeys.accept,
-                          onPressed: () => _sign('accepted'),
-                          child: Text(c('accept')),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton(
-                          key: ConcernDetailKeys.notAccept,
-                          onPressed: () => _sign('not_accepted'),
-                          child: Text(c('notAccept')),
-                        ),
-                      ),
-                    ],
-                  ),
-                ]),
-              if (d.isDriver)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    c('labourOffice'),
-                    style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: TpSpace.sm),
+                TextField(
+                  controller: _reason,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: c('reason'),
+                    border: const OutlineInputBorder(),
                   ),
                 ),
-              if (can.contains('reopen') && k.reopenDeadline != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
+                const SizedBox(height: TpSpace.sm),
+                Text(c('notAcceptHint'), style: muted),
+                const SizedBox(height: TpSpace.md),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: FilledButton(
+                        key: ConcernDetailKeys.accept,
+                        onPressed: () => _sign('accepted'),
+                        child: Text(c('accept')),
+                      ),
+                    ),
+                    const SizedBox(width: TpSpace.sm),
+                    Expanded(
+                      child: OutlinedButton(
+                        key: ConcernDetailKeys.notAccept,
+                        onPressed: () => _sign('not_accepted'),
+                        child: Text(c('notAccept')),
+                      ),
+                    ),
+                  ],
+                ),
+              ]),
+            if (can.contains('reopen') && k.reopenDeadline != null)
+              Padding(
+                padding: const EdgeInsets.only(top: TpSpace.md),
+                child: TpCard(
+                  padding: const EdgeInsets.all(TpSpace.md),
                   child: Row(
                     children: <Widget>[
                       Expanded(
@@ -362,6 +456,7 @@ class _ConcernDetailScreenState extends ConsumerState<ConcernDetailScreen> {
                           }),
                         ),
                       ),
+                      const SizedBox(width: TpSpace.sm),
                       OutlinedButton(
                         key: ConcernDetailKeys.reopen,
                         onPressed: _reopen,
@@ -370,97 +465,95 @@ class _ConcernDetailScreenState extends ConsumerState<ConcernDetailScreen> {
                     ],
                   ),
                 ),
-              if (!d.isDriver &&
-                  (can.contains('acknowledge') ||
-                      can.contains('escalate') ||
-                      can.contains('propose')))
-                section(c('handlerTitle'), <Widget>[
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: <Widget>[
-                      if (can.contains('acknowledge'))
-                        OutlinedButton(
-                          onPressed: () => _run('acknowledge'),
-                          child: Text(c('acknowledge')),
-                        ),
-                      if (can.contains('escalate'))
-                        OutlinedButton(
-                          onPressed: () => _run('escalate'),
-                          child: Text(c('escalate')),
-                        ),
-                    ],
-                  ),
-                  if (can.contains('propose')) ...<Widget>[
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: _reason,
-                      maxLines: 3,
-                      decoration: InputDecoration(
-                        hintText: c('proposeHint'),
-                        border: const OutlineInputBorder(),
+              ),
+            if (!d.isDriver &&
+                (can.contains('acknowledge') ||
+                    can.contains('escalate') ||
+                    can.contains('propose')))
+              section(c('handlerTitle'), <Widget>[
+                Wrap(
+                  spacing: TpSpace.sm,
+                  runSpacing: TpSpace.sm,
+                  children: <Widget>[
+                    if (can.contains('acknowledge'))
+                      OutlinedButton(
+                        onPressed: () => _run('acknowledge'),
+                        child: Text(c('acknowledge')),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    FilledButton(
-                      onPressed: () {
-                        if (_reason.text.trim().isNotEmpty) {
-                          _run('propose', <String, Object?>{
-                            'text': _reason.text.trim(),
-                            'lang': lang,
-                          });
-                        }
-                      },
-                      child: Text(c('propose')),
-                    ),
+                    if (can.contains('escalate'))
+                      OutlinedButton(
+                        onPressed: () => _run('escalate'),
+                        child: Text(c('escalate')),
+                      ),
                   ],
-                ]),
-              if (can.contains('note'))
-                section(c('note'), <Widget>[
+                ),
+                if (can.contains('propose')) ...<Widget>[
+                  const SizedBox(height: TpSpace.md),
                   TextField(
-                    controller: _note,
+                    controller: _reason,
                     maxLines: 3,
                     decoration: InputDecoration(
-                      hintText: c('noteHint'),
+                      hintText: c('proposeHint'),
                       border: const OutlineInputBorder(),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: OutlinedButton(
-                      onPressed: () {
-                        if (_note.text.trim().isNotEmpty) {
-                          _run('note', <String, Object?>{
-                            'text': _note.text.trim(),
-                            'lang': lang,
-                          });
-                        }
-                      },
-                      child: Text(c('save')),
-                    ),
+                  const SizedBox(height: TpSpace.sm),
+                  FilledButton(
+                    onPressed: () {
+                      if (_reason.text.trim().isNotEmpty) {
+                        _run('propose', <String, Object?>{
+                          'text': _reason.text.trim(),
+                          'lang': lang,
+                        });
+                      }
+                    },
+                    child: Text(c('propose')),
                   ),
-                ]),
-              section(c('timeline'), <Widget>[
-                for (final ConcernEvent e in d.events)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    leading: const Icon(Icons.radio_button_checked, size: 16),
-                    title: Text(c('event.${e.type}')),
-                    subtitle: Text(
-                      <String>[
-                        if (e.at != null)
-                          MaterialLocalizations.of(context)
-                              .formatShortDate(e.at!.toLocal()),
-                        if (e.note != null) e.note!,
-                      ].join(' · '),
-                    ),
-                  ),
+                ],
               ]),
-              if (can.contains('withdraw'))
-                Padding(
-                  padding: const EdgeInsets.only(top: 16),
+            if (can.contains('note'))
+              section(c('note'), <Widget>[
+                TextField(
+                  controller: _note,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    hintText: c('noteHint'),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: TpSpace.sm),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      if (_note.text.trim().isNotEmpty) {
+                        _run('note', <String, Object?>{
+                          'text': _note.text.trim(),
+                          'lang': lang,
+                        });
+                      }
+                    },
+                    child: Text(c('save')),
+                  ),
+                ),
+              ]),
+            if (d.events.isNotEmpty)
+              section(c('timeline'), <Widget>[
+                for (int i = 0; i < d.events.length; i++) ...<Widget>[
+                  if (i > 0) const SizedBox(height: TpSpace.md),
+                  _EventRow(event: d.events[i], copy: c),
+                ],
+              ]),
+            if (d.isDriver)
+              Padding(
+                padding: const EdgeInsets.only(top: TpSpace.xl),
+                child: Text(c('labourOffice'), style: muted),
+              ),
+            if (can.contains('withdraw'))
+              Padding(
+                padding: const EdgeInsets.only(top: TpSpace.md),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
                   child: TextButton.icon(
                     key: ConcernDetailKeys.withdraw,
                     onPressed: _withdraw,
@@ -468,8 +561,8 @@ class _ConcernDetailScreenState extends ConsumerState<ConcernDetailScreen> {
                     label: Text(c('withdraw')),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -490,5 +583,56 @@ class _ConcernDetailScreenState extends ConsumerState<ConcernDetailScreen> {
     return RegExp(r'[֐-ࣿﭐ-﻿]').hasMatch(t)
         ? TextDirection.rtl
         : TextDirection.ltr;
+  }
+}
+
+/// One step of the case history: what happened, then when (and any note) on
+/// a quiet line.
+class _EventRow extends StatelessWidget {
+  const _EventRow({required this.event, required this.copy});
+  final ConcernEvent event;
+  final DriverConcernsCopy copy;
+
+  @override
+  Widget build(BuildContext context) {
+    final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    final String when = <String>[
+      if (event.at != null)
+        MaterialLocalizations.of(context).formatShortDate(event.at!.toLocal()),
+      if (event.note != null) event.note!,
+    ].join(' · ');
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.only(top: TpSpace.xs),
+          child: Icon(
+            Icons.circle,
+            size: TpSpace.sm,
+            color: palette.textSecondary,
+          ),
+        ),
+        const SizedBox(width: TpSpace.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                copy('event.${event.type}'),
+                style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              if (when.isNotEmpty) ...<Widget>[
+                const SizedBox(height: TpSpace.xs),
+                Text(
+                  when,
+                  style: text.bodySmall?.copyWith(color: palette.textSecondary),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }

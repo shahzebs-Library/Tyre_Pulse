@@ -275,9 +275,9 @@ class _NotificationsList extends StatelessWidget {
         key: const Key('notifications.list'),
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(
+          TpSpace.lg,
           TpSpace.md,
-          TpSpace.md,
-          TpSpace.md,
+          TpSpace.lg,
           TpSpace.xxxl,
         ),
         itemCount: groups.length,
@@ -344,7 +344,8 @@ class _NotificationCard extends StatelessWidget {
       child: TpCard(
         key: Key('notifications.row.${row.id}'),
         onTap: onTap,
-        background: isRead ? palette.surface : palette.surfaceAlt,
+        // Every card is the same white (light) / grey (dark) surface; unread
+        // is said by the bold title and the green dot, not a second tint.
         padding: const EdgeInsets.all(TpSpace.md),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -404,8 +405,9 @@ class _NotificationCard extends StatelessWidget {
                           key: Key('notifications.unread.${row.id}'),
                           width: 8,
                           height: 8,
+                          // Unread is news, not harm: the brand green.
                           decoration: BoxDecoration(
-                            color: palette.critical.base,
+                            color: palette.primary,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -426,7 +428,6 @@ class _NotificationCard extends StatelessWidget {
                   const SizedBox(height: TpSpace.xs),
                   Text(
                     _timeLabel(context, row.createdAt, copy),
-                    textDirection: TextDirection.ltr,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: palette.textMuted,
                         ),

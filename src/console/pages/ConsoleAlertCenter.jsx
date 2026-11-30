@@ -208,7 +208,7 @@ export default function ConsoleAlertCenter() {
               </Toolbar>
 
               {selectedItems.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 mb-3 p-2 rounded-lg border border-orange-700/40 bg-orange-950/20 text-xs text-gray-300">
+                <div className="flex flex-wrap items-center gap-2 mb-3 p-2 rounded-lg border border-green-700/40 bg-green-950/20 text-xs text-gray-300">
                   <span>{selectedItems.length} selected.</span>
                   <Btn icon={CheckCircle2} busy={busy} onClick={() => act(selectedItems.map((a) => a.key), 'acknowledge')}>Acknowledge</Btn>
                   <Btn icon={UserPlus} onClick={() => { setAssignTo(''); setAssigning(selectedItems.map((a) => a.key)) }}>Assign</Btn>
@@ -305,7 +305,7 @@ function AlertRow({ a, selected, onToggle, onOpen, onAck, busy }) {
   const done = a.state === 'resolved'
   return (
     <Tr onClick={() => onOpen(a)} ariaLabel={`Open ${a.title}`}>
-      <Td><input type="checkbox" className="accent-orange-500" aria-label={`Select ${a.title}`} checked={selected.has(a.key)}
+      <Td><input type="checkbox" className="accent-green-500" aria-label={`Select ${a.title}`} checked={selected.has(a.key)}
         onClick={(e) => e.stopPropagation()} onChange={() => onToggle(a.key)} /></Td>
       <Td><Badge tone={sev.tone}>{sev.label}</Badge></Td>
       <Td nowrap>{ALERT_SOURCE_LABEL[a.source] || a.source}</Td>

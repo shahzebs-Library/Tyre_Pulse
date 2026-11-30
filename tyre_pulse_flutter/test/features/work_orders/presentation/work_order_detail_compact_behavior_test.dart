@@ -118,7 +118,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.advanced, isTrue);
-    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Mark complete'), findsOneWidget);
     expect(
       find.text('Status update saved. It will sync automatically.'),
       findsOneWidget,

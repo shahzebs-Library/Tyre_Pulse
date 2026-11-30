@@ -12,6 +12,7 @@ library;
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tyre_pulse/core/network/settle_all.dart';
 import 'package:tyre_pulse/core/network/supabase_client_provider.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/network/supabase_gateway.dart';
@@ -328,16 +329,27 @@ class AccidentLiabilityRepository with SupabaseGateway {
     if (id.isEmpty) throw ArgumentError('An accident id is required');
     final Map<String, Object> filter = <String, Object>{'accident_id': id};
 
+    // Both reads go out together (one round trip, not two).
+    final Future<List<Map<String, dynamic>>> extendedRead = guard(
+      () => _read(
+        AccidentCaseTables.liabilityAssessments,
+        extendedColumns,
+        filter,
+      ),
+    );
+    final Future<List<Map<String, dynamic>>> authorityRead = guard(
+      () => _read(
+        AccidentCaseTables.authorityReports,
+        authorityColumns,
+        filter,
+      ),
+    );
+    await settleAll(<Future<Object?>>[extendedRead, authorityRead]);
+
     bool extended = true;
     List<Map<String, dynamic>> rows;
     try {
-      rows = await guard(
-        () => _read(
-          AccidentCaseTables.liabilityAssessments,
-          extendedColumns,
-          filter,
-        ),
-      );
+      rows = await extendedRead;
     } on SupabaseFailure catch (failure) {
       if (!isMissingSchema(failure)) rethrow;
       extended = false;
@@ -350,13 +362,7 @@ class AccidentLiabilityRepository with SupabaseGateway {
       );
     }
 
-    final List<Map<String, dynamic>> authority = await guard(
-      () => _read(
-        AccidentCaseTables.authorityReports,
-        authorityColumns,
-        filter,
-      ),
-    );
+    final List<Map<String, dynamic>> authority = await authorityRead;
 
     return AccidentLiabilityLoad(
       extendedProvisioned: extended,

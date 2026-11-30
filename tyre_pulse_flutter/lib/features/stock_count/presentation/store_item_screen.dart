@@ -23,6 +23,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
@@ -32,10 +33,13 @@ import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/storage/storage_providers.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/features/inventory/inventory_providers.dart';
+import 'package:tyre_pulse/features/inventory/presentation/entry_correction_sheet.dart';
 import 'package:tyre_pulse/features/inventory/presentation/inventory_copy.dart';
+import 'package:tyre_pulse/features/inventory/presentation/stock_correction_review_screen.dart';
 import 'package:tyre_pulse/features/inventory/presentation/transfers_screen.dart';
 import 'package:tyre_pulse/features/scanning/presentation/asset_camera_scanner_dialog.dart';
 import 'package:tyre_pulse/features/stock_count/data/store_item_repository.dart';
+import 'package:tyre_pulse/features/stock_count/domain/stock_incoming.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_item.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_movement.dart';
 import 'package:tyre_pulse/features/stock_count/domain/store_item_card.dart';
@@ -44,6 +48,7 @@ import 'package:tyre_pulse/features/stock_count/presentation/stock_item_detail_s
     show StockItemDetailScreen, stockHistoryAppError;
 import 'package:tyre_pulse/features/stock_count/presentation/stock_movement_pager.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/stock_movement_widgets.dart';
+import 'package:tyre_pulse/features/stock_count/presentation/store_brand_field.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/store_history_copy.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/store_item_copy.dart';
 import 'package:tyre_pulse/features/stock_count/stock_count_providers.dart';
@@ -127,6 +132,9 @@ class _StoreItemScreenState extends ConsumerState<StoreItemScreen> {
       _say(copy(doneKey));
       ref.invalidate(storeBrandsProvider);
       ref.invalidate(storeItemCardProvider(widget.item));
+      // The list's photos and part numbers are kept for the session; a
+      // saved change on the card makes them stale.
+      ref.invalidate(stockItemFacesProvider);
     } on SupabaseFailure catch (f) {
       _say(
         f.isConnectivity
@@ -378,6 +386,36 @@ class _StoreItemScreenState extends ConsumerState<StoreItemScreen> {
     );
   }
 
+  /// Opens "Correct stock here" for [bin], offering the item's other
+  /// locations as "found it here".
+  Future<void> _correctHere(StoreItemCard card, StoreItemBin bin) async {
+    final bool? saved = await showCorrectStockScreen(
+      context: context,
+      subject: card.name.isEmpty
+          ? (widget.item.description ?? card.itemCode ?? '')
+          : card.name,
+      locationLabel: binLocationLabel(bin),
+      stockId: bin.stockId,
+      itemId: bin.itemId ?? card.itemId,
+      locationId: bin.locationId,
+      currentQty: bin.quantity,
+      others: <CorrectionOtherLocation>[
+        for (final StoreItemBin o in card.bins)
+          if (o.stockId != bin.stockId &&
+              (o.locationId ?? '').isNotEmpty &&
+              (o.condition ?? 'new') == 'new')
+            CorrectionOtherLocation(
+              locationId: o.locationId!,
+              label: binLocationLabel(o),
+              quantity: o.quantity,
+            ),
+      ],
+    );
+    if (saved == true && mounted && (card.itemId ?? '').isNotEmpty) {
+      ref.invalidate(itemCorrectionsProvider(card.itemId!));
+    }
+  }
+
   Widget _content(
     StoreItemCopy copy,
     StoreItemCard card,
@@ -433,6 +471,8 @@ class _StoreItemScreenState extends ConsumerState<StoreItemScreen> {
         _Identity(
           card: card,
           copy: copy,
+          // The count panel above already names the item (said once).
+          showName: widget.countPanel == null,
           onSetBrand:
               linked && can ? () => unawaited(_setBrand(copy, card)) : null,
         ),
@@ -477,7 +517,36 @@ class _StoreItemScreenState extends ConsumerState<StoreItemScreen> {
                 )
               : null,
         ),
-        _Bins(card: card, copy: copy),
+        _Bins(
+          card: card,
+          copy: copy,
+          canCorrect: perms.canPropose && (card.itemId ?? '').isNotEmpty,
+          onCorrect: (StoreItemBin b) => unawaited(_correctHere(card, b)),
+        ),
+        if ((card.itemId ?? '').isNotEmpty) ...<Widget>[
+          section(
+            InventoryCopy.of(context)('corr_itemSection'),
+            action: perms.canApproveCorrections
+                ? TextButton.icon(
+                    key: const Key('storeItem.reviewCorrections'),
+                    onPressed: () => unawaited(
+                      Navigator.of(context)
+                          .push(StockCorrectionReviewScreen.route()),
+                    ),
+                    icon: const Icon(Icons.fact_check_outlined),
+                    label: Text(InventoryCopy.of(context)('corr_reviewOpen')),
+                  )
+                : null,
+          ),
+          ItemCorrectionsSection(
+            itemId: card.itemId!,
+            canApprove: perms.canApproveCorrections,
+          ),
+        ],
+        if ((card.itemId ?? '').isNotEmpty) ...<Widget>[
+          section(copy('incoming')),
+          _Incoming(itemId: card.itemId!, copy: copy, uom: card.uom),
+        ],
         section(
           copy('partNumbers'),
           action: linked && perms.canPropose
@@ -579,7 +648,19 @@ class _StoreItemScreenState extends ConsumerState<StoreItemScreen> {
         resolveBalances(rows, currentQuantity: widget.item.quantity);
     return <Widget>[
       for (int i = 0; i < rows.length; i++) ...<Widget>[
-        StockMovementTile(movement: rows[i], balance: balances[i], copy: copy),
+        StockMovementTile(
+          movement: rows[i],
+          balance: balances[i],
+          copy: copy,
+          onRequestCorrection: canRequestMovementCorrection(
+            rows[i],
+            ref.watch(stockUserIdProvider),
+          )
+              ? () => unawaited(
+                    requestMovementCorrection(context, rows[i], copy),
+                  )
+              : null,
+        ),
         const SizedBox(height: TpSpace.sm),
       ],
     ];
@@ -642,12 +723,16 @@ class _Photos extends ConsumerWidget {
             padEnds: photos.length <= 1,
             itemCount: photos.length,
             itemBuilder: (BuildContext context, int i) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: TpSpace.xs),
+              // Flush with the screen's side padding; a gap only between
+              // photos when there is more than one.
+              padding: EdgeInsetsDirectional.only(
+                end: photos.length > 1 ? TpSpace.sm : 0,
+              ),
               child: GestureDetector(
                 onTap: () =>
                     unawaited(showStorePhotoViewer(context, photos[i])),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(TpRadius.lg),
                   child: _SignedImage(reference: photos[i]),
                 ),
               ),
@@ -667,10 +752,14 @@ class _SignedImage extends ConsumerWidget {
   const _SignedImage({
     required this.reference,
     this.fit = BoxFit.cover,
+    this.cacheWidth,
     super.key,
   });
   final String reference;
   final BoxFit fit;
+
+  /// Pixel width to decode at; null decodes the full image.
+  final int? cacheWidth;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -679,6 +768,9 @@ class _SignedImage extends ConsumerWidget {
           data: (String url) => Image.network(
             url,
             fit: fit,
+            // Decoded at the size it is drawn, not the full photo: a list
+            // of thumbnails otherwise holds megabytes per line.
+            cacheWidth: cacheWidth,
             errorBuilder: (_, __, ___) => _broken(palette),
           ),
           loading: () => ColoredBox(
@@ -704,7 +796,9 @@ class _Identity extends StatelessWidget {
     required this.card,
     required this.copy,
     required this.onSetBrand,
+    this.showName = true,
   });
+  final bool showName;
   final StoreItemCard card;
   final StoreItemCopy copy;
   final VoidCallback? onSetBrand;
@@ -733,19 +827,21 @@ class _Identity extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            card.name.isEmpty ? copy('title') : card.name,
-            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-          ),
+          if (showName)
+            Text(
+              card.name.isEmpty ? copy('title') : card.name,
+              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
           if (cat != null && cat.pending) ...<Widget>[
-            const SizedBox(height: TpSpace.xs),
+            if (showName) const SizedBox(height: TpSpace.xs),
             TpStatusChip(
               status: TpStatus.warning,
               label: copy('pendingApproval'),
               isCompact: true,
             ),
           ],
-          const SizedBox(height: TpSpace.sm),
+          if (showName || (cat != null && cat.pending))
+            const SizedBox(height: TpSpace.sm),
           Wrap(
             spacing: TpSpace.md,
             runSpacing: TpSpace.sm,
@@ -773,56 +869,117 @@ class _Identity extends StatelessWidget {
   }
 }
 
+/// "Site / store / bin" for one stock line. Pure.
+String binLocationLabel(StoreItemBin b) => <String>[
+      if ((b.site ?? '').isNotEmpty) b.site!,
+      if (b.pathLabel.isNotEmpty) b.pathLabel,
+    ].join(' / ');
+
+/// Every location that holds the item (site, store, bin), the quantity,
+/// condition and when it was last counted / moved, with the total; a store
+/// role can open "Correct stock here" on each row.
 class _Bins extends StatelessWidget {
-  const _Bins({required this.card, required this.copy});
+  const _Bins({
+    required this.card,
+    required this.copy,
+    this.canCorrect = false,
+    this.onCorrect,
+  });
   final StoreItemCard card;
   final StoreItemCopy copy;
+  final bool canCorrect;
+  final void Function(StoreItemBin bin)? onCorrect;
 
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
     final TextTheme text = Theme.of(context).textTheme;
-    return TpCard(
+    final InventoryCopy inv = InventoryCopy.of(context);
+    final String locale = Localizations.localeOf(context).toLanguageTag();
+    String day(DateTime d) => DateFormat.yMMMd(locale).format(d.toLocal());
+    // One card per bin with a small gap between them, then the totals as
+    // one quiet line (owner rule: every list item its own card).
+    return Column(
       key: const Key('storeItem.bins'),
-      padding: const EdgeInsets.all(TpSpace.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          for (final StoreItemBin b in card.bins)
-            Padding(
-              key: Key('storeItem.bin.${b.stockId}'),
-              padding: const EdgeInsets.only(bottom: TpSpace.sm),
-              child: Row(
-                children: <Widget>[
-                  Icon(Icons.shelves, size: 20, color: palette.textSecondary),
-                  const SizedBox(width: TpSpace.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          b.locationCode ?? copy('noBin'),
-                          style: text.titleSmall,
-                        ),
-                        Text(
-                          <String?>[
-                            b.site,
-                            if ((b.condition ?? '').isNotEmpty)
-                              InventoryCopy.of(context)
-                                  .label('pi_cond_', b.condition!),
-                          ].whereType<String>().join(' · '),
-                          style: text.bodySmall
-                              ?.copyWith(color: palette.textSecondary),
-                        ),
-                      ],
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (final StoreItemBin b in card.bins)
+          TpCard(
+            key: Key('storeItem.bin.${b.stockId}'),
+            margin: const EdgeInsets.only(bottom: TpSpace.sm),
+            padding: const EdgeInsets.all(TpSpace.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(
+                      Icons.shelves,
+                      size: 20,
+                      color: palette.textSecondary,
+                    ),
+                    const SizedBox(width: TpSpace.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            b.locationCode ?? copy('noBin'),
+                            style: text.titleSmall,
+                          ),
+                          const SizedBox(height: TpSpace.xs),
+                          Text(
+                            <String?>[
+                              b.site,
+                              if ((b.storeName ?? '').isNotEmpty &&
+                                  b.storeName != b.locationCode)
+                                b.storeName,
+                              if (b.path.length > 1) b.pathLabel,
+                              if ((b.condition ?? '').isNotEmpty)
+                                inv.label('pi_cond_', b.condition!),
+                            ].whereType<String>().join(' · '),
+                            style: text.bodySmall
+                                ?.copyWith(color: palette.textSecondary),
+                          ),
+                          if (b.lastCounted != null || b.lastMoved != null)
+                            Text(
+                              <String>[
+                                if (b.lastCounted != null)
+                                  inv('corr_lastCounted')
+                                      .replaceAll('%d', day(b.lastCounted!)),
+                                if (b.lastMoved != null)
+                                  inv('corr_lastMoved')
+                                      .replaceAll('%d', day(b.lastMoved!)),
+                              ].join(' · '),
+                              key: Key('storeItem.bin.dates.${b.stockId}'),
+                              style: text.bodySmall
+                                  ?.copyWith(color: palette.textMuted),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Text(formatQty(b.quantity), style: text.titleMedium),
+                  ],
+                ),
+                if (canCorrect && onCorrect != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      key: Key('storeItem.bin.correct.${b.stockId}'),
+                      onPressed: () => onCorrect!(b),
+                      icon: const Icon(Icons.edit_note_rounded),
+                      label: Text(inv('corr_action')),
                     ),
                   ),
-                  Text(formatQty(b.quantity), style: text.titleMedium),
-                ],
-              ),
+              ],
             ),
-          const Divider(),
-          Wrap(
+          ),
+        // The number of locations is the number of cards above, so it is
+        // not repeated here.
+        Padding(
+          padding: const EdgeInsets.only(top: TpSpace.xs),
+          child: Wrap(
             spacing: TpSpace.lg,
             runSpacing: TpSpace.xs,
             children: <Widget>[
@@ -831,11 +988,188 @@ class _Bins extends StatelessWidget {
                 key: const Key('storeItem.total'),
                 style: text.titleSmall,
               ),
-              Text('${copy('reserved')}: ${formatQty(card.totalReserved)}'),
-              Text('${copy('available')}: ${formatQty(card.totalAvailable)}'),
+              Text(
+                '${copy('reserved')}: ${formatQty(card.totalReserved)}',
+                style: text.bodyMedium?.copyWith(color: palette.textSecondary),
+              ),
+              Text(
+                '${copy('available')}: ${formatQty(card.totalAvailable)}',
+                style: text.bodyMedium?.copyWith(color: palette.textSecondary),
+              ),
             ],
           ),
-        ],
+        ),
+      ],
+    );
+  }
+}
+
+/// On order (open purchase order lines with the order's expected delivery
+/// date) and on the way (transfers dispatched, not yet received).
+class _Incoming extends ConsumerWidget {
+  const _Incoming({required this.itemId, required this.copy, this.uom});
+  final String itemId;
+  final StoreItemCopy copy;
+  final String? uom;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    final String locale = Localizations.localeOf(context).toLanguageTag();
+    String day(DateTime d) => DateFormat.yMMMd(locale).format(d);
+    String qty(num q) => uom == null ? formatQty(q) : '${formatQty(q)} $uom';
+    final AsyncValue<StockIncoming> state =
+        ref.watch(stockIncomingProvider(itemId));
+    return TpCard(
+      key: const Key('storeItem.incoming'),
+      padding: const EdgeInsets.all(TpSpace.md),
+      child: state.when(
+        loading: () => const Padding(
+          padding: EdgeInsets.all(TpSpace.sm),
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        ),
+        error: (Object e, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              e is SupabaseFailure && e.isConnectivity
+                  ? copy('incomingOffline')
+                  : copy('incomingFailed'),
+              key: const Key('storeItem.incoming.error'),
+            ),
+            TextButton(
+              onPressed: () => ref.invalidate(stockIncomingProvider(itemId)),
+              child: Text(copy('retry')),
+            ),
+          ],
+        ),
+        data: (StockIncoming inc) {
+          if (inc.isEmpty) {
+            return Text(
+              copy('incomingNone'),
+              key: const Key('storeItem.incoming.none'),
+              style: TextStyle(color: palette.textSecondary),
+            );
+          }
+          final DateTime today = DateTime.now();
+          final DateTime? next = inc.nextExpected;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Wrap(
+                spacing: TpSpace.lg,
+                runSpacing: TpSpace.xs,
+                children: <Widget>[
+                  Text(
+                    '${copy('onOrder')}: ${qty(inc.onOrder)}',
+                    key: const Key('storeItem.onOrder'),
+                    style: text.titleSmall,
+                  ),
+                  Text(
+                    '${copy('onTheWay')}: ${qty(inc.onTheWay)}',
+                    key: const Key('storeItem.onTheWay'),
+                    style: text.titleSmall,
+                  ),
+                  if (next != null)
+                    Text('${copy('nextArrival')}: ${day(next)}'),
+                ],
+              ),
+              for (final IncomingOrderLine o in inc.orders) ...<Widget>[
+                const Divider(),
+                Row(
+                  key: Key('storeItem.order.${o.lineId}'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(
+                      Icons.local_shipping_outlined,
+                      size: 20,
+                      color: palette.textSecondary,
+                    ),
+                    const SizedBox(width: TpSpace.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            <String?>[o.poNumber, o.supplier]
+                                .whereType<String>()
+                                .join(' · '),
+                            style: text.titleSmall,
+                          ),
+                          Text(
+                            o.expectedDate == null
+                                ? <String>[
+                                    if (o.orderDate != null)
+                                      '${copy('ordered')}: ${day(o.orderDate!)}',
+                                    copy('noExpectedDate'),
+                                  ].join(' · ')
+                                : '${copy('expected')}: ${day(o.expectedDate!)}'
+                                    '${o.overdue(today) ? ' · ${copy('overdue')}' : ''}',
+                            style: text.bodySmall?.copyWith(
+                              color: o.overdue(today)
+                                  ? Theme.of(context).colorScheme.error
+                                  : palette.textSecondary,
+                            ),
+                          ),
+                          if (o.site != null)
+                            Text(
+                              o.site!,
+                              style: text.bodySmall
+                                  ?.copyWith(color: palette.textSecondary),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Text(formatQty(o.qtyOpen), style: text.titleMedium),
+                  ],
+                ),
+              ],
+              for (final IncomingTransferLine t in inc.transfers) ...<Widget>[
+                const Divider(),
+                Row(
+                  key: Key('storeItem.transfer.${t.lineId}'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(
+                      Icons.swap_horiz_rounded,
+                      size: 20,
+                      color: palette.textSecondary,
+                    ),
+                    const SizedBox(width: TpSpace.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            <String?>[
+                              t.ref,
+                              if (t.fromSite != null || t.toSite != null)
+                                copy('fromTo')
+                                    .replaceAll('%a', t.fromSite ?? '-')
+                                    .replaceAll('%b', t.toSite ?? '-'),
+                            ].whereType<String>().join(' · '),
+                            style: text.titleSmall,
+                          ),
+                          Text(
+                            <String>[
+                              if (t.dispatchedAt != null)
+                                '${copy('dispatched')}: ${day(t.dispatchedAt!)}',
+                              copy('noExpectedArrival'),
+                            ].join(' · '),
+                            style: text.bodySmall
+                                ?.copyWith(color: palette.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(formatQty(t.qtyInTransit), style: text.titleMedium),
+                  ],
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -857,29 +1191,38 @@ class _RefRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: TpSpace.sm),
+    final TextTheme text = Theme.of(context).textTheme;
+    // One card per number. Verified is the normal state, so only a number
+    // still waiting for approval carries a status (owner rule).
+    return TpCard(
+      margin: const EdgeInsets.only(bottom: TpSpace.sm),
+      padding: const EdgeInsets.all(TpSpace.md),
       child: Row(
         children: <Widget>[
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(title, style: Theme.of(context).textTheme.titleSmall),
-                if (subtitle != null && subtitle!.isNotEmpty)
+                Text(title, style: text.titleSmall),
+                if (subtitle != null && subtitle!.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: TpSpace.xs),
                   Text(
                     subtitle!,
-                    style: TextStyle(color: palette.textSecondary),
+                    style:
+                        text.bodySmall?.copyWith(color: palette.textSecondary),
                   ),
+                ],
               ],
             ),
           ),
-          const SizedBox(width: TpSpace.sm),
-          TpStatusChip(
-            status: verified ? TpStatus.ok : TpStatus.warning,
-            label: copy(verified ? 'verified' : 'pendingApproval'),
-            isCompact: true,
-          ),
+          if (!verified) ...<Widget>[
+            const SizedBox(width: TpSpace.sm),
+            TpStatusChip(
+              status: TpStatus.warning,
+              label: copy('pendingApproval'),
+              isCompact: true,
+            ),
+          ],
         ],
       ),
     );
@@ -931,6 +1274,11 @@ class StockItemThumb extends ConsumerWidget {
                 child: _SignedImage(
                   key: Key('stock.thumb.photo.${item.id}'),
                   reference: photo,
+                  // 1.5x the box: a 4:3 photo cropped to a square still
+                  // has enough height to stay sharp.
+                  cacheWidth:
+                      (size * 1.5 * MediaQuery.devicePixelRatioOf(context))
+                          .round(),
                 ),
               ),
       ),
@@ -1164,7 +1512,10 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
               TextField(
                 key: const Key('storeItem.field.description'),
                 controller: _description,
-                decoration: InputDecoration(labelText: copy('description')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('description'),
+                ),
               ),
             if (_has(_Field.brand) || _has(_Field.brandOptional)) _brandField(),
             if (_has(_Field.numberType))
@@ -1194,19 +1545,26 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
               TextField(
                 key: const Key('storeItem.field.partNumber'),
                 controller: _value,
-                decoration: InputDecoration(labelText: copy('partNumber')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('partNumber'),
+                ),
               ),
             if (_has(_Field.manufacturer))
               TextField(
                 key: const Key('storeItem.field.manufacturer'),
                 controller: _manufacturer,
-                decoration: InputDecoration(labelText: copy('manufacturer')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('manufacturer'),
+                ),
               ),
             if (_has(_Field.barcode) || _has(_Field.barcodeOptional))
               TextField(
                 key: const Key('storeItem.field.barcode'),
                 controller: _barcode,
-                decoration: InputDecoration(
+                decoration: tpFieldDecoration(
+                  context,
                   labelText: copy('barcode'),
                   suffixIcon: IconButton(
                     key: const Key('storeItem.scan'),
@@ -1220,7 +1578,10 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
               TextField(
                 key: const Key('storeItem.field.reason'),
                 controller: _reason,
-                decoration: InputDecoration(labelText: copy('reason')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('reason'),
+                ),
               ),
             if (_problem != null) ...<Widget>[
               const SizedBox(height: TpSpace.sm),
@@ -1254,57 +1615,13 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
 
   Widget _brandField() {
     final StoreItemCopy copy = widget.copy;
-    final AsyncValue<List<String>> brands = ref.watch(storeBrandsProvider);
-    final List<String> all = brands.asData?.value ?? const <String>[];
-    final String typed = _brand.text.trim();
-    final bool isNew = typed.isNotEmpty &&
-        !all.any((String b) => b.toLowerCase() == typed.toLowerCase());
-    // A brand already picked (or prefilled) shows the whole list again, so
-    // the person can switch to another one without clearing the field.
-    final List<String> matches =
-        filterBrands(all, isNew ? typed : '').take(12).toList();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: TpSpace.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          TextField(
-            key: const Key('storeItem.field.brand'),
-            controller: _brand,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              labelText: copy('brand'),
-              hintText: copy('searchBrand'),
-              prefixIcon: const Icon(Icons.search_rounded),
-            ),
-          ),
-          if (brands.hasError)
-            Text(
-              copy('brandsFailed'),
-              key: const Key('storeItem.brandsFailed'),
-            ),
-          const SizedBox(height: TpSpace.xs),
-          Wrap(
-            spacing: TpSpace.xs,
-            runSpacing: TpSpace.xs,
-            children: <Widget>[
-              for (final String b in matches)
-                ChoiceChip(
-                  key: Key('storeItem.brand.$b'),
-                  label: Text(b),
-                  selected: b.toLowerCase() == typed.toLowerCase(),
-                  onSelected: (_) => setState(() => _brand.text = b),
-                ),
-              if (isNew)
-                ActionChip(
-                  key: const Key('storeItem.newBrand'),
-                  avatar: const Icon(Icons.add_rounded, size: 18),
-                  label: Text('${copy('newBrand')}: $typed'),
-                  onPressed: () => setState(() {}),
-                ),
-            ],
-          ),
-        ],
+    return StoreBrandField(
+      controller: _brand,
+      labels: StoreBrandFieldLabels(
+        label: copy('brand'),
+        hint: copy('searchBrand'),
+        newBrand: copy('newBrand'),
+        failed: copy('brandsFailed'),
       ),
     );
   }

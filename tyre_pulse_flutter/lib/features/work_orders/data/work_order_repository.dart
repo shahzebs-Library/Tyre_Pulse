@@ -195,49 +195,13 @@ abstract interface class WorkOrderRepository {
   /// honest "there was nothing to do" answer rather than an empty set that
   /// would read as "advanced, and nothing was dropped".
   ///
-  /// # A known, disclosed gap in shared infrastructure
+  /// # Stale-change protection
   ///
-  /// This queues `CommandType.workOrderStatus`, which
-  /// `core/sync/command_registry.dart` marks
-  /// `requiresOptimisticStatusMatch: true` precisely so a status change
-  /// made elsewhere while this device was offline can never be silently
-  /// overwritten - the sync engine is meant to add `.eq('status',
-  /// expectedPriorStatus)` to the push and treat a zero-row result as a
-  /// stale conflict. That mechanism reads the expected prior status back
-  /// out of the CLAIMED command's payload under the key
-  /// [expectedPriorStatusPayloadKey] (`'_expectedPriorStatus'`,
-  /// `core/sync/sync_engine.dart`) - but
-  /// `CommandRegistry.specFor(CommandType.workOrderStatus).fieldAllowList`
-  /// is `{'id','status','started_at','completed_at'}`, which does NOT
-  /// include that key. `QueuedCommandRepository.enqueue` filters every
-  /// payload down to a command's own allow-list before it is stored, so
-  /// this key is silently dropped at enqueue time, and every later attempt
-  /// to push the command fails PERMANENTLY with "This update is missing
-  /// the information needed to avoid overwriting a change made elsewhere".
-  ///
-  /// This is the EXACT gap
-  /// `features/checklists/data/checklist_submission_repository.dart`
-  /// already discloses, in identical terms, for the sibling command
-  /// `CommandType.checklistAssignmentStatus` - whose field allow-list has
-  /// the same shape of omission. That file's own resolution is the
-  /// precedent this method follows: send the payload with
-  /// [expectedPriorStatusPayloadKey] populated CORRECTLY, per the intended
-  /// contract, so the day `command_registry.dart` gains the missing entry
-  /// this call starts succeeding with no further change here - rather than
-  /// omitting the key (which would be wrong regardless of the registry
-  /// bug) or inventing a second, non-standard way to carry it. Unlike the
-  /// checklist case, this write is NOT a best-effort side effect of an
-  /// already-successful primary action - advancing a work order's status
-  /// IS the whole point of calling this method - so [WorkOrderDetailScreen]
-  /// and [WorkOrdersListScreen] present the queued state honestly (a
-  /// device-local "saved offline" outcome, exactly like every other queued
-  /// write in this codebase) rather than a false claim that the server has
-  /// accepted the new status. Fixing `command_registry.dart` itself is
-  /// outside this feature's remit - that file's own header states it is
-  /// the ONE place a table name/allow-list may be declared, shared by
-  /// every feature, and changing it correctly needs the same
-  /// cross-cutting verification `checklist_submission_repository.dart`'s
-  /// library comment says it was out of scope for that phase to do either.
+  /// `CommandType.workOrderStatus` is `requiresOptimisticStatusMatch`, so
+  /// the payload carries [expectedPriorStatusPayloadKey]. The queue keeps
+  /// that key on enqueue and the sync engine turns it into
+  /// `.eq('status', expectedPriorStatus)`, so a status changed elsewhere
+  /// while this device was offline becomes a conflict, never an overwrite.
   Future<Set<String>?> advanceStatus({
     required WorkspaceContext workspace,
     required WorkOrderItem current,
@@ -371,9 +335,7 @@ final class SupabaseWorkOrderRepository
       'status': next,
       if (next == kWorkOrderStatusInProgress) 'started_at': nowIso,
       if (next == kWorkOrderStatusCompleted) 'completed_at': nowIso,
-      // See [advanceStatus]'s own doc comment: this key is correct per the
-      // command's intended contract even though the shared registry
-      // currently drops it before it can reach the sync engine.
+      // The sync engine filters the update on this prior status.
       expectedPriorStatusPayloadKey:
           _trimmedOrNull(current.status) ?? kWorkOrderInitialStatus,
     };

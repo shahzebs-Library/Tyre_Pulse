@@ -9,7 +9,10 @@
  */
 import { supabase, fetchAllPages, toServiceError } from './_client'
 import { fetchDirectory, fetchDirectoryByIds, directoryName } from './profileDirectory'
-import { batches, mergeIngestResults, assetKey, resolveIntakePermissions } from '../workshopStatus/intake'
+import {
+  batches, mergeIngestResults, assetKey, resolveIntakePermissions, openItemsByAsset, fleetGaps,
+  OPEN_REPAIR_STATUSES, OPEN_ACTION_STATUSES, CLOSED_WORK_ORDER_STATUSES,
+} from '../workshopStatus/intake'
 
 // Own explicit list (the intake screen needs fewer columns than Active vehicles).
 export const INTAKE_COLS = [
@@ -61,13 +64,84 @@ export async function lookupFleet({ country, assets }) {
   if (!c || !keys.length) return map
   for (const part of batches(keys, 150)) {
     const { data, error } = await supabase.from('vehicle_fleet')
-      .select('id,asset_no,registration_no,vehicle_type,make,site')
+      .select('id,asset_no,registration_no,vehicle_type,make,model,site')
       .eq('country', c).in('asset_no', part)
       .limit(500) // at most 150 codes per call; asset_no is unique per country
     if (error) throw toServiceError(error, 'Could not look up the vehicles.')
     for (const f of data || []) map.set(assetKey(f.asset_no), f)
   }
   return map
+}
+
+/**
+ * Open items of these vehicles, newest first per vehicle: phone repair
+ * requests, open defects / corrective actions, and open work orders. Reads go
+ * through RLS; each call covers at most 150 vehicles and is bounded. A source
+ * the caller cannot read (missing table, no permission) is skipped and named
+ * in `unavailable`, so the screen can say it instead of looking empty.
+ */
+export async function lookupOpenItems({ country, assets }) {
+  const c = countryOf(country)
+  const keys = [...new Set((assets || []).map(assetKey).filter(Boolean))]
+  const out = { items: new Map(), unavailable: [] }
+  if (!c || !keys.length) return out
+  const repairs = []; const actions = []; const workOrders = []
+  const failed = new Set()
+  for (const part of batches(keys, 150)) {
+    const [rr, ca, wo] = await Promise.all([
+      supabase.from('repair_requests')
+        .select('id,asset_no,rfr_no,fault_category,description,priority,status,work_order_no,reported_at,created_at')
+        .eq('country', c).in('asset_no', part).in('status', OPEN_REPAIR_STATUSES)
+        .order('reported_at', { ascending: false }).order('id', { ascending: true })
+        .limit(500), // open repair requests for at most 150 vehicles
+      supabase.from('corrective_actions')
+        .select('id,asset_no,title,description,priority,status,work_order_id,created_at')
+        .eq('country', c).in('asset_no', part).in('status', OPEN_ACTION_STATUSES)
+        .order('created_at', { ascending: false }).order('id', { ascending: true })
+        .limit(500), // open defects for at most 150 vehicles
+      supabase.from('work_orders')
+        .select('id,asset_no,work_order_no,work_type,priority,status,description,opened_at,created_at')
+        .eq('country', c).in('asset_no', part)
+        .not('status', 'in', `(${CLOSED_WORK_ORDER_STATUSES.map((x) => `"${x}"`).join(',')})`)
+        .order('opened_at', { ascending: false }).order('id', { ascending: true })
+        .limit(500), // open job cards for at most 150 vehicles
+    ])
+    if (rr.error) failed.add('repair_request'); else repairs.push(...(rr.data || []))
+    if (ca.error) failed.add('corrective_action'); else actions.push(...(ca.data || []))
+    if (wo.error) failed.add('work_order'); else workOrders.push(...(wo.data || []))
+  }
+  out.items = openItemsByAsset({ repairs, actions, workOrders })
+  out.unavailable = [...failed]
+  return out
+}
+
+/**
+ * Active vehicles of one country with no plate or no vehicle type in the fleet
+ * register (for the owner to fill). Paged, ordered by id, capped.
+ */
+export async function listFleetGaps({ country }) {
+  const c = countryOf(country)
+  if (!c) return { rows: [], truncated: false }
+  const { data, error, truncated } = await fetchAllPages((from, to) => supabase.from('vehicle_fleet')
+    .select('id,country,asset_no,registration_no,vehicle_type,make,site,status')
+    .eq('country', c).eq('status', 'Active')
+    .or('registration_no.is.null,registration_no.eq.,vehicle_type.is.null,vehicle_type.eq.')
+    .order('id', { ascending: true }).range(from, to), { max: 5000 })
+  if (error) throw toServiceError(error, 'Could not load the fleet register.')
+  return { rows: fleetGaps(data || []), truncated: Boolean(truncated) }
+}
+
+/** Active sites of one country from the site register (names only). */
+export async function listRegisterSites({ country }) {
+  const c = countryOf(country)
+  if (!c) return []
+  const { data, error } = await supabase.from('sites')
+    .select('id,name,site_code,region')
+    .eq('country', c).eq('active', true)
+    .order('name', { ascending: true }).order('id', { ascending: true })
+    .limit(900) // a country has tens of sites (KSA 48 on 2026-11-29)
+  if (error) throw toServiceError(error, 'Could not load the site register.')
+  return data || []
 }
 
 /** Send sheet rows (in batches of 200). Unchanged rows are skipped by the server. */
@@ -113,14 +187,20 @@ export async function listRoster({ country } = {}) {
   const { data, error } = await q.order('site').order('shift_name').order('id')
   if (error) throw toServiceError(error, 'Could not load the supervisor roster.')
   const people = await fetchDirectoryByIds((data || []).map((r) => r.user_id)).catch(() => [])
-  const names = new Map(people.map((p) => [p.id, directoryName(p)]))
-  return (data || []).map((r) => ({ ...r, name: names.get(r.user_id) || null }))
+  const byId = new Map(people.map((p) => [p.id, p]))
+  return (data || []).map((r) => ({
+    ...r, name: byId.has(r.user_id) ? directoryName(byId.get(r.user_id)) : null,
+    employee_id: byId.get(r.user_id)?.employee_id || '',
+  }))
 }
 
 /** People who can be put on the roster (supervisor roles). */
 export async function listRosterCandidates() {
   const { rows } = await fetchDirectory({ roles: SUPERVISOR_ROLES, activeOnly: true, max: 2000 })
-  return rows.map((r) => ({ id: r.id, name: directoryName(r) || r.id, role: r.role }))
+  return rows.map((r) => ({
+    id: r.id, name: directoryName(r) || r.id, full_name: r.full_name, username: r.username,
+    employee_id: r.employee_id || '', role: r.role, site: r.site || '', sites: r.sites || [], country: r.country,
+  }))
 }
 
 export async function listIntakeSheets() {

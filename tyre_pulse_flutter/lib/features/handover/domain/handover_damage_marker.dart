@@ -99,7 +99,13 @@ final class HandoverDamageMarker {
     this.note,
     this.photoUrl,
     this.photoLocalPath,
+    this.carriedOver = false,
   });
+
+  /// True when this damage was already on record before this handover (the
+  /// previous driver reported it), false when it is new now. Written as
+  /// `carried_over: true` only when set, so older readers see no change.
+  final bool carriedOver;
 
   final HandoverDamageView view;
   final HandoverDamageType type;
@@ -135,8 +141,10 @@ final class HandoverDamageMarker {
     bool clearPhotoUrl = false,
     String? photoLocalPath,
     bool clearPhotoLocalPath = false,
+    bool? carriedOver,
   }) {
     return HandoverDamageMarker(
+      carriedOver: carriedOver ?? this.carriedOver,
       view: view ?? this.view,
       type: type ?? this.type,
       level: level ?? this.level,
@@ -159,6 +167,7 @@ final class HandoverDamageMarker {
         'level': level.key,
         'note': (note == null || note!.trim().isEmpty) ? null : note!.trim(),
         'photo_url': photoUrl,
+        if (carriedOver) 'carried_over': true,
       };
 
   /// Reads one `damages[]` entry. An unparseable view/type/level falls back to
@@ -176,8 +185,23 @@ final class HandoverDamageMarker {
       y: (json['y'] as num?)?.toDouble(),
       note: json['note']?.toString(),
       photoUrl: json['photo_url']?.toString(),
+      carriedOver: json['carried_over'] == true,
     );
   }
+
+  /// The on-device shape (draft and queue): [toJson] plus the still-local
+  /// photo path, so a retry after a restart can re-upload the exact file.
+  Map<String, Object?> toLocalJson() => <String, Object?>{
+        ...toJson(),
+        'note': note,
+        'photoLocalPath': photoLocalPath,
+      };
+
+  /// Reads a [toLocalJson] entry.
+  static HandoverDamageMarker fromLocalJson(Map<String, Object?> json) =>
+      HandoverDamageMarker.fromJson(json).copyWith(
+        photoLocalPath: json['photoLocalPath']?.toString(),
+      );
 
   /// Reads a whole `damages` jsonb value (expected to be a list). Anything that
   /// is not a list yields an empty set - a handover with no `damages` and a
@@ -205,11 +229,21 @@ final class HandoverDamageMarker {
           other.y == y &&
           other.note == note &&
           other.photoUrl == photoUrl &&
-          other.photoLocalPath == photoLocalPath);
+          other.photoLocalPath == photoLocalPath &&
+          other.carriedOver == carriedOver);
 
   @override
-  int get hashCode =>
-      Object.hash(view, type, level, x, y, note, photoUrl, photoLocalPath);
+  int get hashCode => Object.hash(
+        view,
+        type,
+        level,
+        x,
+        y,
+        note,
+        photoUrl,
+        photoLocalPath,
+        carriedOver,
+      );
 
   @override
   String toString() =>

@@ -1,6 +1,9 @@
 import DateField from '../components/ui/DateField'
 import { classifyMovement } from '../lib/stockLedger'
 import StockMovementsPanel from '../components/stock/StockMovementsPanel'
+import StockIncomingPanel from '../components/stock/StockIncomingPanel'
+import StockItemLocations from '../components/stock/StockItemLocations'
+import { movementTypeLabel } from '../lib/inventory/stockCorrections'
 import ReorderLevelsPanel from '../components/stock/ReorderLevelsPanel'
 import { useSearchParams } from 'react-router-dom'
 import InventoryHub from '../components/inventory/InventoryHub'
@@ -20,6 +23,7 @@ import StatTile from '../components/ui/StatTile'
 import EntityApprovalPanel from '../components/workflow/EntityApprovalPanel'
 import { motion } from 'framer-motion'
 import PageHeader from '../components/ui/PageHeader'
+import ActionMenu from '../components/ui/ActionMenu'
 import StockQuickEntry from '../components/stock/StockQuickEntry'
 import { transferStockEntry } from '../lib/api/stockQuickEntry'
 import { stockItem } from '../lib/stockQuickEntry'
@@ -103,6 +107,13 @@ const COVER_TONE = {
   healthy: 'text-green-500 font-semibold',
   watch: 'text-amber-500 font-semibold',
   urgent: 'text-red-500 font-bold',
+}
+
+/** A date in the reader's language (Arabic / Urdu digits and month names). */
+const localDate = (v, language) => {
+  if (!v) return '-'
+  const d = new Date(v)
+  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleDateString(language, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 function SortButton({ label, active, dir, onClick, align }) {
@@ -202,7 +213,7 @@ export default function StockManagement() {
 
 /** The stock register (formerly the whole /stock page). */
 function StockRegisterView({ embedded = false }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const na = t('wmsissue.common.na')
   const { profile, isSuperAdmin, hasCapability } = useAuth()
   const [, setHubParams] = useSearchParams()
@@ -860,13 +871,13 @@ function StockRegisterView({ embedded = false }) {
 
   const movementColumns = useMemo(() => [
     { id: 'created_at', header: t('stock.historyModal.columns.date'), sort: m => m.created_at, size: 120,
-      cell: m => <span className="text-[var(--text-muted)]">{formatDate(m.created_at)}</span> },
+      cell: m => <span className="text-[var(--text-muted)]">{language === 'en' ? formatDate(m.created_at) : localDate(m.created_at, language)}</span> },
     { id: 'movement_type', header: t('stock.historyModal.columns.type'), sort: m => m.movement_type, size: 120,
       cell: m => {
         const group = classifyMovement(m.movement_type).group
         return (
           <span className={`px-1.5 py-0.5 rounded text-xs border ${group === 'received' ? 'border-green-500/40 text-green-500' : group === 'utilised' ? 'border-red-500/40 text-red-500' : 'border-[var(--input-border)] text-[var(--text-muted)]'}`}>
-            {m.movement_type}
+            {movementTypeLabel(t, m.movement_type)}
           </span>
         )
       } },
@@ -880,7 +891,7 @@ function StockRegisterView({ embedded = false }) {
       cell: m => <span className="text-[var(--text-muted)]">{m.reason || t('wmsissue.stockreg.none')}</span> },
     { id: 'reference_no', header: t('stock.historyModal.columns.ref'), sort: m => m.reference_no, size: 120,
       cell: m => <span className="text-[var(--text-muted)]" dir="auto">{m.reference_no || t('wmsissue.stockreg.none')}</span> },
-  ], [t, na])
+  ], [t, na, language])
 
   if (entryOpen) return <StockQuickEntry
     key={`${activeCountry}|${profile?.organisation_id || profile?.org_id}|${profile?.id}`}
@@ -905,14 +916,16 @@ function StockRegisterView({ embedded = false }) {
               className={`btn-secondary min-h-[44px] text-sm flex items-center gap-1.5 disabled:opacity-50 ${FOCUS}`}>
               <RefreshCw size={14} className={loading ? 'animate-spin' : ''} aria-hidden="true" /> {t('wmsissue.common.refresh')}
             </button>
-            <button type="button" onClick={exportExcel} disabled={loading || visibleStock.length === 0}
-              className={`btn-secondary min-h-[44px] text-sm flex items-center gap-1.5 disabled:opacity-50 ${FOCUS}`}>
-              <Download size={14} aria-hidden="true" /> {t('stock.actions.excel')}
-            </button>
-            <button type="button" onClick={exportPdf} disabled={loading || visibleStock.length === 0}
-              className={`btn-secondary min-h-[44px] text-sm flex items-center gap-1.5 disabled:opacity-50 ${FOCUS}`}>
-              <FileText size={14} aria-hidden="true" /> {t('stock.actions.pdf')}
-            </button>
+            <ActionMenu
+              label={t('common.export')}
+              icon={Download}
+              className="min-h-[44px] text-sm"
+              disabled={loading || visibleStock.length === 0}
+              items={[
+                { label: t('stock.actions.excel'), icon: Download, onClick: exportExcel },
+                { label: t('stock.actions.pdf'), icon: FileText, onClick: exportPdf },
+              ]}
+            />
             <button type="button" onClick={startAdd}
               disabled={typeof hasCapability !== 'function' || (!hasCapability('stock', 'create') && !hasCapability('stock', 'edit'))}
               className={`btn-primary min-h-[44px] flex items-center gap-2 text-sm ${FOCUS}`}>
@@ -1494,6 +1507,14 @@ function StockRegisterView({ embedded = false }) {
                 </div>
               )}
             </div>
+
+            {historyFor.item_id && (
+              <StockIncomingPanel itemId={historyFor.item_id} uom={historyFor.uom} />
+            )}
+
+            {historyFor.item_id && (
+              <StockItemLocations itemId={historyFor.item_id} uom={historyFor.uom} />
+            )}
 
             {/* Quick adjustment form */}
             {adjForm && (

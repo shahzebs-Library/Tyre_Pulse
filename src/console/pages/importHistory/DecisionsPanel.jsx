@@ -342,7 +342,7 @@ export default function DecisionsPanel() {
           aria-pressed={onlyFlagged}
           className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg border text-xs transition-colors ${
             onlyFlagged ? 'bg-amber-500/15 border-amber-600/60 text-amber-200'
-                        : 'bg-amber-950/20 border-amber-800/40 text-amber-300 hover:bg-amber-950/40'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500`}
+                        : 'bg-amber-950/20 border-amber-800/40 text-amber-300 hover:bg-amber-950/40'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500`}
         >
           <AlertTriangle size={13} />
           <span className="flex-1 text-left">
@@ -387,7 +387,7 @@ export default function DecisionsPanel() {
                   {!overrideMovesMoney(row, category) && (
                     <span className="text-[10px] text-gray-400">same bucket, no total changes</span>
                   )}
-                  <button onClick={() => stage(row, '')} aria-label="Remove this staged change" className="ml-auto text-gray-600 hover:text-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" title="Remove">
+                  <button onClick={() => stage(row, '')} aria-label="Remove this staged change" className="ml-auto text-gray-600 hover:text-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500" title="Remove">
                     <Undo2 size={12} />
                   </button>
                 </li>
@@ -519,10 +519,10 @@ export default function DecisionsPanel() {
                   <Td>
                     <button type="button" onClick={() => setExpanded(r)} aria-haspopup="dialog"
                       title="Show the lines behind this item"
-                      className="flex items-start gap-1.5 text-left group rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                      className="flex items-start gap-1.5 text-left group rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                       <ChevronRight size={12} className="mt-1 text-gray-600" aria-hidden="true" />
                       <span className="min-w-0">
-                        <span className="block font-mono text-gray-200 group-hover:text-orange-300">{r.item_code}</span>
+                        <span className="block font-mono text-gray-200 group-hover:text-green-300">{r.item_code}</span>
                         <span className="block text-gray-500 max-w-[300px] truncate" title={r.item_name}>{r.item_name}</span>
                         <span className="block text-[10px] text-gray-400">{r.country}</span>
                       </span>
@@ -555,7 +555,7 @@ export default function DecisionsPanel() {
                       className="w-36"
                       options={OVERRIDE_CATEGORIES.map((c) => ({ value: c.value, label: c.label }))}
                     />
-                    {staged[key] && <p className="text-[10px] text-orange-400 mt-1">Staged, not saved</p>}
+                    {staged[key] && <p className="text-[10px] text-green-400 mt-1">Staged, not saved</p>}
                   </Td>
                 </Tr>
               )

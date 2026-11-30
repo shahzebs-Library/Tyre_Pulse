@@ -968,3 +968,95 @@ export function rfrFindings(rows = [], summary, now, targets = RFR_TARGET_HOURS)
   }
   return out
 }
+
+// ---------------------------------------------------------------------------
+// The period the page reads from the server
+// ---------------------------------------------------------------------------
+
+/**
+ * The periods the Repair Requests page offers. The page reads ONE period from
+ * the server (default this month), never the whole history: reading all
+ * ~57k RFR job cards with their custom_data is what timed out.
+ */
+export const RFR_PERIODS = Object.freeze(['today', 'week', 'month', 'quarter', 'custom'])
+export const RFR_DEFAULT_PERIOD = 'month'
+
+/** Largest number of rows one period read brings back (a stated cap). */
+export const RFR_PERIOD_MAX_ROWS = 3000
+
+/** Rows per table page. */
+export const RFR_PAGE_SIZE = 50
+
+const isoDay = (d) => {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+/**
+ * `{ from, to }` as local 'YYYY-MM-DD' for a period, ending today.
+ * - today: today only
+ * - week: the last 7 days including today
+ * - month: the 1st of this month to today
+ * - quarter: the last 3 months (same day three months ago) to today
+ * - custom: the two dates given; a missing or reversed bound is repaired so
+ *   the read is never unbounded (missing from = 1st of this month, missing
+ *   to = today, reversed = swapped).
+ * Local getters, never toISOString(): a UTC day is the wrong day in the
+ * evening west of UTC and early morning east of it.
+ */
+export function rfrPeriodRange(period, now = new Date(), custom = {}) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const to = isoDay(today)
+  const monthStart = isoDay(new Date(today.getFullYear(), today.getMonth(), 1))
+  switch (period) {
+    case 'today':
+      return { from: to, to }
+    case 'week':
+      return { from: isoDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6)), to }
+    case 'quarter':
+      return { from: isoDay(new Date(today.getFullYear(), today.getMonth() - 3, today.getDate())), to }
+    case 'custom': {
+      const ok = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null)
+      let f = ok(custom.from) || monthStart
+      let t = ok(custom.to) || to
+      if (f > t) [f, t] = [t, f]
+      return { from: f, to: t }
+    }
+    case 'month':
+    default:
+      return { from: monthStart, to }
+  }
+}
+
+/** Filters each export can actually apply, by tab. */
+export const RFR_QUEUE_FILTER_KEYS = Object.freeze([
+  'search', 'status', 'priority', 'site', 'country', 'assetNo', 'faultCategory', 'from', 'to',
+])
+export const RFR_CARD_FILTER_KEYS = Object.freeze([
+  'search', 'priority', 'site', 'assetNo', 'from', 'to',
+])
+
+/**
+ * What a downloaded file covers: the window read, the country, the filters
+ * that narrowed it and whether the read hit the row cap. A file is read after
+ * the screen is gone, so it has to carry this itself.
+ */
+export function rfrExportScope({ from, to, country, filters = {}, keys = [], truncated = false } = {}) {
+  const applied = keys
+    .map((k) => [k, String(filters?.[k] ?? '').trim()])
+    .filter(([, v]) => v !== '')
+  return {
+    from: from || null,
+    to: to || null,
+    country: country && country !== 'All' ? country : null,
+    filters: applied,
+    partial: !!truncated,
+  }
+}
+
+/** One key per country and window; a result is current only under its own key. */
+export function rfrScopeKey(country, range) {
+  return `${country || 'All'}|${range?.from || ''}|${range?.to || ''}`
+}

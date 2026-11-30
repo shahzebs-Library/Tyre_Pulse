@@ -482,7 +482,7 @@ export default function ConsoleAIUsage({ tabParam = 'tab' } = {}) {
             </span>
             <input type="number" min={control.kind === 'rate' ? '1' : '0'} step={control.kind === 'budget' ? '0.01' : '1'} value={controlValue}
               onChange={(e) => setControlValue(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+              className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
             {controlProblem && <span className="block text-[11px] text-amber-300 mt-1">{controlProblem}</span>}
           </label>
         )}

@@ -69,7 +69,7 @@ const SSO_SORT = {
   domains: (o) => (o.active_domains || []).length,
 }
 
-const inputCls = 'w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+const inputCls = 'w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
 
 function fmtWhen(v) {
   if (!v) return 'N/A'

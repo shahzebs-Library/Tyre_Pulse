@@ -25,35 +25,28 @@
 /// single-stage inspection-approval flow, would not be honest about that
 /// difference.
 ///
-/// # Why [applyDecision] writes directly, and never through
-/// # `decide_checklist_approval`
+/// # Why [applyDecision] goes through `decide_checklist_approval`
 ///
-/// `SupabaseRpcs.decideChecklistApproval` is a real, verified RPC name -
-/// but it is the RPC the WEB approvals surface calls
-/// (`docs/audit`/PROJECT_MEMORY records "V597 ... `decide_checklist_
-/// approval`, the RPC the WEB approvals surface calls", and confirms mobile
-/// never has: `mobile/lib/checklists.ts`'s `decideApproval` routes through
-/// `saveCommand('CHECKLIST_APPROVAL', ...)`, a plain table write, not an
-/// RPC call - grep of `mobile/` finds `decide_checklist_approval` nowhere
-/// at all). This port follows the MOBILE architecture, per this whole
-/// migration's stated preference for the mobile shape where the two stacks
-/// diverge, and per `checklist_approval.dart`'s own library comment: "the
-/// server independently re-checks every rule this file models" via the
-/// database trigger `guard_checklist_approval_stages`, which the TS
-/// source's raw `.update()` already relies on - this file's write is a
-/// faithful port of THAT path, strengthened with an optimistic-concurrency
-/// guard the TS source does not have (see [applyDecision]'s own doc
-/// comment).
+/// A direct `checklist_submissions` update is governed by RLS, whose write
+/// policy only admits `checklist_is_supervisor()` roles - so a Director
+/// closing the area-manager rung (which the ladder rightly offers) was
+/// refused and the app reported a misleading "changed elsewhere". The web
+/// already decides through `decide_checklist_approval`; this port now does
+/// the same. The RPC (SECURITY DEFINER) re-derives the target status from
+/// the CURRENT row, refuses a skipped rung, a self-signed sheet and a
+/// missing signature, and writes the supervisor/approver columns itself.
+/// Its "already decided" refusals are reported as
+/// [ChecklistApprovalApplyResult.conflict]; every other refusal is thrown.
 library;
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/network/supabase_gateway.dart';
 import 'package:tyre_pulse/core/network/supabase_tables.dart';
 import 'package:tyre_pulse/core/workspace/company_scope.dart';
 import 'package:tyre_pulse/features/approvals/data/checklist_approval_item.dart';
 import 'package:tyre_pulse/features/approvals/data/checklist_approval_template_info.dart';
 import 'package:tyre_pulse/features/approvals/data/queued_checklist_approval_decision.dart';
-import 'package:tyre_pulse/features/approvals/domain/checklist_approval.dart';
 
 /// The `.or(...)` filter that scopes the pending queue to [country], or
 /// `null` when the whole queue should be read unfiltered.
@@ -145,19 +138,15 @@ abstract interface class ChecklistApprovalRepository {
   /// does not depend on the checklists feature's data layer.
   Future<String?> currentUserDisplayName(String userId);
 
-  /// Attempts, ONCE, to write [item] to `checklist_submissions`. Never
-  /// queues and never retries - see the library comment.
+  /// Attempts, ONCE, to decide [item] through `decide_checklist_approval`.
+  /// Never queues and never retries - see the library comment.
   ///
-  /// The write is conditioned on BOTH `id` AND `approval_status =
-  /// item.priorApprovalStatus`: if the submission's status has already
-  /// moved on, zero rows match and this returns
-  /// [ChecklistApprovalApplyResult.conflict] with NOTHING written, rather
-  /// than throwing - matching `supabase_command_pusher.dart`'s own
-  /// established idiom for an optimistic-concurrency write elsewhere in
-  /// this codebase. Throws (as a [SupabaseFailure], via
-  /// [SupabaseGateway.guard]) for any other failure - connectivity, RLS, a
-  /// server-side refusal from `guard_checklist_approval_stages` - so the
-  /// caller can classify what actually went wrong.
+  /// The RPC re-checks the submission's CURRENT status; when somebody else
+  /// already decided it, this returns [ChecklistApprovalApplyResult.conflict]
+  /// with NOTHING written. Throws (as a [SupabaseFailure], via
+  /// [SupabaseGateway.guard]) for any other failure - connectivity, a role
+  /// the RPC does not admit, a missing signature, a self-signed sheet - so
+  /// the caller can classify what actually went wrong.
   Future<ChecklistApprovalApplyResult> applyDecision(
     QueuedChecklistApprovalDecision item,
   );
@@ -318,69 +307,42 @@ final class SupabaseChecklistApprovalRepository
   Future<ChecklistApprovalApplyResult> applyDecision(
     QueuedChecklistApprovalDecision item,
   ) async {
-    final Map<String, Object?> patch = _patchFor(item);
-    final List<Map<String, dynamic>> rows =
-        await guard<List<Map<String, dynamic>>>(() async {
-      return await _client
-          .from(SupabaseTables.checklistSubmissions)
-          .update(patch)
-          .eq('id', item.submissionId)
-          .eq('approval_status', item.priorApprovalStatus)
-          .select('id');
-    });
-    return rows.isEmpty
-        ? ChecklistApprovalApplyResult.conflict
-        : ChecklistApprovalApplyResult.applied;
+    try {
+      await guard<Object?>(
+        () => _client.rpc<Object?>(
+          SupabaseRpcs.decideChecklistApproval,
+          params: checklistApprovalRpcParams(item),
+        ),
+      );
+      return ChecklistApprovalApplyResult.applied;
+    } on SupabaseFailure catch (failure) {
+      if (isChecklistAlreadyDecided(failure.rawMessage)) {
+        return ChecklistApprovalApplyResult.conflict;
+      }
+      rethrow;
+    }
   }
+}
 
-  /// Field-for-field against `mobile/lib/checklists.ts:459-483`'s
-  /// `decideApproval` - see [QueuedChecklistApprovalDecision]'s own library
-  /// comment and this port's final report for the exact line-by-line
-  /// comparison. A supervisor rung writes the SUPERVISOR columns; every
-  /// other resulting status (both `'approved'` and `'rejected'`) writes
-  /// the APPROVER columns - writing both would make one person look like
-  /// two, which is the entire reason the two column sets exist at all.
-  static Map<String, Object?> _patchFor(QueuedChecklistApprovalDecision item) {
-    final String? nameOrNull = _blankToNull(item.approverName);
-    final String nowIso = item.decidedAt.toIso8601String();
+/// The `decide_checklist_approval(p_submission_id, p_decision, p_note,
+/// p_signature)` arguments for [item]. A note is only sent with a rejection.
+Map<String, Object?> checklistApprovalRpcParams(
+  QueuedChecklistApprovalDecision item,
+) {
+  final String note = item.reviewNote?.trim() ?? '';
+  return <String, Object?>{
+    'p_submission_id': item.submissionId,
+    'p_decision': item.approved ? 'approved' : 'rejected',
+    'p_note': item.approved || note.isEmpty ? null : note,
+    'p_signature': item.approverSignature,
+  };
+}
 
-    final Map<String, Object?> supervisorFields = <String, Object?>{
-      'supervisor_name': nameOrNull,
-      'supervisor_signature': item.approverSignature,
-      'supervisor_by': item.approverId,
-      'supervisor_at': nowIso,
-    };
-    final Map<String, Object?> approverFields = <String, Object?>{
-      'approver_name': nameOrNull,
-      'approver_signature': item.approverSignature,
-      'approved_by': item.approverId,
-      'approved_at': nowIso,
-    };
-    // An area manager closing a sheet straight from the supervisor step signs
-    // both steps (same rule as decide_checklist_approval, 20261108100000): the
-    // database guard needs the supervisor signature present for that close.
-    final bool bothSteps = item.approved &&
-        item.stage == ApprovalStage.supervisor &&
-        item.targetStatus == 'approved';
-    final Map<String, Object?> stageFields =
-        item.targetStatus == 'pending_area_manager'
-            ? supervisorFields
-            : bothSteps
-                ? <String, Object?>{...supervisorFields, ...approverFields}
-                : approverFields;
-
-    return <String, Object?>{
-      'approval_status': item.targetStatus,
-      ...stageFields,
-      'review_note': item.approved ? null : item.reviewNote,
-      // Only a CLOSED sheet locks. A supervisor sign-off must leave it
-      // editable, because the area manager may send it back.
-      'locked': item.targetStatus == 'approved',
-    };
-  }
-
-  static String? _blankToNull(String? raw) {
-    final String trimmed = raw?.trim() ?? '';
-    return trimmed.isEmpty ? null : trimmed;
-  }
+/// Whether [rawMessage] is one of `decide_checklist_approval`'s "somebody
+/// else decided first" refusals ("This checklist was already approved by
+/// ..." / "... was decided by someone else while you were looking at it.").
+bool isChecklistAlreadyDecided(String? rawMessage) {
+  final String text = rawMessage?.toLowerCase() ?? '';
+  return text.contains('this checklist was already') ||
+      text.contains('decided by someone else');
 }

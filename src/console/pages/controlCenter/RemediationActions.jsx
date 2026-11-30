@@ -148,7 +148,7 @@ function ActionCard({
             <span className={`text-2xl font-semibold tabular-nums ${
               count > 0 ? (data?.tone === 'danger' ? 'text-red-300'
                 : data?.tone === 'warning' ? 'text-amber-300'
-                  : 'text-orange-300')
+                  : 'text-green-300')
                 : 'text-emerald-300'
             }`}>
               {data?.value != null ? data.value : num(count)}
@@ -223,7 +223,7 @@ function ActionCard({
                   value={typedValue}
                   onChange={(e) => setTypedValue(e.target.value)}
                   placeholder="CONFIRM"
-                  className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-sm text-gray-200 placeholder-gray-600 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                  className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-sm text-gray-200 placeholder-gray-600 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
                 />
               </div>
             )}
@@ -375,7 +375,7 @@ export default function RemediationActions({ country }) {
     <div className="space-y-4">
       <div>
         <h2 className="text-sm font-semibold text-gray-200 flex items-center gap-2">
-          <Wrench size={15} className="text-orange-400" /> Advanced Remediation
+          <Wrench size={15} className="text-green-400" /> Advanced Remediation
         </h2>
         <p className="text-xs text-gray-500 mt-0.5">
           One-click fixes for the issues the diagnostics found. Each action reuses an

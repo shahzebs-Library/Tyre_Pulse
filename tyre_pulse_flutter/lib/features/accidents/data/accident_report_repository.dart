@@ -4,7 +4,9 @@ import 'dart:convert';
 
 import 'package:tyre_pulse/core/database/dao/queue_dao.dart'
     show QueuedMediaAttachment;
+import 'package:tyre_pulse/core/network/supabase_tables.dart';
 import 'package:tyre_pulse/core/sync/command_registry.dart';
+import 'package:tyre_pulse/core/sync/not_null_defaults.dart';
 import 'package:tyre_pulse/core/sync/queued_command_repository.dart';
 import 'package:tyre_pulse/core/workspace/workspace_context.dart';
 import 'package:tyre_pulse/features/accidents/domain/accident_damage_map.dart';
@@ -142,9 +144,14 @@ final class OfflineAccidentReportRepository
       for (final String path in input.photoLocalPaths)
         if (path.trim().isNotEmpty) path.trim(),
     ];
+    // accidents.injury_count is NOT NULL (default 0): "Injuries = No" is 0,
+    // and an unreadable count falls back to the same default.
+    final int injuryCount =
+        input.injuries == false ? 0 : (input.injuryCount ?? 0);
     final EnqueueResult result = await _commands.enqueue(
       type: CommandType.reportAccident,
-      payload: <String, Object?>{
+      payload: dropNullsForDefaultedColumns(
+          SupabaseTables.accidents, <String, Object?>{
         'site': input.site.trim(),
         'asset_no': input.assetNo.trim(),
         'vehicle_id': _text(input.vehicleId),
@@ -157,7 +164,7 @@ final class OfflineAccidentReportRepository
         'severity': input.severity.trim(),
         'description': input.description.trim(),
         'injuries': input.injuries,
-        'injury_count': input.injuryCount,
+        'injury_count': injuryCount,
         'third_party_involved': input.thirdPartyInvolved,
         'police_report_no': _text(input.policeReportNo),
         'damage_description': input.damageMap.isEmpty
@@ -169,7 +176,8 @@ final class OfflineAccidentReportRepository
                     mark.toJson(),
                 ],
               }),
-        'photos': photos.isEmpty ? null : photos,
+        // NOT NULL default '[]': an empty list, never null.
+        'photos': photos,
         'notes': _text(input.notes),
         'status': 'reported',
         'country': workspace.activeCountry,
@@ -211,7 +219,7 @@ final class OfflineAccidentReportRepository
             : _date(input.expectedReleaseDate!),
         'release_date':
             input.releaseDate == null ? null : _date(input.releaseDate!),
-      },
+      }),
       workspace: workspace,
       now: now,
       country: workspace.activeCountry,

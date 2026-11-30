@@ -10,8 +10,12 @@
 /// UI task that reads its tone/holder-shaped output and picks the matching
 /// [TpStatus] and ARB string.
 ///
-/// # Status and priority BADGES show the row's own raw text, never a
-/// # translated word
+/// # Status and work-type BADGES translate known values; unknown text stays raw
+///
+/// (2026-11 release review: an Arabic reader saw "Open" in English.) A
+/// recognised status or work type now reads in the reader's language; any
+/// other stored value is still shown verbatim. The notes below describe
+/// the original verbatim rule, which still holds for unknown values.
 ///
 /// `work_orders.status`/`work_orders.priority` are free text on the live
 /// schema (see `work_order_status.dart`'s own library comment), and the
@@ -56,14 +60,43 @@ TpStatus workOrderToneToStatus(WorkOrderTone tone) => switch (tone) {
 /// comment: the raw value wins whenever one exists.
 String workOrderStatusLabel(AppLocalizations l10n, String? status) {
   final String trimmed = status?.trim() ?? '';
-  return trimmed.isEmpty ? l10n.workOrdersStatusOpenFallback : trimmed;
+  if (trimmed.isEmpty) return l10n.workOrdersStatusOpenFallback;
+  // A recognised status is shown in the reader's language (an Arabic
+  // reader saw "Open" in English). The match folds case, spaces and
+  // underscores only; anything unrecognised is still shown verbatim so a
+  // value the fleet never recorded is never invented.
+  switch (trimmed.toLowerCase().replaceAll(RegExp(r'[\s_-]+'), ' ')) {
+    case 'open':
+    case 'new':
+      return l10n.workOrdersStatusOpenFallback;
+    case 'in progress':
+      return l10n.workOrderAdvanceToInProgress;
+    case 'completed':
+    case 'complete':
+      return l10n.workOrderAdvanceToCompleted;
+    case 'closed':
+      return l10n.workOrderStatusClosed;
+    case 'cancelled':
+    case 'canceled':
+      return l10n.workOrderStatusCancelled;
+    case 'on hold':
+      return l10n.workOrderStatusOnHold;
+    case 'waiting for parts':
+    case 'waiting parts':
+      return l10n.workOrderStatusWaitingParts;
+    default:
+      return trimmed;
+  }
 }
 
 /// The words shown for [workType] in a list row or the detail screen. See
 /// the library comment: the raw value wins whenever one exists.
 String workOrderWorkTypeLabel(AppLocalizations l10n, String? workType) {
   final String trimmed = workType?.trim() ?? '';
-  return trimmed.isEmpty ? l10n.workOrdersWorkTypeFallback : trimmed;
+  if (trimmed.isEmpty) return l10n.workOrdersWorkTypeFallback;
+  // One of the six fixed types reads in the reader's language; anything
+  // else stays verbatim.
+  return workOrderWorkTypeOptionLabel(l10n, trimmed);
 }
 
 /// The translated option label for one of [kWorkOrderWorkTypes], for the
@@ -92,6 +125,14 @@ String workOrderWorkTypeOptionLabel(AppLocalizations l10n, String type) {
 /// The translated option label for one of [kWorkOrderPriorities], for the
 /// create sheet's picker only. Falls back to [priority] itself for the
 /// same reason as [workOrderWorkTypeOptionLabel].
+String _canonicalPriority(String raw) {
+  final String t = raw.trim().toLowerCase();
+  for (final String p in const <String>['Low', 'Medium', 'High', 'Critical']) {
+    if (p.toLowerCase() == t) return p;
+  }
+  return raw;
+}
+
 String workOrderPriorityOptionLabel(AppLocalizations l10n, String priority) {
   switch (priority) {
     case 'Low':
@@ -148,7 +189,12 @@ class WorkOrderPriorityChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return TpStatusChip(
       status: workOrderToneToStatus(workOrderPriorityTone(priority)),
-      label: priority,
+      // The four fixed priorities read in the user's language; any other
+      // stored value is shown as recorded.
+      label: workOrderPriorityOptionLabel(
+        AppLocalizations.of(context),
+        _canonicalPriority(priority),
+      ),
       isCompact: isCompact,
     );
   }

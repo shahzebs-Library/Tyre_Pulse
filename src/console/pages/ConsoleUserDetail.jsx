@@ -223,7 +223,7 @@ export default function ConsoleUserDetail() {
             <Btn size="xs" icon={MessageSquare} onClick={() => { setReminder({ title: 'Please open your returned work', body: 'Some of your inspections were sent back for correction. Open the app, check the returned list and resubmit.', reason: '', copyTo: '' }); setDialog('reminder') }}>Message {first}</Btn>
             <Btn size="xs" icon={Users} onClick={() => { setReminder({ title: `${name} has returned work to fix`, body: `${name} has inspections returned for correction that are still open. Please follow up.`, reason: '', copyTo: '__supervisor' }); setDialog('reminder') }}>Tell a supervisor</Btn>
             <div className="flex-1" />
-            {tab !== 'problems' && <button type="button" onClick={() => setTab('problems')} className="text-[11px] font-semibold text-orange-400 hover:text-orange-300 inline-flex items-center gap-1">Problems tab <ArrowUpRight size={11} /></button>}
+            {tab !== 'problems' && <button type="button" onClick={() => setTab('problems')} className="text-[11px] font-semibold text-green-400 hover:text-green-300 inline-flex items-center gap-1">Problems tab <ArrowUpRight size={11} /></button>}
           </div>
         </>
       )}
@@ -232,7 +232,7 @@ export default function ConsoleUserDetail() {
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-gray-500">
+      <nav aria-label="Breadcrumb" data-page-crumb className="flex items-center gap-1 text-xs text-gray-500">
         <Link to="/console/users" className="hover:text-gray-300">Users</Link><ChevronRight size={12} />
         <Link to={`/console/users?role=${encodeURIComponent(p.role || '')}`} className="hover:text-gray-300">{p.role || 'No role'}</Link><ChevronRight size={12} />
         <span className="text-gray-300 font-medium">{name}</span>
@@ -240,7 +240,7 @@ export default function ConsoleUserDetail() {
 
       <Panel>
         <div className="flex flex-wrap items-start gap-4">
-          <span className="h-14 w-14 rounded-xl bg-orange-950/40 text-orange-300 grid place-items-center text-lg font-bold">{initials(p.full_name)}</span>
+          <span className="h-14 w-14 rounded-xl bg-green-950/40 text-green-300 grid place-items-center text-lg font-bold">{initials(p.full_name)}</span>
           <div className="flex-1 min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-semibold text-gray-100">{name}</h1>
@@ -255,7 +255,7 @@ export default function ConsoleUserDetail() {
               <span>{devices.length} {devices.length === 1 ? 'phone' : 'phones'}{devices[0]?.app_version ? `, app ${devices[0].app_version}` : ''}</span>
               <span>{h ? h.records?.last_30d : 'N/A'} inspections in 30 days</span>
               <span>{accessQ.data ? personalRules : 'N/A'} personal access rules</span>
-              <span className={health.score != null && health.score < 65 ? 'text-orange-300 font-semibold' : ''}>Health {health.score ?? 'N/A'}, {healthLabel(health.score).toLowerCase()}</span>
+              <span className={health.score != null && health.score < 65 ? 'text-green-300 font-semibold' : ''}>Health {health.score ?? 'N/A'}, {healthLabel(health.score).toLowerCase()}</span>
             </p>
           </div>
         </div>
@@ -339,7 +339,7 @@ export default function ConsoleUserDetail() {
                 <Segmented role="group" ariaLabel="Timeline filter" value={actFilter} onChange={setActFilter} options={[{ key: 'all', label: 'All' }, { key: 'records', label: 'Records' }, { key: 'signins', label: 'Sign-ins' }, { key: 'admin', label: 'Admin changes' }]} />
               </div>
               <TimelineList items={activity.filter((a) => actFilter === 'all' || a.group === actFilter).slice(0, 10)} />
-              <div className="px-4 py-2 border-t border-gray-800"><button type="button" onClick={() => setTab('activity')} className="text-[11px] font-semibold text-orange-400">Full timeline</button></div>
+              <div className="px-4 py-2 border-t border-gray-800"><button type="button" onClick={() => setTab('activity')} className="text-[11px] font-semibold text-green-400">Full timeline</button></div>
             </Panel>
           </div>
           <div className="space-y-4">
@@ -433,7 +433,7 @@ export default function ConsoleUserDetail() {
 
       {tab === 'access' && (
         <Panel>
-          <PanelHeader title="Effective access, line by line" subtitle="What this person can open on the web, and why" actions={<Link to={`/console/access?tab=people&user=${p.id}`} className="text-xs text-orange-400 inline-flex items-center gap-1">Edit in Access Control <ArrowUpRight size={11} /></Link>} />
+          <PanelHeader title="Effective access, line by line" subtitle="What this person can open on the web, and why" actions={<Link to={`/console/access?tab=people&user=${p.id}`} className="text-xs text-green-400 inline-flex items-center gap-1">Edit in Access Control <ArrowUpRight size={11} /></Link>} />
           {accessQ.loading ? <LoadingState rows={5} /> : accessQ.error ? <ErrorState message={accessQ.error} onRetry={accessQ.reload} /> : (
             <>
               <SearchInput value={accessSearch} onChange={setAccessSearch} placeholder="Search areas" className="w-full sm:w-72 mb-3" />

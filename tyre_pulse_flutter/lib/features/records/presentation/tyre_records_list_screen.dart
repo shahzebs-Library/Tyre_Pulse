@@ -144,12 +144,9 @@ class _TyreRecordsListBody extends ConsumerWidget {
             tooltip: l10n.globalSearchTitle,
             onPressed: () => context.push(const GlobalSearchRoute().location),
           ),
-          IconButton(
-            key: TyreRecordsListKeys.scanAction,
-            icon: const TpIcon(Icons.qr_code_scanner_rounded),
-            tooltip: l10n.tyreMockScanSerial,
-            onPressed: () => context.push(const SerialSearchRoute().location),
-          ),
+          // No scan icon here: the "Scan tyre serial" bar at the bottom opens
+          // the same screen, and a fourth icon cut the title to "Tyre Reco..."
+          // (layout pass 2026-11-29).
           _ExportButton(state: state),
           _FilterButton(
             activeCount: state.query.activeFilterCount,
@@ -174,11 +171,15 @@ class _TyreRecordsListBody extends ConsumerWidget {
               onChanged: controller.updateSearch,
             ),
           ),
-          _FilterPillsRow(
-            query: state.query,
-            controller: controller,
-            onOpenSheet: () => _openFilterSheet(context),
-          ),
+          // Site and risk are chosen in the filter sheet (the filter icon
+          // carries the active count). The pills appear only once a filter is
+          // set, so "Site: All / Risk: All" no longer repeats the sheet.
+          if (state.query.hasActiveFilters)
+            _FilterPillsRow(
+              query: state.query,
+              controller: controller,
+              onOpenSheet: () => _openFilterSheet(context),
+            ),
           _StatusTabs(
             selected: state.query.status,
             onSelected: controller.setStatusTab,
@@ -480,7 +481,7 @@ class _TyreRecordCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              _TyreAvatar(record: record),
+              const _TyreAvatar(),
               const SizedBox(width: TpSpace.md),
               Expanded(
                 child: Column(
@@ -508,7 +509,11 @@ class _TyreRecordCard extends StatelessWidget {
                             isCompact: true,
                           ),
                         ],
-                        if (showStatus && record.status != null) ...<Widget>[
+                        // On the All tab only a tyre that is no longer on a
+                        // vehicle says so; "Installed" on every row was filler.
+                        if (showStatus &&
+                            record.status != null &&
+                            record.status != kTyreStatusInstalled) ...<Widget>[
                           const SizedBox(width: TpSpace.xs),
                           TpStatusChip(
                             status: _statusTone(record.status),
@@ -518,7 +523,7 @@ class _TyreRecordCard extends StatelessWidget {
                         ],
                       ],
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: TpSpace.xs),
                     Text(
                       _brandAndSize(record),
                       style: text.bodyMedium
@@ -526,46 +531,58 @@ class _TyreRecordCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: TpSpace.xs),
-                    if (record.assetNo != null)
-                      _MetaItem(
-                        icon: Icons.local_shipping_outlined,
-                        text: record.assetNo!,
-                        isIdentifier: true,
-                      ),
-                    if (code != null || legacyPosition != null) ...<Widget>[
-                      const SizedBox(height: 2),
-                      Row(
+                    // Where it is, on one line that wraps: asset, wheel
+                    // position and site (was three stacked lines).
+                    if (record.assetNo != null ||
+                        code != null ||
+                        legacyPosition != null ||
+                        record.site != null) ...<Widget>[
+                      const SizedBox(height: TpSpace.xs),
+                      Wrap(
+                        spacing: TpSpace.md,
+                        runSpacing: TpSpace.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
-                          Icon(
-                            Icons.location_on_outlined,
-                            size: TpSizing.iconSm,
-                            color: palette.textMuted,
-                          ),
-                          const SizedBox(width: TpSpace.xs),
-                          if (legacyPosition != null)
-                            Flexible(
-                              child: Text(
-                                legacyPosition,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.labelMedium
-                                    ?.copyWith(color: palette.textSecondary),
-                              ),
+                          if (record.assetNo != null)
+                            _MetaItem(
+                              icon: Icons.local_shipping_outlined,
+                              text: record.assetNo!,
+                              isIdentifier: true,
                             ),
-                          if (code != null) ...<Widget>[
-                            if (legacyPosition != null)
-                              const SizedBox(width: TpSpace.xs),
-                            _CodeChip(code: code),
-                          ],
+                          if (code != null || legacyPosition != null)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Icon(
+                                  Icons.location_on_outlined,
+                                  size: TpSizing.iconSm,
+                                  color: palette.textMuted,
+                                ),
+                                const SizedBox(width: TpSpace.xs),
+                                if (legacyPosition != null)
+                                  Flexible(
+                                    child: Text(
+                                      legacyPosition,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: text.labelMedium?.copyWith(
+                                        color: palette.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                if (code != null) ...<Widget>[
+                                  if (legacyPosition != null)
+                                    const SizedBox(width: TpSpace.xs),
+                                  _CodeChip(code: code),
+                                ],
+                              ],
+                            ),
+                          if (record.site != null)
+                            _MetaItem(
+                              icon: Icons.business_outlined,
+                              text: record.site!,
+                            ),
                         ],
-                      ),
-                    ],
-                    if (record.site != null) ...<Widget>[
-                      const SizedBox(height: 2),
-                      _MetaItem(
-                        icon: Icons.business_outlined,
-                        text: record.site!,
                       ),
                     ],
                   ],
@@ -580,55 +597,67 @@ class _TyreRecordCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: TpSpace.md),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Expanded(
-                  child: _Metric(
-                    label: l10n.tyreMockMetricFitted,
-                    value: record.issueDate,
-                  ),
-                ),
-                const _MetricDivider(),
-                Expanded(
-                  child: removedLike
-                      ? _Metric(
-                          label: l10n.tyreMockMetricRemoved,
-                          value: record.removalDate,
-                        )
-                      : record.treadDepth != null
-                          ? _Metric(
-                              label: l10n.tyreMockMetricTread,
-                              value: l10n.tyreDiagramListTreadValue(
-                                _fmtNumber(record.treadDepth!),
-                              ),
-                            )
-                          : _Metric(
-                              label: l10n.recordsKmFitment,
-                              value: record.kmAtFitment == null
-                                  ? null
-                                  : l10n.tyreMockKmValue(
-                                      _fmtNumber(record.kmAtFitment!),
-                                    ),
-                            ),
-                ),
-                const _MetricDivider(),
-                Expanded(
-                  child: _Metric(
-                    label: l10n.tyreMockMetricKmRun,
-                    value: record.kmRun == null
-                        ? null
-                        : l10n.tyreMockKmValue(_fmtNumber(record.kmRun!)),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          ..._metricsRow(context, l10n, palette, text, removedLike),
         ],
       ),
     );
+  }
+
+  /// Only the measures this tyre actually has (owner review 2026-11-29):
+  /// columns of "-" were filler. With none at all, one quiet line says so.
+  List<Widget> _metricsRow(
+    BuildContext context,
+    AppLocalizations l10n,
+    TpPalette palette,
+    TextTheme text,
+    bool removedLike,
+  ) {
+    final List<_Metric> metrics = <_Metric>[
+      if (record.issueDate != null)
+        _Metric(label: l10n.tyreMockMetricFitted, value: record.issueDate),
+      if (removedLike && record.removalDate != null)
+        _Metric(label: l10n.tyreMockMetricRemoved, value: record.removalDate)
+      else if (!removedLike && record.treadDepth != null)
+        _Metric(
+          label: l10n.tyreMockMetricTread,
+          value: l10n.tyreDiagramListTreadValue(
+            _fmtNumber(record.treadDepth!),
+          ),
+        )
+      else if (!removedLike && record.kmAtFitment != null)
+        _Metric(
+          label: l10n.recordsKmFitment,
+          value: l10n.tyreMockKmValue(_fmtNumber(record.kmAtFitment!)),
+        ),
+      if (record.kmRun != null)
+        _Metric(
+          label: l10n.tyreMockMetricKmRun,
+          value: l10n.tyreMockKmValue(_fmtNumber(record.kmRun!)),
+        ),
+    ];
+    if (metrics.isEmpty) {
+      return <Widget>[
+        const SizedBox(height: TpSpace.sm),
+        Text(
+          '${l10n.tyreMockMetricKmRun}: ${l10n.tyreDiagramListNotRecorded}',
+          style: text.bodySmall?.copyWith(color: palette.textMuted),
+        ),
+      ];
+    }
+    return <Widget>[
+      const SizedBox(height: TpSpace.md),
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int i = 0; i < metrics.length; i++) ...<Widget>[
+              if (i > 0) const _MetricDivider(),
+              Expanded(child: metrics[i]),
+            ],
+          ],
+        ),
+      ),
+    ];
   }
 
   String _brandAndSize(TyreRecord record) {
@@ -644,63 +673,29 @@ class _TyreRecordCard extends StatelessWidget {
 /// The circular tyre mark with the lifecycle badge on its corner: a check
 /// while installed, a minus once removed, a cross once scrapped. The risk
 /// level takes the badge instead when the tyre has been risk-scored.
+/// The circular tyre mark. No corner badge: the risk chip and the status
+/// chip beside the serial already say what the badge said, and the grey
+/// "minus" read as nothing (owner review 2026-11-29).
 class _TyreAvatar extends StatelessWidget {
-  const _TyreAvatar({required this.record});
-
-  final TyreRecord record;
+  const _TyreAvatar();
 
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
-    final TpStatus tone = record.riskLevel != null
-        ? tyreRiskStatus(record.riskLevel)
-        : _statusTone(record.status);
-    final IconData badge = switch (tone) {
-      TpStatus.ok => Icons.check_rounded,
-      TpStatus.critical when record.riskLevel == null => Icons.close_rounded,
-      TpStatus.neutral => Icons.remove_rounded,
-      TpStatus.unknown => Icons.remove_rounded,
-      _ => Icons.priority_high_rounded,
-    };
-    return Stack(
-      clipBehavior: Clip.none,
-      children: <Widget>[
-        Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: palette.surfaceAlt,
-            border: Border.all(color: palette.border),
-          ),
-          alignment: Alignment.center,
-          child: TpIcon(
-            Icons.tire_repair_outlined,
-            size: 36,
-            color: palette.text,
-          ),
-        ),
-        if (record.riskLevel != null || record.status != null)
-          PositionedDirectional(
-            end: -2,
-            bottom: -2,
-            child: Container(
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                color: palette.forStatus(tone).base,
-                shape: BoxShape.circle,
-                border: Border.all(color: palette.surface, width: 2),
-              ),
-              alignment: Alignment.center,
-              child: TpIcon(
-                badge,
-                size: 14,
-                color: palette.forStatus(tone).onBase,
-              ),
-            ),
-          ),
-      ],
+    return Container(
+      width: 64,
+      height: 64,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: palette.surfaceAlt,
+        border: Border.all(color: palette.border),
+      ),
+      alignment: Alignment.center,
+      child: TpIcon(
+        Icons.tire_repair_outlined,
+        size: 36,
+        color: palette.text,
+      ),
     );
   }
 }
@@ -1004,20 +999,16 @@ class _ListStatusLine extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final TpPalette palette = TpPalette.of(context);
     final TextTheme text = Theme.of(context).textTheme;
-    final String showing = switch (state.query.status) {
-      kTyreStatusInstalled => l10n.tyreMockShowingInstalled,
-      kTyreStatusRemoved => l10n.tyreMockShowingRemoved,
-      kTyreStatusScrapped => l10n.tyreMockShowingScrapped,
-      _ => l10n.tyreMockShowingAll,
-    };
+    // Only the load time: the selected tab already says which tyres are
+    // shown, so "Showing installed tyres" said it twice.
     final DateTime? loadedAt = state.loadedAt;
     final String line = loadedAt == null
-        ? showing
-        : '$showing · ${l10n.tyreMockLoadedAt(
+        ? ''
+        : l10n.tyreMockLoadedAt(
             MaterialLocalizations.of(context).formatTimeOfDay(
               TimeOfDay.fromDateTime(loadedAt),
             ),
-          )}';
+          );
     final String sortLabel = state.query.sort == TyreRecordsSort.oldestFitted
         ? l10n.tyreMockSortOldest
         : l10n.tyreMockSortNewest;
@@ -1031,14 +1022,14 @@ class _ListStatusLine extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          Icon(
-            loadedAt == null
-                ? Icons.cloud_queue_rounded
-                : Icons.cloud_done_outlined,
-            size: TpSizing.iconSm,
-            color: loadedAt == null ? palette.textMuted : palette.ok.base,
-          ),
-          const SizedBox(width: TpSpace.xs),
+          if (loadedAt != null) ...<Widget>[
+            Icon(
+              Icons.cloud_done_outlined,
+              size: TpSizing.iconSm,
+              color: palette.textMuted,
+            ),
+            const SizedBox(width: TpSpace.xs),
+          ],
           Expanded(
             // Two lines, not one: the load time is the fact this line
             // exists to give, and at 360 to 390dp one line cut it to

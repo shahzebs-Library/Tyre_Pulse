@@ -116,3 +116,42 @@ describe('nav visibility matches route access', () => {
     expect(LAYOUT).toMatch(/canSeeRoute[\s\S]{0,400}shouldShowNavItem\(entry\.item/)
   })
 })
+
+describe('admin-only and role-gated menu entries are guarded at the route too', () => {
+  /** Does the route carry ANY access guard (not just a feature flag)? */
+  function routeGuarded(route) {
+    for (const chunk of APP.split(/(?=<Route\s)/)) {
+      const head = chunk.match(/^<Route\s+path="([^"]+)"/)
+      if (!head || head[1] !== route) continue
+      const seg = chunk.slice(0, 600)
+      return /<(RoleRoute|ModuleRoute|SuperAdminRoute|AdminRoute)\b/.test(seg) || /<Navigate\b/.test(seg)
+    }
+    return null // no such route (e.g. a sub-tab link)
+  }
+
+  it('every adminOnly menu entry has a route guard, so typing the URL is refused as well', () => {
+    const offenders = navItems()
+      // /display is the TV wallboard: it renders outside the shell and is opened
+      // by kiosk sign-ins, so its access is a deliberate owner decision, not this sweep.
+      .filter((it) => /adminOnly/.test(it.opts) && !KEYED.has(it.to.split('?')[0]) && it.to !== '/display')
+      .filter((it) => routeGuarded(it.to.split('?')[0]) === false)
+      .map((it) => `${it.to} is adminOnly in the menu but its route has no RoleRoute/ModuleRoute`)
+    expect(offenders, offenders.join('\n')).toEqual([])
+  })
+
+  it('the pages found open to a Driver by typed URL are now guarded', () => {
+    // Audit 2026-11-29: a Driver could open each of these by typing the URL.
+    const ADMIN = ['/integrations', '/automation-rules', '/workflow-settings', '/events', '/billing',
+      '/knowledge-base', '/ai-cost-monitor']
+    for (const r of ADMIN) expect(routeRoles(r), r).toEqual(['Admin'])
+    expect(routeRoles('/approval-delegations')).toEqual(['Admin', 'Manager', 'Director'])
+    for (const r of ['/scrap', '/warranty']) {
+      expect(routeRoles(r), r).toEqual(['Admin', 'Manager', 'Director', 'Tyre Man'])
+      expect(routeRoles(r)).not.toContain('Driver')
+    }
+    // The custom roles granted scrap in module_permissions (Tyre Data Collector,
+    // Workshop Maintenance Area Manager, Data Monitor Officer) still pass: the
+    // route names its module so RoleRoute's custom-role fallback can admit them.
+    expect(APP).toMatch(/path="\/scrap"[^\n]*moduleKey="scrap"/)
+  })
+})

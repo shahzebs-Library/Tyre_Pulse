@@ -324,7 +324,7 @@ export default defineConfig(({ mode }) => {
           // @tanstack together dragged react-table and react-virtual into the
           // eager first paint even though only three data-grid pages - all of
           // them lazy - ever use them.
-          if (id.includes('/@tanstack/react-query')) return 'vendor-query'
+          if (id.includes('/@tanstack/react-query') || id.includes('/@tanstack/query-core')) return 'vendor-query'
           if (id.includes('/@tanstack/')) return 'vendor-table'
           // Remaining packages: Rollup assigns them automatically, no forced grouping
         },

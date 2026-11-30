@@ -45,6 +45,7 @@ export default function StatTile({
   spark, tone = 'neutral', icon: Icon, index = 0,
 }) {
   const color = TONE[tone] || TONE.neutral
+  const textState = typeof value === 'string' && value.trim() !== '' && !/\d/.test(value)
   const hasDelta = delta != null && Number.isFinite(delta)
   const up = hasDelta && delta > 0
   const flat = hasDelta && delta === 0
@@ -59,8 +60,14 @@ export default function StatTile({
         <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">{label}</span>
       </div>
       <div className="flex items-end gap-1.5 leading-none">
-        <span className="text-[26px] font-semibold tracking-tight tabular-nums text-[var(--text-primary)]">{value}</span>
-        {unit && <span className="text-[13px] font-medium text-[var(--text-muted)] mb-0.5">{unit}</span>}
+        {textState ? (
+          // A word state (N/A, "No upload yet") is small and muted: it is not a
+          // measurement, so it never takes the big number slot.
+          <span className="text-[14px] font-semibold leading-snug text-[var(--text-muted)]">{value}</span>
+        ) : (
+          <span className="text-[26px] font-semibold tracking-tight tabular-nums text-[var(--text-primary)]">{value}</span>
+        )}
+        {unit && !textState && <span className="text-[13px] font-medium text-[var(--text-muted)] mb-0.5">{unit}</span>}
       </div>
       <div className="flex items-center justify-between gap-2 mt-auto">
         {hasDelta ? (

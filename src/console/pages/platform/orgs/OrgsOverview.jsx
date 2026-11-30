@@ -208,7 +208,7 @@ export default function OrgsOverview({ data, onTab }) {
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter organizations">
               {FILTERS.map(([k, label]) => (
                 <button key={k} type="button" onClick={() => setFilter(k)} aria-pressed={filter === k}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${filter === k ? 'border-orange-600/60 bg-orange-950/20 text-orange-300' : 'border-gray-800 text-gray-400 hover:text-gray-200'}`}>
+                  className={`px-2.5 py-1 rounded-lg text-[11px] border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${filter === k ? 'border-green-600/60 bg-green-950/20 text-green-300' : 'border-gray-800 text-gray-400 hover:text-gray-200'}`}>
                   {label} <span className="text-gray-500">{counts[k]}</span>
                 </button>
               ))}
@@ -216,7 +216,7 @@ export default function OrgsOverview({ data, onTab }) {
           </div>
 
           {sel.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-orange-800/40 bg-orange-950/15 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-green-800/40 bg-green-950/15 px-3 py-2">
               <span className="text-xs text-gray-200">{sel.length} selected: {sel.map((o) => o.name).join(', ')}</span>
               <div className="ml-auto flex flex-wrap gap-2">
                 <Btn size="xs" icon={Download} onClick={() => exportList(sel)}>Export list</Btn>
@@ -237,12 +237,12 @@ export default function OrgsOverview({ data, onTab }) {
                 const [tone, label] = STATE_PILL[orgState(o, s)] || STATE_PILL.active
                 const rate = s ? pct(s.ever_signed_in, s.members) : null
                 return (
-                  <li key={o.id} className={`rounded-xl border p-3 bg-gray-900/40 ${selected.has(o.id) ? 'border-orange-600/60' : 'border-gray-800'}`}>
+                  <li key={o.id} className={`rounded-xl border p-3 bg-gray-900/40 ${selected.has(o.id) ? 'border-green-600/60' : 'border-gray-800'}`}>
                     <div className="flex items-start gap-2">
-                      <input type="checkbox" className="mt-1 accent-orange-500" checked={selected.has(o.id)} onChange={() => toggle(o.id)} aria-label={`Select ${o.name}`} />
+                      <input type="checkbox" className="mt-1 accent-green-500" checked={selected.has(o.id)} onChange={() => toggle(o.id)} aria-label={`Select ${o.name}`} />
                       <span className="h-8 w-8 rounded-lg bg-gray-800 text-gray-300 text-[11px] font-semibold grid place-items-center shrink-0" aria-hidden="true">{initials(o.name)}</span>
                       <div className="min-w-0 flex-1">
-                        <button type="button" onClick={() => setOpen(o.id)} className="text-sm font-semibold text-gray-100 hover:text-orange-300 text-left truncate max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded">{o.name}</button>
+                        <button type="button" onClick={() => setOpen(o.id)} className="text-sm font-semibold text-gray-100 hover:text-green-300 text-left truncate max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded">{o.name}</button>
                         <p className="text-[11px] text-gray-500">Created {fmtRiyadh(o.created_at, { time: false, year: true })}</p>
                       </div>
                       <Pill tone={tone}>{label}</Pill>
@@ -276,8 +276,8 @@ export default function OrgsOverview({ data, onTab }) {
                     const [tone, label] = STATE_PILL[orgState(o, s)] || STATE_PILL.active
                     return (
                       <tr key={o.id} className="hover:bg-gray-900/60">
-                        <td className="px-2 py-2"><input type="checkbox" className="accent-orange-500" checked={selected.has(o.id)} onChange={() => toggle(o.id)} aria-label={`Select ${o.name}`} /></td>
-                        <td className="px-2 py-2"><button type="button" onClick={() => setOpen(o.id)} className="text-gray-100 hover:text-orange-300 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded">{o.name}</button></td>
+                        <td className="px-2 py-2"><input type="checkbox" className="accent-green-500" checked={selected.has(o.id)} onChange={() => toggle(o.id)} aria-label={`Select ${o.name}`} /></td>
+                        <td className="px-2 py-2"><button type="button" onClick={() => setOpen(o.id)} className="text-gray-100 hover:text-green-300 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded">{o.name}</button></td>
                         <td className="px-2 py-2 text-right tabular-nums">{fmtNum(s?.members)}</td>
                         <td className="px-2 py-2 text-right tabular-nums">{fmtNum(s?.active_30d)}</td>
                         <td className="px-2 py-2 text-right tabular-nums">{fmtNum(orgRecords(s))}</td>

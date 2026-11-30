@@ -77,7 +77,7 @@ function DrillLink({ href, name }) {
       rel={internal ? undefined : 'noopener noreferrer'}
       aria-label={`Open the rows behind ${name}`}
       onClick={(e) => e.stopPropagation()}
-      className="inline-flex items-center gap-1 text-orange-300 hover:text-orange-200 text-xs rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+      className="inline-flex items-center gap-1 text-green-300 hover:text-green-200 text-xs rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
     >
       <ExternalLink size={12} aria-hidden="true" /> Open
     </a>

@@ -30,7 +30,7 @@ export const ACCENT_TOKEN_NAMES = [
 
 /** The surfaces accent text sits on, used by the contrast checks. */
 export const SURFACES = {
-  dark: ['#020704', '#060e08'], // sidebar, panel
+  dark: ['#15181c', '#272b32'], // canvas, grey card (charcoal, 2026-11-29)
   light: ['#ffffff'],
 }
 

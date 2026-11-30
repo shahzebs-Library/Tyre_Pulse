@@ -493,27 +493,52 @@ class _FleetVehiclePickerState extends ConsumerState<FleetVehiclePicker> {
                           )
                         : ListView.separated(
                             itemCount: rows.length,
-                            separatorBuilder: (_, __) => Divider(
-                              height: 1,
-                              color: palette.border,
-                            ),
+                            // One card per vehicle with a small gap, like
+                            // every other list (no glued divider rows).
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: TpSpace.sm),
                             itemBuilder: (BuildContext c, int i) {
                               final FleetVehicleOption v = rows[i];
-                              return ListTile(
+                              final String detail = <String>[
+                                if (v.registrationNo != null) v.registrationNo!,
+                                if (v.vehicleType != null) v.vehicleType!,
+                                if (v.site != null) v.site!,
+                              ].join(' · ');
+                              return TpCard(
                                 key: FleetDriverKeys.vehicle(v.id),
-                                minVerticalPadding: TpSpace.sm,
-                                leading:
-                                    const Icon(Icons.local_shipping_outlined),
-                                title: TpIdentifierText(v.assetNo),
-                                subtitle: Text(
-                                  <String>[
-                                    if (v.registrationNo != null)
-                                      v.registrationNo!,
-                                    if (v.vehicleType != null) v.vehicleType!,
-                                    if (v.site != null) v.site!,
-                                  ].join('  '),
-                                ),
+                                padding: const EdgeInsets.all(TpSpace.md),
                                 onTap: () => Navigator.of(context).pop(v),
+                                child: Row(
+                                  children: <Widget>[
+                                    Icon(
+                                      Icons.local_shipping_outlined,
+                                      color: palette.textSecondary,
+                                    ),
+                                    const SizedBox(width: TpSpace.md),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          TpIdentifierText(v.assetNo),
+                                          if (detail.isNotEmpty) ...<Widget>[
+                                            const SizedBox(height: TpSpace.xs),
+                                            Text(
+                                              detail,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodySmall
+                                                  ?.copyWith(
+                                                    color:
+                                                        palette.textSecondary,
+                                                  ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               );
                             },
                           ),

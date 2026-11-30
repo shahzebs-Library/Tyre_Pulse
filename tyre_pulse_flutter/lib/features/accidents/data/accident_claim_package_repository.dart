@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/core/network/settle_all.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/network/supabase_gateway.dart';
 import 'package:tyre_pulse/core/network/supabase_tables.dart';
@@ -65,10 +66,18 @@ class AccidentClaimPackageRepository with SupabaseGateway {
     if (id.isEmpty) throw ArgumentError('An accident id is required');
     final List<String> notes = <String>[];
 
-    final AccidentClaim? claim = await _claims.latest(id);
-
-    final List<Map<String, dynamic>> evidenceRows = await _read(
-      notes,
+    // Seven independent reads go out together - one round trip, not seven -
+    // and are then judged in the same order as before: the first genuine
+    // failure is still the one that propagates, and the "not provisioned"
+    // notes keep their order.
+    final List<String> evidenceNotes = <String>[];
+    final List<String> recoveryNotes = <String>[];
+    final List<String> liabilityNotes = <String>[];
+    final List<String> orderNotes = <String>[];
+    final Future<AccidentClaim?> claimRead =
+        Future<AccidentClaim?>.sync(() => _claims.latest(id));
+    final Future<List<Map<String, dynamic>>> evidenceRead = _read(
+      evidenceNotes,
       'The claim document package',
       () => _rows.select(
         SupabaseTables.accidentEvidence,
@@ -79,8 +88,8 @@ class AccidentClaimPackageRepository with SupabaseGateway {
 
     // The live table keys recoveries on the case (`accident_id`); it has no
     // `claim_id` column. Newest row first: it is the "last updated" one.
-    final List<Map<String, dynamic>> recoveryRows = await _read(
-      notes,
+    final Future<List<Map<String, dynamic>>> recoveryRead = _read(
+      recoveryNotes,
       'Claim recoveries',
       () => _rows.select(
         SupabaseTables.accidentClaimRecoveries,
@@ -88,8 +97,8 @@ class AccidentClaimPackageRepository with SupabaseGateway {
       ),
     );
 
-    final List<Map<String, dynamic>> liabilityRows = await _read(
-      notes,
+    final Future<List<Map<String, dynamic>>> liabilityRead = _read(
+      liabilityNotes,
       'The liability decision',
       () => _rows.select(
         SupabaseTables.accidentLiabilityAssessments,
@@ -97,11 +106,9 @@ class AccidentClaimPackageRepository with SupabaseGateway {
         limit: 1,
       ),
     );
-    final Map<String, dynamic>? liability =
-        liabilityRows.isEmpty ? null : liabilityRows.first;
 
-    final List<Map<String, dynamic>> orderRows = await _read(
-      notes,
+    final Future<List<Map<String, dynamic>>> orderRead = _read(
+      orderNotes,
       'The repair order',
       () => _rows.select(
         SupabaseTables.accidentRepairOrders,
@@ -109,9 +116,33 @@ class AccidentClaimPackageRepository with SupabaseGateway {
         limit: 1,
       ),
     );
+    final Future<String?> countryRead = _caseCountry(id);
+    final Future<List<ClaimNotifyRecipient>> recipientsRead = _recipients(id);
+    await settleAll(<Future<Object?>>[
+      claimRead,
+      evidenceRead,
+      recoveryRead,
+      liabilityRead,
+      orderRead,
+      countryRead,
+      recipientsRead,
+    ]);
 
-    final String? caseCountry = await _caseCountry(id);
-    final List<ClaimNotifyRecipient> recipients = await _recipients(id);
+    final AccidentClaim? claim = await claimRead;
+    final List<Map<String, dynamic>> evidenceRows = await evidenceRead;
+    final List<Map<String, dynamic>> recoveryRows = await recoveryRead;
+    final List<Map<String, dynamic>> liabilityRows = await liabilityRead;
+    final Map<String, dynamic>? liability =
+        liabilityRows.isEmpty ? null : liabilityRows.first;
+    final List<Map<String, dynamic>> orderRows = await orderRead;
+    notes
+      ..addAll(evidenceNotes)
+      ..addAll(recoveryNotes)
+      ..addAll(liabilityNotes)
+      ..addAll(orderNotes);
+
+    final String? caseCountry = await countryRead;
+    final List<ClaimNotifyRecipient> recipients = await recipientsRead;
 
     return AccidentClaimPackage(
       claim: claim,

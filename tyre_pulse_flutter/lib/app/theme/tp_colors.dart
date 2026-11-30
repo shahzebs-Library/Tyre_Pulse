@@ -11,8 +11,8 @@
 ///
 /// The neutral/status scale remains aligned with the production field app.
 /// The interaction accents match the approved Tyre Pulse mobile family:
-/// fleet green on daylight surfaces and safety yellow on night-shift
-/// surfaces.
+/// fleet green on daylight surfaces and a brighter green (dark ink on fills)
+/// on night-shift surfaces. Yellow is a brand mark only, never an accent.
 library;
 
 import 'package:flutter/material.dart';
@@ -108,7 +108,7 @@ class TpPalette {
     textSecondary: Color(0xFF2F3A45),
     textMuted: Color(0xFF5A6470),
     textInverse: Color(0xFFFFFFFF),
-    primary: Color(0xFF0B8A4C),
+    primary: Color(0xFF15803D),
     primaryDark: Color(0xFF096B3C),
     primarySoft: Color(0xFFE3F4EA),
     onPrimary: Color(0xFFFFFFFF),
@@ -149,14 +149,14 @@ class TpPalette {
       onBase: Color(0xFFFFFFFF),
       onSoft: Color(0xFF33415A),
     ),
-    // Deliberately a different hue family from neutral, and paired with a
-    // dashed border wherever it is drawn, so "not measured" cannot be mistaken
-    // for "measured and unremarkable".
+    // "No data" (not measured, not recorded) is a quiet grey, not a status
+    // colour (owner, 2026-11-29): it must never compete with a real status.
+    // The chip's word ("Unknown", "Not recorded") carries the meaning.
     unknown: TpStatusColors(
-      base: Color(0xFF7C3AED),
-      soft: Color(0xFFF3EEFE),
-      onBase: Color(0xFFFFFFFF),
-      onSoft: Color(0xFF5B21B6),
+      base: Color(0xFF9CA3AF),
+      soft: Color(0xFFF1F3F5),
+      onBase: Color(0xFF111827),
+      onSoft: Color(0xFF4B5563),
     ),
   );
 
@@ -217,10 +217,10 @@ class TpPalette {
       onSoft: Color(0xFF33415A),
     ),
     unknown: TpStatusColors(
-      base: Color(0xFF7C3AED),
-      soft: Color(0xFFF3EEFE),
-      onBase: Color(0xFFFFFFFF),
-      onSoft: Color(0xFF5B21B6),
+      base: Color(0xFF9CA3AF),
+      soft: Color(0xFFF1F3F5),
+      onBase: Color(0xFF111827),
+      onSoft: Color(0xFF4B5563),
     ),
   );
 
@@ -236,14 +236,14 @@ class TpPalette {
     textSecondary: Color(0xFFCDD2D9),
     textMuted: Color(0xFF9CA4AF),
     textInverse: Color(0xFF15181C),
-    primary: Color(0xFFFFD400),
-    primaryDark: Color(0xFFEAB308),
-    primarySoft: Color(0xFF332A00),
-    onPrimary: Color(0xFF181200),
+    primary: Color(0xFF22C55E),
+    primaryDark: Color(0xFF16A34A),
+    primarySoft: Color(0xFF14301F),
+    onPrimary: Color(0xFF04140A),
     border: Color(0xFF343A42),
     borderStrong: Color(0xFF454C55),
     controlBorder: Color(0xFF7D8692),
-    focus: Color(0xFFFFD400),
+    focus: Color(0xFF4ADE80),
     overlay: Color(0xB30B0D10),
     ok: TpStatusColors(
       base: Color(0xFF22C55E),
@@ -276,10 +276,10 @@ class TpPalette {
       onSoft: Color(0xFFCBD5E1),
     ),
     unknown: TpStatusColors(
-      base: Color(0xFFA78BFA),
-      soft: Color(0xFF241A3D),
-      onBase: Color(0xFF150A2B),
-      onSoft: Color(0xFFC4B5FD),
+      base: Color(0xFF6B7280),
+      soft: Color(0xFF2A2D33),
+      onBase: Color(0xFFF9FAFB),
+      onSoft: Color(0xFFC9CDD3),
     ),
   );
 

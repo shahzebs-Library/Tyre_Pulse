@@ -36,6 +36,10 @@ final class InventoryCopy {
 
   /// [key] with `%n` replaced by [n]. (`%` rather than braces: gen-l10n
   /// reads `{n}` in an ARB value as an ICU placeholder and would turn the
-  /// catalog getter into a method.)
-  String count(String key, int n) => call(key).replaceAll('%n', '$n');
+  /// catalog getter into a method.) When n is 1 and the catalog has a
+  /// `<key>_one` sentence, that one is used ("1 line", not "1 lines").
+  String count(String key, int n) => (n == 1 && values.containsKey('${key}_one')
+          ? call('${key}_one')
+          : call(key))
+      .replaceAll('%n', '$n');
 }

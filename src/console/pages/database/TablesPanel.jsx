@@ -76,7 +76,7 @@ export default function TablesPanel({ tables, tableCount, allBytes, dbBytes, loa
         </div>
       </div>
       {sel.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-y border-orange-800/40 bg-orange-950/20 text-xs">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-y border-green-800/40 bg-green-950/20 text-xs">
           <span className="font-semibold text-gray-200">{sel.length} selected</span>
           <span className="text-gray-400 truncate">{sel.map((t) => t.label).join(', ')}, {fmtBytes(selBytes)}</span>
           <span className="flex-1" />
@@ -110,7 +110,7 @@ export default function TablesPanel({ tables, tableCount, allBytes, dbBytes, loa
                     <Tr key={t.key}>
                       <Td>
                         <input type="checkbox" checked={selected.has(t.key)} onChange={() => toggle(t.key)}
-                          aria-label={`Select ${t.label}`} className="accent-orange-500" />
+                          aria-label={`Select ${t.label}`} className="accent-green-500" />
                       </Td>
                       <Td>
                         <p className="font-mono text-[11.5px] font-semibold text-gray-200 break-all">{t.label}</p>

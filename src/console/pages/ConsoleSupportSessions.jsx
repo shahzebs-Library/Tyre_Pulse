@@ -327,8 +327,8 @@ export default function ConsoleSupportSessions({ tabParam = 'tab' } = {}) {
             <Panel tone="accent">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-orange-500/15 border border-orange-700/50">
-                    <Eye size={16} className="text-orange-400" />
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-green-500/15 border border-green-700/50">
+                    <Eye size={16} className="text-green-400" />
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-gray-100 flex items-center gap-2">
@@ -346,7 +346,7 @@ export default function ConsoleSupportSessions({ tabParam = 'tab' } = {}) {
                 </div>
                 <Btn variant="danger" icon={Square} busy={ending} onClick={() => { setActionError(''); setConfirmEnd(true) }}>End session</Btn>
               </div>
-              {current.reason && <p className="text-[11px] text-gray-400 mt-3 border-t border-orange-800/40 pt-2">Reason: {current.reason}</p>}
+              {current.reason && <p className="text-[11px] text-gray-400 mt-3 border-t border-green-800/40 pt-2">Reason: {current.reason}</p>}
             </Panel>
           ) : error ? null : (
             <Panel>
@@ -373,7 +373,7 @@ export default function ConsoleSupportSessions({ tabParam = 'tab' } = {}) {
                   <label htmlFor="support-session-reason" className="block text-[11px] font-semibold text-gray-400 mb-1.5">Reason (required)</label>
                   <textarea id="support-session-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={2}
                     placeholder="Why you need to inspect this organisation"
-                    className="w-full bg-gray-900 border border-gray-800 rounded-lg px-3 py-2 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-gray-700 focus-visible:ring-2 focus-visible:ring-orange-500 resize-none" />
+                    className="w-full bg-gray-900 border border-gray-800 rounded-lg px-3 py-2 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-gray-700 focus-visible:ring-2 focus-visible:ring-green-500 resize-none" />
                 </div>
 
                 <div>

@@ -22,6 +22,7 @@ import 'package:tyre_pulse/features/accidents/data/accident_sla_repository.dart'
 import 'package:tyre_pulse/features/accidents/data/accident_workstream_repository.dart';
 import 'package:tyre_pulse/features/accidents/domain/accident_case_vocab.dart';
 import 'package:tyre_pulse/features/accidents/domain/accident_models.dart';
+import 'package:tyre_pulse/features/accidents/presentation/accident_copy.dart';
 import 'package:tyre_pulse/features/accidents/presentation/accident_mock_copy.dart';
 import 'package:tyre_pulse/features/accidents/presentation/accident_ui.dart';
 import 'package:tyre_pulse/features/accidents/presentation/widgets/accident_workstream_editor.dart';
@@ -74,13 +75,13 @@ class AccidentWorkstreamHeader extends ConsumerWidget {
     final TextTheme text = Theme.of(context).textTheme;
     final NumberedStep? step = caseFlowStep(workstreamKey);
     final String stepLabel = step == null
-        ? humaniseAccidentToken(workstreamKey)
+        ? accidentTokenText(context, workstreamKey)
         : copy.fill('workstreamOf', <String, String>{
             'n': '${step.n}',
             't': '${caseFlow.length}',
           });
     final String title = step == null
-        ? humaniseAccidentToken(workstreamKey)
+        ? accidentTokenText(context, workstreamKey)
         : accidentVocabLabel(copy, 'flow', step.key, step.label);
     final String owner = accidentWorkstreamOwner(
       copy,
@@ -141,7 +142,7 @@ class AccidentWorkstreamHeader extends ConsumerWidget {
                   // "In Progress" on an Arabic header.
                   label: _localisedStatuses.contains(status)
                       ? workstreamEditorCopy(context, status)
-                      : humaniseAccidentToken(status),
+                      : accidentTokenText(context, status),
                   isCompact: true,
                 )
               else

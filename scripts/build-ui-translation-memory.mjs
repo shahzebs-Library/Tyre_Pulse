@@ -5,18 +5,25 @@ const root = path.resolve(import.meta.dirname, '..')
 const enDir = path.join(root, 'src', 'locales', 'en')
 const arDir = path.join(root, 'src', 'locales', 'ar')
 const output = path.join(root, 'src', 'locales', 'legacy-ar-memory.json')
-const memory = {}
+// Existing entries are kept as they are: screens already rely on them, and a
+// phrase removed from a namespace may still be rendered by legacy markup.
+const memory = fs.existsSync(output) ? JSON.parse(fs.readFileSync(output, 'utf8')) : {}
 
 function visit(en, ar) {
   if (typeof en === 'string' && typeof ar === 'string' && en.trim() && ar.trim()) {
-    memory[en.trim()] = ar.trim()
+    if (!(en.trim() in memory)) memory[en.trim()] = ar.trim()
     return
   }
   if (!en || !ar || typeof en !== 'object' || typeof ar !== 'object') return
   for (const key of Object.keys(en)) visit(en[key], ar[key])
 }
 
-for (const file of fs.readdirSync(enDir).filter((name) => name.endsWith('.json')).sort()) {
+// reportExports holds sentence templates for downloaded files ("{a} by {b}",
+// "{from} to {to}") that would match unrelated screen text as DOM templates.
+// Exports read it directly (src/lib/exportLocale.js), so it stays out of here.
+const SKIP = new Set(['reportExports.json'])
+
+for (const file of fs.readdirSync(enDir).filter((name) => name.endsWith('.json') && !SKIP.has(name)).sort()) {
   const arPath = path.join(arDir, file)
   if (!fs.existsSync(arPath)) throw new Error(`Missing Arabic locale: ${file}`)
   visit(

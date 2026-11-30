@@ -57,6 +57,7 @@ import 'package:tyre_pulse/features/fleet_supervisor/'
 import 'package:tyre_pulse/features/fleet_verification/fleet_verification_sync_binding.dart';
 import 'package:tyre_pulse/features/handover/'
     'handover_screen_registrations.dart';
+import 'package:tyre_pulse/features/handover/handover_sync_binding.dart';
 import 'package:tyre_pulse/features/home/home_screen_registrations.dart';
 import 'package:tyre_pulse/features/inspections/'
     'inspections_screen_registrations.dart';
@@ -84,6 +85,8 @@ import 'package:tyre_pulse/features/search/'
     'global_search_screen_registrations.dart';
 import 'package:tyre_pulse/features/stock_count/'
     'stock_count_screen_registrations.dart';
+import 'package:tyre_pulse/features/stock_count/store_item_providers.dart'
+    show stockItemFacesProvider;
 import 'package:tyre_pulse/features/tasks/tasks_screen_registrations.dart';
 import 'package:tyre_pulse/features/tyre_exchange/'
     'tyre_exchange_screen_registrations.dart';
@@ -232,10 +235,17 @@ Future<void> main() async {
         beforeSignOutProvider.overrideWith(
           (Ref ref) => ref.read(pushCoordinatorProvider).onSigningOut,
         ),
-        // Wipe the signed-out person's offline work-assignment cache.
+        // Wipe the signed-out person's offline work-assignment cache and
+        // forget the signed photo links minted for them. Also drop the
+        // session-long stock photo/brand cache, so the next account on this
+        // phone never sees the previous person's items.
         afterSignOutProvider.overrideWith(
-          (Ref ref) =>
-              WorkforceAssignmentCache(ref.read(secureStoreProvider)).clear,
+          (Ref ref) => () async {
+            ref.invalidate(privateStorageImageUrlProvider);
+            ref.invalidate(stockItemFacesProvider);
+            await WorkforceAssignmentCache(ref.read(secureStoreProvider))
+                .clear();
+          },
         ),
         // `accessStateProvider`'s own doc says it "must be overridden at the
         // composition root, once the repository that loads them exists" - it
@@ -449,11 +459,13 @@ class TyrePulseApp extends ConsumerWidget {
             child: WorkforceSyncBinding(
               child: PhysicalOutboxSyncBinding(
                 child: FleetVerificationSyncBinding(
-                  child: PhotoRetryBinding(
-                    // The first-run intro lies over whatever the router
-                    // shows; it never decides where the app goes.
-                    child: TpIntroGate(
-                      child: child ?? const SizedBox.shrink(),
+                  child: HandoverSyncBinding(
+                    child: PhotoRetryBinding(
+                      // The first-run intro lies over whatever the router
+                      // shows; it never decides where the app goes.
+                      child: TpIntroGate(
+                        child: child ?? const SizedBox.shrink(),
+                      ),
                     ),
                   ),
                 ),

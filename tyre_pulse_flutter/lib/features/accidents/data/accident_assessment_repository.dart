@@ -12,6 +12,7 @@ library;
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/core/network/settle_all.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/network/supabase_gateway.dart';
 import 'package:tyre_pulse/core/network/supabase_tables.dart';
@@ -202,8 +203,13 @@ class AccidentAssessmentRepository with SupabaseGateway {
     if (id.isEmpty) throw ArgumentError('An accident id is required');
     final List<String> notes = <String>[];
 
-    final List<Map<String, dynamic>> assessments = await _read(
-      notes,
+    // The three reads go out together (one round trip, not three); their
+    // "not provisioned" notes keep the original order.
+    final List<String> assessmentNotes = <String>[];
+    final List<String> orderNotes = <String>[];
+    final List<String> evidenceNotes = <String>[];
+    final Future<List<Map<String, dynamic>>> assessmentsRead = _read(
+      assessmentNotes,
       'The damage assessment',
       () => _rows.select(
         SupabaseTables.accidentDamageAssessments,
@@ -211,8 +217,8 @@ class AccidentAssessmentRepository with SupabaseGateway {
         limit: 1,
       ),
     );
-    final List<Map<String, dynamic>> orders = await _read(
-      notes,
+    final Future<List<Map<String, dynamic>>> ordersRead = _read(
+      orderNotes,
       'The repair order',
       () => _rows.select(
         SupabaseTables.accidentRepairOrders,
@@ -220,8 +226,8 @@ class AccidentAssessmentRepository with SupabaseGateway {
         limit: 1,
       ),
     );
-    final List<Map<String, dynamic>> evidence = await _read(
-      notes,
+    final Future<List<Map<String, dynamic>>> evidenceRead = _read(
+      evidenceNotes,
       'Assessment attachments',
       () => _rows.select(
         SupabaseTables.accidentEvidence,
@@ -229,6 +235,18 @@ class AccidentAssessmentRepository with SupabaseGateway {
         orderBy: 'uploaded_at',
       ),
     );
+    await settleAll(<Future<Object?>>[
+      assessmentsRead,
+      ordersRead,
+      evidenceRead,
+    ]);
+    final List<Map<String, dynamic>> assessments = await assessmentsRead;
+    final List<Map<String, dynamic>> orders = await ordersRead;
+    final List<Map<String, dynamic>> evidence = await evidenceRead;
+    notes
+      ..addAll(assessmentNotes)
+      ..addAll(orderNotes)
+      ..addAll(evidenceNotes);
 
     final AccidentDamageAssessmentRecord? assessment =
         assessments.isEmpty ? null : assessmentFromRow(assessments.first);

@@ -1,5 +1,6 @@
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 
+/// The checklist labels older records carry, for translating them.
 const washCheckLabels = <String>[
   'Exterior surfaces',
   'Windows, mirrors and lights',
@@ -8,18 +9,15 @@ const washCheckLabels = <String>[
   'Final rinse and visible residue',
 ];
 
+/// A new wash's details. The checklist is no longer asked for (the web
+/// dropped it first; no report reads it), so it is stored empty, which the
+/// live CHECK accepts and means "no checklist recorded". Older records keep
+/// theirs and the viewer still shows it.
 Map<String, dynamic> emptyWashDetails() => <String, dynamic>{
       'version': 1,
       'chemical_status': 'not_recorded',
       'chemicals': <Map<String, dynamic>>[],
-      'checklist': [
-        for (final label in washCheckLabels)
-          <String, dynamic>{
-            'label': label,
-            'result': 'not_checked',
-            'note': '',
-          },
-      ],
+      'checklist': <Map<String, dynamic>>[],
     };
 
 List<Map<String, dynamic>> detailItems(

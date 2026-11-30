@@ -270,7 +270,9 @@ void main() {
       expect(repo.fetchPageCalls.first.query.status, kTyreStatusInstalled);
       expect(find.text('1 tyre'), findsOneWidget);
       expect(find.byKey(TyreRecordsListKeys.statusTabs), findsOneWidget);
-      expect(find.textContaining('Showing installed tyres'), findsOneWidget);
+      // The selected tab names the tyres shown; the status line no longer
+      // repeats it (layout pass 2026-11-29).
+      expect(find.textContaining('Showing installed tyres'), findsNothing);
       // Real values or a dash, never an invented tread or pressure.
       expect(find.text('2026-03-01'), findsOneWidget);
       expect(find.text('12,000 km'), findsOneWidget);

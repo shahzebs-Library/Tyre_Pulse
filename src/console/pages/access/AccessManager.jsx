@@ -1397,7 +1397,7 @@ function NodeRow({ node, draft, dirty, readOnly, mode, capEditable, advancedOpen
 
         {/* Reset to role (user mode) */}
         {mode === 'user' && onResetRow && (
-          <button type="button" onClick={onResetRow} disabled={readOnly} aria-label="Reset this row to the role default" className="p-1.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30" title="Reset this row to the role default">
+          <button type="button" onClick={onResetRow} disabled={readOnly} aria-label="Reset this row to the role default" className="p-1.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30" title="Reset this row to the role default">
             <RotateCcw size={13} />
           </button>
         )}

@@ -13,6 +13,7 @@ import { toUserMessage } from '../../lib/safeError'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { listPendingStoreReceipts, decideStoreReceipt } from '../../lib/api/procurementChain'
+import StoragePhotoThumbs, { deliveryNoteRef } from '../inventory/StoragePhotoThumbs'
 
 const fmt = (v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? 'N/A' : Number(v).toLocaleString())
 
@@ -82,8 +83,13 @@ export default function PhoneReceiptsPanel({ country, onDecided }) {
                   {r.site} · {r.inventory_locations?.code || k('location')} · {k('received', { qty: fmt(r.qty_received) })}
                   {Number(r.qty_rejected) > 0 ? ` · ${k('rejected', { qty: fmt(r.qty_rejected), reason: r.rejection_reason || k('noReason') })}` : ''}
                   {r.delivery_note_no ? ` · ${k('deliveryNote', { no: r.delivery_note_no })}` : ''}
-                  {r.delivery_note_path ? ` · ${k('photo')}` : ''}
                 </div>
+                {r.delivery_note_path && (
+                  <div className="mt-2">
+                    <StoragePhotoThumbs refs={[deliveryNoteRef(r.delivery_note_path)]} size={64}
+                      label={k('photoLabel', { no: r.delivery_note_no || po.po_number || '' })} />
+                  </div>
+                )}
               </div>
               {own ? (
                 <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>{k('ownReceipt')}</span>

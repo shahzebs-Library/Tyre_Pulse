@@ -7,8 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
+import 'package:tyre_pulse/app/theme/tp_colors.dart';
+import 'package:tyre_pulse/app/theme/tp_spacing.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/features/approvals/presentation/widgets/inspection_approval_signature_pad.dart';
+import 'package:tyre_pulse/features/driver_concerns/presentation/driver_list_ui.dart';
 import 'package:tyre_pulse/features/driver_workspace/data/driver_workspace_repository.dart';
 import 'package:tyre_pulse/features/driver_workspace/domain/driver_workspace.dart';
 import 'package:tyre_pulse/features/driver_workspace/presentation/driver_charges_panel.dart';
@@ -119,6 +123,24 @@ class _DriverWorkspacePanelState extends ConsumerState<DriverWorkspacePanel> {
       });
     }
     final DriverWorkspaceSnapshot? data = _snapshot;
+    final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    final TextStyle? muted =
+        text.bodySmall?.copyWith(color: palette.textSecondary);
+    Widget quiet(String value) => Padding(
+          padding: const EdgeInsets.only(bottom: TpSpace.sm),
+          child: Text(value, style: muted),
+        );
+    void back() {
+      if (_driverId == null) {
+        Navigator.of(context).pop();
+      } else {
+        setState(() => _driverId = null);
+        _load();
+      }
+    }
+
+    final DriverRow? driver = data?.driver;
     return PopScope(
       canPop: _driverId == null,
       onPopInvokedWithResult: (bool didPop, Object? result) {
@@ -127,21 +149,10 @@ class _DriverWorkspacePanelState extends ConsumerState<DriverWorkspacePanel> {
           _load();
         }
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.driverWsTitle),
-          leading: IconButton(
-            tooltip: l10n.actionBack,
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () {
-              if (_driverId == null) {
-                Navigator.of(context).pop();
-              } else {
-                setState(() => _driverId = null);
-                _load();
-              }
-            },
-          ),
+      child: TpScaffold(
+        appBar: TpAppBar(
+          title: l10n.driverWsTitle,
+          onBack: back,
           actions: <Widget>[
             IconButton(
               tooltip: l10n.driverWsRefresh,
@@ -153,34 +164,51 @@ class _DriverWorkspacePanelState extends ConsumerState<DriverWorkspacePanel> {
         body: owner.isEmpty
             ? Center(child: Text(l10n.driverWsSignInRequired))
             : ListView(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  TpSpace.lg,
+                  TpSpace.md,
+                  TpSpace.lg,
+                  TpSpace.xxxl,
+                ),
                 children: <Widget>[
-                  if (_loading) const LinearProgressIndicator(),
+                  if (_loading) ...<Widget>[
+                    const LinearProgressIndicator(),
+                    const SizedBox(height: TpSpace.sm),
+                  ],
                   if (_error != null)
-                    Text(
-                      _error!(l10n),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: TpSpace.sm),
+                      child: Text(
+                        _error!(l10n),
+                        style: TextStyle(color: palette.critical.base),
                       ),
                     ),
-                  if (data?.offline == true) Text(l10n.driverWsOfflineNotice),
+                  if (data?.offline == true) quiet(l10n.driverWsOfflineNotice),
                   if (data?.truncated == true)
-                    Text(l10n.driverWsTruncatedNotice),
+                    quiet(l10n.driverWsTruncatedNotice),
                   if (data != null && _driverId == null) ...<Widget>[
-                    if (data.canManage)
+                    if (data.canManage) ...<Widget>[
                       FilledButton(
                         onPressed: () => _action('create_driver'),
+                        style: FilledButton.styleFrom(
+                          minimumSize:
+                              const Size.fromHeight(TpSizing.controlHeight),
+                        ),
                         child: Text(driverWsTermLabel(l10n, 'create_driver')),
                       ),
+                      const SizedBox(height: TpSpace.md),
+                    ],
                     TextField(
                       decoration: InputDecoration(
-                        labelText: l10n.driverWsSearchDrivers,
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        hintText: l10n.driverWsSearchDrivers,
                       ),
                       onChanged: (String value) =>
                           setState(() => _search = value),
                     ),
+                    const SizedBox(height: TpSpace.md),
                     if (data.rows('drivers').isEmpty)
-                      Text(l10n.driverWsNoDrivers),
+                      quiet(l10n.driverWsNoDrivers),
                     ...data
                         .rows('drivers')
                         .where(
@@ -189,62 +217,53 @@ class _DriverWorkspacePanelState extends ConsumerState<DriverWorkspacePanel> {
                                   .toLowerCase()
                                   .contains(_search.toLowerCase()),
                         )
-                        .map(
-                          (DriverRow d) => Card(
-                            child: ListTile(
-                              title: Text(
-                                '${d['driver_name']} · ${d['driver_id']}',
-                              ),
-                              subtitle: Text(
-                                l10n.driverWsDriverSubtitle(
-                                  '${d['site'] ?? l10n.driverWsNotSupplied}',
-                                  '${d['open_fines'] ?? 0}',
-                                  '${d['awaiting_response'] ?? 0}',
-                                ),
-                              ),
-                              onTap: () {
-                                setState(
-                                  () => _driverId = d['id']! as String,
-                                );
-                                _load();
-                              },
-                            ),
-                          ),
-                        ),
+                        .map((DriverRow d) => _driverCard(l10n, d)),
                   ],
-                  if (data?.driver != null) ...<Widget>[
-                    Text(
-                      '${data!.driver!['driver_name']} · ${data.driver!['driver_id']}',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    Text(
-                      '${data.driver!['country']} · ${data.driver!['site']}',
-                    ),
-                    if (data.canManage)
-                      ...<String>[
-                        'link_account',
-                        'assign_team',
-                        'link_record',
-                      ].map(
-                        (String action) => OutlinedButton(
-                          onPressed: () => _action(action),
-                          child: Text(driverWsTermLabel(l10n, action)),
-                        ),
-                      ),
-                    if (data.canReview)
-                      FilledButton(
-                        onPressed: () => _action('create_fine'),
-                        child: Text(driverWsTermLabel(l10n, 'create_fine')),
-                      ),
-                    ...data.rows('balances').map(
-                          (DriverRow b) => Text(
-                            l10n.driverWsOutstanding(
-                              '${b['outstanding']}',
-                              '${b['currency']}',
-                            ),
+                  if (driver != null) ...<Widget>[
+                    // Who this is, said once, with the actions on them.
+                    TpCard(
+                      padding: const EdgeInsets.all(TpSpace.md),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Text(
+                            '${driver['driver_name']}',
+                            style: text.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
                           ),
-                        ),
-                    const SizedBox(height: 16),
+                          const SizedBox(height: TpSpace.xs),
+                          Text(
+                            <String>[
+                              '${driver['driver_id']}',
+                              if (driver['country'] != null)
+                                '${driver['country']}',
+                              if (driver['site'] != null) '${driver['site']}',
+                            ].join(' · '),
+                            style: muted,
+                          ),
+                          if (data!.canReview) ...<Widget>[
+                            const SizedBox(height: TpSpace.md),
+                            FilledButton(
+                              onPressed: () => _action('create_fine'),
+                              child:
+                                  Text(driverWsTermLabel(l10n, 'create_fine')),
+                            ),
+                          ],
+                          if (data.canManage)
+                            for (final String action in <String>[
+                              'link_account',
+                              'assign_team',
+                              'link_record',
+                            ]) ...<Widget>[
+                              const SizedBox(height: TpSpace.sm),
+                              OutlinedButton(
+                                onPressed: () => _action(action),
+                                child: Text(driverWsTermLabel(l10n, action)),
+                              ),
+                            ],
+                        ],
+                      ),
+                    ),
                     // Every recoverable amount (traffic fines sent from the
                     // web, accident or handover damage, ...) with its signed
                     // notice. The per-charge PDF is the spec-driven Driver
@@ -252,12 +271,25 @@ class _DriverWorkspacePanelState extends ConsumerState<DriverWorkspacePanel> {
                     // summary table PDF was retired in its favour.
                     if (!data.offline)
                       DriverChargesSection(
-                        key: ValueKey<String>('charges-${data.driver!['id']}'),
-                        driverId: '${data.driver!['id']}',
+                        key: ValueKey<String>('charges-${driver['id']}'),
+                        driverId: '${driver['id']}',
                       ),
-                    const SizedBox(height: 16),
-                    Text(l10n.driverWsTrafficFines),
-                    if (data.rows('fines').isEmpty) Text(l10n.driverWsNoFines),
+                    DriverSectionHeader(l10n.driverWsTrafficFines),
+                    // The fines balance belongs with the fines (the charges
+                    // section above states its own).
+                    for (final DriverRow b in data.rows('balances'))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: TpSpace.sm),
+                        child: Text(
+                          l10n.driverWsOutstanding(
+                            '${b['outstanding']}',
+                            '${b['currency']}',
+                          ),
+                          style: text.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    if (data.rows('fines').isEmpty) quiet(l10n.driverWsNoFines),
                     ...data.rows('fines').map(
                           (DriverRow f) => DriverFineCard(
                             key: ValueKey<String>('${f['id']}-${f['version']}'),
@@ -267,66 +299,51 @@ class _DriverWorkspacePanelState extends ConsumerState<DriverWorkspacePanel> {
                             onChanged: _load,
                           ),
                         ),
-                    const SizedBox(height: 16),
-                    Text(l10n.driverWsAssignmentHistory),
+                    DriverSectionHeader(l10n.driverWsAssignmentHistory),
                     if (data.rows('assignments').isEmpty)
-                      Text(l10n.driverWsNoAssignment),
+                      quiet(l10n.driverWsNoAssignment),
                     ...data.rows('assignments').map(
-                          (DriverRow a) => Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    '${a['ends_at'] == null ? l10n.driverWsAssignmentCurrent : l10n.driverWsAssignmentPrevious} · ${a['asset_no'] ?? l10n.driverWsNoVehicle}',
-                                  ),
-                                  Text(
-                                    l10n.driverWsSupervisorLine(
-                                      '${a['supervisor_name'] ?? l10n.driverWsNotAssigned}',
-                                    ),
-                                  ),
-                                  Text(
-                                    l10n.driverWsManagerLine(
-                                      '${a['manager_name'] ?? l10n.driverWsNotAssigned}',
-                                    ),
-                                  ),
-                                  Text(
-                                    l10n.driverWsAssignmentPeriod(
-                                      '${a['starts_at']}',
-                                      '${a['ends_at'] ?? l10n.driverWsPresent}',
-                                    ),
-                                  ),
-                                  if (a['reason'] != null)
-                                    Text('${a['reason']}'),
-                                ],
+                          (DriverRow a) => DriverListCard(
+                            title:
+                                '${a['ends_at'] == null ? l10n.driverWsAssignmentCurrent : l10n.driverWsAssignmentPrevious} · ${a['asset_no'] ?? l10n.driverWsNoVehicle}',
+                            meta: l10n.driverWsAssignmentPeriod(
+                              '${a['starts_at']}',
+                              '${a['ends_at'] ?? l10n.driverWsPresent}',
+                            ),
+                            note: <String>[
+                              l10n.driverWsSupervisorLine(
+                                '${a['supervisor_name'] ?? l10n.driverWsNotAssigned}',
                               ),
-                            ),
+                              l10n.driverWsManagerLine(
+                                '${a['manager_name'] ?? l10n.driverWsNotAssigned}',
+                              ),
+                              if (a['reason'] != null) '${a['reason']}',
+                            ].join('\n'),
                           ),
                         ),
-                    const SizedBox(height: 16),
-                    Text(l10n.driverWsAssignedWork),
+                    DriverSectionHeader(l10n.driverWsAssignedWork),
                     ...data.rows('work').map(
-                          (DriverRow work) => ListTile(
-                            title: Text('${work['title']}'),
-                            subtitle: Text(
-                              work['status'] == null
-                                  ? l10n.driverWsNotSupplied
-                                  : driverWsTermLabel(
-                                      l10n,
-                                      '${work['status']}',
-                                    ),
-                            ),
+                          (DriverRow work) => DriverListCard(
+                            title: '${work['title']}',
+                            meta: work['status'] == null
+                                ? l10n.driverWsNotSupplied
+                                : driverWsTermLabel(
+                                    l10n,
+                                    '${work['status']}',
+                                  ),
                           ),
                         ),
-                    Text(l10n.driverWsVerifiedRecords),
-                    Text(l10n.driverWsUnmatchedNotice),
+                    DriverSectionHeader(l10n.driverWsVerifiedRecords),
+                    quiet(l10n.driverWsUnmatchedNotice),
                     ...data.rows('records').map((DriverRow link) {
                       final DriverRow? row = link['record'] is Map
                           ? Map<String, Object?>.from(link['record']! as Map)
                           : null;
-                      return Card(
+                      return _ExpandCard(
                         child: ExpansionTile(
+                          tilePadding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: TpSpace.md,
+                          ),
                           title: Text(
                             driverWsTermLabel(l10n, '${link['source_type']}'),
                           ),
@@ -357,24 +374,88 @@ class _DriverWorkspacePanelState extends ConsumerState<DriverWorkspacePanel> {
                         ),
                       );
                     }),
-                    ExpansionTile(
-                      title: Text(l10n.driverWsActivityHistory),
-                      children: data.rows('events').map((DriverRow e) {
-                        final DriverRow details =
-                            Map<String, Object?>.from(e['details']! as Map);
-                        return ListTile(
-                          title: Text(
-                            '${e['actor_name'] ?? l10n.driverWsRecordedUser} · ${driverWsTermLabel(l10n, '${e['action']}')}',
-                          ),
-                          subtitle: Text(
-                            '${e['created_at']} · ${details['reason'] ?? details['explanation'] ?? ''}',
-                          ),
-                        );
-                      }).toList(),
+                    const SizedBox(height: TpSpace.xl),
+                    _ExpandCard(
+                      child: ExpansionTile(
+                        tilePadding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: TpSpace.md,
+                        ),
+                        title: Text(l10n.driverWsActivityHistory),
+                        children: data.rows('events').map((DriverRow e) {
+                          final DriverRow details =
+                              Map<String, Object?>.from(e['details']! as Map);
+                          return ListTile(
+                            title: Text(
+                              '${e['actor_name'] ?? l10n.driverWsRecordedUser} · ${driverWsTermLabel(l10n, '${e['action']}')}',
+                            ),
+                            subtitle: Text(
+                              '${e['created_at']} · ${details['reason'] ?? details['explanation'] ?? ''}',
+                            ),
+                          );
+                        }).toList(),
+                      ),
                     ),
                   ],
                 ],
               ),
+      ),
+    );
+  }
+
+  /// One driver: name first, then their number and site, then a chip only
+  /// when a response is waiting. Zero counts are not shown.
+  Widget _driverCard(AppLocalizations l10n, DriverRow d) {
+    final int open = int.tryParse('${d['open_fines'] ?? 0}') ?? 0;
+    final int awaiting = int.tryParse('${d['awaiting_response'] ?? 0}') ?? 0;
+    return DriverListCard(
+      title: '${d['driver_name']}',
+      meta: <String>[
+        '${d['driver_id']}',
+        '${d['site'] ?? l10n.driverWsNotSupplied}',
+      ].join(' · '),
+      note: open > 0 ? '${l10n.driverWsTrafficFines}: $open' : null,
+      chips: <Widget>[
+        if (awaiting > 0)
+          TpStatusChip(
+            status: TpStatus.warning,
+            label: '${driverWsTermLabel(l10n, 'awaiting_response')}: '
+                '$awaiting',
+            isCompact: true,
+          ),
+      ],
+      onTap: () {
+        setState(() => _driverId = d['id']! as String);
+        _load();
+      },
+    );
+  }
+}
+
+/// A card that holds an expanding tile, drawn like every other card here
+/// (hairline, no shadow, no divider lines when open).
+class _ExpandCard extends StatelessWidget {
+  const _ExpandCard({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final TpPalette palette = TpPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: TpSpace.sm),
+      child: Material(
+        color: palette.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TpRadius.lg),
+          side: BorderSide(
+            color: palette.border,
+            width: TpBorderWidth.hairline,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: child,
+        ),
       ),
     );
   }
@@ -435,13 +516,24 @@ class _DriverFineCardState extends ConsumerState<DriverFineCard> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final DriverRow f = widget.fine;
-    return Card(
+    return _ExpandCard(
       child: ExpansionTile(
+        tilePadding: const EdgeInsetsDirectional.symmetric(
+          horizontal: TpSpace.md,
+        ),
         title: Text(
           '${f['notice_reference']} · ${f['amount']} ${f['currency']}',
+          style: Theme.of(context)
+              .textTheme
+              .bodyLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
         subtitle: Text(
-          '${driverWsTermLabel(l10n, '${f['status']}')} · ${driverWsTermLabel(l10n, '${f['response_status']}')}',
+          // While a fine is open its response state is the clearer fact
+          // ("Open · Awaiting response" said the same thing twice).
+          f['status'] == 'open' && f['response_status'] != null
+              ? driverWsTermLabel(l10n, '${f['response_status']}')
+              : driverWsTermLabel(l10n, '${f['status']}'),
         ),
         childrenPadding: const EdgeInsets.all(12),
         children: <Widget>[

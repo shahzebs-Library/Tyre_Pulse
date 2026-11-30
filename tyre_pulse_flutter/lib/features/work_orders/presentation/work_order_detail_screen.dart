@@ -127,7 +127,8 @@ class _WorkOrderDetailScreenState extends ConsumerState<WorkOrderDetailScreen> {
       length: 4,
       child: TpScaffold(
         backFallback: fallback,
-        backgroundColor: isDark ? palette.background : palette.surface,
+        // The grey canvas in both themes, so the cards read as cards.
+        backgroundColor: palette.background,
         appBar: TpAppBar(
           title: l10n.workOrderDetailTitle,
           backFallback: fallback,
@@ -177,7 +178,7 @@ class _WorkOrderDetailScreenState extends ConsumerState<WorkOrderDetailScreen> {
             key: WorkOrderDetailScreenKeys.bottomAction,
             label: next == kWorkOrderStatusInProgress
                 ? l10n.workOrderAdvanceToInProgress
-                : l10n.workOrderAdvanceToCompleted,
+                : l10n.workOrderMarkComplete,
             isBusy: _advancing,
             isFullWidth: true,
             onPressed: _advancing ? null : _advance,
@@ -232,101 +233,102 @@ class _LightWorkOrderBody extends StatelessWidget {
             TpSpace.lg,
             TpSpace.sm,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: WorkOrderStatusChip(
-                  status: item.status,
-                  isCompact: true,
-                ),
-              ),
-              const SizedBox(height: TpSpace.xs),
-              TpIdentifierText(
-                item.assetNo ?? l10n.valueNotMeasured,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
+          child: TpCard(
+            padding: const EdgeInsets.all(TpSpace.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: TpIdentifierText(
+                        item.assetNo ?? l10n.valueNotMeasured,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
                     ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                _display(item.description, l10n),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              if (item.site?.trim().isNotEmpty == true) ...<Widget>[
+                    const SizedBox(width: TpSpace.sm),
+                    WorkOrderStatusChip(status: item.status, isCompact: true),
+                  ],
+                ),
                 const SizedBox(height: TpSpace.xs),
+                // The job, said once here in full (the Details tab no longer
+                // repeats it).
                 Text(
-                  item.site!.trim(),
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: palette.textMuted),
+                  _display(item.description, l10n),
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
+                      ),
+                ),
+                if (item.site?.trim().isNotEmpty == true) ...<Widget>[
+                  const SizedBox(height: TpSpace.xs),
+                  Text(
+                    item.site!.trim(),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: palette.textSecondary),
+                  ),
+                ],
+                const SizedBox(height: TpSpace.md),
+                Divider(height: 1, color: palette.border),
+                const SizedBox(height: TpSpace.md),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: _CompactFact(
+                        label: l10n.workOrderPriorityLabel,
+                        child: _PriorityValue(item: item, l10n: l10n),
+                      ),
+                    ),
+                    const SizedBox(width: TpSpace.md),
+                    Expanded(
+                      child: _CompactFact(
+                        label: l10n.workOrderFieldOpened,
+                        child: Text(
+                          _formatTimestamp(item.openedAt) ??
+                              l10n.valueNotMeasured,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: TpSpace.md),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: _CompactFact(
+                        label: l10n.workOrderFieldWorkType,
+                        child: Text(workType),
+                      ),
+                    ),
+                    const SizedBox(width: TpSpace.md),
+                    Expanded(
+                      child: _CompactFact(
+                        label: l10n.workOrderFieldStarted,
+                        child: Text(
+                          _formatTimestamp(item.startedAt) ??
+                              l10n.valueNotMeasured,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
-              const SizedBox(height: TpSpace.md),
-              Divider(height: 1, color: palette.border),
-              const SizedBox(height: TpSpace.md),
-              _SectionLabel(l10n.workOrderDetailTitle),
-              const SizedBox(height: TpSpace.sm),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(
-                    child: _CompactFact(
-                      label: l10n.workOrderPriorityLabel,
-                      child: item.priority?.trim().isNotEmpty == true
-                          ? WorkOrderPriorityChip(
-                              priority: item.priority!.trim(),
-                              isCompact: true,
-                            )
-                          : Text(l10n.valueNotMeasured),
-                    ),
-                  ),
-                  const SizedBox(width: TpSpace.md),
-                  Expanded(
-                    child: _CompactFact(
-                      label: l10n.workOrderFieldOpened,
-                      child: Text(
-                        _formatTimestamp(item.openedAt) ??
-                            l10n.valueNotMeasured,
-                        textAlign: TextAlign.end,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: TpSpace.sm),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(
-                    child: _CompactFact(
-                      label: l10n.workOrderFieldWorkType,
-                      child: Text(workType),
-                    ),
-                  ),
-                  const SizedBox(width: TpSpace.md),
-                  Expanded(
-                    child: _CompactFact(
-                      label: l10n.workOrderFieldStarted,
-                      child: Text(
-                        _formatTimestamp(item.startedAt) ??
-                            l10n.valueNotMeasured,
-                        textAlign: TextAlign.end,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
         TabBar(
           key: WorkOrderDetailScreenKeys.tabs,
-          isScrollable: false,
+          // Scrollable so a long label (Checklists, Arabic) is never cut.
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
           indicatorColor: palette.primary,
           labelColor: palette.primary,
           unselectedLabelColor: palette.textSecondary,
@@ -370,14 +372,14 @@ class _DarkJobBody extends StatelessWidget {
       onRefresh: onRefresh,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(
+          TpSpace.lg,
           TpSpace.md,
-          TpSpace.md,
-          TpSpace.md,
+          TpSpace.lg,
           TpSpace.xxxl,
         ),
         children: <Widget>[
           TpCard(
-            margin: const EdgeInsets.only(bottom: TpSpace.xs),
+            margin: const EdgeInsets.only(bottom: TpSpace.sm),
             child: Column(
               key: WorkOrderDetailScreenKeys.header,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -390,6 +392,7 @@ class _DarkJobBody extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ),
+                    const SizedBox(width: TpSpace.sm),
                     WorkOrderStatusChip(status: item.status, isCompact: true),
                   ],
                 ),
@@ -426,7 +429,7 @@ class _DarkJobBody extends StatelessWidget {
             ),
           ),
           TpCard(
-            margin: const EdgeInsets.only(bottom: TpSpace.xs),
+            margin: const EdgeInsets.only(bottom: TpSpace.sm),
             padding: const EdgeInsets.all(TpSpace.md),
             child: Row(
               children: <Widget>[
@@ -470,21 +473,30 @@ class _DetailTab extends StatelessWidget {
   Widget build(BuildContext context) => RefreshIndicator(
         onRefresh: onRefresh,
         child: ListView(
-          padding: const EdgeInsets.all(TpSpace.lg),
+          padding: const EdgeInsets.fromLTRB(
+            TpSpace.lg,
+            TpSpace.md,
+            TpSpace.lg,
+            TpSpace.xxxl,
+          ),
           children: <Widget>[
-            _SectionLabel(l10n.workOrderFieldDescription),
-            const SizedBox(height: TpSpace.sm),
-            Text(_display(item.description, l10n)),
-            const SizedBox(height: TpSpace.xl),
-            _FieldRow(
-              label: l10n.workOrderFieldWorkOrderNo,
-              value: item.workOrderNo,
+            // The description is said once, in the header above.
+            TpCard(
+              padding: const EdgeInsets.symmetric(horizontal: TpSpace.md),
+              child: Column(
+                children: <Widget>[
+                  _FieldRow(
+                    label: l10n.workOrderFieldWorkOrderNo,
+                    value: item.workOrderNo,
+                    first: true,
+                  ),
+                  _FieldRow(
+                    label: l10n.workOrderFieldCountry,
+                    value: item.country,
+                  ),
+                ],
+              ),
             ),
-            _FieldRow(
-              label: l10n.workOrderFieldWorkType,
-              value: workOrderWorkTypeLabel(l10n, item.workType),
-            ),
-            _FieldRow(label: l10n.workOrderFieldCountry, value: item.country),
           ],
         ),
       );
@@ -505,7 +517,12 @@ class _HistoryTab extends StatelessWidget {
   Widget build(BuildContext context) => RefreshIndicator(
         onRefresh: onRefresh,
         child: ListView(
-          padding: const EdgeInsets.all(TpSpace.lg),
+          padding: const EdgeInsets.fromLTRB(
+            TpSpace.lg,
+            TpSpace.md,
+            TpSpace.lg,
+            TpSpace.xxxl,
+          ),
           children: <Widget>[
             _LifecycleCard(item: item, l10n: l10n),
           ],
@@ -587,7 +604,10 @@ class _LifecycleCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   l10n.tabHistory,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
               Text('$complete/${steps.length}'),
@@ -659,8 +679,13 @@ class _CompactFact extends StatelessWidget {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(label, style: Theme.of(context).textTheme.labelSmall),
-          const SizedBox(height: 2),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: TpPalette.of(context).textSecondary,
+                ),
+          ),
+          const SizedBox(height: TpSpace.xs),
           DefaultTextStyle.merge(
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w700,
@@ -671,41 +696,63 @@ class _CompactFact extends StatelessWidget {
       );
 }
 
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.label);
+/// The priority: a chip only for High / Critical (it needs action); any
+/// other priority is plain text.
+class _PriorityValue extends StatelessWidget {
+  const _PriorityValue({required this.item, required this.l10n});
 
-  final String label;
+  final WorkOrderItem item;
+  final AppLocalizations l10n;
 
   @override
-  Widget build(BuildContext context) => Text(
-        label.toUpperCase(),
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: TpPalette.of(context).textSecondary,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.5,
-            ),
+  Widget build(BuildContext context) {
+    final String priority = item.priority?.trim() ?? '';
+    if (priority.isEmpty) return Text(l10n.valueNotMeasured);
+    if (workOrderPriorityTone(priority) == WorkOrderTone.critical) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: WorkOrderPriorityChip(priority: priority, isCompact: true),
       );
+    }
+    return Text(workOrderPriorityOptionLabel(l10n, priority));
+  }
 }
 
 class _FieldRow extends StatelessWidget {
-  const _FieldRow({required this.label, required this.value});
+  const _FieldRow({
+    required this.label,
+    required this.value,
+    this.first = false,
+  });
 
   final String label;
   final String? value;
+
+  /// The first row in its card has no rule above it.
+  final bool first;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     return Container(
       decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: TpPalette.of(context).border),
-        ),
+        border: first
+            ? null
+            : Border(
+                top: BorderSide(color: TpPalette.of(context).border),
+              ),
       ),
       padding: const EdgeInsets.symmetric(vertical: TpSpace.md),
       child: Row(
         children: <Widget>[
-          Expanded(child: Text(label)),
+          Expanded(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: TpPalette.of(context).textSecondary,
+                  ),
+            ),
+          ),
           const SizedBox(width: TpSpace.md),
           Expanded(
             child: Text(

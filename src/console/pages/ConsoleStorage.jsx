@@ -79,7 +79,7 @@ export default function ConsoleStorage() {
     <div className="space-y-4 max-w-[1400px]">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="flex items-center gap-2"><HardDrive size={18} className="text-orange-400 shrink-0" aria-hidden="true" /> Storage</h1>
+          <h1 className="flex items-center gap-2"><HardDrive size={18} className="text-green-400 shrink-0" aria-hidden="true" /> Storage</h1>
           <p className="text-xs text-gray-400 mt-1 max-w-3xl">
             Every file Tyre Pulse keeps: photos, uploads and exports. How big, how fast it grows, who can reach it, and how long it is kept.
           </p>

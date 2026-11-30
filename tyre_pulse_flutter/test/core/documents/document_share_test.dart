@@ -76,4 +76,14 @@ void main() {
     );
     expect(bytes.length, greaterThan(1000));
   });
+
+  test('the Arabic font comes from the app bundle, not the network', () async {
+    final List<pw.Font> fonts = await bundledPdfFallbackFonts();
+    expect(fonts, hasLength(1));
+    // With the bundled font, an Arabic signed statement prints.
+    final Uint8List bytes = await buildChargeNoticePdf(
+      _detail(signedLanguage: 'ar', statement: 'أوافق على هذه المطالبة'),
+    );
+    expect(bytes.length, greaterThan(1000));
+  });
 }

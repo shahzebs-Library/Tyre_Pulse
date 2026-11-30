@@ -14,8 +14,8 @@ function barcodeDetectorSupported() {
 
 const RISK_STYLE = {
   Critical: { bg: 'rgba(239,68,68,0.12)',   border: 'rgba(239,68,68,0.35)',  text: '#f87171' },
-  High:     { bg: 'rgba(249,115,22,0.12)',  border: 'rgba(249,115,22,0.35)', text: '#fb923c' },
-  Medium:   { bg: 'rgba(234,179,8,0.12)',   border: 'rgba(234,179,8,0.35)',  text: '#facc15' },
+  High:     { bg: 'rgba(245,158,11,0.14)',  border: 'rgba(245,158,11,0.40)', text: '#f59e0b' },
+  Medium:   { bg: 'rgba(100,116,139,0.14)', border: 'rgba(100,116,139,0.40)', text: '#94a3b8' },
   Low:      { bg: 'rgba(22,163,74,0.12)',   border: 'rgba(22,163,74,0.35)',  text: '#16a34a' },
 }
 

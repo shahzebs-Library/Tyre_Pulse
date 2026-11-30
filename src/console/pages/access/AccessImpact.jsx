@@ -19,7 +19,7 @@ export default function AccessImpact({ happened, change, who, undo, compact = fa
   if (!shown.length) return null
   return (
     <div role="note" aria-label="Impact of this change"
-      className={`rounded-lg border border-orange-700/40 bg-orange-500/5 p-3 grid gap-3 text-xs ${compact ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4'}`}>
+      className={`rounded-lg border border-green-700/40 bg-green-500/5 p-3 grid gap-3 text-xs ${compact ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4'}`}>
       {shown.map((r) => {
         const Icon = r.icon
         return (

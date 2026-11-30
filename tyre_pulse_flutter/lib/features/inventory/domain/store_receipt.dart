@@ -104,6 +104,7 @@ final class MyStoreReceipt {
     this.qtyRejected = 0,
     this.site,
     this.decisionNote,
+    this.deliveryNotePath,
   });
 
   factory MyStoreReceipt.fromJson(Map<String, dynamic> j) => MyStoreReceipt(
@@ -116,6 +117,7 @@ final class MyStoreReceipt {
         qtyRejected: _num(j['qty_rejected']) ?? 0,
         site: _str(j['site']),
         decisionNote: _str(j['decision_note']),
+        deliveryNotePath: _str(j['delivery_note_path']),
       );
 
   final String id;
@@ -127,6 +129,27 @@ final class MyStoreReceipt {
   final num qtyRejected;
   final String? site;
   final String? decisionNote;
+
+  /// Storage path of the delivery-note photo (tyre-photos bucket), if any.
+  final String? deliveryNotePath;
+
+  /// The private storage reference the image resolver signs, or null.
+  String? get deliveryNotePhotoRef => deliveryNotePath == null
+      ? null
+      : 'tp-storage://tyre-photos/$deliveryNotePath';
+
+  MyStoreReceipt withDeliveryNotePath(String? path) => MyStoreReceipt(
+        id: id,
+        status: status,
+        poNumber: poNumber,
+        itemCode: itemCode,
+        itemName: itemName,
+        qtyReceived: qtyReceived,
+        qtyRejected: qtyRejected,
+        site: site,
+        decisionNote: decisionNote,
+        deliveryNotePath: path ?? deliveryNotePath,
+      );
 
   bool get isPending => status == 'pending';
 }
@@ -161,6 +184,18 @@ final class StoreReceiptBoard {
   final List<OpenPoLine> lines;
   final List<ReceivingLocation> locations;
   final List<MyStoreReceipt> mine;
+
+  /// The same board with each receipt's delivery-note path filled in from
+  /// [paths] (receipt id -> storage path).
+  StoreReceiptBoard withPhotoPaths(Map<String, String> paths) =>
+      StoreReceiptBoard(
+        lines: lines,
+        locations: locations,
+        mine: <MyStoreReceipt>[
+          for (final MyStoreReceipt r in mine)
+            r.withDeliveryNotePath(paths[r.id]),
+        ],
+      );
 
   /// Locations at [line]'s site, the line's own location first.
   List<ReceivingLocation> locationsFor(OpenPoLine line) {

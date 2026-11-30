@@ -13,7 +13,7 @@ import {
   Badge, Btn, EmptyState, ErrorState, LoadingState, Note, Panel, PanelHeader, Table, THead, Th, Tr, Td,
 } from '../../components/ui'
 
-const inputCls = 'w-full px-2 py-1 rounded-md bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+const inputCls = 'w-full px-2 py-1 rounded-md bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
 
 export default function CustomRolesQuick({ roles, peopleCounts, loading, error, onRetry, onChanged }) {
   const [editing, setEditing] = useState(null) // { id, description }

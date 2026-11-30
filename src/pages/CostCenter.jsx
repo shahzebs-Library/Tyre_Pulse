@@ -526,13 +526,13 @@ export default function CostCenter() {
             options={PERIOD_PRESETS.map(p => ({ value: p.label, label: t(`costcenter.periods.${p.label}`) }))}
           />
           <DateField
-            className="text-sm w-40" value={dateFrom}
+            className="text-sm w-48" value={dateFrom}
             onChange={(v) => { setDateFrom(v); setPreset('custom') }}
             placeholder="From date" ariaLabel="From date" max={dateTo || undefined}
           />
           <span className="text-[var(--text-muted)] text-xs">to</span>
           <DateField
-            className="text-sm w-40" value={dateTo}
+            className="text-sm w-48" value={dateTo}
             onChange={(v) => { setDateTo(v); setPreset('custom') }}
             placeholder="To date" ariaLabel="To date" min={dateFrom || undefined}
           />
@@ -805,7 +805,7 @@ export default function CostCenter() {
                   {siteConcentration != null && ` The top 3 sites hold ${siteConcentration.toFixed(0)}% of the priced value.`}
                 </p>
               </div>
-              <SegmentedControl ariaLabel="Dimension" value={activeTab} onChange={setActiveTab} options={tabOptions} />
+              <SegmentedControl ariaLabel="Dimension" value={activeTab} onChange={setActiveTab} options={tabOptions} className="max-w-full overflow-x-auto self-start" />
             </div>
 
             {activeTab === 'bySite' && (
@@ -1096,7 +1096,10 @@ function RoiTile({ label, value }) {
   return (
     <div className="p-4 rounded-xl border border-[var(--border-dim)] text-center">
       <p className="text-xs text-[var(--text-muted)] mb-1">{label}</p>
-      <p className="text-lg font-bold text-[var(--text-primary)] tabular-nums">{value}</p>
+      {/* A word state (N/A) is small and muted: it is not a measurement. */}
+      {typeof value === 'string' && !/\d/.test(value)
+        ? <p className="text-sm font-semibold text-[var(--text-muted)]">{value}</p>
+        : <p className="text-lg font-bold text-[var(--text-primary)] tabular-nums">{value}</p>}
     </div>
   )
 }
@@ -1408,30 +1411,30 @@ function CostPerUnitSection({ currency, country, siteOptions = [] }) {
 
   const tiles = [
     {
-      key: 'exp', icon: DollarSign, accent: colorAt(0),
+      key: 'exp', icon: DollarSign,
       label: `Total expenses (${modeLabel})`,
       value: fmtCurrency(ci.expenses, currency),
       sub: from || to ? `${from || 'start'} to ${to || 'today'}` : 'All dates',
     },
     {
-      key: 'm3', icon: Boxes, accent: colorAt(1),
+      key: 'm3', icon: Boxes,
       label: 'Cost per m3',
-      value: fmtPerUnit(ci.perM3.value, currency, UNIT_META.m3.suffix) || 'N/A - no m3 recorded',
-      sub: ci.perM3.value != null ? `over ${Math.round(ci.perM3.running).toLocaleString()} m3` : 'Log production below',
+      value: fmtPerUnit(ci.perM3.value, currency, UNIT_META.m3.suffix) || 'N/A',
+      sub: ci.perM3.value != null ? `over ${Math.round(ci.perM3.running).toLocaleString()} m3` : 'No m3 recorded. Log production below',
       na: ci.perM3.value == null,
     },
     {
-      key: 'km', icon: Navigation, accent: colorAt(2),
+      key: 'km', icon: Navigation,
       label: 'Cost per km',
-      value: fmtPerUnit(ci.perKm.value, currency, UNIT_META.km.suffix) || 'N/A - no km recorded',
-      sub: ci.perKm.value != null ? `over ${Math.round(ci.perKm.running).toLocaleString()} km` : 'From odometer logs',
+      value: fmtPerUnit(ci.perKm.value, currency, UNIT_META.km.suffix) || 'N/A',
+      sub: ci.perKm.value != null ? `over ${Math.round(ci.perKm.running).toLocaleString()} km` : 'No km recorded in the odometer logs',
       na: ci.perKm.value == null,
     },
     {
-      key: 'hr', icon: Timer, accent: colorAt(3),
+      key: 'hr', icon: Timer,
       label: 'Cost per engine-hour',
-      value: fmtPerUnit(ci.perHour.value, currency, UNIT_META.engine_hours.suffix) || 'N/A - no engine hours',
-      sub: ci.perHour.value != null ? `over ${Math.round(ci.perHour.running).toLocaleString()} hours` : 'From engine hour logs',
+      value: fmtPerUnit(ci.perHour.value, currency, UNIT_META.engine_hours.suffix) || 'N/A',
+      sub: ci.perHour.value != null ? `over ${Math.round(ci.perHour.running).toLocaleString()} hours` : 'No engine hours in the hour logs',
       na: ci.perHour.value == null,
     },
   ]
@@ -1459,12 +1462,12 @@ function CostPerUnitSection({ currency, country, siteOptions = [] }) {
           options={UNIT_RANGES.map(r => ({ value: r.label, label: r.label }))} />
         <div className="flex flex-col gap-1">
           <span className="text-[11px] text-[var(--text-muted)]" aria-hidden="true">From</span>
-          <DateField className="text-sm w-40" value={from} onChange={v => { setFrom(v); setRangeKey('custom') }}
+          <DateField className="text-sm w-48" value={from} onChange={v => { setFrom(v); setRangeKey('custom') }}
             placeholder="From date" ariaLabel="From date" />
         </div>
         <div className="flex flex-col gap-1">
           <span className="text-[11px] text-[var(--text-muted)]" aria-hidden="true">To</span>
-          <DateField className="text-sm w-40" value={to} onChange={v => { setTo(v); setRangeKey('custom') }}
+          <DateField className="text-sm w-48" value={to} onChange={v => { setTo(v); setRangeKey('custom') }}
             placeholder="To date" ariaLabel="To date" min={from || undefined} />
         </div>
         <div className="flex flex-col gap-1">
@@ -1494,13 +1497,13 @@ function CostPerUnitSection({ currency, country, siteOptions = [] }) {
           {/* Tiles */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
             {tiles.map(tile => (
-              <div key={tile.key} className="p-4 rounded-xl border"
-                style={{ borderColor: withAlpha(tile.accent, 0.3), background: withAlpha(tile.accent, 0.06) }}>
+              <div key={tile.key} className="p-4 rounded-xl border border-[var(--border-dim)] bg-[var(--surface-2)]">
                 <div className="flex items-center gap-2 mb-2">
-                  <tile.icon size={14} style={{ color: tile.accent }} />
+                  <tile.icon size={14} className="text-[var(--text-muted)]" aria-hidden="true" />
                   <span className="text-[11px] text-[var(--text-muted)] font-medium">{tile.label}</span>
                 </div>
-                <p className={`text-lg font-bold leading-none tabular-nums ${tile.na ? 'text-[var(--text-muted)]' : 'text-[var(--text-primary)]'}`}>
+                {/* An unmeasured unit cost is a small muted word, never the big number slot. */}
+                <p className={tile.na ? 'text-sm font-semibold leading-snug text-[var(--text-muted)]' : 'text-lg font-bold leading-none tabular-nums text-[var(--text-primary)]'}>
                   {tile.value}
                 </p>
                 <p className="text-[11px] text-[var(--text-muted)] mt-1.5">{tile.sub}</p>

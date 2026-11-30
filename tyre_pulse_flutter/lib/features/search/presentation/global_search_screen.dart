@@ -179,9 +179,11 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
 
     return TpScaffold(
       backFallback: TpRoutePaths.home,
+      // What can be searched is said once: by the field's hint and, before
+      // the first search, by the empty state below it (the app bar subtitle
+      // and a help line repeated it, owner 2026-11-29).
       appBar: TpAppBar(
         title: l10n.globalSearchTitle,
-        subtitle: l10n.globalSearchSubtitle,
         backFallback: TpRoutePaths.home,
       ),
       body: ListView(
@@ -220,24 +222,12 @@ class _SearchBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
 
-    return TpCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          TpSearchField(
-            controller: controller,
-            hint: l10n.globalSearchPlaceholder,
-            autofocus: true,
-            onChanged: onChanged,
-            onSubmitted: onSubmitted,
-          ),
-          const SizedBox(height: TpSpace.sm),
-          Text(
-            l10n.globalSearchHelp,
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
-        ],
-      ),
+    return TpSearchField(
+      controller: controller,
+      hint: l10n.globalSearchPlaceholder,
+      autofocus: true,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
     );
   }
 }
@@ -319,15 +309,12 @@ class _RecentSearchesList extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: TpSpace.sm),
           child: Text(
             l10n.globalSearchRecentSectionTitle,
-            style: text.labelMedium,
+            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
           ),
         ),
         for (final RecentSearch entry in entries) ...<Widget>[
           TpCard(
-            padding: const EdgeInsets.symmetric(
-              horizontal: TpSpace.lg,
-              vertical: TpSpace.md,
-            ),
+            padding: const EdgeInsets.all(TpSpace.md),
             onTap: () => onSelect(entry),
             child: Row(
               children: <Widget>[
@@ -361,10 +348,12 @@ class _ResultsList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.only(bottom: TpSpace.md),
+          padding: const EdgeInsets.only(bottom: TpSpace.sm),
           child: Text(
             l10n.globalSearchResultsCount(state.totalResultCount),
-            style: text.labelMedium,
+            style: text.bodySmall?.copyWith(
+              color: TpPalette.of(context).textSecondary,
+            ),
           ),
         ),
         if (state.failedSources.isNotEmpty) ...<Widget>[
@@ -428,7 +417,10 @@ class _ResultSection<T extends SearchResultItem> extends StatelessWidget {
         children: <Widget>[
           Padding(
             padding: const EdgeInsets.only(bottom: TpSpace.sm),
-            child: Text(title, style: text.labelMedium),
+            child: Text(
+              title,
+              style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+            ),
           ),
           for (final T item in items) ...<Widget>[
             _ResultRow(icon: icon, item: item, onTap: () => onOpenResult(item)),
@@ -457,10 +449,7 @@ class _ResultRow extends StatelessWidget {
     final TpPalette palette = TpPalette.of(context);
 
     return TpCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: TpSpace.lg,
-        vertical: TpSpace.md,
-      ),
+      padding: const EdgeInsets.all(TpSpace.md),
       onTap: onTap,
       child: Row(
         children: <Widget>[
@@ -471,8 +460,17 @@ class _ResultRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                TpIdentifierText(item.title, style: text.bodyLarge),
-                Text(item.subtitle, style: text.labelSmall),
+                TpIdentifierText(
+                  item.title,
+                  style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: TpSpace.xs),
+                Text(
+                  item.subtitle,
+                  style: text.bodySmall?.copyWith(
+                    color: palette.textSecondary,
+                  ),
+                ),
               ],
             ),
           ),

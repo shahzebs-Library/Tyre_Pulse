@@ -1970,12 +1970,6 @@ class AppLocalizationsUr extends AppLocalizations {
   String get washStatusLabel => 'حیثیت';
 
   @override
-  String get washStatusInProgress => 'جاری ہے';
-
-  @override
-  String get washStatusCompleted => 'مکمل';
-
-  @override
   String get washPhotosLabel => 'تصاویر';
 
   @override
@@ -1995,18 +1989,6 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get washOperatorHint => 'گاڑی کس نے دھوئی';
-
-  @override
-  String get washBayLabel => 'بے';
-
-  @override
-  String get washBayHint => 'اختیاری';
-
-  @override
-  String get washOdometerLabel => 'اوڈومیٹر (کلومیٹر)';
-
-  @override
-  String get washOdometerHint => 'اختیاری';
 
   @override
   String get washNotesLabel => 'نوٹس';
@@ -2131,6 +2113,36 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get homeMenuTooltip => 'خدمات کھولیں';
+
+  @override
+  String get homeMenuButton => 'مینو';
+
+  @override
+  String get homeServicesTitle => 'تمام خدمات';
+
+  @override
+  String get homeServicesSearchHint => 'خدمات تلاش کریں';
+
+  @override
+  String get homeServicesClearSearch => 'تلاش صاف کریں';
+
+  @override
+  String get homeServicesEmpty => 'کوئی خدمت مماثل نہیں';
+
+  @override
+  String get homeServicesSectionField => 'فیلڈ کا کام';
+
+  @override
+  String get homeServicesSectionFleet => 'بیڑا';
+
+  @override
+  String get homeServicesSectionMaintenance => 'مرمت اور ورکشاپ';
+
+  @override
+  String get homeServicesSectionManagement => 'انتظامیہ';
+
+  @override
+  String get homeServicesSectionApprovals => 'منظوریاں';
 
   @override
   String get homeNotificationsTooltip => 'ٹائر الرٹس کھولیں';
@@ -2294,6 +2306,9 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get workOrderAdvanceToCompleted => 'مکمل';
+
+  @override
+  String get workOrderMarkComplete => 'مکمل نشان زد کریں';
 
   @override
   String get workOrderStatusQueuedMessage =>
@@ -2912,15 +2927,15 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get pmCopyCatalog =>
-      'title=دیکھ بھال کنٹرول سینٹر~subtitle=آج کے دیکھ بھال کے کام کو کنٹرول کریں~createWorkOrder=ورک آرڈر بنائیں~pmDue=پی ایم واجب~priorityQueue=ترجیحی کاموں کی قطار~viewAll=سب دیکھیں~allWorkOrders=تمام ورک آرڈرز دیکھیں~quickAccess=فوری رسائی~workOrders=ورک آرڈرز~workOrdersHint=بنائیں اور منظم کریں~pmSchedule=پی ایم شیڈول~pmScheduleHint=پی ایم کی منصوبہ بندی اور پیروی~inspections=معائنے~inspectionsHint=جانچیں اور رپورٹ کریں~parts=پرزے~partsHint=اسٹاک اور درخواستیں~tyres=ٹائر~tyresHint=ریکارڈ، گردش اور تبدیلی~overdue=تاخیر شدہ~dueSoon=جلد واجب~active=فعال منصوبے~due=اب واجب~all=تمام منصوبے~empty=دیکھ بھال کا کوئی منصوبہ نہیں~emptyDue=اگلے 14 دنوں میں کوئی احتیاطی دیکھ بھال واجب نہیں۔~emptyAll=کوئی فعال احتیاطی دیکھ بھال منصوبہ دستیاب نہیں۔~plan=دیکھ بھال منصوبہ~daysOverdue=دن تاخیر~daysLeft=دن باقی~noDate=واجب تاریخ نہیں~record=سروس ریکارڈ کریں~meter=میٹر ریڈنگ~performedBy=کام کرنے والا~workshop=ورکشاپ~partsCost=پرزوں کی قیمت~labourCost=مزدوری کی قیمت~findings=مشاہدات~completed=مکمل~partial=جزوی مکمل~deferred=ملتوی~failed=ناکام~save=سروس محفوظ کریں~invalidNumber=درست عددی قدریں درج کریں۔~loadFailed=دیکھ بھال منصوبے لوڈ نہیں ہو سکے۔~saveFailed=سروس ریکارڈ محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔~openBreakdowns=کھلی خرابیاں~activeWorkOrders=فعال ورک آرڈرز~breakdown=خرابی~workOrder=ورک آرڈر~dueToday=آج واجب~since=سے~opened=کھولا گیا~queueEmpty=کسی چیز پر توجہ درکار نہیں~woLoadFailed=کھلے ورک آرڈرز لوڈ نہیں ہو سکے۔~retry=دوبارہ کوشش کریں~countFailed=یہ تعداد لوڈ نہیں ہو سکی۔ دوبارہ کوشش کے لیے ٹیپ کریں۔~saveMeterBelow=میٹر ریڈنگ آخری درج شدہ ریڈنگ سے کم ہے۔ اسے چیک کر کے دوبارہ کوشش کریں۔~saveNotAllowed=آپ کا اکاؤنٹ اس منصوبے پر سروس درج نہیں کر سکتا (منصوبے کے ورک اسپیس میں ایڈمن، مینیجر یا ڈائریکٹر کا کردار درکار ہے)۔';
+      'title=دیکھ بھال کنٹرول سینٹر~subtitle=آج کے دیکھ بھال کے کام کو کنٹرول کریں~createWorkOrder=ورک آرڈر بنائیں~pmDue=پی ایم واجب~priorityQueue=ترجیحی کاموں کی قطار~viewAll=سب دیکھیں~allWorkOrders=تمام ورک آرڈرز دیکھیں~quickAccess=فوری رسائی~workOrders=ورک آرڈرز~workOrdersHint=بنائیں اور منظم کریں~pmSchedule=پی ایم شیڈول~pmScheduleHint=پی ایم کی منصوبہ بندی اور پیروی~inspections=معائنے~inspectionsHint=جانچیں اور رپورٹ کریں~parts=پرزے~partsHint=اسٹاک اور درخواستیں~tyres=ٹائر~tyresHint=ریکارڈ، گردش اور تبدیلی~overdue=تاخیر شدہ~dueSoon=جلد واجب~active=فعال منصوبے~due=اب واجب~all=تمام منصوبے~empty=دیکھ بھال کا کوئی منصوبہ نہیں~emptyDue=اگلے 14 دنوں میں کوئی احتیاطی دیکھ بھال واجب نہیں۔~emptyAll=کوئی فعال احتیاطی دیکھ بھال منصوبہ دستیاب نہیں۔~plan=دیکھ بھال منصوبہ~daysOverdue=دن تاخیر~daysLeft=دن باقی~noDate=واجب تاریخ نہیں~record=سروس ریکارڈ کریں~meter=میٹر ریڈنگ~performedBy=کام کرنے والا~workshop=ورکشاپ~partsCost=پرزوں کی قیمت~labourCost=مزدوری کی قیمت~outcome=نتیجہ~findings=مشاہدات~completed=مکمل~partial=جزوی مکمل~deferred=ملتوی~failed=ناکام~save=سروس محفوظ کریں~invalidNumber=درست عددی قدریں درج کریں۔~loadFailed=دیکھ بھال منصوبے لوڈ نہیں ہو سکے۔~saveFailed=سروس ریکارڈ محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔~openBreakdowns=کھلی خرابیاں~activeWorkOrders=فعال ورک آرڈرز~breakdown=خرابی~workOrder=ورک آرڈر~dueToday=آج واجب~since=سے~opened=کھولا گیا~queueEmpty=کسی چیز پر توجہ درکار نہیں~woLoadFailed=کھلے ورک آرڈرز لوڈ نہیں ہو سکے۔~retry=دوبارہ کوشش کریں~countFailed=یہ تعداد لوڈ نہیں ہو سکی۔ دوبارہ کوشش کے لیے ٹیپ کریں۔~saveMeterBelow=میٹر ریڈنگ آخری درج شدہ ریڈنگ سے کم ہے۔ اسے چیک کر کے دوبارہ کوشش کریں۔~saveNotAllowed=آپ کا اکاؤنٹ اس منصوبے پر سروس درج نہیں کر سکتا (منصوبے کے ورک اسپیس میں ایڈمن، مینیجر یا ڈائریکٹر کا کردار درکار ہے)۔';
 
   @override
   String get stockCountCopyCatalog =>
-      'title=اسٹاک گنتی~items=اشیاء~reorder=دوبارہ آرڈر~notToday=آج نہیں گنا~search=تفصیل یا سائٹ تلاش کریں~all=تمام~low=کم اسٹاک~stale=آج نہیں گنا~empty=کوئی اسٹاک آئٹم نہیں~emptyBody=کوئی اسٹاک ریکارڈ ان فلٹرز سے میل نہیں کھاتا۔~count=گنتی~stockItem=اسٹاک آئٹم~physicalCount=اصل گنتی~reason=وجہ (اختیاری)~cancel=منسوخ~save=گنتی محفوظ کریں~invalid=صفر یا زیادہ گنتی درج کریں۔~offlineSaved=گنتی آف لائن محفوظ اور ہم وقت سازی کے لیے قطار میں ہے۔~saveFailed=اسٹاک گنتی محفوظ نہیں ہو سکی۔~loadFailed=اسٹاک ریکارڈ لوڈ نہیں ہو سکے۔~Critical=انتہائی کم~Low=کم~OK=درست~onHand=دستیاب~add=اسٹاک شامل کریں~addTitle=اسٹاک شامل کریں~size=ٹائر سائز~description=تفصیل (اختیاری)~site=مقام (سائٹ)~quantity=مقدار~minLevel=کم از کم سطح~criticalLevel=نازک سطح~sizeRequired=اس اسٹاک کے لیے ٹائر سائز درج کریں۔~siteRequired=اس اسٹاک کے لیے مقام درج کریں۔~addFailed=اسٹاک شامل نہیں ہو سکا۔ دوبارہ کوشش کریں۔~increase=اضافہ~decrease=کمی~myCounts=میری گنتیاں~transfers=منتقلیاں~needsApproval=گنتی کے فرق کے لیے منظوری درکار ہے۔ شیلف پر موجود مقدار درج کرنے کے لیے گنتی استعمال کریں؛ منظور کنندہ تبدیلی درج کرے گا۔~countNote=آپ کی گنتی جائزے کے لیے درج ہوتی ہے۔ اسٹاک بیلنس صرف تب بدلتا ہے جب منظور کنندہ فرق درج کرے۔~countRecorded=گنتی جائزے کے لیے درج ہو گئی۔~countSavedOnPhone=گنتی اس فون پر محفوظ ہو گئی۔ کنکشن بحال ہونے پر بھیجی جائے گی۔~countNoPlace=اس اسٹاک لائن کا کوئی اسٹور یا ملک نہیں، اس لیے گنتی درج نہیں ہو سکتی۔~countNeedsConnection=اس اسٹور میں پہلی گنتی کے لیے سیشن کھولنے کو کنکشن ضروری ہے۔~countRefused=گنتی قبول نہیں ہوئی:~matches=مطابق ہے~notMatch=مطابق نہیں~matchesRecorded=درج ہو گیا: شیلف سسٹم سے مطابق ہے۔~matchesSavedOnPhone=اس فون پر محفوظ ہو گیا: شیلف سسٹم سے مطابق ہے۔ کنکشن بحال ہونے پر بھیجا جائے گا۔~genuineQuestion=کیا پرزہ اصلی ہے؟~genuine=اصلی~notGenuine=اصلی نہیں~genuineNote=پرزے کے بارے میں نوٹ (اختیاری)~countedToday=آج گنا گیا~bin=خانہ~code=کوڈ~offlineShowingLast=آف لائن - آخری لوڈ شدہ ڈیٹا دکھایا جا رہا ہے~refreshFailedShowingLast=تازہ نہیں ہو سکا - آخری لوڈ شدہ ڈیٹا دکھایا جا رہا ہے~movementsOffline=آف لائن ہونے پر حرکات لوڈ نہیں ہو سکتیں۔ کنکشن بحال ہونے پر نظر آئیں گی۔~refreshing=تازہ ہو رہا ہے~aftermarket=متبادل~unchecked=جانچ نہیں ہوئی~countedItem=گنا گیا:~undo=واپس کریں~countUndone=گنتی ہٹا دی گئی۔ کچھ نہیں بھیجا گیا۔~undoTooLate=پہلے ہی بھیجا جا چکا ہے، اس لیے جائزے کے لیے رہے گا۔~markMatches=مطابق کے طور پر نشان لگائیں';
+      'title=اسٹاک گنتی~items=اشیاء~reorder=دوبارہ آرڈر~notToday=آج نہیں گنا~search=تفصیل یا سائٹ تلاش کریں~all=تمام~low=کم اسٹاک~stale=آج نہیں گنا~empty=کوئی اسٹاک آئٹم نہیں~emptyBody=کوئی اسٹاک ریکارڈ ان فلٹرز سے میل نہیں کھاتا۔~count=گنتی~stockItem=اسٹاک آئٹم~physicalCount=اصل گنتی~reason=وجہ (اختیاری)~cancel=منسوخ~save=گنتی محفوظ کریں~invalid=صفر یا زیادہ گنتی درج کریں۔~offlineSaved=گنتی آف لائن محفوظ اور ہم وقت سازی کے لیے قطار میں ہے۔~saveFailed=اسٹاک گنتی محفوظ نہیں ہو سکی۔~loadFailed=اسٹاک ریکارڈ لوڈ نہیں ہو سکے۔~Critical=انتہائی کم~Low=کم~OK=درست~onHand=دستیاب~add=اسٹاک شامل کریں~addTitle=اسٹاک شامل کریں~size=ٹائر سائز~description=تفصیل (اختیاری)~site=مقام (سائٹ)~quantity=مقدار~minLevel=کم از کم سطح~criticalLevel=نازک سطح~sizeRequired=اس اسٹاک کے لیے ٹائر سائز درج کریں۔~siteRequired=اس اسٹاک کے لیے مقام درج کریں۔~addFailed=اسٹاک شامل نہیں ہو سکا۔ دوبارہ کوشش کریں۔~increase=اضافہ~decrease=کمی~myCounts=میری گنتیاں~transfers=منتقلیاں~needsApproval=گنتی کے فرق کے لیے منظوری درکار ہے۔ شیلف پر موجود مقدار درج کرنے کے لیے گنتی استعمال کریں؛ منظور کنندہ تبدیلی درج کرے گا۔~countNote=آپ کی گنتی جائزے کے لیے درج ہوتی ہے۔ اسٹاک بیلنس صرف تب بدلتا ہے جب منظور کنندہ فرق درج کرے۔~countRecorded=گنتی جائزے کے لیے درج ہو گئی۔~countSavedOnPhone=گنتی اس فون پر محفوظ ہو گئی۔ کنکشن بحال ہونے پر بھیجی جائے گی۔~countNoPlace=اس اسٹاک لائن کا کوئی اسٹور یا ملک نہیں، اس لیے گنتی درج نہیں ہو سکتی۔~countNeedsConnection=اس اسٹور میں پہلی گنتی کے لیے سیشن کھولنے کو کنکشن ضروری ہے۔~countRefused=گنتی قبول نہیں ہوئی:~matches=مطابق ہے~notMatch=مطابق نہیں~matchesRecorded=درج ہو گیا: شیلف سسٹم سے مطابق ہے۔~matchesSavedOnPhone=اس فون پر محفوظ ہو گیا: شیلف سسٹم سے مطابق ہے۔ کنکشن بحال ہونے پر بھیجا جائے گا۔~genuineQuestion=کیا پرزہ اصلی ہے؟~genuine=اصلی~notGenuine=اصلی نہیں~genuineNote=پرزے کے بارے میں نوٹ (اختیاری)~countedToday=آج گنا گیا~bin=خانہ~code=کوڈ~offlineShowingLast=آف لائن - آخری لوڈ شدہ ڈیٹا دکھایا جا رہا ہے~refreshFailedShowingLast=تازہ نہیں ہو سکا - آخری لوڈ شدہ ڈیٹا دکھایا جا رہا ہے~movementsOffline=آف لائن ہونے پر حرکات لوڈ نہیں ہو سکتیں۔ کنکشن بحال ہونے پر نظر آئیں گی۔~refreshing=تازہ ہو رہا ہے~aftermarket=متبادل~unchecked=جانچ نہیں ہوئی~countedItem=گنا گیا:~undo=واپس کریں~countUndone=گنتی ہٹا دی گئی۔ کچھ نہیں بھیجا گیا۔~undoTooLate=پہلے ہی بھیجا جا چکا ہے، اس لیے جائزے کے لیے رہے گا۔~markMatches=مطابق کے طور پر نشان لگائیں~searchCodes=آئٹم، ٹائر سائز، سیریل یا بارکوڈ تلاش کریں~clearSearch=تلاش صاف کریں~scanCode=بارکوڈ یا سیریل اسکین کریں~lookingUpCode=سیریل اور بارکوڈ تلاش ہو رہے ہیں...~codeLookupOffline=سیریل اور بارکوڈ تلاش کے لیے کنکشن ضروری ہے۔ صرف متن کے نتائج دکھائے جا رہے ہیں۔~noCodeMatch=کوئی اسٹاک لائن اس تلاش، سائز، سیریل یا بارکوڈ سے نہیں ملتی۔';
 
   @override
   String get storeItemCopyCatalog =>
-      'title=اسٹور آئٹم~addPhoto=تصویر شامل کریں~camera=تصویر لیں~gallery=تصاویر سے منتخب کریں~noPhoto=ابھی کوئی تصویر نہیں~photoAdded=تصویر شامل ہو گئی۔ کمپنی میں سب اسے دیکھ سکتے ہیں۔~photoNeedsConnection=کنکشن درکار ہے۔ تصویر محفوظ نہیں ہوئی؛ آن لائن ہونے پر دوبارہ کوشش کریں۔~photoFailed=تصویر شامل نہیں ہو سکی۔~photoUnavailable=تصویر لوڈ نہیں ہو سکی~companySku=کمپنی کوڈ~itemCode=ای آر پی کوڈ~brand=برانڈ~noBrand=کوئی برانڈ درج نہیں~category=زمرہ~pendingApproval=منظوری کا انتظار~verified=تصدیق شدہ~notLinked=ابھی کمپنی کیٹلاگ میں نہیں~notLinkedBody=پارٹ نمبر، بارکوڈ اور تصاویر کمپنی کیٹلاگ کے ذریعے شیئر ہوتے ہیں۔ یہ آئٹم تجویز کریں، جائزہ لینے والا اسے جوڑ دے گا۔~propose=کیٹلاگ کے لیے تجویز کریں~proposeTitle=کمپنی کیٹلاگ کے لیے تجویز~proposeSent=جائزے کے لیے بھیج دیا گیا۔ جائزہ لینے والا اسے کیٹلاگ میں شامل کر کے یہ آئٹم جوڑ دے گا۔~description=تفصیل~whereItIs=یہ کہاں ہے~bin=خانہ~noBin=کوئی خانہ درج نہیں~total=کل~reserved=محفوظ~available=دستیاب~onHand=موجود~condition=حالت~partNumbers=پارٹ نمبر~noPartNumbers=ابھی کوئی پارٹ نمبر نہیں~addPartNumber=پارٹ نمبر شامل کریں~partNumber=پارٹ نمبر~manufacturer=بنانے والا (اختیاری)~partNumberSent=پارٹ نمبر منظوری کے لیے بھیج دیا گیا۔ منظوری کے بعد کمپنی میں سب اسے دیکھیں گے۔~barcodes=بارکوڈ اور دیگر نمبر~noBarcodes=ابھی کوئی بارکوڈ نہیں~addBarcode=بارکوڈ شامل کریں~barcode=بارکوڈ یا نمبر~numberType=قسم~typeBarcode=بارکوڈ~typeOem=او ای ایم پارٹ نمبر~typeAlternative=دوسرا نمبر~scan=اسکین~barcodeSent=منظوری کے لیے بھیج دیا گیا۔ جائزہ لینے والے کی منظوری کے بعد شامل ہو گا۔~setBrand=برانڈ درست کریں~brandSent=برانڈ کی تبدیلی منظوری کے لیے بھیج دی گئی۔~reason=وجہ~reasonRequired=مختصر وجہ لکھیں (کم از کم 3 حروف)۔~searchBrand=برانڈ تلاش کریں~newBrand=نیا برانڈ شامل کریں~newBrandName=نئے برانڈ کا نام~brandRequired=برانڈ منتخب کریں یا لکھیں۔~partNumberRequired=پارٹ نمبر لکھیں۔~valueRequired=نمبر لکھیں۔~descriptionRequired=تفصیل لکھیں۔~send=بھیجیں~cancel=منسوخ~needsConnection=کنکشن درکار ہے۔ کچھ نہیں بھیجا گیا؛ آن لائن ہونے پر دوبارہ کوشش کریں۔~failed=نہیں بھیجا گیا:~moveBin=دوسرے خانے میں منتقل کریں~pendingChanges=منظوری کا انتظار~recent=حالیہ حرکات~loadFailed=یہ آئٹم لوڈ نہیں ہو سکا۔~brandsFailed=برانڈ کی فہرست لوڈ نہیں ہو سکی۔ آپ پھر بھی نیا برانڈ لکھ سکتے ہیں۔~defaultReason=اسٹور سے شامل کیا گیا~unit=اکائی~levelsReceive=سطحیں اور اسٹاک کی وصولی';
+      'title=اسٹور آئٹم~addPhoto=تصویر شامل کریں~camera=تصویر لیں~gallery=تصاویر سے منتخب کریں~noPhoto=ابھی کوئی تصویر نہیں~photoAdded=تصویر شامل ہو گئی۔ کمپنی میں سب اسے دیکھ سکتے ہیں۔~photoNeedsConnection=کنکشن درکار ہے۔ تصویر محفوظ نہیں ہوئی؛ آن لائن ہونے پر دوبارہ کوشش کریں۔~photoFailed=تصویر شامل نہیں ہو سکی۔~photoUnavailable=تصویر لوڈ نہیں ہو سکی~companySku=کمپنی کوڈ~itemCode=ای آر پی کوڈ~brand=برانڈ~noBrand=کوئی برانڈ درج نہیں~category=زمرہ~pendingApproval=منظوری کا انتظار~verified=تصدیق شدہ~notLinked=ابھی کمپنی کیٹلاگ میں نہیں~notLinkedBody=پارٹ نمبر، بارکوڈ اور تصاویر کمپنی کیٹلاگ کے ذریعے شیئر ہوتے ہیں۔ یہ آئٹم تجویز کریں، جائزہ لینے والا اسے جوڑ دے گا۔~propose=کیٹلاگ کے لیے تجویز کریں~proposeTitle=کمپنی کیٹلاگ کے لیے تجویز~proposeSent=جائزے کے لیے بھیج دیا گیا۔ جائزہ لینے والا اسے کیٹلاگ میں شامل کر کے یہ آئٹم جوڑ دے گا۔~description=تفصیل~whereItIs=یہ کہاں ہے~bin=خانہ~noBin=کوئی خانہ درج نہیں~total=کل~reserved=محفوظ~available=دستیاب~onHand=موجود~condition=حالت~partNumbers=پارٹ نمبر~noPartNumbers=ابھی کوئی پارٹ نمبر نہیں~addPartNumber=پارٹ نمبر شامل کریں~partNumber=پارٹ نمبر~manufacturer=بنانے والا (اختیاری)~partNumberSent=پارٹ نمبر منظوری کے لیے بھیج دیا گیا۔ منظوری کے بعد کمپنی میں سب اسے دیکھیں گے۔~barcodes=بارکوڈ اور دیگر نمبر~noBarcodes=ابھی کوئی بارکوڈ نہیں~addBarcode=بارکوڈ شامل کریں~barcode=بارکوڈ یا نمبر~numberType=قسم~typeBarcode=بارکوڈ~typeOem=او ای ایم پارٹ نمبر~typeAlternative=دوسرا نمبر~scan=اسکین~barcodeSent=منظوری کے لیے بھیج دیا گیا۔ جائزہ لینے والے کی منظوری کے بعد شامل ہو گا۔~setBrand=برانڈ درست کریں~brandSent=برانڈ کی تبدیلی منظوری کے لیے بھیج دی گئی۔~reason=وجہ~reasonRequired=مختصر وجہ لکھیں (کم از کم 3 حروف)۔~searchBrand=برانڈ تلاش کریں~newBrand=نیا برانڈ شامل کریں~newBrandName=نئے برانڈ کا نام~brandRequired=برانڈ منتخب کریں یا لکھیں۔~partNumberRequired=پارٹ نمبر لکھیں۔~valueRequired=نمبر لکھیں۔~descriptionRequired=تفصیل لکھیں۔~send=بھیجیں~cancel=منسوخ~needsConnection=کنکشن درکار ہے۔ کچھ نہیں بھیجا گیا؛ آن لائن ہونے پر دوبارہ کوشش کریں۔~failed=نہیں بھیجا گیا:~moveBin=دوسرے خانے میں منتقل کریں~pendingChanges=منظوری کا انتظار~recent=حالیہ حرکات~loadFailed=یہ آئٹم لوڈ نہیں ہو سکا۔~brandsFailed=برانڈ کی فہرست لوڈ نہیں ہو سکی۔ آپ پھر بھی نیا برانڈ لکھ سکتے ہیں۔~defaultReason=اسٹور سے شامل کیا گیا~unit=اکائی~levelsReceive=سطحیں اور اسٹاک کی وصولی~incoming=آرڈر پر اور راستے میں~incomingNone=کچھ آرڈر پر یا راستے میں نہیں ہے۔~incomingOffline=کنکشن نہیں ہے۔ کنکشن بحال ہونے پر آرڈر اور منتقلیاں دکھائی دیں گی۔~incomingFailed=آرڈر اور منتقلیاں لوڈ نہیں ہو سکیں۔~retry=دوبارہ کوشش کریں~onOrder=آرڈر پر~onTheWay=راستے میں~nextArrival=اگلی متوقع آمد~ordered=آرڈر کی تاریخ~expected=متوقع~overdue=تاخیر~noExpectedDate=کوئی متوقع تاریخ درج نہیں~dispatched=بھیجا گیا~noExpectedArrival=متوقع آمد درج نہیں~fromTo=%a سے %b';
 
   @override
   String get calendarCopyCatalog =>
@@ -3006,9 +3021,6 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get washNotApplicable => 'لاگو نہیں';
-
-  @override
-  String get washIssueNote => 'مسئلے کی تفصیل / تبصرہ';
 
   @override
   String get washEvidenceRequired =>
@@ -7763,7 +7775,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get workshopStatusCopyCatalog =>
-      'title=ورکشاپ اسٹیٹس~subtitle=روزانہ ورکشاپ رپورٹ میں گاڑیاں~noAccess=آپ کو ورکشاپ اسٹیٹس تک رسائی حاصل نہیں۔ اپنے ایڈمنسٹریٹر سے رابطہ کریں۔~loading=ورکشاپ کی گاڑیاں لوڈ ہو رہی ہیں~loadFailed=ورکشاپ کی گاڑیاں لوڈ نہیں ہو سکیں۔~searchHint=اثاثہ، سائٹ، مرحلہ، MR یا PO تلاش کریں~mine=میری~all=سب~vehicles=گاڑیاں~notUpdatedToday=آج اپ ڈیٹ نہیں ہوئی~neverUpdated=کبھی اپ ڈیٹ نہیں ہوئی~truncated=رپورٹ کا صرف ایک حصہ لوڈ ہو سکا۔ تلاش محدود کریں یا بعد میں دوبارہ کوشش کریں۔~emptyMineTitle=آپ کو کوئی گاڑی تفویض نہیں~emptyMineMessage=موجودہ رپورٹ میں کسی گاڑی کے ذمہ دار آپ نہیں ہیں۔~emptyTitle=دکھانے کے لیے کوئی گاڑی نہیں~emptyMessage=موجودہ رپورٹ میں کوئی گاڑی مطابقت نہیں رکھتی۔~showAll=تمام گاڑیاں دکھائیں~noAsset=کوئی اثاثہ کوڈ نہیں~assignedToYou=آپ کو تفویض~assignedToSomeone=کسی اور کو تفویض~unassigned=تفویض نہیں~responsible=ذمہ دار~assignToMe=مجھے تفویض کریں~noStage=کوئی مرحلہ نہیں~daysUnknown=بند دنوں کا علم نہیں~daysDown=دن بند~released=ریلیز ہو گئی~nothingChanged=کچھ تبدیل نہیں ہوا۔~saved=گاڑی اپ ڈیٹ ہو گئی۔~saveFailed=اپ ڈیٹ محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔~staleTitle=کسی اور نے اپ ڈیٹ کیا~staleMessage=آپ کے کھولنے کے بعد کسی اور نے یہ گاڑی اپ ڈیٹ کی۔ تازہ ترین تفصیلات دیکھنے کے لیے دوبارہ لوڈ کریں، پھر اپنی تبدیلی دوبارہ کریں۔~cancel=منسوخ کریں~reload=دوبارہ لوڈ کریں~goneMessage=یہ گاڑی اب اس رپورٹ میں نہیں جو آپ دیکھ سکتے ہیں۔~discardTitle=تبدیلیاں رد کریں؟~discardMessage=اس گاڑی میں آپ کی تبدیلیاں محفوظ نہیں ہوئیں۔~keepEditing=ترمیم جاری رکھیں~discard=رد کریں~readOnly=آپ یہ گاڑی دیکھ سکتے ہیں لیکن اپ ڈیٹ نہیں کر سکتے۔~stage=موجودہ مرحلہ~delayReason=تاخیر کی وجہ~detailedReason=تفصیلی وجہ~partsStatus=پرزوں کی صورتحال~mrNumber=MR نمبر~poNumber=PO نمبر~expectedPartDate=پرزے کی متوقع تاریخ~expectedReleaseDate=ریلیز کی متوقع تاریخ~workDone=کیا گیا کام~actionTaken=کی گئی کارروائی~nextAction=اگلی کارروائی~blocker=رکاوٹ~remarks=ریمارکس~save=اپ ڈیٹ محفوظ کریں~notSet=مقرر نہیں~clearDate=تاریخ صاف کریں~complaint=شکایت~lastUpdatedBy=آخری اپ ڈیٹ از~nobody=ابھی تک کوئی نہیں~err_detailRequired=جب تاخیر کی وجہ دیگر ہو تو تفصیلی وجہ لکھیں۔~err_notInList=فہرست سے ایک قدر منتخب کریں۔~err_invalidDate=درست تاریخ درج کریں۔~err_dateRange=حقیقت پسندانہ تاریخ درج کریں۔~err_releaseBeforePart=ریلیز کی تاریخ پرزے کی تاریخ سے پہلے نہیں ہو سکتی۔~err_tooLong=یہ متن بہت طویل ہے۔';
+      'title=ورکشاپ اسٹیٹس~subtitle=روزانہ ورکشاپ رپورٹ میں گاڑیاں~noAccess=آپ کو ورکشاپ اسٹیٹس تک رسائی حاصل نہیں۔ اپنے ایڈمنسٹریٹر سے رابطہ کریں۔~loading=ورکشاپ کی گاڑیاں لوڈ ہو رہی ہیں~loadFailed=ورکشاپ کی گاڑیاں لوڈ نہیں ہو سکیں۔~searchHint=اثاثہ، سائٹ، مرحلہ، MR یا PO تلاش کریں~mine=میری~all=سب~vehicles=گاڑیاں~notUpdatedToday=آج اپ ڈیٹ نہیں ہوئی~neverUpdated=کبھی اپ ڈیٹ نہیں ہوئی~truncated=رپورٹ کا صرف ایک حصہ لوڈ ہو سکا۔ تلاش محدود کریں یا بعد میں دوبارہ کوشش کریں۔~emptyMineTitle=آپ کو کوئی گاڑی تفویض نہیں~emptyMineMessage=موجودہ رپورٹ میں کسی گاڑی کے ذمہ دار آپ نہیں ہیں۔~emptyTitle=دکھانے کے لیے کوئی گاڑی نہیں~emptyMessage=موجودہ رپورٹ میں کوئی گاڑی مطابقت نہیں رکھتی۔~showAll=تمام گاڑیاں دکھائیں~noAsset=کوئی اثاثہ کوڈ نہیں~assignedToYou=آپ کو تفویض~assignedToSomeone=کسی اور کو تفویض~unassigned=تفویض نہیں~responsible=ذمہ دار~assignToMe=مجھے تفویض کریں~noStage=کوئی مرحلہ نہیں~daysUnknown=بند دنوں کا علم نہیں~daysDown=دن بند~released=ریلیز ہو گئی~nothingChanged=کچھ تبدیل نہیں ہوا۔~saved=گاڑی اپ ڈیٹ ہو گئی۔~saveFailed=اپ ڈیٹ محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔~staleTitle=کسی اور نے اپ ڈیٹ کیا~staleMessage=آپ کے کھولنے کے بعد کسی اور نے یہ گاڑی اپ ڈیٹ کی۔ تازہ ترین تفصیلات دیکھنے کے لیے دوبارہ لوڈ کریں، پھر اپنی تبدیلی دوبارہ کریں۔~cancel=منسوخ کریں~reload=دوبارہ لوڈ کریں~goneMessage=یہ گاڑی اب اس رپورٹ میں نہیں جو آپ دیکھ سکتے ہیں۔~discardTitle=تبدیلیاں رد کریں؟~discardMessage=اس گاڑی میں آپ کی تبدیلیاں محفوظ نہیں ہوئیں۔~keepEditing=ترمیم جاری رکھیں~discard=رد کریں~readOnly=آپ یہ گاڑی دیکھ سکتے ہیں لیکن اپ ڈیٹ نہیں کر سکتے۔~stage=موجودہ مرحلہ~delayReason=تاخیر کی وجہ~detailedReason=تفصیلی وجہ~partsStatus=پرزوں کی صورتحال~mrNumber=MR نمبر~poNumber=PO نمبر~expectedPartDate=پرزے کی متوقع تاریخ~expectedReleaseDate=ریلیز کی متوقع تاریخ~workDone=کیا گیا کام~actionTaken=کی گئی کارروائی~nextAction=اگلی کارروائی~blocker=رکاوٹ~remarks=ریمارکس~save=اپ ڈیٹ محفوظ کریں~notSet=مقرر نہیں~clearDate=تاریخ صاف کریں~complaint=شکایت~lastUpdatedBy=آخری اپ ڈیٹ از~nobody=ابھی تک کوئی نہیں~err_detailRequired=جب تاخیر کی وجہ دیگر ہو تو تفصیلی وجہ لکھیں۔~err_notInList=فہرست سے ایک قدر منتخب کریں۔~err_invalidDate=درست تاریخ درج کریں۔~err_dateRange=حقیقت پسندانہ تاریخ درج کریں۔~err_releaseBeforePart=ریلیز کی تاریخ پرزے کی تاریخ سے پہلے نہیں ہو سکتی۔~err_tooLong=یہ متن بہت طویل ہے۔~sec_stage=مرحلہ اور تاخیر~sec_parts=پرزے~sec_work=کام اور ریلیز';
 
   @override
   String get workshopStatusVocabCatalog =>
@@ -8759,7 +8771,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get inventoryCopyCatalog =>
-      'myAuditsTitle=میری گنتیاں~audit=انوینٹری آڈٹ~noAudits=کوئی گنتی تفویض نہیں~noAuditsBody=اس وقت آپ کو کوئی انوینٹری گنتی تفویض نہیں ہے۔~draftsUnreadable=اس فون پر محفوظ گنتیاں ابھی پڑھی نہیں جا سکیں۔ کچھ تبدیل نہیں ہوا۔ دوبارہ کوشش کریں۔~unsyncedLines=%n گنی گئی لائنیں اس فون پر محفوظ ہیں اور ابھی بھیجی نہیں گئیں۔ کھولنے کے لیے دبائیں۔~pendingN=%n نہیں بھیجی گئیں~overdue=تاخیر شدہ~due=آخری تاریخ~notCounting=یہ آڈٹ گنتی کے لیے کھلا نہیں ہے۔~notProvisionedTitle=انوینٹری گنتی ابھی ترتیب نہیں دی گئی~notProvisionedBody=سرور پر ابھی انوینٹری گنتی فعال نہیں ہے۔ آپ کے منتظم کو انوینٹری سیٹ اپ مکمل کرنا ہوگا۔~loadFailed=یہ لوڈ نہیں ہو سکا۔~countTitle=بلائنڈ گنتی~resumed=دوبارہ شروع: آپ کے پچھلے سیشن کی %n لائنیں۔~noLocations=اس آڈٹ میں کوئی مقام نہیں ہے۔~progress=گنے گئے مقامات: %b میں سے %a~linesDone=%n لائنیں گنی گئیں~unexpectedN=%n غیر متوقع~scanLocation=پہلے مقام کا لیبل اسکین کریں~scanItem=آئٹم، سیریل یا بارکوڈ اسکین کریں~scanCamera=کیمرے سے اسکین کریں~locations=مقامات~atLocation=گنتی کا مقام~scanningSerialsOf=سیریل اسکین ہو رہے ہیں~stopSerials=روکیں~serialTracked=سیریل سے ٹریک~linesN=%n لائنیں~myLines=یہاں میری گنتیاں~noLinesHere=اس مقام پر ابھی کچھ نہیں گنا گیا۔~confirmedZero=صفر (تصدیق شدہ)~notCountedYet=ابھی نہیں گنا~unexpected=غیر متوقع آئٹم~unexpectedHint=اس مقام کی فہرست میں نہیں۔ اس کا جائزہ لیا جائے گا۔~photosN=%n تصاویر~submitN=%n گنی گئی لائنیں بھیجیں~submitDone=%n لائنیں بھیج دی گئیں۔~submitNothing=بھیجنے سے پہلے ایک لائن مکمل کریں۔~submitOffline=کنکشن نہیں۔ آپ کی گنتیاں اس فون پر محفوظ ہیں؛ سگنل آنے پر دوبارہ بھیجیں۔~submitQueued=کنکشن نہیں ہے۔ %n گنی ہوئی لائنیں کنکشن واپس آنے پر خود بخود بھیجی جائیں گی۔~submitPartial=کچھ لائنیں قبول نہیں ہوئیں یا ان کی تصاویر اپ لوڈ نہیں ہو سکیں۔ نشان زدہ لائنیں دیکھیں۔~submitFailed=گنتیاں بھیجی نہیں جا سکیں۔ یہ اب بھی اس فون پر محفوظ ہیں۔~draftSaveFailed=یہ فون ابھی گنتی محفوظ نہیں کر سکا۔ ایپ بند نہ کریں؛ دوبارہ کوشش کریں۔~serialCounted=سیریل گن لیا گیا۔~scan_locationSelected=مقام منتخب ہو گیا۔~scan_serialItemSelected=اب ہر یونٹ کا سیریل اسکین کریں۔~scan_locationOutOfScope=یہ مقام اس آڈٹ کا حصہ نہیں ہے۔~scan_duplicateSerial=یہ سیریل اس آڈٹ میں پہلے ہی گنا جا چکا ہے۔~scan_needsLocation=آئٹم گننے سے پہلے مقام کا لیبل اسکین کریں۔~countedQty=گنی گئی مقدار~confirmZero=یہاں کچھ نہیں ملا~confirmZeroHint=دیکھنے کے بعد ہی نشان لگائیں: خالی خانہ صفر کی گنتی نہیں ہے۔~serialOne=ایک سیریل والا یونٹ۔~condition=حالت~condition_good=اچھی~condition_damaged=خراب~condition_repairable=مرمت کے قابل~condition_quarantine=قرنطینہ~condition_scrap=اسکریپ~remarks=ریمارکس (اختیاری)~photo=تصویر~addPhoto=تصویر شامل کریں~photoFailed=تصویر نہیں لی جا سکی۔~removeLine=ہٹائیں~saveLine=محفوظ کریں~enterQty=گنی گئی مقدار درج کریں، یا یہاں کچھ نہیں ملا پر نشان لگائیں۔~invalidQty=مقدار منفی نہیں ہو سکتی۔~confirmZeroFirst=صفر کے لیے یہاں کچھ نہیں ملا پر نشان لگائیں۔~state_draft=فون پر~state_submitted=بھیج دیا~state_rejected=قبول نہیں~status_draft=مسودہ~status_scheduled=شیڈول~status_assigned=تفویض شدہ~status_in_progress=جاری~status_counting_completed=گنتی مکمل~status_reconciliation=مطابقت~status_recount=دوبارہ گنتی~status_investigation=تحقیقات~status_approval=منظوری کا انتظار~status_adjustment_posted=ایڈجسٹمنٹ درج~status_closed=بند~status_cancelled=منسوخ~status_rejected=مسترد~status_unknown=حالت درج نہیں~type_full=مکمل گنتی~type_partial=جزوی گنتی~type_cycle=سائیکل گنتی~type_category=زمرہ گنتی~type_high_value=زیادہ قیمت گنتی~type_surprise=اچانک گنتی~type_bin=بن گنتی~type_tyre_serial=ٹائر سیریل گنتی~type_vehicle_tyre=گاڑی ٹائر گنتی~transfersTitle=اسٹاک منتقلیاں~transfer=منتقلی~noTransfers=کوئی منتقلی نہیں~noTransfersBody=آپ کو کوئی اسٹاک منتقلی نظر نہیں آ رہی۔~tstatus_dispatched=روانہ~tstatus_in_transit=راستے میں~tstatus_partially_received=جزوی وصول~tstatus_completed=مکمل~tstatus_cancelled=منسوخ~tstatus_unknown=حالت درج نہیں~dispatchTitle=اسٹاک روانہ کریں~scanFrom=روانگی کے مقام کا لیبل اسکین کریں~scanTo=منزل کے مقام کا لیبل اسکین کریں~from=سے~to=تک~items=اشیاء~noItemsScanned=ابھی کوئی آئٹم اسکین نہیں ہوا۔~needFrom=وہ مقام اسکین کریں جہاں سے اسٹاک نکلتا ہے۔~needTo=وہ مقام اسکین کریں جہاں اسٹاک جاتا ہے۔~sameLocation=روانگی اور منزل الگ مقام ہونے چاہئیں۔~needLines=کم از کم ایک لائن شامل کریں۔~dispatchSend=روانہ کریں~dispatchDone=منتقلی روانہ ہو گئی۔~transferOffline=کنکشن نہیں۔ کچھ نہیں بھیجا گیا؛ سگنل آنے پر دوبارہ کوشش کریں۔~transferFailed=منتقلی محفوظ نہیں ہو سکی۔~receiveTitle=منتقلی وصول کریں~noLines=اس منتقلی میں کوئی لائن نہیں۔~outstanding=ابھی آنا باقی~outstandingUnknown=بھیجی گئی مقدار درج نہیں~receiveSend=وصولی کی تصدیق کریں~receiveDone=وصولی درج ہو گئی۔~manualSendNote=آپ کی گنتی اس فون پر رہتی ہے جب تک سرور تصدیق نہ کرے۔ سگنل نہ ہونے پر مکمل لائنیں (اپنی تصاویر سمیت) کنکشن واپس آنے پر خود بخود بھیجی جاتی ہیں۔ ابھی بھیجنے کے لیے بھیجیں دبائیں۔~finishCounting=گنتی مکمل کریں~finishNote=جب ہر مقام گن کر بھیج دیا جائے تو گنتی مکمل کریں تاکہ آڈٹ کا ملان ہو سکے۔ اس کے بعد گنتی شامل نہیں کی جا سکتی۔~finishUnsent=%n لائنیں ابھی اس فون پر ہیں۔ گنتی مکمل کرنے سے پہلے انہیں بھیجیں۔~finishNotOpen=اس آڈٹ پر گنتی کھلی نہیں ہے، اس لیے اسے مکمل نہیں کیا جا سکتا۔~finishOffline=کنکشن نہیں۔ گنتی مکمل کرنے کے لیے سگنل درکار ہے؛ کچھ تبدیل نہیں ہوا۔~finishConfirmTitle=گنتی مکمل کریں؟~finishConfirmBody=آڈٹ ملان کے مرحلے میں چلا جائے گا اور مزید گنتی شامل نہیں ہو سکے گی۔ یقینی بنائیں کہ ہر مقام گنا جا چکا ہے۔~finishCancel=گنتی جاری رکھیں~finishDone=گنتی مکمل ہو گئی۔ آڈٹ ملان کے لیے تیار ہے۔~finishFailed=گنتی مکمل نہیں ہو سکی۔ دوبارہ کوشش کریں۔~pi_title=فزیکل انوینٹری~pi_entry=فزیکل انوینٹری~pi_pendingN=%n بھیجنے کے منتظر~pi_startLead=شیلف پر موجود اشیاء درج کریں۔ یہاں کچھ بھی سرکاری اسٹاک نہیں بدلتا؛ مینیجر بعد میں ابتدائی بیلنس منظور کرتا ہے۔~pi_store=اسٹور~pi_start=فزیکل انوینٹری شروع کریں~pi_pickStore=پہلے اسٹور منتخب کریں۔~pi_scanHint=بن لیبل، بارکوڈ، SKU، OEM یا متبادل نمبر اسکین کریں یا لکھیں~pi_scanned=اسکین شدہ~pi_change=تبدیل کریں~pi_variantUnknown=مواد (قسم معلوم نہیں)~pi_describe=نہیں ملا؟ چیز کی تفصیل لکھیں~pi_ref_description=تفصیل~pi_ref_manufacturer=صانع~pi_ref_oem=OEM پارٹ نمبر~pi_ref_aftermarket=متبادل پارٹ نمبر~pi_ref_company_sku=کمپنی SKU~pi_unidentifiedHint=قیمت یا پرچیز آرڈر ضروری نہیں۔ نامعلوم اشیاء کو عارضی حوالہ ملتا ہے اور جائزے تک جاری نہیں ہو سکتیں۔~pi_qty=مقدار~pi_uom=یونٹ~pi_condition=حالت~pi_ownership=ملکیت~pi_locationHint=ریک، شیلف یا بن~pi_remarks=تبصرے~pi_photoRole=تصویر میں~pi_takePhoto=تصویر لیں~pi_photosN=%n تصاویر~pi_saveNext=محفوظ کریں اور اگلا~pi_leave=سیشنز پر واپس~pi_ledgerRule=محفوظ اشیاء بھیجے جانے تک اسی فون پر رہتی ہیں۔ سرکاری اسٹاک صرف تب بدلتا ہے جب کوئی دوسرا شخص ابتدائی بیلنس منظور کرے۔~pi_noMatch=کوئی منظور شدہ مواد نہیں ملا۔ چیز کی تفصیل لکھ کر محفوظ کریں۔~pi_searchOffline=آف لائن: چیز کی تفصیل لکھیں؛ بعد میں بھیجی جائے گی۔~pi_qtyInvalid=صفر یا اس سے زیادہ مقدار درج کریں۔~pi_savedLocal=محفوظ ہو گیا۔ اگلی چیز کے لیے تیار۔~pi_saveFailed=فون چیز محفوظ نہیں کر سکا۔ کچھ ضائع نہیں ہوا؛ دوبارہ کوشش کریں۔~pi_cls_genuine=اصلی~pi_cls_oes=OES~pi_cls_aftermarket=متبادل~pi_cls_unknown=غیر تصدیق شدہ~pi_cond_new=نیا~pi_cond_used=استعمال شدہ~pi_cond_refurbished=مرمت شدہ~pi_cond_repairable=قابل مرمت~pi_cond_damaged=خراب~pi_cond_scrap=کباڑ~pi_cond_unknown=نامعلوم~pi_own_owned=کمپنی کی ملکیت~pi_own_consignment=امانت~pi_own_supplier=سپلائر کی ملکیت~pi_own_customer=گاہک کی ملکیت~pi_own_unknown=نامعلوم~pi_role_item=چیز~pi_role_label=لیبل~pi_role_location=مقام~pi_role_packaging=پیکنگ~pi_role_damage=نقصان~pi_role_other=دیگر~pi_attention=چیز پر توجہ درکار~pi_dismiss=نظر انداز کریں~pi_err_photo_missing=ایک تصویر کی فائل بھیجنے سے پہلے فون سے ہٹ گئی۔ چیز خود محفوظ ہے؛ گمشدہ تصویر قبول کرنے کے لیے نظر انداز کریں۔~pi_err_photo_read_failed=ایک تصویر ابھی پڑھی نہیں جا سکی۔ یہ فون پر رہے گی اور بعد میں بھیجی جائے گی۔~pi_noStores=آپ کے لیے ابھی کوئی اسٹور سیٹ نہیں۔ ایڈمنسٹریٹر سے ویب پر اسٹور شامل کرنے کو کہیں۔~pi_scanStoreLabel=یا اسٹور یا بن کا لیبل اسکین کریں~pi_bin=بن~pi_clearBin=بن ہٹائیں~pi_binUnknown=یہ لیبل نہیں ملا۔ فہرست سے اسٹور منتخب کریں۔~pi_binOtherStore=یہ بن کسی دوسرے اسٹور کا ہے۔~pi_binOffline=آف لائن: بن محفوظ ہے۔ آئٹم بھیجتے وقت اس کی جانچ ہوگی۔~pi_captureTitle=ابتدائی فزیکل انوینٹری~pi_online=آن لائن~pi_offline=آف لائن~pi_location=مقام~pi_chooseBin=بن منتخب کرنے کے لیے ٹیپ کریں~pi_scanBin=بن کا لیبل اسکین کریں~pi_searchHint=بارکوڈ اسکین کریں / SKU، OEM یا پارٹ نمبر تلاش کریں...~pi_ref_part_number=مینوفیکچرر پارٹ نمبر~pi_classification=درجہ بندی~pi_clsPick_genuine=اصلی OEM~pi_clsPick_aftermarket=متبادل~pi_clsPick_unknown=نامعلوم~pi_clsFromCatalog=منظور شدہ مواد سے طے شدہ~pi_photoEvidence=تصویری ثبوت (کم از کم 1 ضروری)~pi_slot_label=پارٹ نمبر~pi_photoRequired=محفوظ کرنے سے پہلے کم از کم ایک تصویر لیں۔~pi_removePhoto=تصویر ہٹائیں~pi_saveCountNext=محفوظ کریں اور اگلا آئٹم گنیں~pi_moreDetails=مزید تفصیلات~pi_qtyMinus=مقدار کم کریں (10 کے لیے دبائے رکھیں)~pi_qtyPlus=مقدار بڑھائیں (10 کے لیے دبائے رکھیں)~jc_menu=جاری کریں یا واپس لیں~jc_issueTitle=جاب کارڈ پر جاری کریں~jc_returnTitle=جاب کارڈ سے واپسی~jc_stockLine=اسٹاک لائن~jc_jobCard=جاب کارڈ نمبر~jc_find=جاب کارڈ چیک کریں~jc_asset=اثاثہ~jc_status=حیثیت~jc_notFound=اس نمبر کا کوئی جاب کارڈ آپ کو نظر نہیں آتا۔~jc_lookupFailed=جاب کارڈ چیک نہیں ہو سکا۔ کنکشن چیک کر کے دوبارہ کوشش کریں۔~jc_checkFirst=بھیجنے سے پہلے جاب کارڈ چیک کریں۔~jc_closed=یہ جاب کارڈ بند ہے۔ اس پر سامان جاری نہیں ہو سکتا۔~jc_qty=مقدار~jc_reason=وجہ~jc_reasonOptional=وجہ (اختیاری)~jc_onHand=موجود~jc_available=دستیاب~jc_send=اسٹاک جاری کریں~jc_sendReturn=اسٹاک واپس کریں~jc_needStock=اسٹاک لائن منتخب کریں۔~jc_needJobCard=جاب کارڈ نمبر درج کریں۔~jc_needQty=صفر سے زیادہ مقدار درج کریں۔~jc_moreThanOnHand=یہ اس لائن پر دستیاب مقدار سے زیادہ ہے۔~jc_needReason=واپسی کی وجہ لکھیں۔~jc_issued=اسٹاک جاب کارڈ پر جاری ہو گیا۔~jc_returned=اسٹاک جاب کارڈ سے واپس آ گیا۔~jc_alreadyPosted=یہ پہلے ہی درج تھا۔ کچھ بھی دو بار درج نہیں ہوا۔~jc_shortage=اسٹاک کافی نہیں: %n دستیاب۔ کچھ درج نہیں ہوا۔~jc_reserved=اس جاب کارڈ کے لیے محفوظ: %n۔ اجرا یہی ریزرویشن استعمال کرتا ہے۔~jc_reservedOldest=(%n ریزرویشنز، سب سے پرانی پہلے استعمال ہوتی ہے۔)~jc_noReservation=اس اسٹاک لائن پر اس جاب کارڈ کی کوئی کھلی ریزرویشن نہیں۔~jc_reservationFailed=ریزرویشنز چیک نہیں ہو سکیں۔ اجرا پھر بھی بھیجا جا سکتا ہے۔~jc_offline=کنکشن نہیں۔ کچھ درج نہیں ہوا؛ آن لائن ہونے پر دوبارہ کوشش کریں۔~jc_failed=اسٹاک منتقل نہیں ہو سکا۔ دوبارہ کوشش کریں۔~jc_onlineNote=کنکشن ضروری ہے۔ اسٹاک صرف سرور کی تصدیق پر منتقل ہوتا ہے۔~jc_returnNote=واپسی صرف اتنی ہو سکتی ہے جتنی اس جاب کارڈ نے اس لائن سے لی، اور اسی لاگت پر واپس آتی ہے جس پر جاری ہوئی تھی۔~sr_entry=سامان وصول کریں~sr_title=سامان وصول کریں~sr_intro=منظور شدہ پرچیز آرڈر کے مقابل جو آیا وہ درج کریں۔ اسٹاک میں مقدار صرف دوسرے شخص کی منظوری کے بعد شامل ہوگی۔~sr_noLines=پرچیز آرڈر کی کوئی کھلی لائن نہیں~sr_noLinesBody=آپ کی سائٹس پر وصول کرنے کو کچھ کھلا نہیں۔ پرچیز آرڈر منظور شدہ یا آرڈر شدہ ہو اور اس میں لائنیں ہوں، اور آپ کی سائٹس نام سے آپ کو دی گئی ہوں۔~sr_search=پرچیز آرڈر، آئٹم کوڈ یا نام تلاش کریں~sr_open=باقی %n~sr_ordered=آرڈر %n~sr_mine=میری حالیہ وصولیاں~sr_status_pending=منظوری کا انتظار~sr_status_approved=منظور، اسٹاک میں~sr_status_rejected=مسترد~sr_status_cancelled=واپس لی گئی~sr_formTitle=ڈیلیوری درج کریں~sr_qtyReceived=وصول شدہ مقدار~sr_qtyRejected=مسترد مقدار~sr_rejectionReason=مسترد کرنے کی وجہ~sr_location=وصولی کی جگہ~sr_noLocation=اس سائٹ پر وصولی کی کوئی جگہ نہیں۔ ایڈمن سے شامل کرائیں۔~sr_deliveryNoteNo=ڈیلیوری نوٹ نمبر (اختیاری)~sr_notes=نوٹس (اختیاری)~sr_photo=ڈیلیوری نوٹ کی تصویر (اختیاری)~sr_photoTaken=تصویر لگا دی گئی~sr_photoRemove=تصویر ہٹائیں~sr_noPrice=یونٹ قیمت اور لاگت پرچیز آرڈر سے آتی ہیں، آپ انہیں نہیں بدل سکتے۔~sr_send=منظوری کے لیے بھیجیں~sr_sent=وصولی منظوری کے لیے بھیج دی گئی~sr_alreadySent=یہ وصولی پہلے ہی بھیجی جا چکی ہے~sr_withdraw=واپس لیں~sr_withdrawn=وصولی واپس لے لی گئی~sr_offline=کنکشن نہیں۔ کچھ نہیں بھیجا گیا۔ آن لائن ہونے پر دوبارہ کوشش کریں، ایک ہی وصولی دو بار درج نہیں ہوگی۔~sr_failed=وصولی نہیں بھیجی جا سکی۔ دوبارہ کوشش کریں۔~sr_photoFailed=تصویر اپ لوڈ نہیں ہو سکی۔ کچھ نہیں بھیجا گیا۔ دوبارہ کوشش کریں یا تصویر ہٹا دیں۔~sr_qtyRequired=وصول شدہ مقدار درج کریں۔~sr_qtyPositive=مقدار صفر سے زیادہ ہونی چاہیے۔~sr_qtyTooLarge=یہ مقدار بہت زیادہ ہے۔~sr_rejectedRange=مسترد مقدار منفی یا وصول شدہ سے زیادہ نہیں ہو سکتی۔~sr_reasonRequired=سامان مسترد کرنے کی وجہ لکھیں۔~sr_overOpen=اس لائن پر باقی مقدار سے زیادہ ہے۔~sr_locationRequired=وصولی کی جگہ منتخب کریں۔~sr_noteTooLong=ڈیلیوری نوٹ نمبر بہت لمبا ہے۔~sr_onlineNote=صرف آن لائن۔ دوسرے شخص کی منظوری تک اسٹاک نہیں بدلتا۔~sr_qtyInvalid=مقدار صرف عدد میں لکھیں، جیسے 12 یا 2.5، کوما کے بغیر۔~sr_rejectedInvalid=مسترد مقدار صرف عدد میں لکھیں، یا خالی چھوڑ دیں۔~sr_photoOffline=کنکشن نہیں۔ تصویر لینے سے پہلے کنکشن جوڑیں، یہ وصولی کے ساتھ اپ لوڈ ہوتی ہے۔~sr_withdrawTitle=یہ وصولی واپس لیں؟~sr_withdrawBody=یہ منظوری کے لیے نہیں جائے گی اور اسٹاک نہیں بدلے گا۔ آپ ڈیلیوری دوبارہ درج کر سکتے ہیں۔~sr_keep=رہنے دیں~sr_errSite=یہ سائٹ نام سے آپ کو نہیں دی گئی۔ ایڈمن سے اپنی سائٹس میں شامل کرائیں۔~sr_errPoStatus=یہ پرچیز آرڈر ابھی منظور یا جاری نہیں ہوا۔~sr_errLineClosed=پرچیز آرڈر کی یہ لائن پہلے ہی بند ہے۔~sr_errNotKeeper=وصول شدہ سامان صرف منظور شدہ اسٹور کیپر درج کر سکتا ہے۔~sr_more=مزید~sr_noMatch=آپ کی تلاش سے کوئی کھلی لائن نہیں ملی۔';
+      'myAuditsTitle=میری گنتیاں~audit=انوینٹری آڈٹ~noAudits=کوئی گنتی تفویض نہیں~noAuditsBody=اس وقت آپ کو کوئی انوینٹری گنتی تفویض نہیں ہے۔~draftsUnreadable=اس فون پر محفوظ گنتیاں ابھی پڑھی نہیں جا سکیں۔ کچھ تبدیل نہیں ہوا۔ دوبارہ کوشش کریں۔~unsyncedLines=%n گنی گئی لائنیں اس فون پر محفوظ ہیں اور ابھی بھیجی نہیں گئیں۔ کھولنے کے لیے دبائیں۔~unsyncedLines_one=1 گنی گئی لائن اس فون پر محفوظ ہے اور ابھی بھیجی نہیں گئی۔ کھولنے کے لیے دبائیں۔~pendingN=%n نہیں بھیجی گئیں~overdue=تاخیر شدہ~due=آخری تاریخ~notCounting=یہ آڈٹ گنتی کے لیے کھلا نہیں ہے۔~notProvisionedTitle=انوینٹری گنتی ابھی ترتیب نہیں دی گئی~notProvisionedBody=سرور پر ابھی انوینٹری گنتی فعال نہیں ہے۔ آپ کے منتظم کو انوینٹری سیٹ اپ مکمل کرنا ہوگا۔~loadFailed=یہ لوڈ نہیں ہو سکا۔~countTitle=بلائنڈ گنتی~resumed=دوبارہ شروع: آپ کے پچھلے سیشن کی %n لائنیں۔~noLocations=اس آڈٹ میں کوئی مقام نہیں ہے۔~progress=گنے گئے مقامات: %b میں سے %a~linesDone=%n لائنیں گنی گئیں~linesDone_one=1 لائن گنی گئی~unexpectedN=%n غیر متوقع~scanLocation=پہلے مقام کا لیبل اسکین کریں~scanItem=آئٹم، سیریل یا بارکوڈ اسکین کریں~scanCamera=کیمرے سے اسکین کریں~locations=مقامات~atLocation=گنتی کا مقام~scanningSerialsOf=سیریل اسکین ہو رہے ہیں~stopSerials=روکیں~serialTracked=سیریل سے ٹریک~linesN=%n لائنیں~linesN_one=1 لائن~myLines=یہاں میری گنتیاں~noLinesHere=اس مقام پر ابھی کچھ نہیں گنا گیا۔~confirmedZero=صفر (تصدیق شدہ)~notCountedYet=ابھی نہیں گنا~unexpected=غیر متوقع آئٹم~unexpectedHint=اس مقام کی فہرست میں نہیں۔ اس کا جائزہ لیا جائے گا۔~photosN=%n تصاویر~photosN_one=1 تصویر~submitN=%n گنی گئی لائنیں بھیجیں~submitN_one=1 گنی گئی لائن بھیجیں~submitDone=%n لائنیں بھیج دی گئیں۔~submitDone_one=1 لائن بھیج دی گئی۔~submitNothing=بھیجنے سے پہلے ایک لائن مکمل کریں۔~submitOffline=کنکشن نہیں۔ آپ کی گنتیاں اس فون پر محفوظ ہیں؛ سگنل آنے پر دوبارہ بھیجیں۔~submitQueued=کنکشن نہیں ہے۔ %n گنی ہوئی لائنیں کنکشن واپس آنے پر خود بخود بھیجی جائیں گی۔~submitQueued_one=کنکشن نہیں ہے۔ 1 گنی ہوئی لائن کنکشن واپس آنے پر خود بخود بھیجی جائے گی۔~submitPartial=کچھ لائنیں قبول نہیں ہوئیں یا ان کی تصاویر اپ لوڈ نہیں ہو سکیں۔ نشان زدہ لائنیں دیکھیں۔~submitFailed=گنتیاں بھیجی نہیں جا سکیں۔ یہ اب بھی اس فون پر محفوظ ہیں۔~draftSaveFailed=یہ فون ابھی گنتی محفوظ نہیں کر سکا۔ ایپ بند نہ کریں؛ دوبارہ کوشش کریں۔~serialCounted=سیریل گن لیا گیا۔~scan_locationSelected=مقام منتخب ہو گیا۔~scan_serialItemSelected=اب ہر یونٹ کا سیریل اسکین کریں۔~scan_locationOutOfScope=یہ مقام اس آڈٹ کا حصہ نہیں ہے۔~scan_duplicateSerial=یہ سیریل اس آڈٹ میں پہلے ہی گنا جا چکا ہے۔~scan_needsLocation=آئٹم گننے سے پہلے مقام کا لیبل اسکین کریں۔~countedQty=گنی گئی مقدار~confirmZero=یہاں کچھ نہیں ملا~confirmZeroHint=دیکھنے کے بعد ہی نشان لگائیں: خالی خانہ صفر کی گنتی نہیں ہے۔~serialOne=ایک سیریل والا یونٹ۔~condition=حالت~condition_good=اچھی~condition_damaged=خراب~condition_repairable=مرمت کے قابل~condition_quarantine=قرنطینہ~condition_scrap=اسکریپ~remarks=ریمارکس (اختیاری)~photo=تصویر~addPhoto=تصویر شامل کریں~photoFailed=تصویر نہیں لی جا سکی۔~removeLine=ہٹائیں~saveLine=محفوظ کریں~enterQty=گنی گئی مقدار درج کریں، یا یہاں کچھ نہیں ملا پر نشان لگائیں۔~invalidQty=مقدار منفی نہیں ہو سکتی۔~confirmZeroFirst=صفر کے لیے یہاں کچھ نہیں ملا پر نشان لگائیں۔~state_draft=فون پر~state_submitted=بھیج دیا~state_rejected=قبول نہیں~status_draft=مسودہ~status_scheduled=شیڈول~status_assigned=تفویض شدہ~status_in_progress=جاری~status_counting_completed=گنتی مکمل~status_reconciliation=مطابقت~status_recount=دوبارہ گنتی~status_investigation=تحقیقات~status_approval=منظوری کا انتظار~status_adjustment_posted=ایڈجسٹمنٹ درج~status_closed=بند~status_cancelled=منسوخ~status_rejected=مسترد~status_unknown=حالت درج نہیں~type_full=مکمل گنتی~type_partial=جزوی گنتی~type_cycle=سائیکل گنتی~type_category=زمرہ گنتی~type_high_value=زیادہ قیمت گنتی~type_surprise=اچانک گنتی~type_bin=بن گنتی~type_tyre_serial=ٹائر سیریل گنتی~type_vehicle_tyre=گاڑی ٹائر گنتی~transfersTitle=اسٹاک منتقلیاں~transfer=منتقلی~noTransfers=کوئی منتقلی نہیں~noTransfersBody=آپ کو کوئی اسٹاک منتقلی نظر نہیں آ رہی۔~tstatus_dispatched=روانہ~tstatus_in_transit=راستے میں~tstatus_partially_received=جزوی وصول~tstatus_completed=مکمل~tstatus_cancelled=منسوخ~tstatus_unknown=حالت درج نہیں~dispatchTitle=اسٹاک روانہ کریں~scanFrom=روانگی کے مقام کا لیبل اسکین کریں~scanTo=منزل کے مقام کا لیبل اسکین کریں~from=سے~to=تک~items=اشیاء~noItemsScanned=ابھی کوئی آئٹم اسکین نہیں ہوا۔~needFrom=وہ مقام اسکین کریں جہاں سے اسٹاک نکلتا ہے۔~needTo=وہ مقام اسکین کریں جہاں اسٹاک جاتا ہے۔~sameLocation=روانگی اور منزل الگ مقام ہونے چاہئیں۔~needLines=کم از کم ایک لائن شامل کریں۔~dispatchSend=روانہ کریں~dispatchDone=منتقلی روانہ ہو گئی۔~transferOffline=کنکشن نہیں۔ کچھ نہیں بھیجا گیا؛ سگنل آنے پر دوبارہ کوشش کریں۔~transferFailed=منتقلی محفوظ نہیں ہو سکی۔~receiveTitle=منتقلی وصول کریں~noLines=اس منتقلی میں کوئی لائن نہیں۔~outstanding=ابھی آنا باقی~outstandingUnknown=بھیجی گئی مقدار درج نہیں~receiveSend=وصولی کی تصدیق کریں~receiveDone=وصولی درج ہو گئی۔~manualSendNote=آپ کی گنتی اس فون پر رہتی ہے جب تک سرور تصدیق نہ کرے۔ سگنل نہ ہونے پر مکمل لائنیں (اپنی تصاویر سمیت) کنکشن واپس آنے پر خود بخود بھیجی جاتی ہیں۔ ابھی بھیجنے کے لیے بھیجیں دبائیں۔~finishCounting=گنتی مکمل کریں~finishNote=جب ہر مقام گن کر بھیج دیا جائے تو گنتی مکمل کریں تاکہ آڈٹ کا ملان ہو سکے۔ اس کے بعد گنتی شامل نہیں کی جا سکتی۔~finishUnsent=%n لائنیں ابھی اس فون پر ہیں۔ گنتی مکمل کرنے سے پہلے انہیں بھیجیں۔~finishUnsent_one=1 لائن ابھی اس فون پر ہے۔ گنتی مکمل کرنے سے پہلے اسے بھیجیں۔~finishNotOpen=اس آڈٹ پر گنتی کھلی نہیں ہے، اس لیے اسے مکمل نہیں کیا جا سکتا۔~finishOffline=کنکشن نہیں۔ گنتی مکمل کرنے کے لیے سگنل درکار ہے؛ کچھ تبدیل نہیں ہوا۔~finishConfirmTitle=گنتی مکمل کریں؟~finishConfirmBody=آڈٹ ملان کے مرحلے میں چلا جائے گا اور مزید گنتی شامل نہیں ہو سکے گی۔ یقینی بنائیں کہ ہر مقام گنا جا چکا ہے۔~finishCancel=گنتی جاری رکھیں~finishDone=گنتی مکمل ہو گئی۔ آڈٹ ملان کے لیے تیار ہے۔~finishFailed=گنتی مکمل نہیں ہو سکی۔ دوبارہ کوشش کریں۔~pi_title=فزیکل انوینٹری~pi_entry=فزیکل انوینٹری~pi_pendingN=%n بھیجنے کے منتظر~pi_startLead=شیلف پر موجود اشیاء درج کریں۔ یہاں کچھ بھی سرکاری اسٹاک نہیں بدلتا؛ مینیجر بعد میں ابتدائی بیلنس منظور کرتا ہے۔~pi_store=اسٹور~pi_start=فزیکل انوینٹری شروع کریں~pi_pickStore=پہلے اسٹور منتخب کریں۔~pi_scanHint=بن لیبل، بارکوڈ، SKU، OEM یا متبادل نمبر اسکین کریں یا لکھیں~pi_scanned=اسکین شدہ~pi_change=تبدیل کریں~pi_variantUnknown=مواد (قسم معلوم نہیں)~pi_describe=نہیں ملا؟ چیز کی تفصیل لکھیں~pi_ref_description=تفصیل~pi_ref_manufacturer=صانع~pi_ref_oem=OEM پارٹ نمبر~pi_ref_aftermarket=متبادل پارٹ نمبر~pi_ref_company_sku=کمپنی SKU~pi_unidentifiedHint=قیمت یا پرچیز آرڈر ضروری نہیں۔ نامعلوم اشیاء کو عارضی حوالہ ملتا ہے اور جائزے تک جاری نہیں ہو سکتیں۔~pi_qty=مقدار~pi_uom=یونٹ~pi_condition=حالت~pi_ownership=ملکیت~pi_locationHint=ریک، شیلف یا بن~pi_remarks=تبصرے~pi_photoRole=تصویر میں~pi_takePhoto=تصویر لیں~pi_photosN=%n تصاویر~pi_saveNext=محفوظ کریں اور اگلا~pi_leave=سیشنز پر واپس~pi_ledgerRule=محفوظ اشیاء بھیجے جانے تک اسی فون پر رہتی ہیں۔ سرکاری اسٹاک صرف تب بدلتا ہے جب کوئی دوسرا شخص ابتدائی بیلنس منظور کرے۔~pi_noMatch=کوئی منظور شدہ مواد نہیں ملا۔ چیز کی تفصیل لکھ کر محفوظ کریں۔~pi_searchOffline=آف لائن: چیز کی تفصیل لکھیں؛ بعد میں بھیجی جائے گی۔~pi_qtyInvalid=صفر یا اس سے زیادہ مقدار درج کریں۔~pi_savedLocal=محفوظ ہو گیا۔ اگلی چیز کے لیے تیار۔~pi_saveFailed=فون چیز محفوظ نہیں کر سکا۔ کچھ ضائع نہیں ہوا؛ دوبارہ کوشش کریں۔~pi_cls_genuine=اصلی~pi_cls_oes=OES~pi_cls_aftermarket=متبادل~pi_cls_unknown=غیر تصدیق شدہ~pi_cond_new=نیا~pi_cond_used=استعمال شدہ~pi_cond_refurbished=مرمت شدہ~pi_cond_repairable=قابل مرمت~pi_cond_damaged=خراب~pi_cond_scrap=کباڑ~pi_cond_unknown=نامعلوم~pi_own_owned=کمپنی کی ملکیت~pi_own_consignment=امانت~pi_own_supplier=سپلائر کی ملکیت~pi_own_customer=گاہک کی ملکیت~pi_own_unknown=نامعلوم~pi_role_item=چیز~pi_role_label=لیبل~pi_role_location=مقام~pi_role_packaging=پیکنگ~pi_role_damage=نقصان~pi_role_other=دیگر~pi_attention=چیز پر توجہ درکار~pi_dismiss=نظر انداز کریں~pi_err_photo_missing=ایک تصویر کی فائل بھیجنے سے پہلے فون سے ہٹ گئی۔ چیز خود محفوظ ہے؛ گمشدہ تصویر قبول کرنے کے لیے نظر انداز کریں۔~pi_err_photo_read_failed=ایک تصویر ابھی پڑھی نہیں جا سکی۔ یہ فون پر رہے گی اور بعد میں بھیجی جائے گی۔~pi_noStores=آپ کے لیے ابھی کوئی اسٹور سیٹ نہیں۔ ایڈمنسٹریٹر سے ویب پر اسٹور شامل کرنے کو کہیں۔~pi_scanStoreLabel=یا اسٹور یا بن کا لیبل اسکین کریں~pi_bin=بن~pi_clearBin=بن ہٹائیں~pi_binUnknown=یہ لیبل نہیں ملا۔ فہرست سے اسٹور منتخب کریں۔~pi_binOtherStore=یہ بن کسی دوسرے اسٹور کا ہے۔~pi_binOffline=آف لائن: بن محفوظ ہے۔ آئٹم بھیجتے وقت اس کی جانچ ہوگی۔~pi_captureTitle=ابتدائی فزیکل انوینٹری~pi_online=آن لائن~pi_offline=آف لائن~pi_location=مقام~pi_chooseBin=بن منتخب کرنے کے لیے ٹیپ کریں~pi_scanBin=بن کا لیبل اسکین کریں~pi_searchHint=بارکوڈ اسکین کریں / SKU، OEM یا پارٹ نمبر تلاش کریں...~pi_ref_part_number=مینوفیکچرر پارٹ نمبر~pi_classification=درجہ بندی~pi_clsPick_genuine=اصلی OEM~pi_clsPick_aftermarket=متبادل~pi_clsPick_unknown=نامعلوم~pi_clsFromCatalog=منظور شدہ مواد سے طے شدہ~pi_photoEvidence=تصویری ثبوت (کم از کم 1 ضروری)~pi_slot_label=پارٹ نمبر~pi_photoRequired=محفوظ کرنے سے پہلے کم از کم ایک تصویر لیں۔~pi_removePhoto=تصویر ہٹائیں~pi_saveCountNext=محفوظ کریں اور اگلا آئٹم گنیں~pi_moreDetails=مزید تفصیلات~pi_qtyMinus=مقدار کم کریں (10 کے لیے دبائے رکھیں)~pi_qtyPlus=مقدار بڑھائیں (10 کے لیے دبائے رکھیں)~jc_menu=جاری کریں یا واپس لیں~jc_issueTitle=جاب کارڈ پر جاری کریں~jc_returnTitle=جاب کارڈ سے واپسی~jc_stockLine=اسٹاک لائن~jc_jobCard=جاب کارڈ نمبر~jc_find=جاب کارڈ چیک کریں~jc_asset=اثاثہ~jc_status=حیثیت~jc_notFound=اس نمبر کا کوئی جاب کارڈ آپ کو نظر نہیں آتا۔~jc_lookupFailed=جاب کارڈ چیک نہیں ہو سکا۔ کنکشن چیک کر کے دوبارہ کوشش کریں۔~jc_checkFirst=بھیجنے سے پہلے جاب کارڈ چیک کریں۔~jc_closed=یہ جاب کارڈ بند ہے۔ اس پر سامان جاری نہیں ہو سکتا۔~jc_qty=مقدار~jc_reason=وجہ~jc_reasonOptional=وجہ (اختیاری)~jc_onHand=موجود~jc_available=دستیاب~jc_send=اسٹاک جاری کریں~jc_sendReturn=اسٹاک واپس کریں~jc_needStock=اسٹاک لائن منتخب کریں۔~jc_needJobCard=جاب کارڈ نمبر درج کریں۔~jc_needQty=صفر سے زیادہ مقدار درج کریں۔~jc_moreThanOnHand=یہ اس لائن پر دستیاب مقدار سے زیادہ ہے۔~jc_needReason=واپسی کی وجہ لکھیں۔~jc_issued=اسٹاک جاب کارڈ پر جاری ہو گیا۔~jc_returned=اسٹاک جاب کارڈ سے واپس آ گیا۔~jc_alreadyPosted=یہ پہلے ہی درج تھا۔ کچھ بھی دو بار درج نہیں ہوا۔~jc_shortage=اسٹاک کافی نہیں: %n دستیاب۔ کچھ درج نہیں ہوا۔~jc_reserved=اس جاب کارڈ کے لیے محفوظ: %n۔ اجرا یہی ریزرویشن استعمال کرتا ہے۔~jc_reservedOldest=(%n ریزرویشنز، سب سے پرانی پہلے استعمال ہوتی ہے۔)~jc_noReservation=اس اسٹاک لائن پر اس جاب کارڈ کی کوئی کھلی ریزرویشن نہیں۔~jc_reservationFailed=ریزرویشنز چیک نہیں ہو سکیں۔ اجرا پھر بھی بھیجا جا سکتا ہے۔~jc_offline=کنکشن نہیں۔ کچھ درج نہیں ہوا؛ آن لائن ہونے پر دوبارہ کوشش کریں۔~jc_failed=اسٹاک منتقل نہیں ہو سکا۔ دوبارہ کوشش کریں۔~jc_onlineNote=کنکشن ضروری ہے۔ اسٹاک صرف سرور کی تصدیق پر منتقل ہوتا ہے۔~jc_returnNote=واپسی صرف اتنی ہو سکتی ہے جتنی اس جاب کارڈ نے اس لائن سے لی، اور اسی لاگت پر واپس آتی ہے جس پر جاری ہوئی تھی۔~sr_entry=سامان وصول کریں~sr_title=سامان وصول کریں~sr_intro=منظور شدہ پرچیز آرڈر کے مقابل جو آیا وہ درج کریں۔ اسٹاک میں مقدار صرف دوسرے شخص کی منظوری کے بعد شامل ہوگی۔~sr_noLines=پرچیز آرڈر کی کوئی کھلی لائن نہیں~sr_noLinesBody=آپ کی سائٹس پر وصول کرنے کو کچھ کھلا نہیں۔ پرچیز آرڈر منظور شدہ یا آرڈر شدہ ہو اور اس میں لائنیں ہوں، اور آپ کی سائٹس نام سے آپ کو دی گئی ہوں۔~sr_search=پرچیز آرڈر، آئٹم کوڈ یا نام تلاش کریں~sr_open=باقی %n~sr_ordered=آرڈر %n~sr_mine=میری حالیہ وصولیاں~sr_status_pending=منظوری کا انتظار~sr_status_approved=منظور، اسٹاک میں~sr_status_rejected=مسترد~sr_status_cancelled=واپس لی گئی~sr_formTitle=ڈیلیوری درج کریں~sr_qtyReceived=وصول شدہ مقدار~sr_qtyRejected=مسترد مقدار~sr_rejectionReason=مسترد کرنے کی وجہ~sr_location=وصولی کی جگہ~sr_noLocation=اس سائٹ پر وصولی کی کوئی جگہ نہیں۔ ایڈمن سے شامل کرائیں۔~sr_deliveryNoteNo=ڈیلیوری نوٹ نمبر (اختیاری)~sr_notes=نوٹس (اختیاری)~sr_photo=ڈیلیوری نوٹ کی تصویر (اختیاری)~sr_photoTaken=تصویر لگا دی گئی~sr_photoRemove=تصویر ہٹائیں~sr_noPrice=یونٹ قیمت اور لاگت پرچیز آرڈر سے آتی ہیں، آپ انہیں نہیں بدل سکتے۔~sr_send=منظوری کے لیے بھیجیں~sr_sent=وصولی منظوری کے لیے بھیج دی گئی~sr_alreadySent=یہ وصولی پہلے ہی بھیجی جا چکی ہے~sr_withdraw=واپس لیں~sr_withdrawn=وصولی واپس لے لی گئی~sr_offline=کنکشن نہیں۔ کچھ نہیں بھیجا گیا۔ آن لائن ہونے پر دوبارہ کوشش کریں، ایک ہی وصولی دو بار درج نہیں ہوگی۔~sr_failed=وصولی نہیں بھیجی جا سکی۔ دوبارہ کوشش کریں۔~sr_photoFailed=تصویر اپ لوڈ نہیں ہو سکی۔ کچھ نہیں بھیجا گیا۔ دوبارہ کوشش کریں یا تصویر ہٹا دیں۔~sr_qtyRequired=وصول شدہ مقدار درج کریں۔~sr_qtyPositive=مقدار صفر سے زیادہ ہونی چاہیے۔~sr_qtyTooLarge=یہ مقدار بہت زیادہ ہے۔~sr_rejectedRange=مسترد مقدار منفی یا وصول شدہ سے زیادہ نہیں ہو سکتی۔~sr_reasonRequired=سامان مسترد کرنے کی وجہ لکھیں۔~sr_overOpen=اس لائن پر باقی مقدار سے زیادہ ہے۔~sr_locationRequired=وصولی کی جگہ منتخب کریں۔~sr_noteTooLong=ڈیلیوری نوٹ نمبر بہت لمبا ہے۔~sr_onlineNote=صرف آن لائن۔ دوسرے شخص کی منظوری تک اسٹاک نہیں بدلتا۔~sr_qtyInvalid=مقدار صرف عدد میں لکھیں، جیسے 12 یا 2.5، کوما کے بغیر۔~sr_rejectedInvalid=مسترد مقدار صرف عدد میں لکھیں، یا خالی چھوڑ دیں۔~sr_photoOffline=کنکشن نہیں۔ تصویر لینے سے پہلے کنکشن جوڑیں، یہ وصولی کے ساتھ اپ لوڈ ہوتی ہے۔~sr_withdrawTitle=یہ وصولی واپس لیں؟~sr_withdrawBody=یہ منظوری کے لیے نہیں جائے گی اور اسٹاک نہیں بدلے گا۔ آپ ڈیلیوری دوبارہ درج کر سکتے ہیں۔~sr_keep=رہنے دیں~sr_errSite=یہ سائٹ نام سے آپ کو نہیں دی گئی۔ ایڈمن سے اپنی سائٹس میں شامل کرائیں۔~sr_errPoStatus=یہ پرچیز آرڈر ابھی منظور یا جاری نہیں ہوا۔~sr_errLineClosed=پرچیز آرڈر کی یہ لائن پہلے ہی بند ہے۔~sr_errNotKeeper=وصول شدہ سامان صرف منظور شدہ اسٹور کیپر درج کر سکتا ہے۔~sr_more=مزید~sr_noMatch=آپ کی تلاش سے کوئی کھلی لائن نہیں ملی۔~removePhoto=تصویر ہٹائیں~sr_photoKept=تصویر اس فون پر محفوظ ہے۔ کنکشن ملنے پر دوبارہ بھیجیں۔~corr_action=یہاں اسٹاک درست کریں~corr_title=یہاں اسٹاک درست کریں~corr_note=اسٹاک ابھی نہیں بدلتا۔ کوئی دوسرا شخص آپ کی درخواست اور تصاویر دیکھتا ہے؛ منظوری کے بعد ہی اسٹاک درست ہوتا ہے۔~corr_inSystem=سسٹم میں~corr_countedShort=ابھی گنا~corr_difference=فرق~corr_countedNow=اس جگہ ابھی مقدار~corr_reasonPick=فرق کیوں ہے؟~corr_r_miscounted=غلط گنتی~corr_r_found_elsewhere=کسی اور جگہ ملا~corr_r_damaged=خراب~corr_r_missing=غائب~corr_r_wrong_item=غلط آئٹم~corr_r_entry_error=اندراج کی غلطی~corr_r_other=دیگر~corr_noteOptional=نوٹ (اختیاری)~corr_noteRequired=بتائیں کیا غلط ہے~corr_photos=تصاویر (کم از کم 1)~corr_photoHint=شیلف یا بن کی تصویر لیں جو اصل موجود چیز دکھائے۔ زیادہ سے زیادہ 6۔~corr_moveToggle=کچھ کسی اور جگہ ملا~corr_moveHint=وہاں ملی مقدار منظوری پر اس جگہ میں شامل ہو جاتی ہے۔~corr_moveTo=یہاں ملا~corr_moveQty=وہاں ملی مقدار~corr_blindNote=بلائنڈ گنتی: سسٹم کی مقدار نہیں دکھائی جاتی۔ جو گنا وہ درج کریں۔~corr_send=منظوری کے لیے بھیجیں~corr_sent=منظوری کے لیے بھیج دیا گیا۔~corr_savedOffline=اس فون پر محفوظ ہو گیا۔ کنکشن واپس آنے پر خود بخود بھیج دیا جائے گا۔~corr_saveFailed=یہ فون درخواست محفوظ نہیں کر سکا۔ دوبارہ کوشش کریں۔~corr_currentFailed=اس جگہ کی مقدار نہیں پڑھی جا سکی۔ کنکشن چیک کر کے دوبارہ کوشش کریں۔~corr_qtyRequired=اس جگہ ابھی کی مقدار درج کریں۔~corr_reasonRequired=بتائیں کیا غلط ہے (کم از کم 3 حروف)۔~corr_reasonTooLong=نوٹ 1000 حروف سے کم رکھیں۔~corr_qtyInvalid=مقدار عدد ہونی چاہیے، صفر یا زیادہ۔~corr_moveQtyInvalid=دوسری جگہ کتنے ملے درج کریں۔~corr_moveSame=دوسری جگہ مختلف ہونی چاہیے۔~corr_movePick=وہ جگہ منتخب کریں جہاں ملے۔~corr_noChange=مقدار سسٹم کے برابر ہے۔ درست کرنے کو کچھ نہیں۔~corr_photoRequired=کم از کم ایک تصویر لیں۔~corr_photoTooMany=زیادہ سے زیادہ 6 تصاویر۔~corr_photoFailed=تصویر نہیں لی جا سکی یا اپ لوڈ نہیں ہوئی۔ دوبارہ کوشش کریں۔~corr_photoLost=ایک تصویر بھیجنے سے پہلے اس فون سے ہٹ گئی۔ درخواست دوبارہ کریں۔~corr_failed=درخواست نہیں بھیجی جا سکی۔ دوبارہ کوشش کریں۔~corr_notSetUp=اسٹاک درستگی ابھی سرور پر فعال نہیں۔~corr_offline=کنکشن نہیں۔ کنکشن آنے پر بھیج دیا جائے گا۔~corr_alreadyOpen=اس جگہ کے لیے ایک درستگی پہلے سے منتظر ہے۔~corr_notYours=صرف وہی شخص اس اندراج سے درستگی مانگ سکتا ہے جس نے اسے درج کیا۔~corr_notFound=یہ اندراج یا جگہ نہیں ملی۔~corr_changed=کھولنے کے بعد یہاں اسٹاک بدل گیا۔ ریفریش کر کے دوبارہ گنیں۔~corr_stale=اس درخواست کے بعد اسٹاک بدل گیا۔ دوبارہ گنتی کروائیں۔~corr_ownRequest=آپ اپنی درخواست کا فیصلہ نہیں کر سکتے۔~corr_adminOnly=اسٹاک درستگی صرف ایڈمن پوسٹ کر سکتا ہے۔~corr_noApprove=آپ کو اسٹاک ایڈجسٹمنٹ منظوری کی اجازت چاہیے۔~corr_alreadyDecided=اس درخواست کا فیصلہ ہو چکا ہے۔~corr_rejectNote=مسترد کرنے کی وجہ بتائیں۔~corr_scope=یہ جگہ آپ کی سائٹس سے باہر ہے۔~corr_itemSection=درستگیاں~corr_reviewOpen=درخواستیں دیکھیں~corr_reviewTitle=جائزے کے لیے اسٹاک درستگیاں~corr_reviewEmpty=کوئی درستگی کی درخواست منتظر نہیں۔~corr_none=اس آئٹم کی کوئی درستگی نہیں۔~corr_waitingPhone=اس فون سے بھیجے جانے کا منتظر۔~corr_movedLine=%q یہاں ملا: %l~corr_by=درخواست: %n~corr_decidedBy=فیصلہ: %n~corr_yours=آپ کی درخواست: فیصلہ کوئی دوسرا کرے گا۔~corr_approve=منظور کریں اور درست کریں~corr_reject=مسترد کریں~corr_rejectTitle=یہ درستگی مسترد کریں؟~corr_rejectWhy=کیوں مسترد ہے؟~corr_cancel=منسوخ~corr_approved=منظور ہو گیا۔ اسٹاک درست ہو گیا۔~corr_rejected=مسترد۔ اسٹاک نہیں بدلا۔~corr_s_submitted=منتظر~corr_s_approved=منظور~corr_s_rejected=مسترد~corr_s_cancelled=واپس لیا~corr_lastCounted=گنا %d~corr_lastMoved=حرکت %d~corr_locationsN=%n جگہیں~retry=دوبارہ کوشش کریں';
 
   @override
   String get captchaSemanticLabel => 'سیکیورٹی چیک';
@@ -9694,8 +9706,14 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
-  String accidentTasksDays(String count) {
-    return '$count دن';
+  String accidentTasksDays(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دن',
+      one: '1 دن',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -10017,16 +10035,13 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get workshopIntakeCopyCatalog =>
-      'title=گاڑیوں کی آمد~subtitle=گاڑیاں شامل کریں اور آپ کو بھیجی گئی گاڑیوں کی تصدیق کریں~open=گاڑیوں کی آمد~waitingBanner=%n% گاڑیاں آپ کی تصدیق کی منتظر ہیں~waitingBannerOne=ایک گاڑی آپ کی تصدیق کی منتظر ہے~tabWaiting=میرے منتظر~tabAdd=گاڑی شامل کریں~noAccess=آپ کو ورکشاپ گاڑیاں شامل کرنے یا ان کی تصدیق کی اجازت درکار ہے۔ اپنے ایڈمنسٹریٹر سے کہیں۔~loading=گاڑیاں لوڈ ہو رہی ہیں~loadFailed=گاڑیاں لوڈ نہیں ہو سکیں۔~emptyTitle=آپ کا کوئی انتظار نہیں~emptyMessage=آپ کو بھیجی گئی نئی گاڑیاں یہاں نظر آئیں گی۔ دوبارہ دیکھنے کے لیے نیچے کھینچیں۔~enteredBy=%name% نے درج کی~system=سسٹم~jobCard=جاب کارڈ~ownEntry=یہ آپ نے درج کی ہے۔ کوئی دوسرا سپروائزر تصدیق کرے گا۔~confirm=تصدیق~return=واپس کریں~confirmed=گاڑی کی تصدیق ہو گئی۔~confirmFailed=گاڑی کی تصدیق نہیں ہو سکی۔~notRouted=یہ گاڑی آپ کو نہیں بھیجی گئی۔~alreadyConfirmed=کسی اور نے پہلے ہی اس گاڑی کی تصدیق کر دی ہے۔~refused=آپ اپنی درج کی ہوئی گاڑی کی تصدیق نہیں کر سکتے۔~returnTitle=درج کرنے والے کو واپس کریں~reason=وجہ~reasonHint=کیا درست کرنا ہے؟~reasonShort=کم از کم 5 حروف لکھیں۔~returned=گاڑی واپس کر دی گئی۔~returnFailed=گاڑی واپس نہیں ہو سکی۔~cancel=منسوخ~assetCode=اثاثہ کوڈ~assetRequired=اثاثہ کوڈ درج کریں۔~site=ورکشاپ سائٹ~siteHint=گاڑی کی اپنی سائٹ کے لیے خالی چھوڑ دیں~complaint=شکایت~jobCardNo=جاب کارڈ نمبر (اختیاری)~workType=کام کی قسم~priority=ترجیح~notSet=مقرر نہیں~send=سپروائزر کو بھیجیں~sent=بھیج دیا گیا۔ ڈیوٹی پر موجود سپروائزر کو اطلاع ملے گی۔~updatedRow=اپ ڈیٹ ہو گیا۔~sameRow=کچھ نہیں بدلا۔~listedRow=یہ گاڑی پہلے سے ورکشاپ کی فہرست میں ہے۔~invalidRow=اثاثہ کوڈ چیک کریں۔~releasedRow=یہ گاڑی پہلے ہی ریلیز ہو چکی ہے۔~sendFailed=گاڑی نہیں بھیجی جا سکی۔ سگنل چیک کر کے دوبارہ کوشش کریں۔~pickCountry=پہلے ایک ملک منتخب کریں۔ گاڑیاں ہر ملک کے لیے الگ درج ہوتی ہیں۔~wt_Repair=مرمت~wt_Emergency=خرابی~wt_Preventive Maintenance=حفاظتی دیکھ بھال~wt_Service=سروس~wt_Tyre Change=ٹائر کی تبدیلی~wt_Inspection=معائنہ~wt_Other=دیگر~pr_Low=کم~pr_Medium=درمیانی~pr_High=زیادہ~pr_Critical=انتہائی~src_sheet=مشترکہ شیٹ~src_phone=فون~src_manual=دستی اندراج~src_erp=ERP جاب کارڈ~src_excel_upload=روزانہ Excel';
+      'title=گاڑیوں کی آمد~subtitle=گاڑیاں شامل کریں اور آپ کو بھیجی گئی گاڑیوں کی تصدیق کریں~open=گاڑیوں کی آمد~waitingBanner=%n% گاڑیاں آپ کی تصدیق کی منتظر ہیں~waitingBannerOne=ایک گاڑی آپ کی تصدیق کی منتظر ہے~tabWaiting=میرے منتظر~tabAdd=گاڑی شامل کریں~noAccess=آپ کو ورکشاپ گاڑیاں شامل کرنے یا ان کی تصدیق کی اجازت درکار ہے۔ اپنے ایڈمنسٹریٹر سے کہیں۔~loading=گاڑیاں لوڈ ہو رہی ہیں~loadFailed=گاڑیاں لوڈ نہیں ہو سکیں۔~emptyTitle=آپ کا کوئی انتظار نہیں~emptyMessage=آپ کو بھیجی گئی نئی گاڑیاں یہاں نظر آئیں گی۔ دوبارہ دیکھنے کے لیے نیچے کھینچیں۔~enteredBy=%name% نے درج کی~system=سسٹم~jobCard=جاب کارڈ~ownEntry=یہ آپ نے درج کی ہے۔ کوئی دوسرا سپروائزر تصدیق کرے گا۔~confirm=تصدیق~return=واپس کریں~confirmed=گاڑی کی تصدیق ہو گئی۔~confirmFailed=گاڑی کی تصدیق نہیں ہو سکی۔~notRouted=یہ گاڑی آپ کو نہیں بھیجی گئی۔~alreadyConfirmed=کسی اور نے پہلے ہی اس گاڑی کی تصدیق کر دی ہے۔~refused=آپ اپنی درج کی ہوئی گاڑی کی تصدیق نہیں کر سکتے۔~returnTitle=درج کرنے والے کو واپس کریں~reason=وجہ~reasonHint=کیا درست کرنا ہے؟~reasonShort=کم از کم 5 حروف لکھیں۔~returned=گاڑی واپس کر دی گئی۔~returnFailed=گاڑی واپس نہیں ہو سکی۔~cancel=منسوخ~assetCode=اثاثہ کوڈ~assetRequired=اثاثہ کوڈ درج کریں۔~site=ورکشاپ سائٹ~siteHint=فلیٹ رجسٹر سے۔ صرف تب بدلیں جب گاڑی کسی اور سائٹ پر ہو۔~complaint=شکایت~jobCardNo=جاب کارڈ نمبر (اختیاری)~workType=کام کی قسم~priority=ترجیح~notSet=مقرر نہیں~send=سپروائزر کو بھیجیں~sent=بھیج دیا گیا۔ ڈیوٹی پر موجود سپروائزر کو اطلاع ملے گی۔~updatedRow=اپ ڈیٹ ہو گیا۔~sameRow=کچھ نہیں بدلا۔~listedRow=یہ گاڑی پہلے سے ورکشاپ کی فہرست میں ہے۔~invalidRow=اثاثہ کوڈ چیک کریں۔~releasedRow=یہ گاڑی پہلے ہی ریلیز ہو چکی ہے۔~sendFailed=گاڑی نہیں بھیجی جا سکی۔ سگنل چیک کر کے دوبارہ کوشش کریں۔~pickCountry=پہلے ایک ملک منتخب کریں۔ گاڑیاں ہر ملک کے لیے الگ درج ہوتی ہیں۔~wt_Repair=مرمت~wt_Emergency=خرابی~wt_Preventive Maintenance=حفاظتی دیکھ بھال~wt_Service=سروس~wt_Tyre Change=ٹائر کی تبدیلی~wt_Inspection=معائنہ~wt_Other=دیگر~pr_Low=کم~pr_Medium=درمیانی~pr_High=زیادہ~pr_Critical=انتہائی~src_sheet=مشترکہ شیٹ~src_phone=فون~src_manual=دستی اندراج~src_erp=ERP جاب کارڈ~src_excel_upload=روزانہ Excel~plate=پلیٹ~vehicleType=قسم~make=میک~plateMissing=فلیٹ رجسٹر میں پلیٹ درج نہیں~typeMissing=فلیٹ رجسٹر میں قسم درج نہیں~notInRegister=فلیٹ رجسٹر میں نہیں~lookupFailed=گاڑی تلاش نہیں ہو سکی۔ نیٹ ورک چیک کریں۔~lookingUp=گاڑی تلاش ہو رہی ہے...~siteChanged=رجسٹر سائٹ %site% سے بدلا گیا~openItem=کھلے آئٹم سے بھریں~noItem=کوئی نہیں، خود لکھیں~noOpenItems=کوئی کھلی مرمت کی درخواست، خرابی یا ورک آرڈر نہیں۔ شکایت لکھیں۔~from_repair_request=مرمت کی درخواست %ref%~from_corrective_action=خرابی: %ref%~from_work_order=ورک آرڈر %ref%';
 
   @override
   String get washStepVehicle => 'گاڑی';
 
   @override
   String get washStepType => 'دھلائی کی قسم';
-
-  @override
-  String get washStepChecklist => 'چیک لسٹ اور کیمیکل';
 
   @override
   String get washStepPhotos => 'تصاویر';
@@ -10061,7 +10076,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get washMissingType => 'دھلائی کی قسم منتخب کریں';
 
   @override
-  String get washMissingEvidence => 'چیک لسٹ کی تفصیلات مکمل کریں';
+  String get washMissingEvidence => 'کیمیکل کی تفصیلات مکمل کریں';
 
   @override
   String washLastWash(String date) {
@@ -10128,22 +10143,6 @@ class AppLocalizationsUr extends AppLocalizations {
   String get washTypeWaterlessDesc => 'پانی کے بغیر اسپرے اور صفائی';
 
   @override
-  String washChecklistProgress(int done, int total) {
-    return '$total میں سے $done چیک';
-  }
-
-  @override
-  String washIssuesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count مسائل',
-      one: '1 مسئلہ',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String washProductsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10172,14 +10171,6 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get washReviewTitle => 'محفوظ کرنے سے پہلے دیکھ لیں';
-
-  @override
-  String get washMoreDetails => 'مزید تفصیلات (اختیاری)';
-
-  @override
-  String washReviewChecklistValue(int checked, int total, String products) {
-    return '$total میں سے $checked چیک · $products';
-  }
 
   @override
   String get washSavedTitle => 'دھلائی محفوظ ہو گئی';
@@ -10258,93 +10249,14 @@ class AppLocalizationsUr extends AppLocalizations {
   String get washChangeVehicle => 'گاڑی تبدیل کریں';
 
   @override
-  String get washStepAreas => 'کیا دھویا گیا';
+  String get washTypeHint =>
+      'دھلائی ہمیشہ پوری گاڑی کی ہوتی ہے۔ اگر کیبن اندر سے بھی صاف کیا گیا ہو تو مکمل چنیں۔';
 
   @override
-  String get washAreasHint =>
-      'تصویر پر گاڑی کی سمتیں اور وہ حصے چنیں جو آپ نے دھوئے۔';
+  String get washTypeExteriorHint => 'پوری گاڑی کا بیرونی حصہ';
 
   @override
-  String get washMissingAreas => 'منتخب کریں کیا دھویا گیا';
-
-  @override
-  String get washAreaExterior => 'بیرونی باڈی';
-
-  @override
-  String get washAreaExteriorDesc => 'باڈی، شیشے اور لائٹس';
-
-  @override
-  String get washAreaEngineBay => 'انجن کا حصہ';
-
-  @override
-  String get washAreaEngineBayDesc => 'انجن کی دھلائی اور چکنائی صاف';
-
-  @override
-  String get washAreaUndercarriage => 'گاڑی کا نچلا حصہ';
-
-  @override
-  String get washAreaUndercarriageDesc => 'چیسس اور نیچے کی باڈی';
-
-  @override
-  String get washAreaCabin => 'کیبن کا اندرونی حصہ';
-
-  @override
-  String get washAreaCabinDesc => 'سیٹیں، فرش اور ڈیش بورڈ';
-
-  @override
-  String get washAreaTyresRims => 'ٹائر اور رمز';
-
-  @override
-  String get washAreaTyresRimsDesc => 'ٹائر، رمز اور پہیوں کی محرابیں';
-
-  @override
-  String get washAreaDrumHopper => 'مکسر ڈرم اور ہاپر';
-
-  @override
-  String get washAreaDrumHopperDesc => 'ڈرم کا خول، ہاپر اور چُوٹ';
-
-  @override
-  String get washAreaSteam => 'بھاپ سے چکنائی صاف';
-
-  @override
-  String get washAreaSteamDesc => 'چکنائی اور تیل پر گرم بھاپ';
-
-  @override
-  String get washViewsTitle => 'دھوئی گئی سمتیں';
-
-  @override
-  String get washViewFront => 'آگے';
-
-  @override
-  String get washViewLeft => 'بائیں';
-
-  @override
-  String get washViewRear => 'پیچھے';
-
-  @override
-  String get washViewRight => 'دائیں';
-
-  @override
-  String get washViewTop => 'اوپر';
-
-  @override
-  String get washViewsAll => 'تمام سمتیں';
-
-  @override
-  String washViewsCount(int count, int total) {
-    return '$total میں سے $count سمتیں';
-  }
-
-  @override
-  String get washVehiclePictureNone =>
-      'اس قسم کی گاڑی کی تصویر ابھی نہیں ہے۔ نیچے سمتیں منتخب کریں۔';
-
-  @override
-  String get washVehiclePicturePending =>
-      'تصویر دیکھنے کے لیے گاڑی منتخب کریں۔';
-
-  @override
-  String get washWaterless => 'بغیر پانی کی دھلائی';
+  String get washTypeFullHint => 'پوری گاڑی کا بیرونی حصہ اور اندر سے کیبن';
 
   @override
   String get washCostLabel => 'لاگت';
@@ -10353,15 +10265,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get washCostNoCharge => 'کوئی خرچ نہیں · اندرونِ ادارہ دھلائی';
 
   @override
-  String get washAreasLabel => 'دھوئے گئے حصے';
-
-  @override
   String washRecordedAsType(String type) {
     return 'بطور $type درج ہوگا';
   }
-
-  @override
-  String get washAreaSelected => 'منتخب';
 
   @override
   String get washMissingPhotos => 'پہلے اور بعد کی تصاویر لیں';
@@ -10634,4 +10540,173 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get profileReplayIntro => 'تعارف دوبارہ دیکھیں';
+
+  @override
+  String get accidentIssueAssetMissing =>
+      'بیڑے کا اثاثہ منتخب کریں یا اثاثہ نمبر درج کریں۔';
+
+  @override
+  String get accidentIssueSiteRequired => 'حادثے کی جگہ درکار ہے۔';
+
+  @override
+  String get accidentIssueEventTypeRequired => 'واقعے کی قسم منتخب کریں۔';
+
+  @override
+  String get accidentIssueNarrativeRequired => 'بیان کریں کہ کیا ہوا۔';
+
+  @override
+  String get accidentIssueFutureIncident =>
+      'حادثے کی تاریخ اور وقت مستقبل میں نہیں ہو سکتے۔';
+
+  @override
+  String get accidentIssueDriverNameRequired => 'ڈرائیور کا نام درکار ہے۔';
+
+  @override
+  String get accidentIssueSafetyQuestions =>
+      'افراد اور حفاظت کے تمام سوالات کے جواب دیں۔';
+
+  @override
+  String get accidentIssuePassengerCount => 'مسافروں کی تعداد درج کریں۔';
+
+  @override
+  String get accidentIssueInjuryDetails =>
+      'زخمیوں کی تعداد اور تفصیل درج کریں۔';
+
+  @override
+  String get accidentIssueEmergencyDetails => 'ہنگامی امداد کی تفصیل درج کریں۔';
+
+  @override
+  String get accidentIssueThirdPartyNajmQuestions =>
+      'فریقِ ثالث اور نجم کے سوالات کے جواب دیں۔';
+
+  @override
+  String get accidentIssueThirdPartyDetails =>
+      'فریقِ ثالث، رابطہ، اور گاڑی یا نمبر پلیٹ درج کریں۔';
+
+  @override
+  String get accidentIssueThirdPartyInvoice =>
+      'فریقِ ثالث کا انوائس نمبر درج کریں۔';
+
+  @override
+  String get accidentIssueNajmReference => 'نجم کا حوالہ نمبر درج کریں۔';
+
+  @override
+  String accidentIssuePhotosMissing(int count) {
+    return '$count لازمی تصاویر ابھی باقی ہیں۔';
+  }
+
+  @override
+  String get tyreActionRotateNeedsIdentityMessage =>
+      'روٹیشن کے لیے ٹائر سیریل یا اثاثہ نمبر درکار ہے۔';
+
+  @override
+  String get workOrderStatusClosed => 'بند';
+
+  @override
+  String get workOrderStatusCancelled => 'منسوخ';
+
+  @override
+  String get workOrderStatusOnHold => 'روکا ہوا';
+
+  @override
+  String get workOrderStatusWaitingParts => 'پرزوں کا انتظار';
+
+  @override
+  String get handoverFullCopyCatalog =>
+      'typeTitle=ہینڈ اوور کی قسم کیا ہے؟~type_shift_change=شفٹ کی تبدیلی~type_reassignment=ڈرائیور سے ڈرائیور~type_to_workshop=ورکشاپ کو~type_from_workshop=ورکشاپ سے~type_site_transfer=سائٹ کی منتقلی~type_yard_in=یارڈ میں داخلہ~type_yard_out=یارڈ سے روانگی~type_checkout=چیک آؤٹ~type_checkin=چیک ان~hint_shift_change=دن اور رات کے ڈرائیور ایک ہی گاڑی بدلتے ہیں~hint_reassignment=گاڑی نئے ڈرائیور کو جاتی ہے~hint_to_workshop=ڈرائیور گاڑی ورکشاپ میں چھوڑتا ہے~hint_from_workshop=ورکشاپ مرمت کے بعد گاڑی واپس کرتی ہے~hint_site_transfer=گاڑی دوسری سائٹ پر جاتی ہے~hint_yard_in=گاڑی یارڈ میں کھڑی کی جاتی ہے~hint_yard_out=گاڑی یارڈ سے نکلتی ہے~shift=شفٹ~shift_day=دن~shift_night=رات~needShift=دن یا رات کی شفٹ منتخب کریں۔~toSite=سائٹ کی طرف~toSiteHint=وہ سائٹ جہاں گاڑی جا رہی ہے~needToSite=وہ سائٹ منتخب کریں جہاں گاڑی جا رہی ہے۔~people=ڈرائیور~giverLabel=حوالے کرنے والا~receiverLabel=وصول کرنے والا~step_vehicle=گاڑی~step_previous=پچھلی شفٹ~step_meters=میٹر~step_checklist=گاڑی کے گرد معائنہ~step_equipment=سامان~step_documents=دستاویزات~step_damage=نقصان~step_outcome=نتیجہ~step_signatures=دستخط~step_review=جائزہ~stepOf=مرحلہ %i% از %n%~prevTitle=پچھلے ڈرائیور نے کیا چھوڑا~prevLoading=آخری ہینڈ اوور چیک ہو رہا ہے...~prevNone=اس گاڑی کا کوئی پچھلا ہینڈ اوور نہیں ہے۔~prevUnavailable=آخری ہینڈ اوور ابھی اس سرور پر نہیں دکھایا جا سکتا۔ آپ جاری رکھ سکتے ہیں۔~prevOffline=آپ آف لائن ہیں، اس لیے آخری ہینڈ اوور چیک نہیں ہو سکتا۔ آپ جاری رکھ سکتے ہیں۔~prevFailed=آخری ہینڈ اوور لوڈ نہیں ہو سکا۔ آپ جاری رکھ سکتے ہیں۔~prevRetry=دوبارہ کوشش کریں~prevNeedVehicle=پہلے گاڑی منتخب کریں۔~prevBy=%name% نے حوالے کی~prevAt=بتاریخ %date%~prevUnfit=پچھلے ڈرائیور نے اس گاڑی کو چلانے کے قابل نہیں بتایا۔~prevDefects=بتائی گئی خرابیاں~prevDamage=ریکارڈ پر نقصان~prevDamageCount=%n% نقصان کے نشان~prevReadings=آخری ریڈنگ~prevNoIssues=کوئی خرابی یا نقصان نہیں بتایا گیا۔~prevNotes=نوٹس~prevReviewed=میں نے یہ مسائل دیکھ لیے~needReviewed=تصدیق کریں کہ آپ نے پچھلے ڈرائیور کی بتائی باتیں دیکھ لیں۔~adblue=ایڈ بلیو (%)~invalidAdblue=ایڈ بلیو 0 سے 100 تک کا نمبر ہونا چاہیے۔~meterLower=آخری ریڈنگ (%v%) سے کم نہیں ہو سکتی۔~lastReading=آخری ریڈنگ: %v%~checkIntro=ہر آئٹم پر نشان لگائیں۔ خرابی کے لیے تصویر اور نوٹ ضروری ہے۔~checklistFor=چیک لسٹ برائے: %c%~class_general=ٹرک~class_mixer=مکسر~class_pump=کنکریٹ پمپ~check_ok=ٹھیک~check_defect=خرابی~check_na=لاگو نہیں~checkProgress=%n% میں سے %d% چیک ہو گئے~needAllChecks=گاڑی کے گرد معائنے کے ہر آئٹم پر نشان لگائیں۔~defectNeedsPhoto=ہر خرابی کی تصویر شامل کریں۔~defectNeedsNote=ہر خرابی کی وضاحت کریں۔~defectNote=کیا خرابی ہے؟~defectPhoto=تصویر شامل کریں~defectPhotoAdded=تصویر شامل ہو گئی~defectPhotoRetake=تصویر دوبارہ لیں~ci_tyres_wheel_nuts=ٹائر اور پہیوں کے نٹ~ci_lights_indicators=لائٹس اور اشارے~ci_mirrors=شیشے (آئینے)~ci_glass_wipers=شیشہ اور وائپر~ci_brakes_air=بریک اور ہوا کا رساؤ~ci_fluids_leaks=سیال کی سطح اور رساؤ~ci_horn=ہارن~ci_seat_belt=سیٹ بیلٹ~ci_exhaust_smoke=ایگزاسٹ کا دھواں~ci_body_load=باڈی اور لوڈ~ci_drum=ڈرم~ci_chute_pins=شوٹ اور پن~ci_travel_latch=ڈرم ٹریول لیچ~ci_water_tank_pump=پانی کی ٹینکی اور پمپ~ci_hydraulics_pto=ہائیڈرولکس اور پی ٹی او~ci_boom=بوم~ci_outriggers=آؤٹ رِگرز~ci_hoses_clamps=ہوز اور کلیمپ~ci_remote=ریموٹ کنٹرول~equipIntro=چیک کریں کہ گاڑی میں کیا موجود ہے۔~eq_fire_extinguisher=آگ بجھانے کا آلہ~eq_first_aid_kit=ابتدائی طبی امداد کا ڈبہ~eq_warning_triangle=انتباہی تکون~eq_jack=جیک~eq_spare_tyre=اضافی ٹائر~eq_wheel_spanner=پہیے کا رنچ~eq_keys=چابیاں~eq_fuel_card=فیول کارڈ~eq_radio_tablet=ریڈیو یا ٹیبلٹ~present=موجود~missing=غائب~count=تعداد~expiry=میعاد ختم ہونے کی تاریخ~pickDate=تاریخ منتخب کریں~expired=میعاد ختم~docIntro=گاڑی میں کون سی دستاویزات ہیں؟~doc_registration=رجسٹریشن (استمارہ)~doc_insurance=انشورنس~doc_operating_card=آپریٹنگ کارڈ~doc_driver_card=ڈرائیور کارڈ~carried=گاڑی میں~notCarried=گاڑی میں نہیں~damageIntro=جو نقصان نظر آئے اسے درج کریں۔ بتائیں کہ کیا وہ پہلے سے ریکارڈ پر تھا۔~carriedOver=پہلے سے ریکارڈ پر~newDamage=نیا~markCarried=اس ہینڈ اوور سے پہلے ریکارڈ پر تھا~fitTitle=کیا گاڑی چلانے کے قابل ہے؟~fit=چلانے کے قابل~unfit=چلانے کے قابل نہیں~needFit=چلانے کے قابل یا ناقابل منتخب کریں۔~unfitWarn=سپروائزرز کو اطلاع دی جائے گی کہ یہ گاڑی چلانے کے قابل نہیں۔~sigIntro=جمع کرانے کے بعد حوالے کرنے والا اور وصول کرنے والا محفوظ ہینڈ اوور پر دستخط کرتے ہیں۔ دستخط کے لیے کنکشن ضروری ہے۔~sigGiver=حوالے کرنے والا پہلے دستخط کرے~sigReceiver=وصول کرنے والا بعد میں دستخط کرے~sigWitness=اگر کوئی ڈرائیور موجود نہ ہو تو سپروائزر محفوظ ہینڈ اوور پر بطور گواہ اس کی جگہ دستخط کرتا ہے۔~reviewDefects=خرابیاں~reviewEquipmentMissing=غائب سامان~reviewDocsMissing=دستاویزات جو گاڑی میں نہیں~reviewFit=چلانے کے قابل~reviewReviewed=پچھلے مسائل دیکھ لیے گئے~yes=ہاں~no=نہیں~none=کوئی نہیں~recvTitle=آپ کا فیصلہ~recvIntro=گاڑی چیک کریں، پھر ہینڈ اوور قبول یا مسترد کریں۔~accept=قبول کریں~acceptNotes=نوٹس کے ساتھ قبول کریں~refuse=مسترد کریں~recvNote=آپ کے نوٹس~recvReason=آپ کیوں مسترد کر رہے ہیں؟~needReason=مسترد کرنے کی وجہ بتائیں۔~needNote=اپنے نوٹس شامل کریں۔~recvReviewed=میں نے پچھلے ڈرائیور کی بتائی باتیں دیکھ لیں~recvSend=فیصلہ بھیجیں~recvDone=آپ کا فیصلہ محفوظ ہو گیا۔~recvFailed=آپ کا فیصلہ محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔~recvUnavailable=ہینڈ اوور قبول کرنا ابھی اس سرور پر دستیاب نہیں۔~recvOffline=آپ آف لائن ہیں۔ فیصلہ بھیجنے کے لیے کنکشن جوڑیں۔~recvForbidden=صرف وصول کرنے والا ڈرائیور، اس کی طرف سے دستخط کرنے والا اکاؤنٹ یا سپروائزر فیصلہ کر سکتا ہے۔~recvAlready=اس ہینڈ اوور کا فیصلہ پہلے ہو چکا ہے۔~decisionLabel=وصول کنندہ~decision_pending=وصول کنندہ کا انتظار~decision_accepted=قبول~decision_accepted_with_notes=نوٹس کے ساتھ قبول~decision_refused=مسترد~receiverNoteLabel=وصول کنندہ کا نوٹ~photosWaiting=%n% تصاویر اپ لوڈ کے انتظار میں~photosWaitingOne=1 تصویر اپ لوڈ کے انتظار میں~recordsWaiting=%n% ہینڈ اوور بھیجنے کے انتظار میں~recordsWaitingOne=1 ہینڈ اوور بھیجنے کے انتظار میں~savedPhotosLater=ہینڈ اوور محفوظ ہو گیا۔ کنکشن ملنے پر %n% تصاویر اپ لوڈ ہوں گی۔~detailChecklist=گاڑی کے گرد معائنہ~detailEquipment=سامان~detailDocuments=دستاویزات~notChecked=چیک نہیں ہوا~offlineBanner=آپ آف لائن ہیں۔ ہینڈ اوور اس فون پر محفوظ ہے اور کنکشن واپس آنے پر بھیجا جائے گا۔~odometerJump=اوڈومیٹر آخری ریڈنگ سے %v% کلومیٹر زیادہ ہے۔ آگے بڑھنے سے پہلے چیک کریں۔~unfitNeedsNote=نوٹس میں بتائیں کہ گاڑی چلانے کے قابل کیوں نہیں۔~equipUnanswered=سامان کے ہر آئٹم کو موجود یا غائب نشان زد کریں۔~keysCount=درج کریں کہ کتنی چابیاں حوالے کی گئیں۔~docsUnanswered=ہر دستاویز کو گاڑی میں یا نہیں نشان زد کریں۔~toSiteSame=جس سائٹ پر گاڑی جا رہی ہے وہ موجودہ سائٹ سے مختلف ہونی چاہیے۔~photosRefused=%a%: سرور نے %n% تصاویر قبول نہیں کیں۔ یہ اسی فون پر محفوظ ہیں۔ سپروائزر سے اس حوالگی کی جانچ کرنے کو کہیں۔~photosRefusedOne=%a%: سرور نے 1 تصویر قبول نہیں کی۔ یہ اسی فون پر محفوظ ہے۔ سپروائزر سے اس حوالگی کی جانچ کرنے کو کہیں۔~recvNotSignedYet=حوالے کرنے والے ڈرائیور نے ابھی دستخط نہیں کیے۔ ان کے دستخط کے بعد آپ فیصلہ کر سکتے ہیں۔~savedNotOpened=ہینڈ اوور محفوظ ہو گیا۔ یہ چند لمحوں میں آپ کے ہینڈ اوورز میں نظر آئے گا۔ دونوں دستخط لینے کے لیے اسے وہاں کھولیں۔~meterBelowRegister=فلیٹ رجسٹر کی ریڈنگ (%v%) سے کم نہیں ہو سکتی۔~savedTitle=ہینڈ اوور محفوظ ہو گیا';
+
+  @override
+  String get stockBrandCopyCatalog =>
+      'brandLabel=برانڈ~brandHint=شیلف پر موجود برانڈ تلاش کریں یا لکھیں~brandNew=نیا برانڈ~brandsFailed=معلوم برانڈ لوڈ نہیں ہو سکے۔ آپ پھر بھی ایک لکھ سکتے ہیں۔~brandNotSet=کوئی برانڈ نہیں~brandChange=برانڈ تبدیل کریں~brandDialogTitle=شیلف پر برانڈ~brandNote=مختلف برانڈ گنتی کے ساتھ منظوری کے لیے بھیجا جاتا ہے۔ منظوری تک کچھ نہیں بدلتا۔~brandSent=برانڈ کی تبدیلی منظوری کے لیے بھیج دی گئی۔~brandKeptWithCount=برانڈ گنتی کے ساتھ جائزہ لینے والے کے لیے محفوظ ہے۔~brandNotSent=برانڈ کی تبدیلی نہیں بھیجی جا سکی۔ آن لائن ہونے پر آئٹم کارڈ پر سیٹ کریں۔~brandReason=اسٹاک گنتی کے دوران شیلف پر دیکھا گیا برانڈ۔~genuineUnknown=نامعلوم~notSure=یقین نہیں~useBrand=یہ برانڈ استعمال کریں';
+
+  @override
+  String get storeBrandAddNew => 'نیا برانڈ شامل کریں';
+
+  @override
+  String get storeBrandAddTitle => 'نیا برانڈ شامل کریں';
+
+  @override
+  String get storeBrandAddHint => 'برانڈ کا نام جیسا پرزے پر لکھا ہے';
+
+  @override
+  String get storeBrandAddTooShort => 'کم از کم 2 حروف لکھیں۔';
+
+  @override
+  String get storeBrandAddTooLong => '60 حروف یا اس سے کم رکھیں۔';
+
+  @override
+  String storeBrandAddDuplicate(String name) {
+    return '$name پہلے سے فہرست میں ہے۔ اسی کو منتخب کریں۔';
+  }
+
+  @override
+  String get storeBrandAddConfirm => 'برانڈ شامل کریں';
+
+  @override
+  String get piItemDetails => 'آئٹم کی تفصیلات';
+
+  @override
+  String get piItemDetailsHint =>
+      'برانڈ، حالت، زیادہ سے زیادہ 3 تصاویر اور جائزہ لینے والے کے لیے نوٹس۔';
+
+  @override
+  String get piBrandLabel => 'برانڈ';
+
+  @override
+  String get piBrandHint => 'پرزے پر موجود برانڈ تلاش کریں یا لکھیں';
+
+  @override
+  String get piBrandNew => 'نیا برانڈ';
+
+  @override
+  String get piBrandsFailed =>
+      'معلوم برانڈ لوڈ نہیں ہو سکے۔ آپ پھر بھی ایک لکھ سکتے ہیں۔';
+
+  @override
+  String get piQtyTypeHint => 'مقدار لکھیں یا - اور + استعمال کریں';
+
+  @override
+  String workshopStatusDaysDown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دن بند',
+      one: '1 دن بند',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pmDaysOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دن تاخیر',
+      one: '1 دن تاخیر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pmDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دن باقی',
+      one: '1 دن باقی',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handoverSavedPhotosLater(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'ہینڈ اوور محفوظ ہو گیا۔ کنکشن ملنے پر $count تصاویر اپ لوڈ ہوں گی۔',
+      one: 'ہینڈ اوور محفوظ ہو گیا۔ کنکشن ملنے پر 1 تصویر اپ لوڈ ہو گی۔',
+    );
+    return '$_temp0';
+  }
 }

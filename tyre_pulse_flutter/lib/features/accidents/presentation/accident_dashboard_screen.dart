@@ -1,9 +1,9 @@
 /// Accident register - the landing screen of the Accidents tab.
 ///
 /// A paged, permission-scoped read of real accident cases with search and
-/// quiet filters, drawn in the approved mock family's list language: one
-/// full-width primary "Report accident" action, an open intro header and
-/// hairline-divided rows. No KPI is computed here - every row value is a
+/// one filter, drawn in the approved mock family's list language: one
+/// full-width primary "Report accident" action, a count strip that is the
+/// list's only filter, and one card per case. No KPI is computed here - every row value is a
 /// column the register read returned.
 library;
 
@@ -13,7 +13,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tyre_pulse/app/localization/tp_direction.dart';
-import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/router/routes.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
@@ -36,6 +35,9 @@ abstract final class AccidentDashboardScreenKeys {
   /// Always-visible app-bar entry, so reporting an accident stays one tap
   /// away after the in-list primary button scrolls off screen.
   static const Key search = Key('accident.dashboard.search');
+
+  /// Retired: the all / mine chips became one app-bar toggle
+  /// ([reportedByMe]). Kept so older references still compile.
   static const Key allCases = Key('accident.dashboard.allCases');
   static const Key reportedByMe = Key('accident.dashboard.reportedByMe');
 
@@ -168,10 +170,13 @@ class _AccidentDashboardScreenState
         item.referenceNo,
         item.location,
         item.accidentType,
+        accidentTokenText(context, item.accidentType),
         humaniseAccidentToken(item.accidentType),
         item.displayStatus,
+        accidentTokenText(context, item.displayStatus),
         humaniseAccidentToken(item.displayStatus),
         item.severity,
+        accidentTokenText(context, item.severity),
         humaniseAccidentToken(item.severity),
         accidentSeverityLevel(mockCopy, item.severity),
         item.reporterName,
@@ -185,11 +190,29 @@ class _AccidentDashboardScreenState
   Widget build(BuildContext context) {
     final AccidentCopy copy = AccidentCopy.of(context);
     return TpScaffold(
-      // The mock family's tinted canvas: a white command band with one
-      // lifted green primary action, then the register as one grouped card.
       backgroundColor: TpPalette.of(context).background,
       appBar: TpAppBar(
         title: copy('dashboardTitle'),
+        actions: <Widget>[
+          // Who the register shows (everyone's cases or mine) is a scope, not
+          // a second filter: one toggle in the bar, so the status strip stays
+          // the list's only filter (owner, 2026-11-29) and the two still
+          // combine.
+          IconButton(
+            key: AccidentDashboardScreenKeys.reportedByMe,
+            tooltip: copy('reportedByMe'),
+            isSelected: _mine,
+            onPressed: () {
+              setState(() => _mine = !_mine);
+              unawaited(_load(reset: true));
+            },
+            icon: const Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(
+              Icons.person_rounded,
+              color: TpPalette.of(context).primary,
+            ),
+          ),
+        ],
       ),
       body: _body(copy),
     );
@@ -204,12 +227,14 @@ class _AccidentDashboardScreenState
       );
 
   Widget _intro(AccidentCopy copy) {
+    final int closed = _items.where(accidentRecordIsClosed).length;
+    final String more = _hasMore ? '+' : '';
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         TpSpace.lg,
+        TpSpace.md,
         TpSpace.lg,
-        TpSpace.lg,
-        0,
+        TpSpace.md,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -224,50 +249,28 @@ class _AccidentDashboardScreenState
               onPressed: _report,
             ),
           ),
-          const SizedBox(height: TpSpace.lg),
+          const SizedBox(height: TpSpace.md),
+          // The counts are the list's only filter: a tap on one shows it.
+          _StatusStrip(
+            selected: _status,
+            onSelect: (_StatusFilter f) => setState(() => _status = f),
+            segments: <(_StatusFilter, String, String)>[
+              (_StatusFilter.all, '${_items.length}$more', copy('cases')),
+              (
+                _StatusFilter.open,
+                '${_items.length - closed}$more',
+                copy('open'),
+              ),
+              (_StatusFilter.closed, '$closed$more', copy('closed')),
+            ],
+          ),
+          const SizedBox(height: TpSpace.md),
           TpSearchField(
             key: AccidentDashboardScreenKeys.search,
             controller: _search,
             hint: copy('searchHint'),
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: TpSpace.md),
-          Wrap(
-            spacing: TpSpace.sm,
-            runSpacing: TpSpace.md,
-            children: <Widget>[
-              QueueFilterChip(
-                key: AccidentDashboardScreenKeys.allCases,
-                label: copy('allCases'),
-                selected: !_mine,
-                onSelected: () {
-                  setState(() => _mine = false);
-                  unawaited(_load(reset: true));
-                },
-              ),
-              QueueFilterChip(
-                key: AccidentDashboardScreenKeys.reportedByMe,
-                label: AppLocalizations.of(context).accidentRegisterMine,
-                selected: _mine,
-                onSelected: () {
-                  setState(() => _mine = true);
-                  unawaited(_load(reset: true));
-                },
-              ),
-              for (final _StatusFilter status in _StatusFilter.values)
-                QueueFilterChip(
-                  key: AccidentDashboardScreenKeys.status(status.name),
-                  label: switch (status) {
-                    _StatusFilter.all => copy('anyStatus'),
-                    _StatusFilter.open => copy('open'),
-                    _StatusFilter.closed => copy('closed'),
-                  },
-                  selected: _status == status,
-                  onSelected: () => setState(() => _status = status),
-                ),
-            ],
-          ),
-          const SizedBox(height: TpSpace.md),
         ],
       ),
     );
@@ -285,11 +288,9 @@ class _AccidentDashboardScreenState
     return RefreshIndicator(
       onRefresh: () => _load(reset: true),
       child: ListView(
-        padding: const EdgeInsets.only(bottom: TpSpace.xxl),
+        padding: const EdgeInsets.only(bottom: TpSpace.xxxl),
         children: <Widget>[
-          ColoredBox(color: palette.surface, child: _capped(_intro(copy))),
-          Divider(height: 1, thickness: 1, color: palette.border),
-          const SizedBox(height: TpSpace.lg),
+          _capped(_intro(copy)),
           if (_error != null)
             // A later page failed while earlier cases are still on screen:
             // keep them, and say plainly that the register is incomplete.
@@ -332,14 +333,15 @@ class _AccidentDashboardScreenState
               ),
             )
           else
-            for (int i = 0; i < shown.length; i++)
+            // One card per case with space between (owner, 2026-11-29).
+            for (int i = 0; i < shown.length; i++) ...<Widget>[
+              if (i > 0) const SizedBox(height: TpSpace.sm),
               _capped(
                 _AccidentRow(
                   key: AccidentDashboardScreenKeys.card(shown[i].id),
                   item: shown[i],
-                  showDivider: i < shown.length - 1,
-                  isFirst: i == 0,
                   notRecordedLabel: copy('notRecorded'),
+                  closedLabel: copy('closed'),
                   severityLabel: (shown[i].severity?.trim().isEmpty ?? true)
                       ? copy('notRecorded')
                       : accidentSeverityLevel(
@@ -353,6 +355,7 @@ class _AccidentDashboardScreenState
                   ),
                 ),
               ),
+            ],
           if (_hasMore)
             _capped(
               Padding(
@@ -382,18 +385,16 @@ class _AccidentRow extends StatelessWidget {
   const _AccidentRow({
     required this.item,
     required this.onTap,
-    required this.showDivider,
-    required this.isFirst,
     required this.notRecordedLabel,
+    required this.closedLabel,
     required this.severityLabel,
     required this.unrecordedAssetLabel,
     super.key,
   });
   final AccidentRecord item;
   final VoidCallback onTap;
-  final bool showDivider;
-  final bool isFirst;
   final String notRecordedLabel;
+  final String closedLabel;
 
   /// The canonical Minor / Moderate / Major level, already localised. The
   /// stored token is never shown raw: `severe` (and legacy `fatal` /
@@ -401,44 +402,240 @@ class _AccidentRow extends StatelessWidget {
   final String severityLabel;
   final String unrecordedAssetLabel;
 
+  /// Only action (warning, critical) and good news (ok) carry colour; every
+  /// other value is drawn as the same chip in neutral grey.
+  static TpStatus _shown(TpStatus tone) => tone == TpStatus.critical ||
+          tone == TpStatus.warning ||
+          tone == TpStatus.ok
+      ? tone
+      : TpStatus.unknown;
+
   @override
   Widget build(BuildContext context) {
-    final TpStatus severityTone = accidentTone(item.severity);
-    final TpStatus statusTone = accidentTone(item.displayStatus);
-    return QueueListRow(
-      icon: Icons.car_crash_outlined,
-      status: severityTone,
-      title: item.assetNo.trim().isEmpty
-          ? unrecordedAssetLabel
-          : TpDirection.isolateLtr(item.assetNo.trim()),
-      titleMaxLines: 2,
-      time: formatAccidentIncidentDate(context, item.incidentDate),
-      tags: <Widget>[
-        QueueStatusTag(
-          label: _humanisedOr(item.displayStatus, notRecordedLabel),
-          status: statusTone,
+    final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    // Closed follows the same rule as the count strip
+    // (accidentRecordIsClosed, which also reads the closure level), so a
+    // legacy-closed case says Closed even when its status column does not.
+    final bool closed = accidentRecordIsClosed(item);
+    final String statusLabel = closed
+        ? closedLabel
+        : _humanisedOr(context, item.displayStatus, notRecordedLabel);
+    final TpStatus statusTone =
+        closed ? TpStatus.ok : _shown(accidentTone(item.displayStatus));
+    final bool hasSeverity = item.severity?.trim().isNotEmpty ?? false;
+    // Minor is a plain fact here, not good news: neutral grey.
+    final TpStatus rawSeverity = accidentTone(item.severity);
+    final TpStatus severityTone =
+        rawSeverity == TpStatus.ok ? TpStatus.unknown : _shown(rawSeverity);
+    final String reference = _joined(<String?>[item.reference, item.site]);
+    final String kind = _joined(<String?>[
+      accidentTokenText(context, item.accidentType),
+      item.location,
+    ]);
+    final TextStyle? muted =
+        text.bodySmall?.copyWith(color: palette.textSecondary);
+    // Every card has the same three parts in the same place: asset and date,
+    // the quiet reference lines, then one chip line (status, severity).
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: TpSpace.lg),
+      child: Material(
+        color: palette.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TpRadius.lg),
+          side: BorderSide(
+            color: palette.border,
+            width: TpBorderWidth.hairline,
+          ),
         ),
-        QueueStatusTag(
-          label: severityLabel,
-          status: severityTone,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Semantics(
+            button: true,
+            child: Padding(
+              padding: const EdgeInsets.all(TpSpace.md),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                item.assetNo.trim().isEmpty
+                                    ? unrecordedAssetLabel
+                                    : TpDirection.isolateLtr(
+                                        item.assetNo.trim(),
+                                      ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.bodyLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: TpSpace.sm),
+                            Text(
+                              formatAccidentIncidentDate(
+                                context,
+                                item.incidentDate,
+                              ),
+                              style: muted,
+                            ),
+                          ],
+                        ),
+                        if (reference.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: TpSpace.xs),
+                          Text(reference, style: muted),
+                        ],
+                        if (kind.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: TpSpace.xs),
+                          Text(kind, style: muted),
+                        ],
+                        const SizedBox(height: TpSpace.sm),
+                        Wrap(
+                          spacing: TpSpace.xs,
+                          runSpacing: TpSpace.xs,
+                          children: <Widget>[
+                            QueueStatusTag(
+                              label: statusLabel,
+                              status: statusTone,
+                            ),
+                            if (hasSeverity)
+                              QueueStatusTag(
+                                label: severityLabel,
+                                status: severityTone,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: TpSpace.xs),
+                  Padding(
+                    padding: const EdgeInsets.only(top: TpSpace.xs),
+                    child: Icon(Icons.chevron_right, color: palette.textMuted),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-      ],
-      details: <String>[
-        _joined(<String?>[item.reference, item.site]),
-        _joined(<String?>[
-          _humanisedOr(item.accidentType, notRecordedLabel),
-          item.location,
-        ]),
-      ],
-      showDivider: showDivider,
-      isFirst: isFirst,
-      onTap: onTap,
+      ),
     );
   }
 }
 
-String _humanisedOr(String? token, String fallback) {
-  final String label = humaniseAccidentToken(token);
+/// The register's counts as one short strip (number and label on one
+/// line), divided by hairlines; the chosen count is tinted and underlined.
+/// Same shape as the Stock Count summary strip.
+class _StatusStrip extends StatelessWidget {
+  const _StatusStrip({
+    required this.segments,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final List<(_StatusFilter, String, String)> segments;
+  final _StatusFilter selected;
+  final ValueChanged<_StatusFilter> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    return TpCard(
+      padding: EdgeInsets.zero,
+      // Clipped so the chosen segment's tint follows the card's corners.
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(TpRadius.lg - 1),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (int i = 0; i < segments.length; i++) ...<Widget>[
+                if (i > 0)
+                  VerticalDivider(
+                    width: TpBorderWidth.hairline,
+                    thickness: TpBorderWidth.hairline,
+                    color: palette.border,
+                  ),
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: selected == segments[i].$1,
+                    label: '${segments[i].$2} ${segments[i].$3}',
+                    excludeSemantics: true,
+                    child: InkWell(
+                      key: AccidentDashboardScreenKeys.status(
+                        segments[i].$1.name,
+                      ),
+                      onTap: () => onSelect(segments[i].$1),
+                      child: DecoratedBox(
+                        decoration: selected == segments[i].$1
+                            ? BoxDecoration(
+                                color: palette.primary.withValues(alpha: 0.10),
+                                border: Border(
+                                  bottom: BorderSide(
+                                    color: palette.primary,
+                                    width: TpBorderWidth.strong,
+                                  ),
+                                ),
+                              )
+                            : const BoxDecoration(),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: TpSpace.xs,
+                            vertical: TpSpace.md,
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text.rich(
+                              TextSpan(
+                                children: <InlineSpan>[
+                                  TextSpan(
+                                    text: segments[i].$2,
+                                    style: text.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: palette.text,
+                                      fontFeatures: const <FontFeature>[
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: ' ${segments[i].$3}',
+                                    style: text.bodySmall?.copyWith(
+                                      color: palette.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              maxLines: 1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _humanisedOr(BuildContext context, String? token, String fallback) {
+  final String label = accidentTokenText(context, token);
   return label.isEmpty ? fallback : label;
 }
 

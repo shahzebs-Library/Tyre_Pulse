@@ -147,13 +147,13 @@ function FeedForm({ feed, candidates, onChange }) {
             <div>
               <p className="text-[11px] text-gray-400 mb-1">Name shown on the panel</p>
               <input value={feed.label} aria-label="Name shown on the panel" onChange={(e) => onChange({ ...feed, label: e.target.value })}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                className="w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
             </div>
             <div>
               <p className="text-[11px] text-gray-400 mb-1">Order on the panel</p>
               <input type="number" aria-label="Order on the panel" value={feed.sort_order}
                 onChange={(e) => onChange({ ...feed, sort_order: e.target.value })}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                className="w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
             </div>
           </div>
 
@@ -161,7 +161,7 @@ function FeedForm({ feed, candidates, onChange }) {
             <label className="flex items-start gap-2 text-[11px] text-gray-400">
               <input type="checkbox" checked={feed.site_day_policed}
                 onChange={(e) => onChange({ ...feed, site_day_policed: e.target.checked })}
-                className="mt-0.5 accent-orange-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                className="mt-0.5 accent-green-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
               <span>
                 Every working site should send this every day.
                 <span className="block text-gray-400">

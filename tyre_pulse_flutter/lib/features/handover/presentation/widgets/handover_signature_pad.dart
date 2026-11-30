@@ -193,6 +193,23 @@ class HandoverSignaturePreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
     final Uint8List? bytes = _dataBytes(value);
+    // No signature: the reason as normal text on the card surface, padded
+    // and free to grow at large text (a fixed white box clipped it and hid
+    // the light dark-theme text).
+    if (bytes == null) {
+      return Container(
+        constraints: BoxConstraints(minHeight: height),
+        width: double.infinity,
+        padding: const EdgeInsets.all(TpSpace.md),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(TpRadius.md),
+          border: Border.all(color: palette.border),
+        ),
+        alignment: AlignmentDirectional.centerStart,
+        child: fallback,
+      );
+    }
     return Container(
       height: height,
       decoration: BoxDecoration(
@@ -201,13 +218,17 @@ class HandoverSignaturePreview extends StatelessWidget {
         border: Border.all(color: palette.border),
       ),
       alignment: Alignment.center,
-      child: bytes == null
-          ? fallback
-          : Image.memory(
-              bytes,
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => fallback,
-            ),
+      child: Image.memory(
+        bytes,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => Padding(
+          padding: const EdgeInsets.all(TpSpace.md),
+          child: DefaultTextStyle.merge(
+            style: const TextStyle(color: Colors.black87),
+            child: fallback,
+          ),
+        ),
+      ),
     );
   }
 

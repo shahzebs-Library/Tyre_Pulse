@@ -22,6 +22,7 @@ import 'package:tyre_pulse/features/accidents/data/accident_report_repository.da
 import 'package:tyre_pulse/features/accidents/domain/accident_damage_map.dart';
 import 'package:tyre_pulse/features/accidents/domain/accident_report_intake.dart';
 import 'package:tyre_pulse/features/accidents/presentation/accident_copy.dart';
+import 'package:tyre_pulse/features/accidents/presentation/accident_report_issue_text.dart';
 import 'package:tyre_pulse/features/accidents/presentation/accident_ui.dart';
 import 'package:tyre_pulse/features/accidents/presentation/widgets/accident_damage_map_section.dart';
 import 'package:tyre_pulse/features/accidents/presentation/widgets/accident_report_intake_widgets.dart';
@@ -102,6 +103,20 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
   String? _restoredScope;
   String? _busyEvidenceKey;
   String? _error;
+
+  /// Set after a failed Save & Continue: required fields then show their own
+  /// message under the field (and clear as they are filled). The banner above
+  /// is the one summary; there is no validation snackbar on top of it.
+  bool _showFieldErrors = false;
+
+  String? _fieldError(AccidentReportIssueCode code) {
+    if (!_showFieldErrors) return null;
+    for (final AccidentReportIssue issue in _snapshot().allValidationIssues) {
+      if (issue.code == code) return accidentReportIssueText(_l10n, issue);
+    }
+    return null;
+  }
+
   int _draftRevision = 0;
   bool _suppressDraftChanges = false;
   bool _submitting = false;
@@ -583,7 +598,10 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
     AccidentReportIntakeDraft draft,
     AccidentIntakePage page,
   ) =>
-      draft.validationMessagesFor(page);
+      accidentReportIssueTexts(
+        AppLocalizations.of(context),
+        draft.validationIssuesFor(page),
+      );
 
   Future<void> _saveAndExit() async {
     if (_submitting) return;
@@ -603,10 +621,10 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
     final List<String> messages = _validationForPage(_snapshot(), _currentStep);
     if (messages.isNotEmpty) {
       _goToStep(_currentStep);
-      setState(() => _error = messages.join('\n'));
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(messages.first)),
-      );
+      setState(() {
+        _error = messages.join('\n');
+        _showFieldErrors = true;
+      });
       return;
     }
     final bool saved = await _saveDraft(surfaceError: true);
@@ -623,15 +641,18 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
 
   Future<void> _submit() async {
     final AccidentReportIntakeDraft draft = _snapshot();
-    final List<String> missing = draft.allValidationMessages;
+    final List<String> missing = accidentReportIssueTexts(
+      AppLocalizations.of(context),
+      draft.allValidationIssues,
+    );
     if (missing.isNotEmpty) {
       _goToStep(
         draft.firstBlockingStep ?? AccidentIntakePage.identifyAsset,
       );
-      setState(() => _error = missing.join('\n'));
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(missing.first)),
-      );
+      setState(() {
+        _error = missing.join('\n');
+        _showFieldErrors = true;
+      });
       return;
     }
     final WorkspaceContext? workspace = ref.read(workspaceContextProvider);
@@ -790,9 +811,9 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
         child: ListView(
           controller: _pageScrollController,
           padding: const EdgeInsets.fromLTRB(
+            TpSpace.lg,
             TpSpace.md,
-            TpSpace.md,
-            TpSpace.md,
+            TpSpace.lg,
             TpSpace.xxxl,
           ),
           children: <Widget>[
@@ -1082,6 +1103,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
           TpInput(
             label: _l10n.accReportManualAsset,
             controller: _asset,
+            errorText: _fieldError(AccidentReportIssueCode.assetMissing),
             isRequired: true,
             hint: _l10n.accReportManualAssetHint,
             prefixIcon: Icons.pin_outlined,
@@ -1143,6 +1165,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
           TpInput(
             label: _l10n.accReportIncidentSite,
             controller: _incidentSite,
+            errorText: _fieldError(AccidentReportIssueCode.siteRequired),
             isRequired: true,
             prefixIcon: Icons.business_outlined,
             helperText: _l10n.accReportIncidentSiteHelper,
@@ -1178,6 +1201,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
           TpInput(
             label: _l10n.accReportWhatHappened,
             controller: _narrative,
+            errorText: _fieldError(AccidentReportIssueCode.narrativeRequired),
             isRequired: true,
             maxLines: 5,
             textCapitalization: TextCapitalization.sentences,
@@ -1192,6 +1216,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
           TpInput(
             label: _l10n.accReportDriverName,
             controller: _driverName,
+            errorText: _fieldError(AccidentReportIssueCode.driverNameRequired),
             isRequired: true,
             prefixIcon: Icons.badge_outlined,
           ),
@@ -1213,6 +1238,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             TpInput(
               label: _l10n.accReportPassengerCount,
               controller: _passengerCount,
+              errorText: _fieldError(AccidentReportIssueCode.passengerCount),
               isRequired: true,
               keyboardType: TextInputType.number,
               inputFormatters: <TextInputFormatter>[
@@ -1237,6 +1263,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             TpInput(
               label: _l10n.accReportInjuryCount,
               controller: _injuryCount,
+              errorText: _fieldError(AccidentReportIssueCode.injuryDetails),
               isRequired: true,
               keyboardType: TextInputType.number,
               inputFormatters: <TextInputFormatter>[
@@ -1247,6 +1274,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             TpInput(
               label: _l10n.accReportInjuryDetails,
               controller: _injuryDetails,
+              errorText: _fieldError(AccidentReportIssueCode.injuryDetails),
               isRequired: true,
               maxLines: 3,
             ),
@@ -1263,6 +1291,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             TpInput(
               label: _l10n.accReportEmergencyDetails,
               controller: _emergencyDetails,
+              errorText: _fieldError(AccidentReportIssueCode.emergencyDetails),
               isRequired: true,
               maxLines: 3,
             ),
@@ -1302,6 +1331,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             TpInput(
               label: _l10n.accReportThirdPartyName,
               controller: _thirdPartyName,
+              errorText: _fieldError(AccidentReportIssueCode.thirdPartyDetails),
               isRequired: true,
             ),
             const SizedBox(height: TpSpace.md),
@@ -1318,6 +1348,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             TpInput(
               label: _l10n.accReportThirdPartyContact,
               controller: _thirdPartyContact,
+              errorText: _fieldError(AccidentReportIssueCode.thirdPartyDetails),
               isRequired: true,
               keyboardType: TextInputType.phone,
             ),
@@ -1339,6 +1370,8 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
               TpInput(
                 label: _l10n.accReportThirdPartyInvoiceNumber,
                 controller: _thirdPartyInvoiceNumber,
+                errorText:
+                    _fieldError(AccidentReportIssueCode.thirdPartyInvoice),
                 isRequired: true,
               ),
             ],
@@ -1355,6 +1388,7 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
             TpInput(
               label: _l10n.accReportNajmReference,
               controller: _najmReference,
+              errorText: _fieldError(AccidentReportIssueCode.najmReference),
               isRequired: true,
             ),
           ],
@@ -1365,7 +1399,10 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
     AccidentReportIntakeDraft snapshot,
     List<AccidentEvidenceRequirement> requirements,
   ) {
-    final List<String> missing = snapshot.allValidationMessages;
+    final List<String> missing = accidentReportIssueTexts(
+      AppLocalizations.of(context),
+      snapshot.allValidationIssues,
+    );
     final int photos = snapshot.completedEvidenceCount(requirements);
     final int documents = accidentOptionalDocuments
         .where(
@@ -1637,19 +1674,33 @@ class _AccidentReportScreenState extends ConsumerState<AccidentReportScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             secondary,
-            const SizedBox(height: TpSpace.xs),
+            const SizedBox(height: TpSpace.sm),
             primary,
           ],
         );
       },
     );
-    return Material(
-      color: TpPalette.of(context).surface,
-      elevation: 8,
+    // A hairline, not a shadow, separates the bar from the form (spec
+    // section 53: shadow is invisible in sun and drew a dark band here).
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: TpPalette.of(context).surface,
+        border: Border(
+          top: BorderSide(
+            color: TpPalette.of(context).border,
+            width: TpBorderWidth.hairline,
+          ),
+        ),
+      ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.all(TpSpace.sm),
+          padding: const EdgeInsets.fromLTRB(
+            TpSpace.lg,
+            TpSpace.sm,
+            TpSpace.lg,
+            TpSpace.sm,
+          ),
           child: Align(
             alignment: AlignmentDirectional.centerEnd,
             heightFactor: 1,

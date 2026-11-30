@@ -20,6 +20,8 @@ import 'dart:convert';
 import 'package:tyre_pulse/core/database/app_database.dart';
 import 'package:tyre_pulse/core/database/dao/queue_dao.dart';
 import 'package:tyre_pulse/core/sync/command_registry.dart';
+import 'package:tyre_pulse/core/sync/sync_engine.dart'
+    show expectedPriorStatusPayloadKey;
 import 'package:tyre_pulse/core/sync/sync_workspace_id.dart';
 import 'package:tyre_pulse/core/workspace/workspace_context.dart';
 
@@ -116,7 +118,13 @@ final class QueuedCommandRepository {
     final Map<String, Object?> filtered = <String, Object?>{};
     final Set<String> dropped = <String>{};
     for (final MapEntry<String, Object?> entry in payload.entries) {
-      if (spec.fieldAllowList.contains(entry.key)) {
+      // The optimistic-status key is not a column, so it is never in the
+      // allow-list, but the sync engine needs it to build the
+      // `.eq('status', ...)` filter and strips it before the push. Dropping
+      // it here made every such command fail forever on sync.
+      final bool keepPriorStatus = spec.requiresOptimisticStatusMatch &&
+          entry.key == expectedPriorStatusPayloadKey;
+      if (keepPriorStatus || spec.fieldAllowList.contains(entry.key)) {
         filtered[entry.key] = entry.value;
       } else {
         dropped.add(entry.key);

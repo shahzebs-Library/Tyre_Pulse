@@ -496,9 +496,15 @@ export async function exportHandoverPdf(row = {}, opts = {}) {
     fields: drawFields, tiles: drawTiles, damage_views: drawDamage,
     photos: drawPhotos, location: drawLocation, signatures: drawSignatures,
   }
+  // The new handover paper is held back on the web until its follow-up change.
+  // The shared spec already carries it for the phone, so keep the released values.
+  const held = {
+    photos: { columns: 4 },
+    driver_signatures: { note: 'Times are server times recorded by sign_handover. Signed by = the account that collected the signature.' },
+  }
   for (const section of SPEC.sections) {
     const draw = DRAW[section.type]
-    if (draw) await draw(section)
+    if (draw) await draw({ ...section, ...held[section.key] })
   }
 
   // ── Footer every page + verification QR ────────────────────────────────────

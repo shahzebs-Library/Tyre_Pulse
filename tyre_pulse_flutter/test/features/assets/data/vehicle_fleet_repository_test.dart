@@ -204,6 +204,76 @@ void main() {
     });
   });
 
+  group('fetchAllPages concurrency', () {
+    test('asks for a batch of windows together and keeps window order',
+        () async {
+      final List<(int, int)> windows = <(int, int)>[];
+      int inFlight = 0;
+      int peak = 0;
+      final PagedRows<Map<String, dynamic>> result =
+          await fetchAllPages<Map<String, dynamic>>(
+        (int from, int to) async {
+          windows.add((from, to));
+          inFlight++;
+          peak = inFlight > peak ? inFlight : peak;
+          // Later windows answer first: the rows must still come back in
+          // window order.
+          await Future<void>.delayed(Duration(milliseconds: 30 - from));
+          inFlight--;
+          final int end = (from + 3).clamp(0, 7);
+          return List<Map<String, dynamic>>.generate(
+            end > from ? end - from : 0,
+            (int i) => _row(from + i),
+          );
+        },
+        pageSize: 3,
+        maxRows: 100,
+        concurrency: 2,
+      );
+      expect(peak, 2);
+      expect(windows, <(int, int)>[(0, 2), (3, 5), (6, 8), (9, 11)]);
+      expect(
+        result.rows.map((Map<String, dynamic> r) => r['id']).toList(),
+        <Object?>[for (int i = 0; i < 7; i++) _row(i)['id']],
+      );
+      expect(result.truncated, isFalse);
+    });
+
+    test('a failure is the first one in window order', () async {
+      await expectLater(
+        fetchAllPages<Map<String, dynamic>>(
+          (int from, int to) async {
+            if (from == 0) {
+              await Future<void>.delayed(const Duration(milliseconds: 20));
+              throw StateError('first');
+            }
+            throw StateError('second');
+          },
+          pageSize: 3,
+          maxRows: 100,
+          concurrency: 2,
+        ),
+        throwsA(
+          isA<StateError>().having((StateError e) => e.message, 'm', 'first'),
+        ),
+      );
+    });
+
+    test('a short page ends the read inside a batch', () async {
+      final PagedRows<Map<String, dynamic>> result =
+          await fetchAllPages<Map<String, dynamic>>(
+        (int from, int to) async => from == 0
+            ? List<Map<String, dynamic>>.generate(2, _row)
+            : throw StateError('never surfaced'),
+        pageSize: 3,
+        maxRows: 100,
+        concurrency: 2,
+      );
+      expect(result.rows.length, 2);
+      expect(result.truncated, isFalse);
+    });
+  });
+
   // ---------------------------------------------------------------------------
   // vehicleMatchesSearch / applyVehicleFilters
   // ---------------------------------------------------------------------------

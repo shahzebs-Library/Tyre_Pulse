@@ -380,7 +380,7 @@ export default function ConsoleAutomation({ tabParam = 'tab' } = {}) {
       <PageHeader icon={Timer} title="Automation Health"
         purpose="Scheduled reports, background jobs and the functions that run them. Pause, resume or run any of them now; every control says what it changes first and is written to the audit log."
         refreshedAt={loading ? null : now} onRefresh={load} refreshing={refreshing}
-        actions={<a href="/console/delivery" className="text-xs text-gray-400 hover:text-gray-200 inline-flex items-center gap-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+        actions={<a href="/console/delivery" className="text-xs text-gray-400 hover:text-gray-200 inline-flex items-center gap-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
           Delivery history <ExternalLink size={12} aria-hidden="true" /></a>} />
 
       {flash && <Note icon={flash.tone === 'ok' ? CheckCircle2 : AlertTriangle} tone={flash.tone === 'ok' ? 'accent' : 'danger'}>{flash.text}</Note>}
@@ -460,7 +460,7 @@ export default function ConsoleAutomation({ tabParam = 'tab' } = {}) {
                 {upcoming.map((s) => (
                   <li key={s.row.id}>
                     <button type="button" onClick={() => setOpenSchedule(s)}
-                      className="w-full flex items-center gap-3 py-2 text-left text-xs rounded hover:bg-gray-900/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                      className="w-full flex items-center gap-3 py-2 text-left text-xs rounded hover:bg-gray-900/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                       <span className="flex-1 min-w-0 text-gray-200 truncate">{s.row.name || 'Unnamed schedule'}</span>
                       <span className="text-gray-500 capitalize">{s.row.frequency || 'N/A'}</span>
                       <span className="text-gray-400 tabular-nums w-24 text-right" title={fmtDateTime(s.row.next_run_at)}>{fmtRelative(s.row.next_run_at, now)}</span>
@@ -698,7 +698,7 @@ export default function ConsoleAutomation({ tabParam = 'tab' } = {}) {
               <Field label="Formats">{Array.isArray(openSchedule.row.output_formats) ? openSchedule.row.output_formats.join(', ') || 'N/A' : (openSchedule.row.output_formats || 'N/A')}</Field>
               <Field label="Created">{fmtDateTime(openSchedule.row.created_at)}</Field>
             </dl>
-            <a href="/console/delivery" className="inline-flex items-center gap-1 text-xs text-orange-300 hover:text-orange-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+            <a href="/console/delivery" className="inline-flex items-center gap-1 text-xs text-green-300 hover:text-green-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
               See its delivery history <ExternalLink size={12} aria-hidden="true" />
             </a>
           </>

@@ -82,14 +82,14 @@ async function audit(logAction, ...args) {
 }
 
 // One chip style for every on/off choice in the builder, in the console's
-// gray and orange families so it follows the light theme.
+// gray and green families so it follows the light theme.
 function chip(on, extra = '') {
   return `rounded-lg border transition-colors ${on
-    ? 'border-orange-600/60 bg-orange-950/20 text-orange-300 font-semibold'
+    ? 'border-green-600/60 bg-green-950/20 text-green-300 font-semibold'
     : 'border-gray-800 text-gray-400 hover:bg-gray-800/60 hover:text-gray-200'} ${extra}`
 }
-const FIELD = 'rounded-lg bg-gray-900 border border-gray-800 text-gray-200 text-sm px-2.5 py-2 placeholder-gray-500 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:opacity-60'
-const MINI_SELECT = 'rounded bg-gray-900 border border-gray-800 text-gray-300 text-[11px] px-1.5 py-1 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:opacity-40'
+const FIELD = 'rounded-lg bg-gray-900 border border-gray-800 text-gray-200 text-sm px-2.5 py-2 placeholder-gray-500 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 disabled:opacity-60'
+const MINI_SELECT = 'rounded bg-gray-900 border border-gray-800 text-gray-300 text-[11px] px-1.5 py-1 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 disabled:opacity-40'
 const LABEL = 'text-xs font-semibold text-gray-300'
 
 function freshDraft() {
@@ -679,9 +679,9 @@ export default function ConsoleVehicleDesigner({ tabParam = 'tab' } = {}) {
                   const isActive = row.active !== false
                   return (
                     <div key={row.id}
-                      className={`rounded-xl border p-3 transition-colors ${editing ? 'border-orange-600/60 bg-orange-950/20' : 'border-gray-800 bg-gray-900/50 hover:border-gray-700'}`}>
+                      className={`rounded-xl border p-3 transition-colors ${editing ? 'border-green-600/60 bg-green-950/20' : 'border-gray-800 bg-gray-900/50 hover:border-gray-700'}`}>
                       <div className="flex items-start gap-2">
-                        <BodyIcon body={normalizeDiagramConfig(row.config).body} className="text-orange-400 mt-0.5 shrink-0" />
+                        <BodyIcon body={normalizeDiagramConfig(row.config).body} className="text-green-400 mt-0.5 shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-semibold text-gray-100 truncate">{row.vehicle_type}</p>
                           <p className="text-xs text-gray-500 truncate">
@@ -803,26 +803,26 @@ export default function ConsoleVehicleDesigner({ tabParam = 'tab' } = {}) {
                         </select>
                         <div className="flex rounded-lg overflow-hidden border border-gray-800" role="group" aria-label={`Axle ${i + 1} wheels`}>
                           <button type="button" onClick={() => patchAxle(i, { dual: false })} aria-pressed={!axle.dual}
-                            className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 text-xs px-2 py-1 ${!axle.dual ? 'bg-orange-500/20 text-orange-300' : 'text-gray-400 hover:bg-gray-800/60'}`}>
+                            className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 text-xs px-2 py-1 ${!axle.dual ? 'bg-green-500/20 text-green-300' : 'text-gray-400 hover:bg-gray-800/60'}`}>
                             Single
                           </button>
                           <button type="button" onClick={() => patchAxle(i, { dual: true })} aria-pressed={axle.dual}
-                            className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 text-xs px-2 py-1 ${axle.dual ? 'bg-orange-500/20 text-orange-300' : 'text-gray-400 hover:bg-gray-800/60'}`}>
+                            className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 text-xs px-2 py-1 ${axle.dual ? 'bg-green-500/20 text-green-300' : 'text-gray-400 hover:bg-gray-800/60'}`}>
                             Dual
                           </button>
                         </div>
                         <span className="text-[10px] text-gray-500">{axle.dual ? '4 tyres' : '2 tyres'}</span>
                         <button type="button" onClick={() => removeAxle(i)} disabled={draft.config.axles.length <= MIN_AXLES}
                           title="Remove axle" aria-label={`Remove axle ${i + 1}`}
-                          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ml-auto text-gray-500 hover:text-red-400 disabled:opacity-30 p-0.5">
+                          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ml-auto text-gray-500 hover:text-red-400 disabled:opacity-30 p-0.5">
                           <Trash2 size={12} aria-hidden="true" />
                         </button>
                       </div>
                       <div className="flex items-center flex-wrap gap-2 sm:pl-12">
                         <button type="button" onClick={() => patchAxle(i, { lift: !axle.lift })} aria-pressed={!!axle.lift}
                           title="Lifted axle: wheels render slightly smaller with a LIFT marker"
-                          className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 text-[10px] px-2 py-0.5 rounded-full border ${axle.lift
-                            ? 'border-orange-600/60 bg-orange-950/20 text-orange-300 font-semibold'
+                          className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 text-[10px] px-2 py-0.5 rounded-full border ${axle.lift
+                            ? 'border-green-600/60 bg-green-950/20 text-green-300 font-semibold'
                             : 'border-gray-800 text-gray-500 hover:bg-gray-800/60'}`}>
                           Lifted
                         </button>
@@ -862,7 +862,7 @@ export default function ConsoleVehicleDesigner({ tabParam = 'tab' } = {}) {
               </div>
 
               {/* Body style */}
-              <div className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 space-y-1.5">
+              <div className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 space-y-1.5">
                 <span className={LABEL}>Body style</span>
                 <div className="grid grid-cols-4 gap-1.5">
                   {BODY_STYLES.map((b) => {
@@ -870,11 +870,11 @@ export default function ConsoleVehicleDesigner({ tabParam = 'tab' } = {}) {
                     return (
                       <button type="button" key={b} onClick={() => patchConfig({ body: b })} aria-pressed={on}
                         title={BODY_LABELS[b]}
-                        className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded-lg border px-1 py-2 text-center transition-colors ${on
-                          ? 'border-orange-600/60 bg-orange-950/20'
+                        className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded-lg border px-1 py-2 text-center transition-colors ${on
+                          ? 'border-green-600/60 bg-green-950/20'
                           : 'border-gray-800 hover:border-gray-700 bg-gray-900/50'}`}>
-                        <BodyIcon body={b} className={`mx-auto ${on ? 'text-orange-300' : 'text-gray-400'}`} />
-                        <span className={`text-[10px] block mt-1 truncate ${on ? 'text-orange-300 font-semibold' : 'text-gray-400'}`}>
+                        <BodyIcon body={b} className={`mx-auto ${on ? 'text-green-300' : 'text-gray-400'}`} />
+                        <span className={`text-[10px] block mt-1 truncate ${on ? 'text-green-300 font-semibold' : 'text-gray-400'}`}>
                           {BODY_LABELS[b]}
                         </span>
                       </button>
@@ -890,7 +890,7 @@ export default function ConsoleVehicleDesigner({ tabParam = 'tab' } = {}) {
                   {ACCENTS.map((a) => (
                     <button type="button" key={a.key} onClick={() => toggleAccent(a.key)} aria-pressed={!!draft.config.accents[a.key]}
                       className={chip(!!draft.config.accents[a.key], 'text-xs px-3 py-1.5 inline-flex items-center gap-1.5')}>
-                      <span className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 w-2 h-2 rounded-full inline-block" style={{ background: a.dot }} /> {a.label}
+                      <span className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 w-2 h-2 rounded-full inline-block" style={{ background: a.dot }} /> {a.label}
                     </button>
                   ))}
                 </div>
@@ -903,8 +903,8 @@ export default function ConsoleVehicleDesigner({ tabParam = 'tab' } = {}) {
                         return (
                           <button type="button" key={s} aria-pressed={on}
                             onClick={() => patchConfig({ accents: { ...draft.config.accents, hazardSpeed: s } })}
-                            className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 text-[11px] px-2.5 py-1 ${on
-                              ? 'bg-orange-500/20 text-orange-300 font-semibold'
+                            className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 text-[11px] px-2.5 py-1 ${on
+                              ? 'bg-green-500/20 text-green-300 font-semibold'
                               : 'text-gray-400 hover:bg-gray-800/60'}`}>
                             {HAZARD_SPEED_LABELS[s]}
                           </button>
@@ -925,7 +925,7 @@ export default function ConsoleVehicleDesigner({ tabParam = 'tab' } = {}) {
                 <label className="inline-flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
                   <input type="checkbox" checked={draft.active}
                     onChange={(e) => { setSaved(false); setDraft((d) => ({ ...d, active: e.target.checked })) }}
-                    className="accent-orange-500" />
+                    className="accent-green-500" />
                   Active (used by the app)
                 </label>
                 <span className="ml-auto">
@@ -954,7 +954,7 @@ export default function ConsoleVehicleDesigner({ tabParam = 'tab' } = {}) {
               </div>
               {/* The canvas is deliberately dark in both themes: the diagram art and
                   its light wheel labels are drawn for a dark ground, exactly as before. */}
-              <div className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded-xl border border-gray-800 p-4 flex items-center justify-center overflow-auto"
+              <div className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded-xl border border-gray-800 p-4 flex items-center justify-center overflow-auto"
                 style={{ minHeight: 320, maxHeight: 560, background: '#020617' }}>
                 <CustomDiagramPreview layout={layout} width={250} statuses={simStatuses} />
               </div>
@@ -1048,7 +1048,7 @@ export default function ConsoleVehicleDesigner({ tabParam = 'tab' } = {}) {
             <label className="block">
               <span className="block text-[11px] font-semibold text-gray-400 mb-1">Reason (required when replacing a design)</span>
               <input value={bulkReason} onChange={(e) => setBulkReason(e.target.value)} maxLength={500} aria-label="Reason for replacing designs"
-                className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
                 placeholder="Why are you replacing these designs?" />
             </label>
           )}
@@ -1060,7 +1060,7 @@ export default function ConsoleVehicleDesigner({ tabParam = 'tab' } = {}) {
                 <span>{bulkSelected.length} of {bulkOptions.length} selected</span>
                 <button type="button" disabled={bulkSaving}
                   onClick={() => setBulkSelected(bulkSelected.length === bulkOptions.length ? [] : [...bulkOptions])}
-                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 text-orange-300 hover:underline disabled:opacity-50">
+                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 text-green-300 hover:underline disabled:opacity-50">
                   {bulkSelected.length === bulkOptions.length ? 'Clear all' : 'Select all'}
                 </button>
               </div>
@@ -1069,7 +1069,7 @@ export default function ConsoleVehicleDesigner({ tabParam = 'tab' } = {}) {
                   <label key={vt} className="inline-flex items-center gap-1.5 text-xs text-gray-300 px-1.5 py-1 rounded hover:bg-gray-800/60 cursor-pointer">
                     <input type="checkbox" checked={bulkSelected.includes(vt)}
                       onChange={() => toggleBulkType(vt)} disabled={bulkSaving}
-                      className="accent-orange-500" />
+                      className="accent-green-500" />
                     <span className="truncate">{vt}</span>
                     <span className="text-[10px] text-gray-500 tabular-nums">{fleetCounts[vt] ?? 0}</span>
                     {savedTypeSet.has(vt) && <Badge tone="warning" title="This type already has a design; applying replaces it">replaces</Badge>}

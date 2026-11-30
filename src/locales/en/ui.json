@@ -53,6 +53,9 @@
     "searchPlaceholder": "Search..."
   },
   "pager": {
+    "range": "{from} to {to} of {total}",
+    "perPageShort": "{n} / page",
+    "pageCount": "{page} / {pages}",
     "showing": "Showing {from} to {to} of {total} {noun}",
     "rows": "rows",
     "previous": "Previous page",

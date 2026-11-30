@@ -137,11 +137,11 @@ export function actionBuckets(items = []) {
 
 /** Maintenance-due categories, matched on the plan's own name. */
 export const MAINT_TYPES = [
-  { key: 'inspection', label: 'Tyre Inspection', test: /inspect/i, color: '#ef4444' },
-  { key: 'service', label: 'Scheduled Service', test: /service|pm\b|hour|oil|filter/i, color: '#f97316' },
-  { key: 'replacement', label: 'Tyre Replacement', test: /replace|tyre change|tire change|fitment/i, color: '#facc15' },
+  { key: 'inspection', label: 'Tyre Inspection', test: /inspect/i, color: '#2563eb' },
+  { key: 'service', label: 'Scheduled Service', test: /service|pm\b|hour|oil|filter/i, color: '#0d9488' },
+  { key: 'replacement', label: 'Tyre Replacement', test: /replace|tyre change|tire change|fitment/i, color: '#8b5cf6' },
   { key: 'regroove', label: 'Regrooving', test: /regroov/i, color: '#22c55e' },
-  { key: 'general', label: 'General Maintenance', test: /.*/, color: '#22c55e' },
+  { key: 'general', label: 'General Maintenance', test: /.*/, color: '#64748b' },
 ]
 
 /**

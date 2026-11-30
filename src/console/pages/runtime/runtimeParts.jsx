@@ -1,6 +1,6 @@
 /**
  * Small pieces shared by the Runtime screens (Database Center and Storage).
- * Kept in the gray / orange families so the console light theme applies.
+ * Kept in the gray / green families so the console light theme applies.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -54,7 +54,7 @@ export function MovedFrom({ items = [], note, icon: Icon }) {
       <span className="font-semibold text-gray-400">Moved here from:</span>
       {items.map((i) => (
         <Link key={i.label} to={i.to}
-          className="px-1.5 py-0.5 rounded border border-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+          className="px-1.5 py-0.5 rounded border border-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
           {i.label}
         </Link>
       ))}
@@ -73,8 +73,8 @@ export function SectionTabs({ tabs = [], value, onChange, label }) {
         const on = t.key === value
         return (
           <button key={t.key} type="button" role="tab" aria-selected={on} onClick={() => onChange(t.key)}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
-              on ? 'bg-orange-500/15 text-orange-300 border border-orange-600/50 font-medium' : 'border border-transparent text-gray-500 hover:text-gray-200 hover:bg-gray-800/60'}`}>
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
+              on ? 'bg-green-500/15 text-green-300 border border-green-600/50 font-medium' : 'border border-transparent text-gray-500 hover:text-gray-200 hover:bg-gray-800/60'}`}>
             {Icon && <Icon size={13} aria-hidden="true" />}{t.label}
             {t.count != null && <span className="tabular-nums text-[10px] px-1 rounded bg-gray-800 text-gray-400">{t.count}</span>}
           </button>
@@ -84,7 +84,7 @@ export function SectionTabs({ tabs = [], value, onChange, label }) {
   )
 }
 
-const BAR_TONE = { accent: 'bg-orange-500', warning: 'bg-amber-500', danger: 'bg-red-500', good: 'bg-emerald-500', info: 'bg-blue-500', muted: 'bg-gray-600' }
+const BAR_TONE = { accent: 'bg-green-500', warning: 'bg-amber-500', danger: 'bg-red-500', good: 'bg-emerald-500', info: 'bg-blue-500', muted: 'bg-gray-600' }
 
 /** A small horizontal bar with its value to the right. */
 export function BarCell({ pct, label, tone = 'info', width = 'w-24' }) {

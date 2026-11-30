@@ -11,6 +11,12 @@ import 'package:tyre_pulse/features/stock_count/domain/stock_item.dart';
 /// (docs/inventory/05 finding 4). This reads page after page until a short
 /// page proves the end, up to [maxRows].
 ///
+/// The first page is read alone (most lists fit in it). After a full first
+/// page the next pages are read [parallel] at a time, so a 6,000 line store
+/// costs two round trips instead of six. Pages are joined in order and
+/// anything after the first short page is dropped, so the result is the
+/// same as reading one page after the other.
+///
 /// [maxRows] is a safety ceiling, not a target. Reaching it throws rather than
 /// returning a list that looks complete, because a Stock Count screen showing
 /// part of the store as the whole store is the defect this exists to stop.
@@ -18,23 +24,53 @@ Future<List<Map<String, dynamic>>> fetchStockPages(
   Future<List<Map<String, dynamic>>> Function(int from, int to) readPage, {
   int pageSize = 1000,
   int maxRows = 50000,
+  int parallel = 4,
 }) async {
   final List<Map<String, dynamic>> all = <Map<String, dynamic>>[];
-  int from = 0;
+  final List<Map<String, dynamic>> first = await readPage(0, pageSize - 1);
+  all.addAll(first);
+  if (first.length < pageSize) return all;
+  int from = pageSize;
   while (true) {
-    final List<Map<String, dynamic>> page =
-        await readPage(from, from + pageSize - 1);
-    all.addAll(page);
-    if (page.length < pageSize) return all;
-    from += pageSize;
     if (from >= maxRows) {
       throw StateError(
         'The stock register has more than $maxRows rows; refusing to show '
         'a partial list as complete.',
       );
     }
+    final List<int> starts = <int>[
+      for (int i = 0; i < parallel && from + i * pageSize < maxRows; i++)
+        from + i * pageSize,
+    ];
+    // Settle every speculative page before reading any of them, then walk
+    // the results in page order. A page past the short (last) page carries
+    // nothing the list needs, so its failure must not fail a complete load;
+    // and when a needed page did fail, the error reported is the first one
+    // in page order, not whichever request happened to finish first.
+    final List<_SettledPage> pages = await Future.wait(<Future<_SettledPage>>[
+      for (final int s in starts)
+        readPage(s, s + pageSize - 1).then<_SettledPage>(
+          (List<Map<String, dynamic>> rows) => (rows: rows, error: null),
+          onError: (Object error, StackTrace stack) =>
+              (rows: null, error: (error, stack)),
+        ),
+    ]);
+    for (final _SettledPage page in pages) {
+      final (Object, StackTrace)? failure = page.error;
+      if (failure != null) Error.throwWithStackTrace(failure.$1, failure.$2);
+      final List<Map<String, dynamic>> rows = page.rows!;
+      all.addAll(rows);
+      if (rows.length < pageSize) return all;
+    }
+    from = starts.last + pageSize;
   }
 }
+
+/// One speculative page once it has settled: its rows, or why it failed.
+typedef _SettledPage = ({
+  List<Map<String, dynamic>>? rows,
+  (Object, StackTrace)? error,
+});
 
 abstract interface class StockCountRepository {
   Future<List<StockItem>> list({String? country});
@@ -99,11 +135,11 @@ final class DefaultStockCountRepository
             var query = _client.from(SupabaseTables.stockRecords).select(
                   'id,site,description,stock_qty,min_level,critical_level,'
                   'stock_status,updated_at,country,item_id,location_id,'
-                  'qty_reserved,condition,ownership,uom,'
+                  'qty_reserved,condition,ownership,uom,tyre_size,brand,'
                   // Both foreign keys are single (stock_records_location_fk,
                   // stock_records_item_id_fkey), so the embeds are unambiguous.
                   'location:inventory_locations(code),'
-                  'item:material_master(item_code)',
+                  'item:material_master(item_code,barcode)',
                 );
             if (scope.isNotEmpty && scope != 'All') {
               query = query.or('country.eq.$scope,country.is.null');
@@ -169,6 +205,9 @@ StockItem _fromRow(Map<String, dynamic> row) => StockItem(
       uom: _text(row['uom']),
       locationCode: _embedded(row['location'], 'code'),
       itemCode: _embedded(row['item'], 'item_code'),
+      tyreSize: _text(row['tyre_size']),
+      brand: _text(row['brand']),
+      barcode: _embedded(row['item'], 'barcode'),
     );
 
 /// A PostgREST to-one embed is a map (or null when the FK is null or the row

@@ -9,7 +9,7 @@ const LEN = 6
  * Second step of sign-in. Six digit boxes that advance as you type, accept a
  * pasted code, submit by themselves when full, and shake + clear on a wrong
  * code. A backup code is one field instead. Styled in the sign-in page's
- * asphalt and signal-yellow system, in both themes.
+ * charcoal surface with the brand green, in both themes.
  */
 export default function TwoFactorChallenge({ open, factorId, onSuccess, onCancel }) {
   const [digits, setDigits]         = useState(() => Array(LEN).fill(''))
@@ -159,14 +159,14 @@ export default function TwoFactorChallenge({ open, factorId, onSuccess, onCancel
 
 const TFA_CSS = `
 .tfa-root {
-  --tfa-bg: #1b1b19; --tfa-text: #f4f4f0; --tfa-dim: #c9c9c2; --tfa-box: #232320;
-  --tfa-border: #3d3d38; --tfa-focus: #ffc629; --tfa-danger: #f97066; --tfa-link: #ffc629;
+  --tfa-bg: #1e2227; --tfa-text: #f4f5f6; --tfa-dim: #c3c8cf; --tfa-box: #262b31;
+  --tfa-border: #3a4048; --tfa-focus: #22c55e; --tfa-danger: #f97066; --tfa-link: #4ade80;
   --tfa-ease: cubic-bezier(0.23, 1, 0.32, 1);
   position: fixed; inset: 0; z-index: 60; font-family: 'Inter', system-ui, sans-serif;
 }
 html.light .tfa-root {
   --tfa-bg: #ffffff; --tfa-text: #161616; --tfa-dim: #56564f; --tfa-box: #ffffff;
-  --tfa-border: #d3d3cb; --tfa-focus: #161616; --tfa-danger: #b42318; --tfa-link: #8a5a00;
+  --tfa-border: #d3d6db; --tfa-focus: #15803d; --tfa-danger: #b42318; --tfa-link: #15803d;
 }
 .tfa-backdrop { position: absolute; inset: 0; background: rgba(10,10,10,0.62); backdrop-filter: blur(4px); animation: tfa-fade 200ms ease-out both; }
 .tfa-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; pointer-events: none; }
@@ -178,7 +178,7 @@ html.light .tfa-root {
 }
 .tfa-close { position: absolute; top: 12px; inset-inline-end: 12px; width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--tfa-dim); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background-color 160ms ease, color 160ms ease; }
 .tfa-close:hover { color: var(--tfa-text); background: rgba(127,127,127,0.12); }
-.tfa-bar { display: block; width: 40px; height: 5px; background: #ffc629; margin-bottom: 18px; }
+.tfa-bar { display: block; width: 40px; height: 5px; background: #16a34a; margin-bottom: 18px; }
 .tfa-title { margin: 0; font-family: 'Archivo', 'Inter', system-ui, sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; }
 .tfa-sub { margin: 8px 0 24px; font-size: 14px; line-height: 1.55; color: var(--tfa-dim); max-width: 34ch; }
 .tfa-digits { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; direction: ltr; }
@@ -189,18 +189,18 @@ html.light .tfa-root {
   font-variant-numeric: tabular-nums; outline: none; caret-color: var(--tfa-focus);
   transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms var(--tfa-ease);
 }
-.tfa-box:focus { border-color: var(--tfa-focus); box-shadow: 0 0 0 4px rgba(255,198,41,0.35); }
+.tfa-box:focus { border-color: var(--tfa-focus); box-shadow: 0 0 0 4px rgba(34,197,94,0.30); }
 .tfa-box[data-filled] { transform: translateY(-1px); }
 .tfa-box[data-invalid], .tfa-backup[data-invalid] { border-color: var(--tfa-danger); }
 .tfa-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 7px; }
 .tfa-backup { width: 100%; min-height: 50px; border-radius: 10px; border: 1.5px solid var(--tfa-border); background: var(--tfa-box); color: var(--tfa-text); text-align: center; font-size: 18px; letter-spacing: 0.18em; font-weight: 600; outline: none; }
-.tfa-backup:focus { border-color: var(--tfa-focus); box-shadow: 0 0 0 4px rgba(255,198,41,0.35); }
+.tfa-backup:focus { border-color: var(--tfa-focus); box-shadow: 0 0 0 4px rgba(34,197,94,0.30); }
 .tfa-error { min-height: 20px; margin: 10px 0 6px; font-size: 13px; line-height: 1.45; color: var(--tfa-danger); }
 .tfa-error:empty { min-height: 8px; }
-.tfa-primary { width: 100%; min-height: 50px; border: 0; border-radius: 8px; background: #ffc629; color: #161616; font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: background-color 160ms ease, transform 140ms var(--tfa-ease); }
+.tfa-primary { width: 100%; min-height: 50px; border: 0; border-radius: 8px; background: #16a34a; color: #ffffff; font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: background-color 160ms ease, transform 140ms var(--tfa-ease); }
 .tfa-primary:active:not(:disabled) { transform: scale(0.98); }
 .tfa-primary:disabled { opacity: 0.5; cursor: not-allowed; }
-@media (hover: hover) and (pointer: fine) { .tfa-primary:hover:not(:disabled) { background: #ffd451; } }
+@media (hover: hover) and (pointer: fine) { .tfa-primary:hover:not(:disabled) { background: #15803d; } }
 .tfa-link { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 0; background: none; color: var(--tfa-link); font-size: 13px; font-weight: 700; cursor: pointer; }
 .tfa-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .tfa-root button:focus-visible { outline: 3px solid var(--tfa-focus); outline-offset: 2px; }

@@ -339,7 +339,7 @@ function AiPanel({ ai, config }) {
             {AI_FIELDS.map((f) => (
               <label key={f.key} className="block text-xs"><span className="block text-[11px] text-gray-400 mb-1">{f.label}</span>
                 <input type="number" min={f.min} max={f.max} value={draft[f.key] ?? ''} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" /></label>
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" /></label>
             ))}
           </div>
         )}

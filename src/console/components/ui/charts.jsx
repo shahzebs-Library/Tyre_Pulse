@@ -26,11 +26,11 @@ import {
 
 ChartJS.register(LineElement, PointElement, BarElement, ArcElement, CategoryScale, LinearScale, Tooltip, Filler)
 
-/** Validated series colors: brand orange first, then hues that stay apart for
+/** Validated series colors: brand green first, then hues that stay apart for
  *  colour-blind readers in both themes. Assigned in this order, never cycled. */
 export const SERIES = {
-  dark:  ['#fb923c', '#60a5fa', '#34d399', '#94a3b8', '#22d3ee', '#facc15'],
-  light: ['#ea580c', '#2563eb', '#059669', '#475569', '#0891b2', '#ca8a04'],
+  dark:  ['#22c55e', '#60a5fa', '#a78bfa', '#94a3b8', '#22d3ee', '#2dd4bf'],
+  light: ['#15803d', '#2563eb', '#7c3aed', '#475569', '#0891b2', '#0d9488'],
 }
 
 /** Status colors are reserved for state and always ship with a text label. */

@@ -546,7 +546,7 @@ export default function ConsoleAnnouncements({ tabParam = 'tab' } = {}) {
             <div className="flex items-end">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={form.active} onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))}
-                  className="w-4 h-4 accent-orange-500" />
+                  className="w-4 h-4 accent-green-500" />
                 <span className="text-xs text-gray-300">Active (visible to users)</span>
               </label>
             </div>
@@ -563,9 +563,9 @@ export default function ConsoleAnnouncements({ tabParam = 'tab' } = {}) {
                   const on = form.target_roles.includes(r)
                   return (
                     <button key={r} type="button" onClick={() => toggleRole(r)} aria-pressed={on}
-                      className={`text-xs px-2.5 py-1 rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+                      className={`text-xs px-2.5 py-1 rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
                         on
-                          ? 'bg-orange-900/40 text-orange-300 border-orange-700/40'
+                          ? 'bg-green-900/40 text-green-300 border-green-700/40'
                           : 'bg-gray-800 text-gray-400 border-gray-700 hover:text-gray-200'
                       }`}>{r}</button>
                   )
@@ -579,8 +579,8 @@ export default function ConsoleAnnouncements({ tabParam = 'tab' } = {}) {
                   const on = form.target_countries.includes(c)
                   return (
                     <button key={c} type="button" onClick={() => toggleCountry(c)} aria-pressed={on}
-                      className={`text-xs px-2.5 py-1 rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
-                        on ? 'bg-orange-900/40 text-orange-300 border-orange-700/40' : 'bg-gray-800 text-gray-400 border-gray-700 hover:text-gray-200'
+                      className={`text-xs px-2.5 py-1 rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
+                        on ? 'bg-green-900/40 text-green-300 border-green-700/40' : 'bg-gray-800 text-gray-400 border-gray-700 hover:text-gray-200'
                       }`}>{c}</button>
                   )
                 })}
@@ -658,7 +658,7 @@ function BannerPreview({ type, title, body }) {
 
 function RowActions({ ann, busy, onToggle, onEdit, onDelete }) {
   const stop = (fn) => (e) => { e.stopPropagation(); fn() }
-  const cls = 'p-1.5 rounded text-gray-400 hover:text-gray-200 hover:bg-gray-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:opacity-50'
+  const cls = 'p-1.5 rounded text-gray-400 hover:text-gray-200 hover:bg-gray-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 disabled:opacity-50'
   return (
     <div className="inline-flex items-center gap-1">
       <button type="button" onClick={stop(() => onToggle(ann))} disabled={busy}

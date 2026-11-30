@@ -94,4 +94,46 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('showReturn false hides Return; Approve takes the width', (
+    WidgetTester tester,
+  ) async {
+    await _pump(
+      tester,
+      ApprovalDecisionBar(
+        returnKey: returnKey,
+        approveKey: approveKey,
+        returnLabel: 'Return for correction',
+        approveLabel: 'Approve and close',
+        onReturn: null,
+        onApprove: () {},
+        showReturn: false,
+      ),
+    );
+    expect(find.byKey(returnKey), findsNothing);
+    expect(find.byKey(approveKey), findsOneWidget);
+  });
+
+  testWidgets('long labels stack on a 320 dp phone instead of being cut', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pump(
+      tester,
+      ApprovalDecisionBar(
+        returnKey: returnKey,
+        approveKey: approveKey,
+        returnLabel: 'Return for correction',
+        approveLabel: 'Approve and close',
+        onReturn: () {},
+        onApprove: () {},
+      ),
+    );
+    final Rect approve = tester.getRect(find.byKey(approveKey));
+    final Rect ret = tester.getRect(find.byKey(returnKey));
+    expect(approve.bottom, lessThanOrEqualTo(ret.top));
+    expect(tester.takeException(), isNull);
+  });
 }

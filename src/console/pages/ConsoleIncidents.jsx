@@ -273,7 +273,7 @@ export default function ConsoleIncidents({ tabParam = 'tab' } = {}) {
   if (error && !incidents) {
     return (
       <div className="space-y-4 max-w-7xl">
-        <h1 className="flex items-center gap-2"><Siren size={18} className="text-orange-400" aria-hidden="true" /> Incidents &amp; Status</h1>
+        <h1 className="flex items-center gap-2"><Siren size={18} className="text-green-400" aria-hidden="true" /> Incidents &amp; Status</h1>
         <ErrorState message={error} onRetry={load} />
       </div>
     )
@@ -466,7 +466,7 @@ export default function ConsoleIncidents({ tabParam = 'tab' } = {}) {
                 <ol className="border-l border-gray-800 ml-1.5 space-y-3">
                   {timeline.map((u) => (
                     <li key={u.id} className="pl-4 relative">
-                      <span className="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-orange-400" />
+                      <span className="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-green-400" />
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone={STATUS_TONE[u.status]}>{STATUS_LABEL[u.status] || u.status}</Badge>
                         {u.opened && <span className="text-[11px] text-gray-500">Opened</span>}
@@ -511,7 +511,7 @@ export default function ConsoleIncidents({ tabParam = 'tab' } = {}) {
               <textarea value={update.message} onChange={(e) => setUpdate((u) => ({ ...u, message: e.target.value }))}
                 rows={3} maxLength={4000} aria-label="Update message"
                 placeholder="What changed, what is being done, when the next update is due"
-                className="w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 p-2.5 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                className="w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 p-2.5 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
               {updError && <Note icon={XCircle} tone="danger">{updError}</Note>}
               <div className="flex justify-end">
                 <Btn icon={Send} variant={update.status === 'resolved' && selected.status !== 'resolved' ? 'good' : 'primary'}
@@ -539,7 +539,7 @@ export default function ConsoleIncidents({ tabParam = 'tab' } = {}) {
           <div className="space-y-3">
             <Field label="Title">
               <input value={draft.title} maxLength={200} onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                className="w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 px-2.5 py-1.5 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                className="w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 px-2.5 py-1.5 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
             </Field>
             <Field label="Severity">
               <Segmented role="group" ariaLabel="Severity" value={draft.severity}
@@ -549,21 +549,21 @@ export default function ConsoleIncidents({ tabParam = 'tab' } = {}) {
             </Field>
             <Field label="Customer impact">
               <textarea value={draft.impact} rows={2} maxLength={4000} onChange={(e) => setDraft({ ...draft, impact: e.target.value })}
-                className="w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 p-2.5 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                className="w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 p-2.5 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
             </Field>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <Field label="Affected modules (comma separated)">
                 <input value={draft.affected_modules} onChange={(e) => setDraft({ ...draft, affected_modules: e.target.value })}
-                  className="w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 px-2.5 py-1.5 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                  className="w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 px-2.5 py-1.5 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
               </Field>
               <Field label="Started at (blank = now)">
                 <input type="datetime-local" value={draft.started_at} onChange={(e) => setDraft({ ...draft, started_at: e.target.value })}
-                  className="w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 px-2.5 py-1.5 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                  className="w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 px-2.5 py-1.5 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
               </Field>
             </div>
             <Field label="First update (optional)">
               <textarea value={draft.message} rows={2} maxLength={4000} onChange={(e) => setDraft({ ...draft, message: e.target.value })}
-                className="w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 p-2.5 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                className="w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 p-2.5 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
             </Field>
             {draft.source_type && draft.source_type !== 'manual' && (
               <Note icon={Radio}>Opened from a {draft.source_type.replace('_', ' ')} signal. The link is kept on the incident.</Note>

@@ -186,6 +186,33 @@ void main() {
     expect(none.containsKey('genuine_note'), isFalse);
   });
 
+  test('a brand seen on the shelf rides in the refs and survives the outbox',
+      () {
+    final PendingCapture c = stockCountCapture(
+      item: _line,
+      count: 3,
+      reason: null,
+      clientUuid: 'c1',
+      userId: 'u1',
+      sessionId: 's1',
+      capturedAt: DateTime.utc(2026),
+      brand: '  Fleetguard ',
+    );
+    expect(c.toPayload()['refs'], containsPair('brand', 'Fleetguard'));
+    expect(PendingCapture.fromJson(c.toJson()).refs['brand'], 'Fleetguard');
+    final PendingCapture blank = stockCountCapture(
+      item: _line,
+      count: 3,
+      reason: null,
+      clientUuid: 'c2',
+      userId: 'u1',
+      sessionId: 's1',
+      capturedAt: DateTime.utc(2026),
+      brand: '   ',
+    );
+    expect(blank.refs.containsKey('brand'), isFalse);
+  });
+
   test('a line without an ERP item is proposed for review', () {
     final PendingCapture c = stockCountCapture(
       item: const StockItem(id: 's', site: 'NHC', description: 'Seal kit'),

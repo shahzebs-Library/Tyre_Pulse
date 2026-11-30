@@ -366,7 +366,7 @@ export default function ConsoleDashboard() {
                       </div>
                       <button type="button" role="switch" aria-checked={on} aria-label={sw.label}
                         onClick={() => askSwitch(sw, !on)}
-                        className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 mt-0.5 relative w-9 h-5 rounded-full shrink-0 transition-colors ${on ? (sw.danger ? 'bg-red-600' : 'bg-emerald-600') : 'bg-gray-700'}`}>
+                        className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 mt-0.5 relative w-9 h-5 rounded-full shrink-0 transition-colors ${on ? (sw.danger ? 'bg-red-600' : 'bg-emerald-600') : 'bg-gray-700'}`}>
                         <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${on ? 'left-[18px]' : 'left-0.5'}`} aria-hidden="true" />
                       </button>
                     </li>

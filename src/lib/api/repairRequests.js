@@ -13,10 +13,14 @@
  *     distinct, with `custom_data.raised_by` / `raised_at` on every one. That
  *     data exists TODAY, which is why this module is useful before V608 lands.
  *
- * MISSING-RELATION HANDLING IS NOT COPY-PASTED. `isMissingRelation` from
- * _client.js is THE shared detector (it reads the CODE first - 42P01 / PGRST205
- * / 42883 / PGRST202 - and only falls back to the untouched text on `.cause`,
- * because unwrap() sanitises `err.message` for display).
+ * NOT-PROVISIONED IS DECIDED BY THE ERROR CODE ONLY. The shared
+ * `isMissingRelation` in _client.js falls back to sniffing the message text for
+ * the bare word "relation", so a timeout or a permission denial that happens to
+ * name a relation ("permission denied for relation x") was being reported as
+ * "not set up in this workspace". That is a false statement about the
+ * workspace and it hid a real failure behind a calm empty state. Here only a
+ * genuinely missing table (42P01 / PGRST205) or a missing RPC (PGRST202)
+ * degrades; everything else surfaces as an error with Retry.
  *
  * ONE CASE IT DELIBERATELY DOES NOT COVER, handled separately below: 42703,
  * "column does not exist". PostgREST fails the WHOLE request on an unknown
@@ -25,7 +29,7 @@
  * That would be a silent lie about the workspace, so 42703 is checked FIRST and
  * reported as a schema mismatch naming the column list to reconcile.
  */
-import { supabase, isMissingRelation, applyCountry, fetchAllPages, toServiceError } from './_client'
+import { supabase, applyCountry, fetchAllPages, toServiceError } from './_client'
 
 /**
  * The repair_requests columns this module reads.
@@ -85,10 +89,19 @@ const unavailable = (reason, detail) => ({
 
 /**
  * Classify a failure into a degrade reason, or rethrow when it is a real error.
- * Order matters: 42703 is checked BEFORE the shared missing-relation detector,
- * whose text fallback would otherwise swallow it.
+ * 42703 (unknown column) is reported as a schema mismatch; a missing table or
+ * RPC, by code only, as not provisioned. Anything else returns null so the
+ * caller rethrows and the page shows the error with Retry.
  */
-function degrade(err) {
+const MISSING_RELATION_CODES = new Set(['42P01', 'PGRST205', 'PGRST202'])
+
+/** True only for a missing table or RPC, judged by code. Text is never read. */
+export function isMissingRelationCode(err) {
+  const code = err && (err.code || (err.cause && err.cause.code))
+  return MISSING_RELATION_CODES.has(String(code || ''))
+}
+
+export function degradeRepairRequestError(err) {
   const code = err && (err.code || (err.cause && err.cause.code))
   if (String(code) === '42703') {
     return unavailable(
@@ -96,9 +109,10 @@ function degrade(err) {
       'The repair requests table exists but does not carry the columns this page reads.',
     )
   }
-  if (isMissingRelation(err)) return unavailable('not_provisioned')
+  if (isMissingRelationCode(err)) return unavailable('not_provisioned')
   return null
 }
+const degrade = degradeRepairRequestError
 
 // ---------------------------------------------------------------------------
 // Sanitising
@@ -286,35 +300,6 @@ export async function convertToJobCard(id, { workOrderNo } = {}) {
 }
 
 /**
- * The next RFR number for a country and site.
- *
- * Server-minted on purpose: the number is a per-country, per-month sequence, so
- * two phones raising a request in the same minute must not both compute 0949.
- * Returns null when the RPC is absent, and the form then accepts a typed
- * reference rather than blocking the request.
- */
-export async function nextRfrNo({ country, site } = {}) {
-  try {
-    const { data, error } = await supabase.rpc('next_rfr_no', {
-      p_country: text(country),
-      p_site: text(site),
-    })
-    if (error) {
-      if (degrade(error)) return null
-      throw toServiceError(error)
-    }
-    return typeof data === 'string' ? data : (data && data.rfr_no) || null
-  } catch (e) {
-    if (degrade(e)) return null
-    throw toServiceError(e)
-  }
-}
-
-// ---------------------------------------------------------------------------
-// The historical view
-// ---------------------------------------------------------------------------
-
-/**
  * Every job card that names an RFR, newest first.
  *
  * BOUNDED AND PAGED. `work_orders` is the largest operational table (90,535
@@ -363,7 +348,15 @@ export async function listRfrJobCards({
  * single row. Returns nulls rather than zeros when a count cannot be taken -
  * "we could not look" and "there are none" are opposite statements.
  */
-export async function countRfrCoverage({ country } = {}) {
+export async function countRfrCoverage({ country, from, to } = {}) {
+  // The same window the job-card list reads, so the share and the tiles
+  // beside it describe one set of cards.
+  const inPeriod = (q) => {
+    let out = q
+    if (from) out = out.gte('opened_at', from)
+    if (to) out = out.lte('opened_at', `${to}T23:59:59.999Z`)
+    return out
+  }
   const take = async (build) => {
     try {
       const { count, error } = await build()
@@ -379,16 +372,16 @@ export async function countRfrCoverage({ country } = {}) {
   }
 
   const withRfr = await take(() =>
-    applyCountry(
+    inPeriod(applyCountry(
       supabase.from('work_orders').select('id', { count: 'exact', head: true }),
       country,
-    ).not('rfr_no', 'is', null))
+    ).not('rfr_no', 'is', null)))
 
   const allCards = await take(() =>
-    applyCountry(
+    inPeriod(applyCountry(
       supabase.from('work_orders').select('id', { count: 'exact', head: true }),
       country,
-    ))
+    )))
 
   return {
     withRfr,

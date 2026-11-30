@@ -44,6 +44,7 @@ import 'package:tyre_pulse/core/database/app_database.dart';
 import 'package:tyre_pulse/core/database/dao/cache_dao.dart';
 import 'package:tyre_pulse/core/database/query_scope.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
+import 'package:tyre_pulse/core/network/settle_all.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/network/supabase_gateway.dart';
 import 'package:tyre_pulse/core/network/supabase_tables.dart';
@@ -107,26 +108,50 @@ class PagedRows<T> {
 /// and a page that exactly fills a narrowed window is not evidence the data
 /// ends there - only a page that comes back SHORT of what was actually asked
 /// for is.
+///
+/// [concurrency] (default 1, i.e. one page at a time) asks for that many
+/// windows at once. A register that is known to span several pages - the
+/// fleet runs past 1,000 rows - then costs one round trip per batch instead
+/// of one per page. Rows still come back in window order, the first short
+/// page still ends the read, and a failure is still the first one in window
+/// order. The trade is a few empty reads past the end of a short table, so
+/// keep it at 1 for tables that usually fit one page.
 Future<PagedRows<T>> fetchAllPages<T>(
   Future<List<T>> Function(int from, int to) fetchPage, {
   int pageSize = 1000,
   int maxRows = 5000,
+  int concurrency = 1,
 }) async {
   final int boundedPageSize =
       pageSize < 1 ? 1 : (pageSize > 1000 ? 1000 : pageSize);
   final int cap = maxRows < boundedPageSize ? boundedPageSize : maxRows;
+  final int width = concurrency < 1 ? 1 : concurrency;
+
+  final List<(int, int)> windows = <(int, int)>[
+    for (int from = 0; from < cap; from += boundedPageSize)
+      (from, (from + boundedPageSize > cap) ? cap : from + boundedPageSize),
+  ];
 
   final List<T> rows = <T>[];
-  for (int from = 0; from < cap; from += boundedPageSize) {
-    final int windowEnd =
-        (from + boundedPageSize > cap) ? cap : from + boundedPageSize;
-    final int windowSize = windowEnd - from;
+  for (int start = 0; start < windows.length; start += width) {
+    final List<(int, int)> batch = windows.sublist(
+      start,
+      start + width > windows.length ? windows.length : start + width,
+    );
+    final List<Future<List<T>>> pages = <Future<List<T>>>[
+      for (final (int from, int end) in batch) fetchPage(from, end - 1),
+    ];
+    if (pages.length > 1) await settleAll(pages);
 
-    final List<T> page = await fetchPage(from, windowEnd - 1);
-    rows.addAll(page);
-
-    if (page.length < windowSize) {
-      return PagedRows<T>(rows: List<T>.unmodifiable(rows), truncated: false);
+    for (int i = 0; i < batch.length; i++) {
+      final List<T> page = await pages[i];
+      rows.addAll(page);
+      if (page.length < batch[i].$2 - batch[i].$1) {
+        return PagedRows<T>(
+          rows: List<T>.unmodifiable(rows),
+          truncated: false,
+        );
+      }
     }
   }
   return PagedRows<T>(rows: List<T>.unmodifiable(rows), truncated: true);
@@ -532,6 +557,9 @@ final class VehicleFleetRepository {
             _source.fetchPage(from: from, to: to, country: country),
         pageSize: _pageSize,
         maxRows: _maxRows,
+        // The register runs past one page (1,617 rows live), so the first
+        // two pages are asked for together: one round trip, not two.
+        concurrency: 2,
       );
       // Each machine's axle count, so a 4-axle pump draws 12 tyres, not 14.
       registerFleetAxleRows(paged.rows, country: country);

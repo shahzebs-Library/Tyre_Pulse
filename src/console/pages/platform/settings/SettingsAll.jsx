@@ -207,7 +207,7 @@ export default function SettingsAll({ onTab }) {
           <nav aria-label="Setting filters" className="space-y-1">
             {[['all', 'All'], ['review', 'Needs review'], ['stale', 'Stale'], ['changed', 'Changed in 30 days'], ['notenforced', 'Not enforced']].map(([k, label]) => (
               <button key={k} type="button" onClick={() => setFacet(k)} aria-pressed={facet === k}
-                className={`w-full flex justify-between px-2.5 py-1.5 rounded-lg text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${facet === k ? 'bg-orange-950/20 text-orange-300' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-900'}`}>
+                className={`w-full flex justify-between px-2.5 py-1.5 rounded-lg text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${facet === k ? 'bg-green-950/20 text-green-300' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-900'}`}>
                 <span>{label}</span><span className="text-gray-500 tabular-nums">{facetCount(k)}</span>
               </button>
             ))}
@@ -250,10 +250,10 @@ export default function SettingsAll({ onTab }) {
                       </div>
                       <div className="flex gap-1.5 md:w-44 md:justify-end">
                         {item.type === 'link' ? (
-                          item.to ? <Link to={item.to} className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-400 hover:text-orange-300">Open <ArrowUpRight size={11} aria-hidden="true" /></Link>
+                          item.to ? <Link to={item.to} className="inline-flex items-center gap-1 text-[11px] font-semibold text-green-400 hover:text-green-300">Open <ArrowUpRight size={11} aria-hidden="true" /></Link>
                             : <Btn size="xs" onClick={() => onTab(item.tab)}>Open</Btn>
                         ) : item.managed ? (
-                          <Link to={item.managed} className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-400 hover:text-orange-300">Change on its screen <ArrowUpRight size={11} aria-hidden="true" /></Link>
+                          <Link to={item.managed} className="inline-flex items-center gap-1 text-[11px] font-semibold text-green-400 hover:text-green-300">Change on its screen <ArrowUpRight size={11} aria-hidden="true" /></Link>
                         ) : (
                           <Btn size="xs" icon={Pencil} onClick={() => openEdit(item)}>{item.type === 'toggle' ? (isOn(r?.value) ? 'Turn off' : 'Turn on') : 'Edit'}</Btn>
                         )}
@@ -279,7 +279,7 @@ export default function SettingsAll({ onTab }) {
                       <p className="text-[11px] text-gray-600 font-mono">{i.name}</p>
                     </div>
                     <div className="md:w-44">{set == null ? <Pill tone="muted">Not verified from here</Pill> : set ? <Pill tone="good">Set</Pill> : <Pill tone="warning">Not set</Pill>}</div>
-                    <div className="md:w-44 md:text-right">{i.to ? <Link to={i.to} className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-400 hover:text-orange-300">{i.key === 'sentry' ? 'Replace' : 'Open'} <ArrowUpRight size={11} aria-hidden="true" /></Link> : <span className="text-[11px] text-gray-500">Changed outside the console</span>}</div>
+                    <div className="md:w-44 md:text-right">{i.to ? <Link to={i.to} className="inline-flex items-center gap-1 text-[11px] font-semibold text-green-400 hover:text-green-300">{i.key === 'sentry' ? 'Replace' : 'Open'} <ArrowUpRight size={11} aria-hidden="true" /></Link> : <span className="text-[11px] text-gray-500">Changed outside the console</span>}</div>
                   </li>
                 )
               })}

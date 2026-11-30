@@ -135,9 +135,22 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
         ),
         children: <Widget>[
           _Header(access: access, now: now),
+          const SizedBox(height: TpSpace.lg),
           const WorkforceAssignmentsPanel(),
           const SizedBox(height: TpSpace.lg),
+          // The counted tabs are the screen's one status filter: the separate
+          // stat strip that repeated the same counts was removed (owner,
+          // 2026-11-29). Overdue and Due today are counted on their headers.
           _TabRow(
+            counts: <TasksTab, int>{
+              TasksTab.assigned: open.length,
+              TasksTab.inProgress: all
+                  .where((MyWorkItem i) => i.state == MyWorkState.inProgress)
+                  .length,
+              TasksTab.completed: all
+                  .where((MyWorkItem i) => i.state == MyWorkState.completed)
+                  .length,
+            },
             selected: _tab,
             searching: _searching,
             kind: _kind,
@@ -157,33 +170,6 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
               onChanged: (String v) => setState(() => _query = v),
             ),
           ],
-          const SizedBox(height: TpSpace.md),
-          MyWorkStatStrip(
-            stats: <MyWorkStat>[
-              MyWorkStat(
-                icon: Icons.assignment_outlined,
-                value: open.length,
-                label: l10n.myWorkStatAssigned,
-                status: TpStatus.ok,
-              ),
-              MyWorkStat(
-                icon: Icons.schedule_rounded,
-                value: open
-                    .where((MyWorkItem i) => i.state == MyWorkState.dueToday)
-                    .length,
-                label: l10n.myWorkStatDueToday,
-                status: TpStatus.ok,
-              ),
-              MyWorkStat(
-                icon: Icons.error_outline_rounded,
-                value: open
-                    .where((MyWorkItem i) => i.state == MyWorkState.overdue)
-                    .length,
-                label: l10n.myWorkStatOverdue,
-                status: TpStatus.critical,
-              ),
-            ],
-          ),
           if (snapshot.partial) ...<Widget>[
             const SizedBox(height: TpSpace.md),
             MyWorkPartialBanner(
@@ -213,7 +199,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             ),
           ],
           if (access.checklists || access.history) ...<Widget>[
-            const SizedBox(height: TpSpace.md),
+            const SizedBox(height: TpSpace.sm),
             TpCard(
               padding: EdgeInsets.zero,
               child: TpActionRow(
@@ -246,25 +232,48 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     DateTime now,
     MyWorkAccess access,
   ) {
-    Widget row(MyWorkItem i, {bool last = false}) => MyWorkRow(
-          item: i,
-          now: now,
-          access: access,
-          langs: snapshot.langsFor(i),
-          showDivider: !last,
-          expanded: _expanded.contains(i.id),
-          onToggle: () => setState(() {
-            if (!_expanded.add(i.id)) _expanded.remove(i.id);
-          }),
+    Widget row(
+      MyWorkItem i, {
+      bool last = false,
+      bool stateInHeader = false,
+    }) =>
+        Padding(
+          // Each item is its own card, with a small gap between cards.
+          padding: EdgeInsets.only(bottom: last ? 0 : TpSpace.sm),
+          child: MyWorkRow(
+            item: i,
+            now: now,
+            access: access,
+            langs: snapshot.langsFor(i),
+            showDivider: false,
+            stateInHeader: stateInHeader,
+            expanded: _expanded.contains(i.id),
+            onToggle: () => setState(() {
+              if (!_expanded.add(i.id)) _expanded.remove(i.id);
+            }),
+          ),
         );
 
-    List<Widget> group(String label, TpStatus tone, List<MyWorkItem> list) =>
+    List<Widget> group(
+      String label,
+      TpStatus tone,
+      List<MyWorkItem> list, {
+      bool stateInHeader = false,
+    }) =>
         list.isEmpty
             ? const <Widget>[]
             : <Widget>[
-                MyWorkSectionHeader(label: label, tone: tone),
+                MyWorkSectionHeader(
+                  label: label,
+                  tone: tone,
+                  count: list.length,
+                ),
                 for (int n = 0; n < list.length; n++)
-                  row(list[n], last: n == list.length - 1),
+                  row(
+                    list[n],
+                    last: n == list.length - 1,
+                    stateInHeader: stateInHeader,
+                  ),
               ];
 
     Widget empty(String title, String body) => Padding(
@@ -328,6 +337,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             l10n.myWorkSectionOverdue,
             TpStatus.critical,
             by(MyWorkState.overdue),
+            stateInHeader: true,
           ),
           ...group(
             l10n.myWorkSectionInProgress,
@@ -338,6 +348,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             l10n.myWorkSectionDueToday,
             TpStatus.neutral,
             by(MyWorkState.dueToday),
+            stateInHeader: true,
           ),
           ...group(l10n.myWorkSectionWorkOrders, TpStatus.neutral, workOrders),
           if (later.isNotEmpty) ...<Widget>[
@@ -357,9 +368,11 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                 onTap: () => setState(() => _showComingUp = !_showComingUp),
               ),
             ),
-            if (_showComingUp)
+            if (_showComingUp) ...<Widget>[
+              const SizedBox(height: TpSpace.sm),
               for (int n = 0; n < later.length; n++)
                 row(later[n], last: n == later.length - 1),
+            ],
           ],
         ];
     }
@@ -444,6 +457,7 @@ class _Header extends StatelessWidget {
 
 class _TabRow extends StatelessWidget {
   const _TabRow({
+    required this.counts,
     required this.selected,
     required this.searching,
     required this.kind,
@@ -452,6 +466,7 @@ class _TabRow extends StatelessWidget {
     required this.onKind,
   });
 
+  final Map<TasksTab, int> counts;
   final TasksTab selected;
   final bool searching;
   final MyWorkKind? kind;
@@ -463,8 +478,13 @@ class _TabRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    // The same counted, tinted-and-underlined segments as Stock Count's
+    // summary strip (owner-approved 2026-11-29): the count and its label in
+    // one cell, the chosen one tinted green and underlined.
     Widget tab(Key key, TasksTab value, String label) {
       final bool on = selected == value;
+      final int count = counts[value] ?? 0;
       // Selection is announced, not only drawn: colour and weight alone are
       // invisible to TalkBack and VoiceOver.
       return Expanded(
@@ -472,34 +492,66 @@ class _TabRow extends StatelessWidget {
           button: true,
           selected: on,
           inMutuallyExclusiveGroup: true,
+          label: label,
+          value: '$count',
           child: InkWell(
             key: key,
             onTap: () => onTab(value),
-            child: Container(
-              constraints:
-                  const BoxConstraints(minHeight: TpSizing.minTouchTarget),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    width: 3,
-                    color: on ? palette.primaryDark : Colors.transparent,
-                  ),
-                ),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: TpSpace.xs),
-              // Three tabs share the space left by the search and filter
-              // boxes; on a 360pt phone "Completed" would otherwise touch
-              // the border or be cut, so the label scales down instead.
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: on ? palette.primaryDark : palette.textSecondary,
-                        fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+            child: DecoratedBox(
+              decoration: on
+                  ? BoxDecoration(
+                      color: palette.primary.withValues(alpha: 0.10),
+                      border: Border(
+                        bottom: BorderSide(
+                          color: palette.primary,
+                          width: TpBorderWidth.strong,
+                        ),
                       ),
+                    )
+                  : const BoxDecoration(),
+              child: ConstrainedBox(
+                constraints:
+                    const BoxConstraints(minHeight: TpSizing.minTouchTarget),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: TpSpace.xs,
+                    vertical: TpSpace.sm,
+                  ),
+                  // Scales down rather than wrapping or clipping on a 360dp
+                  // phone, in Arabic, or at large text.
+                  child: Center(
+                    child: ExcludeSemantics(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              '$count',
+                              style: text.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: palette.text,
+                                height: 1.1,
+                                fontFeatures: const <FontFeature>[
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              label,
+                              maxLines: 1,
+                              style: text.bodySmall?.copyWith(
+                                color:
+                                    on ? palette.text : palette.textSecondary,
+                                fontWeight:
+                                    on ? FontWeight.w700 : FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -520,29 +572,43 @@ class _TabRow extends StatelessWidget {
     return Row(
       children: <Widget>[
         Expanded(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border.all(color: palette.controlBorder),
-              borderRadius: BorderRadius.circular(TpRadius.md),
-            ),
-            child: Row(
-              children: <Widget>[
-                tab(
-                  TasksScreenKeys.todayTab,
-                  TasksTab.assigned,
-                  l10n.myWorkTabAssigned,
+          child: TpCard(
+            key: TasksScreenKeys.stats,
+            padding: EdgeInsets.zero,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(TpRadius.lg),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    tab(
+                      TasksScreenKeys.todayTab,
+                      TasksTab.assigned,
+                      l10n.myWorkTabAssigned,
+                    ),
+                    VerticalDivider(
+                      width: TpBorderWidth.hairline,
+                      thickness: TpBorderWidth.hairline,
+                      color: palette.border,
+                    ),
+                    tab(
+                      TasksScreenKeys.inProgressTab,
+                      TasksTab.inProgress,
+                      l10n.myWorkTabInProgress,
+                    ),
+                    VerticalDivider(
+                      width: TpBorderWidth.hairline,
+                      thickness: TpBorderWidth.hairline,
+                      color: palette.border,
+                    ),
+                    tab(
+                      TasksScreenKeys.completedTab,
+                      TasksTab.completed,
+                      l10n.myWorkTabCompleted,
+                    ),
+                  ],
                 ),
-                tab(
-                  TasksScreenKeys.inProgressTab,
-                  TasksTab.inProgress,
-                  l10n.myWorkTabInProgress,
-                ),
-                tab(
-                  TasksScreenKeys.completedTab,
-                  TasksTab.completed,
-                  l10n.myWorkTabCompleted,
-                ),
-              ],
+              ),
             ),
           ),
         ),

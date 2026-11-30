@@ -176,14 +176,21 @@
     }
   },
   "movementTypes": {
-    "receipt": "receipt",
-    "return": "return",
-    "transfer_in": "transfer in",
-    "adjustment_up": "adjustment up",
-    "issue": "issue",
-    "transfer_out": "transfer out",
-    "scrap": "scrap",
-    "adjustment_down": "adjustment down"
+    "receipt": "Receipt",
+    "return": "Return",
+    "transfer_in": "Transfer in",
+    "adjustment_up": "Adjustment up",
+    "issue": "Issue",
+    "transfer_out": "Transfer out",
+    "scrap": "Scrap",
+    "adjustment_down": "Adjustment down",
+    "count_adjustment": "Count adjustment",
+    "opening_balance": "Opening balance",
+    "reservation": "Reservation",
+    "release": "Release",
+    "reversal": "Reversal",
+    "stocktake": "Stock count",
+    "adjustment": "Adjustment"
   },
   "form": {
     "editTitle": "Edit Stock Record",
@@ -198,5 +205,62 @@
     "saving": "Saving...",
     "save": "Save",
     "cancel": "Cancel"
+  },
+  "incoming": {
+    "title": "On order and on the way",
+    "loading": "Loading orders and transfers",
+    "loadFailed": "Orders and transfers could not be loaded.",
+    "retry": "Retry",
+    "none": "Nothing on order or on the way.",
+    "onOrder": "On order",
+    "onTheWay": "On the way",
+    "nextExpected": "Next expected",
+    "expected": "Expected",
+    "late": "Late",
+    "ordered": "Ordered",
+    "noExpectedDate": "No expected date recorded",
+    "dispatched": "Sent",
+    "noExpectedArrival": "No expected arrival recorded",
+    "fromTo": "{from} to {to}"
+  },
+  "locations": {
+    "title": "Stock at each location",
+    "site": "Site",
+    "store": "Store",
+    "bin": "Bin",
+    "qty": "Quantity",
+    "condition": "Condition",
+    "lastCounted": "Last counted",
+    "lastMoved": "Last moved",
+    "total": "Total",
+    "empty": "No stock of this item at any location you can see.",
+    "loading": "Loading locations",
+    "loadFailed": "Could not load the stock at each location.",
+    "retry": "Retry",
+    "notSetUp": "Locations are not set up yet.",
+    "noLocation": "No location",
+    "onStore": "On the store itself",
+    "never": "Never"
+  },
+  "corrections": {
+    "title": "Correction requests",
+    "empty": "No correction requests for this item.",
+    "loading": "Loading correction requests",
+    "loadFailed": "Could not load the correction requests.",
+    "notSetUp": "Correction requests are not set up yet.",
+    "retry": "Retry"
+  },
+  "conditions": {
+    "new": "New",
+    "used": "Used",
+    "unspecified": "Not stated",
+    "damaged": "Damaged",
+    "retread": "Retread",
+    "repairable": "Repairable",
+    "scrap": "Scrap"
+  },
+  "movementTypeFallback": "Other movement",
+  "pager": {
+    "range": "{from} to {to} of {total}"
   }
 }

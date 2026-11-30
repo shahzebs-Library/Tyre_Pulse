@@ -151,6 +151,8 @@ class InspectionFindingPhoto extends ConsumerWidget {
         Image.file(
           file,
           fit: BoxFit.cover,
+          // A camera file is decoded at the tile's size, not 4000 px.
+          cacheWidth: tpThumbnailCacheWidth(context, size),
           errorBuilder: (BuildContext c, Object e, StackTrace? s) =>
               unavailable,
         ),

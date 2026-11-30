@@ -604,7 +604,7 @@ class _AccidentFleetValidationMockWorkspaceState
     final Map<String, String> typeLabels =
         accidentTypeOptions(AppLocalizations.of(context));
     final String type = typeLabels[_record.accidentType?.trim() ?? ''] ??
-        humaniseAccidentToken(_record.accidentType);
+        accidentTokenText(context, _record.accidentType);
     final String driver = _record.driverName?.trim() ?? '';
     final List<_SummaryFact> facts = <_SummaryFact>[
       _SummaryFact(Icons.car_crash_outlined, copy('type'), type),

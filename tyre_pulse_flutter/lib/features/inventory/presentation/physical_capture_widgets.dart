@@ -3,9 +3,8 @@
 /// matched-item card, a big quantity stepper, a condition chip grid and the
 /// labelled photo-evidence slots.
 ///
-/// Colour comes only from [TpPalette]: `primary` is the safety yellow on the
-/// night-shift (dark) theme and fleet green on daylight, so the mockup's
-/// yellow accent appears where the mockup shows it without a second palette.
+/// Colour comes only from [TpPalette]: `primary` is fleet green in light and
+/// dark, the same as every other screen.
 library;
 
 import 'dart:async';
@@ -13,6 +12,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
@@ -264,11 +264,8 @@ class PiMatchedItemCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: TpSpace.xs),
-                  PiClassificationBadge(
-                    classification: pick.classification ?? 'unknown',
-                    copy: copy,
-                  ),
+                  // No classification badge here: the Classification field
+                  // just below already shows it (said once).
                 ],
               ),
             ),
@@ -299,18 +296,22 @@ class PiFieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The same label as TpInput / TpDropdown on this screen: the label in
+    // labelMedium and the word "Required" (not a red star), so one form
+    // has one way of marking a required field.
     final TpPalette p = TpPalette.of(context);
+    final TextTheme t = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: TpSpace.sm),
+      padding: const EdgeInsets.only(bottom: TpSpace.xs),
       child: Text.rich(
         TextSpan(
           text: text,
-          style: TextStyle(color: p.textSecondary, fontWeight: FontWeight.w600),
+          style: t.labelMedium,
           children: <InlineSpan>[
             if (required)
               TextSpan(
-                text: ' *',
-                style: TextStyle(color: p.critical.base),
+                text: '  ${AppLocalizations.of(context).fieldRequired}',
+                style: t.labelSmall?.copyWith(color: p.critical.base),
               ),
           ],
         ),
@@ -385,16 +386,49 @@ class PiQtyStepper extends StatelessWidget {
         ),
         const SizedBox(width: TpSpace.sm),
         Expanded(
+          // A boxed field, so it reads as something to type in, not only a
+          // number between two buttons (owner, 2026-11-29). A tap selects
+          // the value so a new count replaces it in one go.
           child: TextField(
             key: const Key('pi.qty'),
             controller: controller,
             onChanged: (_) => onChanged(),
+            onTap: () => controller.selection = TextSelection(
+              baseOffset: 0,
+              extentOffset: controller.text.length,
+            ),
             textAlign: TextAlign.center,
+            textInputAction: TextInputAction.done,
             style: Theme.of(context).textTheme.headlineSmall,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: <TextInputFormatter>[
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+              LengthLimitingTextInputFormatter(9),
+            ],
             decoration: InputDecoration(
               hintText: '0',
+              helperText: AppLocalizations.of(context).piQtyTypeHint,
+              helperMaxLines: 2,
               semanticCounterText: copy('pi_qty'),
+              filled: true,
+              fillColor: TpPalette.of(context).surface,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: TpSpace.sm,
+                vertical: TpSpace.md,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(TpRadius.md),
+                borderSide: BorderSide(
+                  color: TpPalette.of(context).controlBorder,
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(TpRadius.md),
+                borderSide: BorderSide(
+                  color: TpPalette.of(context).focus,
+                  width: TpBorderWidth.strong,
+                ),
+              ),
             ),
           ),
         ),

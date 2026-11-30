@@ -35,9 +35,12 @@ void main() {
       findsNothing,
     );
     expect(find.text('Replace 2RO tyre'), findsNothing);
-    expect(find.text('Qiddiya G2'), findsOneWidget);
+    // Site and opened time share one quiet line on the card.
+    expect(find.textContaining('Qiddiya G2'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
+    // The count strip is the list's only filter (the chips and the filter
+    // sheet that repeated it were removed in the layout pass).
+    await tester.tap(find.byKey(const Key('workOrders.list.filter.all')));
     await tester.pumpAndSettle();
     expect(find.byKey(WorkOrdersListScreenKeys.row('wo-open')), findsOneWidget);
     expect(

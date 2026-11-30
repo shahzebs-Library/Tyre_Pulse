@@ -28,6 +28,21 @@ function isMissingRelation(err) {
   )
 }
 
+/**
+ * True only when an RPC is genuinely not deployed (older database). A timeout,
+ * a permission error or a 500 is NOT absence and must not trigger the legacy
+ * whole-table reads.
+ */
+function isMissingFunction(err) {
+  const code = err?.code || err?.cause?.code
+  if (code === 'PGRST202' || code === '42883') return true
+  const m = String((err?.cause?.message ?? err?.message) || '').toLowerCase()
+  return m.includes('could not find the function') ||
+    (m.includes('function') && m.includes('does not exist'))
+}
+
+const SPLIT_RETRY_DELAY_MS = 400
+
 const num = (v) => {
   const n = Number(v)
   return Number.isFinite(n) ? n : 0
@@ -106,7 +121,25 @@ function monthKeysBetween(from, to) {
  *   totals:{ tyre:number, maintenance:number },
  *   byMonth:Array<{ month:string, tyre:number, maintenance:number }> }>}
  */
-export async function loadCostSplit({ country, now, from, to, site } = {}) {
+// Two cards on one screen often ask for the same split at the same moment;
+// the second waits for the request already on the wire instead of repeating
+// it. Nothing is kept after it settles, so a later call always re-reads.
+const _inflight = new Map()
+
+export function loadCostSplit(opts = {}) {
+  const { country, now, from, to, site } = opts
+  const rangeMode = Boolean(from || to)
+  const keys = rangeMode ? monthKeysBetween(from, to) : last12MonthKeys(now || new Date())
+  const siteEq = site && site !== 'All' ? String(site) : null
+  const key = `${country || ''}|${siteEq || ''}|${keys[0]}|${keys[keys.length - 1]}`
+  const hit = _inflight.get(key)
+  if (hit) return hit
+  const p = loadCostSplitUncached(opts).finally(() => { _inflight.delete(key) })
+  _inflight.set(key, p)
+  return p
+}
+
+async function loadCostSplitUncached({ country, now, from, to, site } = {}) {
   const rangeMode = Boolean(from || to)
   const keys = rangeMode ? monthKeysBetween(from, to) : last12MonthKeys(now || new Date())
   const inWindow = new Set(keys)
@@ -157,17 +190,32 @@ export async function loadCostSplit({ country, now, from, to, site } = {}) {
   // pulling tyre_records + pm_service_records + work_orders WHOLE into the browser.
   // Mirrors the legacy JS math exactly. Falls through to the raw-row pulls below
   // only when the RPC is absent (older DB / migration not applied).
+  //
+  // MEASURED 2026-11-29: when this RPC timed out under load (HTTP 500, 57014)
+  // the code below treated it as "absent" and pulled tyre_records,
+  // pm_service_records and ALL ~89k work_orders into the browser, 1,000 rows a
+  // request. Each work_orders page cost ~1 s (39k buffers, a full scan per
+  // page), so a slow moment turned into ~100 requests that made the database
+  // slower for everyone else. The raw pulls now run ONLY when the function is
+  // genuinely missing; any other failure is retried once and then reported.
+  let splitError = null
   try {
     const first = keys[0]
     const [ly, lm] = keys[keys.length - 1].split('-').map(Number)
     const from = `${first}-01`
     const to = new Date(Date.UTC(ly, lm, 0)).toISOString().slice(0, 10)
-    const { data, error } = await supabase.rpc('get_maint_tyre_split', {
+    const call = () => supabase.rpc('get_maint_tyre_split', {
       p_country: country && country !== 'All' ? country : null,
       p_site: siteEq,
       p_from: from,
       p_to: to,
     })
+    let { data, error } = await call()
+    if (error && !isMissingFunction(error)) {
+      await new Promise((r) => setTimeout(r, SPLIT_RETRY_DELAY_MS))
+      ;({ data, error } = await call())
+    }
+    if (error && !isMissingFunction(error)) splitError = error
     if (!error && data && data.ok && Array.isArray(data.monthly)) {
       for (const m of data.monthly) {
         add(tyreByMonth, m.m, m.tyre)
@@ -178,7 +226,12 @@ export async function loadCostSplit({ country, now, from, to, site } = {}) {
       const maintenance = byMonth.reduce((s, m) => s + m.maintenance, 0)
       return { tyre, maintenance, totals: { tyre, maintenance }, byMonth, source: 'server_rpc' }
     }
-  } catch { /* RPC absent - fall through to the legacy raw-row pulls below */ }
+  } catch (err) {
+    if (!isMissingFunction(err)) splitError = err
+  }
+  // The server aggregate exists but failed twice: say so instead of reading
+  // three whole tables to rebuild the same figure on the client.
+  if (splitError) throw toServiceError(splitError)
 
   // TYRE spend: cost_per_tyre x (qty || 1), bucketed by issue_date.
   try {

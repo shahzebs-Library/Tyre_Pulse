@@ -111,7 +111,7 @@ function CampaignList({ campaigns, onOpen }) {
               <Td>
                 <div className="flex items-center gap-2 min-w-[140px]">
                   <div className="flex-1 h-1.5 rounded-full bg-gray-800 overflow-hidden">
-                    <div className="h-full bg-orange-500" style={{ width: `${pct}%` }} />
+                    <div className="h-full bg-green-500" style={{ width: `${pct}%` }} />
                   </div>
                   <span className="tabular-nums text-gray-400 text-[11px]">{pct}%</span>
                 </div>
@@ -528,7 +528,7 @@ function CampaignView({ campaignId, onBack, onChanged }) {
           <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={4} autoFocus
             aria-label={noteFor?.decision === 'revoke' ? 'Reason for revoking' : 'What should change'}
             placeholder={noteFor?.decision === 'revoke' ? 'Reason, for example: left the company' : 'What should change'}
-            className="w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 p-2.5 placeholder-gray-500 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+            className="w-full rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 p-2.5 placeholder-gray-500 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
         </div>
       </Modal>
 

@@ -375,15 +375,33 @@ class _DetailBody extends StatelessWidget {
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                   ),
+                  // The approval sits beside the status, in words people use,
+                  // never the raw database value (`pending_approval`).
+                  if (view.approvalStatus != null) ...<Widget>[
+                    TpStatusChip(
+                      status: _approvalTone(view.approvalStatus!),
+                      label: _approvalLabel(l10n, view.approvalStatus!),
+                      isCompact: true,
+                    ),
+                    const SizedBox(width: TpSpace.xs),
+                  ],
                   TpStatusChip(
                     status: _statusTone(view.status),
                     label: view.status.isEmpty
                         ? l10n.inspectionStatusUnknown
                         : view.status,
+                    isCompact: true,
                   ),
                 ],
               ),
-              Text(vehicleTypeDisplay(view.vehicleType) ?? ''),
+              if ((vehicleTypeDisplay(view.vehicleType) ?? '').isNotEmpty)
+                Text(
+                  vehicleTypeDisplay(view.vehicleType)!,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyMedium
+                      ?.copyWith(color: palette.textSecondary),
+                ),
               const SizedBox(height: TpSpace.sm),
               _InfoRow(icon: Icons.place_outlined, text: view.site),
               _InfoRow(
@@ -396,15 +414,6 @@ class _DetailBody extends StatelessWidget {
                 icon: Icons.event_outlined,
                 text: _formatDate(view.inspectionDate),
               ),
-              if (view.approvalStatus != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: TpSpace.sm),
-                  child: TpStatusChip(
-                    status: _approvalTone(view.approvalStatus!),
-                    label: view.approvalStatus!,
-                    isCompact: true,
-                  ),
-                ),
             ],
           ),
         ),
@@ -587,6 +596,16 @@ class _DetailBody extends StatelessWidget {
     return TpStatus.neutral;
   }
 
+  static String _approvalLabel(AppLocalizations l10n, String approval) {
+    final String a = approval.toLowerCase();
+    if (a.contains('approved')) return l10n.inspectionApprovalsApprovedTab;
+    if (a.contains('reject') || a.contains('return')) {
+      return l10n.inspectionApprovalsReturnedTab;
+    }
+    if (a.contains('pending')) return l10n.inspectionApprovalsPendingBadge;
+    return approval;
+  }
+
   static TpStatus _approvalTone(String approval) {
     final String a = approval.toLowerCase();
     if (a.contains('approved')) return TpStatus.ok;
@@ -675,7 +694,7 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 2),
+      padding: const EdgeInsets.only(top: TpSpace.xs),
       child: Row(
         children: <Widget>[
           TpIcon(icon, size: TpSizing.iconSm),

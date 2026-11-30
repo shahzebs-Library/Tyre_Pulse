@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
+import 'package:tyre_pulse/core/design_system/tp_thumbnail_cache.dart';
 import 'package:tyre_pulse/core/storage/private_storage_reference_resolver.dart';
 import 'package:tyre_pulse/core/storage/storage_providers.dart';
 
@@ -53,6 +54,7 @@ class HandoverPhotoGrid extends StatelessWidget {
                 height: tile,
                 child: _PhotoTile(
                   reference: references[i],
+                  extent: tile,
                   onRemove: onRemove == null ? null : () => onRemove!(i),
                 ),
               ),
@@ -108,9 +110,16 @@ class _AddTile extends StatelessWidget {
 }
 
 class _PhotoTile extends ConsumerWidget {
-  const _PhotoTile({required this.reference, this.onRemove});
+  const _PhotoTile({
+    required this.reference,
+    required this.extent,
+    this.onRemove,
+  });
 
   final String reference;
+
+  /// The square tile's side, so a full-size photo is decoded at tile size.
+  final double extent;
   final VoidCallback? onRemove;
 
   @override
@@ -167,8 +176,12 @@ class _PhotoTile extends ConsumerWidget {
       final AsyncValue<String> resolved =
           ref.watch(privateStorageImageUrlProvider(value));
       return resolved.when(
-        data: (String url) =>
-            Image.network(url, fit: BoxFit.cover, errorBuilder: _broken),
+        data: (String url) => Image.network(
+          url,
+          fit: BoxFit.cover,
+          cacheWidth: tpThumbnailCacheWidth(context, extent),
+          errorBuilder: _broken,
+        ),
         loading: () => const Center(
           child: SizedBox(
             width: 20,
@@ -180,10 +193,20 @@ class _PhotoTile extends ConsumerWidget {
       );
     }
     if (lower.startsWith('http://') || lower.startsWith('https://')) {
-      return Image.network(value, fit: BoxFit.cover, errorBuilder: _broken);
+      return Image.network(
+        value,
+        fit: BoxFit.cover,
+        cacheWidth: tpThumbnailCacheWidth(context, extent),
+        errorBuilder: _broken,
+      );
     }
     // A local filesystem path.
-    return Image.file(File(value), fit: BoxFit.cover, errorBuilder: _broken);
+    return Image.file(
+      File(value),
+      fit: BoxFit.cover,
+      cacheWidth: tpThumbnailCacheWidth(context, extent),
+      errorBuilder: _broken,
+    );
   }
 
   Widget _broken(BuildContext context, Object error, StackTrace? stack) =>

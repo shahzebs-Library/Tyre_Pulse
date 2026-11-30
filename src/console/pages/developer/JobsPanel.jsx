@@ -156,12 +156,12 @@ export default function JobsPanel({ health, loading, error, onRetry, onChanged, 
       {flash && <div className="px-4 pb-2"><Note tone="accent">{flash}</Note></div>}
 
       {picked.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2 bg-orange-950/20 border-y border-orange-800/40 text-xs">
-          <span className="font-semibold text-orange-300">{picked.size} selected</span>
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2 bg-green-950/20 border-y border-green-800/40 text-xs">
+          <span className="font-semibold text-green-300">{picked.size} selected</span>
           <Btn size="xs" icon={Play} onClick={() => setAction({ kind: 'run', jobs: pickedJobs })}>Run now</Btn>
           <Btn size="xs" icon={Pause} onClick={() => setAction({ kind: 'pause', jobs: pickedJobs.filter((j) => j.active) })} disabled={!pickedJobs.some((j) => j.active)}>Pause</Btn>
           <Btn size="xs" icon={PlayCircle} onClick={() => setAction({ kind: 'resume', jobs: pickedJobs.filter((j) => !j.active) })} disabled={!pickedJobs.some((j) => !j.active)}>Resume</Btn>
-          <span className="ml-auto text-orange-300/80">Pausing stops the job until resumed. Every pause asks for a reason and is logged.</span>
+          <span className="ml-auto text-green-300/80">Pausing stops the job until resumed. Every pause asks for a reason and is logged.</span>
         </div>
       )}
 
@@ -170,7 +170,7 @@ export default function JobsPanel({ health, loading, error, onRetry, onChanged, 
       ) : (
         <Table>
           <THead>
-            <Th className="w-8"><input type="checkbox" aria-label="Select all jobs" checked={allOn} onChange={toggleAll} className="accent-orange-500" /></Th>
+            <Th className="w-8"><input type="checkbox" aria-label="Select all jobs" checked={allOn} onChange={toggleAll} className="accent-green-500" /></Th>
             <Th>Job</Th><Th>Schedule</Th><Th>Next run</Th><Th>Last run</Th>
             <Th align="right">Runs 24h</Th><Th align="right">Failed</Th><Th align="right">Missed 7d</Th>
             <Th align="right">Avg time</Th><Th align="right">Longest 7d</Th><Th>State</Th><Th><span className="sr-only">Actions</span></Th>
@@ -179,7 +179,7 @@ export default function JobsPanel({ health, loading, error, onRetry, onChanged, 
             {rows.map((j) => (
               <Tr key={j.jobid} onClick={() => setDrawerJob(j)} ariaLabel={`Open ${j.jobname}`}>
                 <Td><input type="checkbox" aria-label={`Select ${j.jobname}`} checked={picked.has(j.jobid)}
-                  onClick={(e) => e.stopPropagation()} onChange={() => toggle(j.jobid)} className="accent-orange-500" /></Td>
+                  onClick={(e) => e.stopPropagation()} onChange={() => toggle(j.jobid)} className="accent-green-500" /></Td>
                 <Td><p className="font-mono text-[11px] text-gray-200">{j.jobname}</p><p className="text-[10px] text-gray-500">{jobDescription(j.jobname)}</p></Td>
                 <Td nowrap>{j.scheduleText}</Td>
                 <Td nowrap>{j.active ? nextRunLabel(j.schedule) : 'Paused'}</Td>
@@ -282,13 +282,13 @@ function PolicyDialog({ value, onClose, onSaved, logAction }) {
       onSaved?.()
     } catch (e) { setErr(toUserMessage(e, 'The policy could not be saved.')) } finally { setBusy(false) }
   }
-  const input = 'w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+  const input = 'w-full px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
   return (
     <ConfirmImpactDialog open title="Job alert policy" requireReason busy={busy} error={err || problem}
       readyExtra={!problem} confirmLabel="Save policy" onCancel={onClose} onConfirm={save}
       impact={{ tone: 'info', what: 'How the watcher decides a job needs attention.', change: 'The watcher (every 5 minutes) opens one alert per job and notifies super admins once; it closes the alert by itself after the good runs you set.', who: 'Super admins receive the alerts. No job is changed.', undo: 'Yes. Save the old numbers again.' }}>
       <div className="grid grid-cols-2 gap-3 text-xs">
-        <label className="col-span-2 flex items-center gap-2 text-gray-300"><input type="checkbox" checked={Boolean(draft?.enabled)} onChange={set('enabled')} className="accent-orange-500" /> Alert when a job misses its time, gets stuck or keeps failing</label>
+        <label className="col-span-2 flex items-center gap-2 text-gray-300"><input type="checkbox" checked={Boolean(draft?.enabled)} onChange={set('enabled')} className="accent-green-500" /> Alert when a job misses its time, gets stuck or keeps failing</label>
         <label className="block"><span className="block text-[11px] text-gray-400 mb-1">Grace period (minutes)</span><input type="number" min={1} max={120} value={draft?.grace_min ?? ''} onChange={set('grace_min')} className={input} /></label>
         <label className="block"><span className="block text-[11px] text-gray-400 mb-1">Failures in a row before alerting</span><input type="number" min={1} max={10} value={draft?.fail_streak ?? ''} onChange={set('fail_streak')} className={input} /></label>
         <label className="block"><span className="block text-[11px] text-gray-400 mb-1">Stuck after (minutes)</span><input type="number" min={1} max={240} value={draft?.stuck_min ?? ''} onChange={set('stuck_min')} className={input} /></label>

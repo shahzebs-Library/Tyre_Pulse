@@ -1960,12 +1960,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get washStatusLabel => 'Status';
 
   @override
-  String get washStatusInProgress => 'In Progress';
-
-  @override
-  String get washStatusCompleted => 'Completed';
-
-  @override
   String get washPhotosLabel => 'Photos';
 
   @override
@@ -1985,18 +1979,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get washOperatorHint => 'Who washed the vehicle';
-
-  @override
-  String get washBayLabel => 'Bay';
-
-  @override
-  String get washBayHint => 'Optional';
-
-  @override
-  String get washOdometerLabel => 'Odometer (km)';
-
-  @override
-  String get washOdometerHint => 'Optional';
 
   @override
   String get washNotesLabel => 'Notes';
@@ -2119,6 +2101,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeMenuTooltip => 'Open services';
+
+  @override
+  String get homeMenuButton => 'Menu';
+
+  @override
+  String get homeServicesTitle => 'All services';
+
+  @override
+  String get homeServicesSearchHint => 'Search services';
+
+  @override
+  String get homeServicesClearSearch => 'Clear search';
+
+  @override
+  String get homeServicesEmpty => 'No services match';
+
+  @override
+  String get homeServicesSectionField => 'Field work';
+
+  @override
+  String get homeServicesSectionFleet => 'Fleet';
+
+  @override
+  String get homeServicesSectionMaintenance => 'Maintenance and workshop';
+
+  @override
+  String get homeServicesSectionManagement => 'Management';
+
+  @override
+  String get homeServicesSectionApprovals => 'Approvals';
 
   @override
   String get homeNotificationsTooltip => 'Open tyre alerts';
@@ -2281,6 +2293,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workOrderAdvanceToCompleted => 'Completed';
+
+  @override
+  String get workOrderMarkComplete => 'Mark complete';
 
   @override
   String get workOrderStatusQueuedMessage =>
@@ -2895,15 +2910,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pmCopyCatalog =>
-      'title=Maintenance Control Center~subtitle=Control today\'s maintenance workload~createWorkOrder=Create work order~pmDue=PM due~priorityQueue=Priority work queue~viewAll=View all~allWorkOrders=View all work orders~quickAccess=Quick access~workOrders=Work orders~workOrdersHint=Create & manage~pmSchedule=PM schedule~pmScheduleHint=Plan & track PM~inspections=Inspections~inspectionsHint=Check & report~parts=Parts~partsHint=Stock & requests~tyres=Tyres~tyresHint=Records, rotation & replacements~overdue=Overdue~dueSoon=Due soon~active=Active plans~due=Due now~all=All plans~empty=No maintenance plans~emptyDue=No preventive maintenance is due in the next 14 days.~emptyAll=No active preventive maintenance plans are available.~plan=Maintenance plan~daysOverdue=days overdue~daysLeft=days left~noDate=No due date~record=Record service~meter=Meter reading~performedBy=Performed by~workshop=Workshop~partsCost=Parts cost~labourCost=Labour cost~findings=Findings~completed=Completed~partial=Partially completed~deferred=Deferred~failed=Failed~save=Save service~invalidNumber=Enter valid numeric values.~loadFailed=The maintenance plans could not be loaded.~saveFailed=The service record could not be saved. Try again.~openBreakdowns=Open breakdowns~activeWorkOrders=Active work orders~breakdown=Breakdown~workOrder=Work order~dueToday=Due today~since=Since~opened=Opened~queueEmpty=Nothing needs attention~woLoadFailed=Open work orders could not be loaded.~retry=Retry~countFailed=This count could not be loaded. Tap to retry.~saveMeterBelow=The meter reading is lower than the last recorded reading. Check it and try again.~saveNotAllowed=Your account cannot record a service on this plan (it needs the Admin, Manager or Director role in the plan\'s workspace).';
+      'title=Maintenance Control Center~subtitle=Control today\'s maintenance workload~createWorkOrder=Create work order~pmDue=PM due~priorityQueue=Priority work queue~viewAll=View all~allWorkOrders=View all work orders~quickAccess=Quick access~workOrders=Work orders~workOrdersHint=Create & manage~pmSchedule=PM schedule~pmScheduleHint=Plan & track PM~inspections=Inspections~inspectionsHint=Check & report~parts=Parts~partsHint=Stock & requests~tyres=Tyres~tyresHint=Records, rotation & replacements~overdue=Overdue~dueSoon=Due soon~active=Active plans~due=Due now~all=All plans~empty=No maintenance plans~emptyDue=No preventive maintenance is due in the next 14 days.~emptyAll=No active preventive maintenance plans are available.~plan=Maintenance plan~daysOverdue=days overdue~daysLeft=days left~noDate=No due date~record=Record service~meter=Meter reading~performedBy=Performed by~workshop=Workshop~partsCost=Parts cost~labourCost=Labour cost~outcome=Outcome~findings=Findings~completed=Completed~partial=Partially completed~deferred=Deferred~failed=Failed~save=Save service~invalidNumber=Enter valid numeric values.~loadFailed=The maintenance plans could not be loaded.~saveFailed=The service record could not be saved. Try again.~openBreakdowns=Open breakdowns~activeWorkOrders=Active work orders~breakdown=Breakdown~workOrder=Work order~dueToday=Due today~since=Since~opened=Opened~queueEmpty=Nothing needs attention~woLoadFailed=Open work orders could not be loaded.~retry=Retry~countFailed=This count could not be loaded. Tap to retry.~saveMeterBelow=The meter reading is lower than the last recorded reading. Check it and try again.~saveNotAllowed=Your account cannot record a service on this plan (it needs the Admin, Manager or Director role in the plan\'s workspace).';
 
   @override
   String get stockCountCopyCatalog =>
-      'title=Stock Count~items=Items~reorder=Need reorder~notToday=Not counted~search=Search description or site~all=All~low=Low stock~stale=Not counted today~empty=No stock items~emptyBody=No stock records match these filters.~count=Count~stockItem=Stock item~physicalCount=Physical count~reason=Reason (optional)~cancel=Cancel~save=Save count~invalid=Enter a count of zero or more.~offlineSaved=Count saved offline and queued for sync.~saveFailed=The stock count could not be saved.~loadFailed=Stock records could not be loaded.~Critical=Critical~Low=Low~OK=OK~onHand=on hand~add=Add stock~addTitle=Add stock~size=Tyre size~description=Description (optional)~site=Location (site)~quantity=Quantity~minLevel=Minimum level~criticalLevel=Critical level~sizeRequired=Enter a tyre size for this stock.~siteRequired=Enter a location (site) for this stock.~addFailed=Could not add stock. Please try again.~increase=Increase~decrease=Decrease~myCounts=My counts~transfers=Transfers~needsApproval=A count difference needs approval. Use Count to record what is on the shelf; an approver posts the change.~countNote=Your count is recorded for review. The stock balance changes only when an approver posts the difference.~countRecorded=Count recorded for review.~countSavedOnPhone=Count saved on this phone. It is sent when the connection is back.~countNoPlace=This stock line has no store or country, so the count cannot be recorded.~countNeedsConnection=The first count in this store needs a connection to open a count session.~countRefused=The count was not accepted:~matches=Matches~notMatch=Doesn\'t match~matchesRecorded=Recorded: the shelf matches the system.~matchesSavedOnPhone=Saved on this phone: the shelf matches the system. It is sent when the connection is back.~genuineQuestion=Is the part genuine?~genuine=Genuine~notGenuine=Not genuine~genuineNote=Note on the part (optional)~countedToday=Counted today~bin=Bin~code=Code~offlineShowingLast=Offline - showing last loaded data~refreshFailedShowingLast=Could not refresh - showing last loaded data~movementsOffline=Movements cannot load while offline. They show when the connection is back.~refreshing=Refreshing~aftermarket=Aftermarket~unchecked=Unchecked~countedItem=Counted:~undo=Undo~countUndone=Count removed. Nothing was sent.~undoTooLate=Already sent, so it stays for review.~markMatches=Mark as matches';
+      'title=Stock Count~items=Items~reorder=Need reorder~notToday=Not counted~search=Search description or site~all=All~low=Low stock~stale=Not counted today~empty=No stock items~emptyBody=No stock records match these filters.~count=Count~stockItem=Stock item~physicalCount=Physical count~reason=Reason (optional)~cancel=Cancel~save=Save count~invalid=Enter a count of zero or more.~offlineSaved=Count saved offline and queued for sync.~saveFailed=The stock count could not be saved.~loadFailed=Stock records could not be loaded.~Critical=Critical~Low=Low~OK=OK~onHand=on hand~add=Add stock~addTitle=Add stock~size=Tyre size~description=Description (optional)~site=Location (site)~quantity=Quantity~minLevel=Minimum level~criticalLevel=Critical level~sizeRequired=Enter a tyre size for this stock.~siteRequired=Enter a location (site) for this stock.~addFailed=Could not add stock. Please try again.~increase=Increase~decrease=Decrease~myCounts=My counts~transfers=Transfers~needsApproval=A count difference needs approval. Use Count to record what is on the shelf; an approver posts the change.~countNote=Your count is recorded for review. The stock balance changes only when an approver posts the difference.~countRecorded=Count recorded for review.~countSavedOnPhone=Count saved on this phone. It is sent when the connection is back.~countNoPlace=This stock line has no store or country, so the count cannot be recorded.~countNeedsConnection=The first count in this store needs a connection to open a count session.~countRefused=The count was not accepted:~matches=Matches~notMatch=Doesn\'t match~matchesRecorded=Recorded: the shelf matches the system.~matchesSavedOnPhone=Saved on this phone: the shelf matches the system. It is sent when the connection is back.~genuineQuestion=Is the part genuine?~genuine=Genuine~notGenuine=Not genuine~genuineNote=Note on the part (optional)~countedToday=Counted today~bin=Bin~code=Code~offlineShowingLast=Offline - showing last loaded data~refreshFailedShowingLast=Could not refresh - showing last loaded data~movementsOffline=Movements cannot load while offline. They show when the connection is back.~refreshing=Refreshing~aftermarket=Aftermarket~unchecked=Unchecked~countedItem=Counted:~undo=Undo~countUndone=Count removed. Nothing was sent.~undoTooLate=Already sent, so it stays for review.~markMatches=Mark as matches~searchCodes=Search item, tyre size, serial or barcode~clearSearch=Clear search~scanCode=Scan a barcode or serial~lookingUpCode=Looking up serials and barcodes...~codeLookupOffline=Serial and barcode search needs a connection. Showing text matches only.~noCodeMatch=No stock line matches this search, tyre size, serial or barcode.';
 
   @override
   String get storeItemCopyCatalog =>
-      'title=Store item~addPhoto=Add photo~camera=Take photo~gallery=Choose from photos~noPhoto=No photo yet~photoAdded=Photo added. Everyone in the company can see it.~photoNeedsConnection=Needs a connection. The photo was not saved; try again when online.~photoFailed=The photo could not be added.~photoUnavailable=Could not load photo~companySku=Company SKU~itemCode=ERP code~brand=Brand~noBrand=No brand recorded~category=Category~pendingApproval=Pending approval~verified=Verified~notLinked=Not in the company catalogue yet~notLinkedBody=Part numbers, barcodes and photos are shared through the company catalogue. Propose this item and a reviewer links it.~propose=Propose to catalogue~proposeTitle=Propose to the company catalogue~proposeSent=Sent for review. A reviewer adds it to the catalogue and links this item.~description=Description~whereItIs=Where it is~bin=Bin~noBin=No bin recorded~total=Total~reserved=Reserved~available=Available~onHand=On hand~condition=Condition~partNumbers=Part numbers~noPartNumbers=No part numbers yet~addPartNumber=Add part number~partNumber=Part number~manufacturer=Manufacturer (optional)~partNumberSent=Part number sent for approval. Once approved everyone in the company sees it.~barcodes=Barcodes and other numbers~noBarcodes=No barcodes yet~addBarcode=Add barcode~barcode=Barcode or number~numberType=Type~typeBarcode=Barcode~typeOem=OEM part number~typeAlternative=Other number~scan=Scan~barcodeSent=Sent for approval. It is added once a reviewer approves it.~setBrand=Correct brand~brandSent=Brand change sent for approval.~reason=Reason~reasonRequired=Give a short reason (at least 3 letters).~searchBrand=Search brands~newBrand=Add new brand~newBrandName=New brand name~brandRequired=Pick or type a brand.~partNumberRequired=Type the part number.~valueRequired=Type the number.~descriptionRequired=Type a description.~send=Send~cancel=Cancel~needsConnection=Needs a connection. Nothing was sent; try again when online.~failed=Not sent:~moveBin=Move to another bin~pendingChanges=Waiting for approval~recent=Recent movements~loadFailed=Could not load this item.~brandsFailed=Could not load the brand list. You can still type a new brand.~defaultReason=Added from the store~unit=Unit~levelsReceive=Levels and receive stock';
+      'title=Store item~addPhoto=Add photo~camera=Take photo~gallery=Choose from photos~noPhoto=No photo yet~photoAdded=Photo added. Everyone in the company can see it.~photoNeedsConnection=Needs a connection. The photo was not saved; try again when online.~photoFailed=The photo could not be added.~photoUnavailable=Could not load photo~companySku=Company SKU~itemCode=ERP code~brand=Brand~noBrand=No brand recorded~category=Category~pendingApproval=Pending approval~verified=Verified~notLinked=Not in the company catalogue yet~notLinkedBody=Part numbers, barcodes and photos are shared through the company catalogue. Propose this item and a reviewer links it.~propose=Propose to catalogue~proposeTitle=Propose to the company catalogue~proposeSent=Sent for review. A reviewer adds it to the catalogue and links this item.~description=Description~whereItIs=Where it is~bin=Bin~noBin=No bin recorded~total=Total~reserved=Reserved~available=Available~onHand=On hand~condition=Condition~partNumbers=Part numbers~noPartNumbers=No part numbers yet~addPartNumber=Add part number~partNumber=Part number~manufacturer=Manufacturer (optional)~partNumberSent=Part number sent for approval. Once approved everyone in the company sees it.~barcodes=Barcodes and other numbers~noBarcodes=No barcodes yet~addBarcode=Add barcode~barcode=Barcode or number~numberType=Type~typeBarcode=Barcode~typeOem=OEM part number~typeAlternative=Other number~scan=Scan~barcodeSent=Sent for approval. It is added once a reviewer approves it.~setBrand=Correct brand~brandSent=Brand change sent for approval.~reason=Reason~reasonRequired=Give a short reason (at least 3 letters).~searchBrand=Search brands~newBrand=Add new brand~newBrandName=New brand name~brandRequired=Pick or type a brand.~partNumberRequired=Type the part number.~valueRequired=Type the number.~descriptionRequired=Type a description.~send=Send~cancel=Cancel~needsConnection=Needs a connection. Nothing was sent; try again when online.~failed=Not sent:~moveBin=Move to another bin~pendingChanges=Waiting for approval~recent=Recent movements~loadFailed=Could not load this item.~brandsFailed=Could not load the brand list. You can still type a new brand.~defaultReason=Added from the store~unit=Unit~levelsReceive=Levels and receive stock~incoming=On order and on the way~incomingNone=Nothing on order or on the way.~incomingOffline=No connection. Orders and transfers show when you are back online.~incomingFailed=Orders and transfers could not be loaded.~retry=Retry~onOrder=On order~onTheWay=On the way~nextArrival=Next expected~ordered=Ordered~expected=Expected~overdue=Late~noExpectedDate=No expected date recorded~dispatched=Sent~noExpectedArrival=No expected arrival recorded~fromTo=%a to %b';
 
   @override
   String get calendarCopyCatalog =>
@@ -2989,9 +3004,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get washNotApplicable => 'Not applicable';
-
-  @override
-  String get washIssueNote => 'Issue details / comment';
 
   @override
   String get washEvidenceRequired =>
@@ -7742,7 +7754,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workshopStatusCopyCatalog =>
-      'title=Workshop Status~subtitle=Vehicles in the daily workshop report~noAccess=You do not have access to Workshop Status. Ask your administrator.~loading=Loading workshop vehicles~loadFailed=The workshop vehicles could not be loaded.~searchHint=Search asset, site, stage, MR or PO~mine=Mine~all=All~vehicles=Vehicles~notUpdatedToday=Not updated today~neverUpdated=Never updated~truncated=Only part of the report could be loaded. Narrow the search or try again later.~emptyMineTitle=No vehicles assigned to you~emptyMineMessage=No vehicle in the current report names you as responsible.~emptyTitle=No vehicles to show~emptyMessage=No vehicle in the current report matches.~showAll=Show all vehicles~noAsset=No asset code~assignedToYou=Assigned to you~assignedToSomeone=Assigned to someone else~unassigned=Not assigned~responsible=Responsible~assignToMe=Assign to me~noStage=No stage~daysUnknown=Days down not known~daysDown=days down~released=Released~nothingChanged=Nothing has changed.~saved=Vehicle updated.~saveFailed=The update could not be saved. Try again.~staleTitle=Updated by someone else~staleMessage=This vehicle was updated by someone else after you opened it. Reload to see the latest details, then make your change again.~cancel=Cancel~reload=Reload~goneMessage=This vehicle is no longer in the report you can see.~discardTitle=Discard changes?~discardMessage=Your changes to this vehicle have not been saved.~keepEditing=Keep editing~discard=Discard~readOnly=You can view this vehicle but not update it.~stage=Current stage~delayReason=Delay reason~detailedReason=Detailed reason~partsStatus=Parts status~mrNumber=MR number~poNumber=PO number~expectedPartDate=Expected part date~expectedReleaseDate=Expected release date~workDone=Work done~actionTaken=Action taken~nextAction=Next action~blocker=Blocker~remarks=Remarks~save=Save update~notSet=Not set~clearDate=Clear date~complaint=Complaint~lastUpdatedBy=Last updated by~nobody=No one yet~err_detailRequired=Write the detailed reason when the delay reason is Other.~err_notInList=Choose a value from the list.~err_invalidDate=Enter a valid date.~err_dateRange=Enter a realistic date.~err_releaseBeforePart=The release date cannot be before the part date.~err_tooLong=This text is too long.';
+      'title=Workshop Status~subtitle=Vehicles in the daily workshop report~noAccess=You do not have access to Workshop Status. Ask your administrator.~loading=Loading workshop vehicles~loadFailed=The workshop vehicles could not be loaded.~searchHint=Search asset, site, stage, MR or PO~mine=Mine~all=All~vehicles=Vehicles~notUpdatedToday=Not updated today~neverUpdated=Never updated~truncated=Only part of the report could be loaded. Narrow the search or try again later.~emptyMineTitle=No vehicles assigned to you~emptyMineMessage=No vehicle in the current report names you as responsible.~emptyTitle=No vehicles to show~emptyMessage=No vehicle in the current report matches.~showAll=Show all vehicles~noAsset=No asset code~assignedToYou=Assigned to you~assignedToSomeone=Assigned to someone else~unassigned=Not assigned~responsible=Responsible~assignToMe=Assign to me~noStage=No stage~daysUnknown=Days down not known~daysDown=days down~released=Released~nothingChanged=Nothing has changed.~saved=Vehicle updated.~saveFailed=The update could not be saved. Try again.~staleTitle=Updated by someone else~staleMessage=This vehicle was updated by someone else after you opened it. Reload to see the latest details, then make your change again.~cancel=Cancel~reload=Reload~goneMessage=This vehicle is no longer in the report you can see.~discardTitle=Discard changes?~discardMessage=Your changes to this vehicle have not been saved.~keepEditing=Keep editing~discard=Discard~readOnly=You can view this vehicle but not update it.~stage=Current stage~delayReason=Delay reason~detailedReason=Detailed reason~partsStatus=Parts status~mrNumber=MR number~poNumber=PO number~expectedPartDate=Expected part date~expectedReleaseDate=Expected release date~workDone=Work done~actionTaken=Action taken~nextAction=Next action~blocker=Blocker~remarks=Remarks~save=Save update~notSet=Not set~clearDate=Clear date~complaint=Complaint~lastUpdatedBy=Last updated by~nobody=No one yet~err_detailRequired=Write the detailed reason when the delay reason is Other.~err_notInList=Choose a value from the list.~err_invalidDate=Enter a valid date.~err_dateRange=Enter a realistic date.~err_releaseBeforePart=The release date cannot be before the part date.~err_tooLong=This text is too long.~sec_stage=Stage and delay~sec_parts=Parts~sec_work=Work and release';
 
   @override
   String get workshopStatusVocabCatalog =>
@@ -8740,7 +8752,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inventoryCopyCatalog =>
-      'myAuditsTitle=My counts~audit=Inventory audit~noAudits=No counts assigned~noAuditsBody=No inventory count is assigned to you right now.~draftsUnreadable=Counts saved on this phone could not be read just now. Nothing was changed. Try again.~unsyncedLines=%n counted lines are saved on this phone and not yet sent. Tap to open.~pendingN=%n not sent~overdue=Overdue~due=Due~notCounting=This audit is not open for counting.~notProvisionedTitle=Inventory counts are not set up yet~notProvisionedBody=The server does not have inventory counting switched on yet. Your administrator needs to finish the inventory setup.~loadFailed=This could not be loaded.~countTitle=Blind count~resumed=Resumed: %n lines from your earlier session.~noLocations=No locations are in this audit.~progress=Locations counted: %a of %b~linesDone=%n lines counted~unexpectedN=%n unexpected~scanLocation=Scan the location label first~scanItem=Scan an item, serial or barcode~scanCamera=Scan with camera~locations=Locations~atLocation=Counting at~scanningSerialsOf=Scanning serials of~stopSerials=Stop~serialTracked=Serial tracked~linesN=%n lines~myLines=My counts here~noLinesHere=Nothing counted at this location yet.~confirmedZero=Zero (confirmed)~notCountedYet=Not counted yet~unexpected=Unexpected item~unexpectedHint=Not in this location\'s list. It will be reviewed.~photosN=%n photos~submitN=Send %n counted lines~submitDone=%n lines sent.~submitNothing=Finish a line before sending.~submitOffline=No connection. Your counts are safe on this phone; send again when you have signal.~submitQueued=No connection. %n counted lines will be sent automatically when the connection returns.~submitPartial=Some lines were not accepted or their photos could not be uploaded. Check the lines marked.~submitFailed=The counts could not be sent. They are still saved on this phone.~draftSaveFailed=This phone could not save the count just now. Do not close the app; try again.~serialCounted=Serial counted.~scan_locationSelected=Location selected.~scan_serialItemSelected=Now scan each unit\'s serial.~scan_locationOutOfScope=That location is not part of this audit.~scan_duplicateSerial=That serial is already counted in this audit.~scan_needsLocation=Scan the location label before counting items.~countedQty=Counted quantity~confirmZero=None found here~confirmZeroHint=Tick only after looking: an empty box is not a count of zero.~serialOne=One serialised unit.~condition=Condition~condition_good=Good~condition_damaged=Damaged~condition_repairable=Repairable~condition_quarantine=Quarantine~condition_scrap=Scrap~remarks=Remarks (optional)~photo=Photo~addPhoto=Add photo~photoFailed=The photo could not be taken.~removeLine=Remove~saveLine=Save~enterQty=Enter the counted quantity, or tick None found here.~invalidQty=Quantities cannot be negative.~confirmZeroFirst=For zero, tick None found here.~state_draft=On phone~state_submitted=Sent~state_rejected=Not accepted~status_draft=Draft~status_scheduled=Scheduled~status_assigned=Assigned~status_in_progress=In progress~status_counting_completed=Counting completed~status_reconciliation=Reconciliation~status_recount=Recount~status_investigation=Investigation~status_approval=Awaiting approval~status_adjustment_posted=Adjustment posted~status_closed=Closed~status_cancelled=Cancelled~status_rejected=Rejected~status_unknown=Status not recorded~type_full=Full count~type_partial=Partial count~type_cycle=Cycle count~type_category=Category count~type_high_value=High-value count~type_surprise=Surprise count~type_bin=Bin count~type_tyre_serial=Tyre serial count~type_vehicle_tyre=Vehicle tyre count~transfersTitle=Stock transfers~transfer=Transfer~noTransfers=No transfers~noTransfersBody=No stock transfers are visible to you.~tstatus_dispatched=Dispatched~tstatus_in_transit=In transit~tstatus_partially_received=Partly received~tstatus_completed=Completed~tstatus_cancelled=Cancelled~tstatus_unknown=Status not recorded~dispatchTitle=Dispatch stock~scanFrom=Scan the FROM location label~scanTo=Scan the TO location label~from=From~to=To~items=Items~noItemsScanned=No items scanned yet.~needFrom=Scan the location the stock leaves from.~needTo=Scan the location the stock goes to.~sameLocation=From and To must be different locations.~needLines=Add at least one line.~dispatchSend=Dispatch~dispatchDone=Transfer dispatched.~transferOffline=No connection. Nothing was sent; try again when you have signal.~transferFailed=The transfer could not be saved.~receiveTitle=Receive transfer~noLines=This transfer has no lines.~outstanding=Still to arrive~outstandingUnknown=Quantity sent not recorded~receiveSend=Confirm receipt~receiveDone=Receipt recorded.~manualSendNote=Your counts stay on this phone until the server confirms them. Without signal, finished lines (with their photos) are sent automatically when the connection returns. Tap Send to send them now.~finishCounting=Finish counting~finishNote=When every location is counted and sent, finish counting so the audit can be reconciled. You cannot add counts afterwards.~finishUnsent=%n lines are still on this phone. Send them before you finish counting.~finishNotOpen=Counting is not open on this audit, so it cannot be finished.~finishOffline=No connection. Finishing counting needs signal; nothing was changed.~finishConfirmTitle=Finish counting?~finishConfirmBody=The audit moves to reconciliation and no more counts can be added. Make sure every location has been counted.~finishCancel=Keep counting~finishDone=Counting finished. The audit is ready for reconciliation.~finishFailed=Counting could not be finished. Try again.~pi_title=Physical inventory~pi_entry=Physical inventory~pi_pendingN=%n waiting to send~pi_startLead=Register what is on the shelves. Nothing here changes official stock; a manager approves the opening balance later.~pi_store=Store~pi_start=Start physical inventory~pi_pickStore=Choose a store first.~pi_scanHint=Scan a bin label, barcode, SKU, OEM or aftermarket number~pi_scanned=Scanned~pi_change=Change~pi_variantUnknown=Material (variant not known)~pi_describe=Not found? Describe the item~pi_ref_description=Description~pi_ref_manufacturer=Manufacturer~pi_ref_oem=OEM part number~pi_ref_aftermarket=Aftermarket part number~pi_ref_company_sku=Company SKU~pi_unidentifiedHint=No price or purchase order needed. Unidentified items get a temporary reference and cannot be issued until reviewed.~pi_qty=Quantity~pi_uom=Unit~pi_condition=Condition~pi_ownership=Ownership~pi_locationHint=Rack, shelf or bin~pi_remarks=Remarks~pi_photoRole=Photo shows~pi_takePhoto=Take photo~pi_photosN=%n photos~pi_saveNext=Save and next~pi_leave=Back to sessions~pi_ledgerRule=Saved items wait on this phone until they are sent. Official stock changes only after another person approves the opening balance.~pi_noMatch=No approved material matches. Describe the item and save it.~pi_searchOffline=Offline: describe the item; it will be sent later.~pi_qtyInvalid=Enter a quantity of zero or more.~pi_savedLocal=Saved. Ready for the next item.~pi_saveFailed=This phone could not save the item. Nothing was lost; try again.~pi_cls_genuine=Genuine~pi_cls_oes=OES~pi_cls_aftermarket=Aftermarket~pi_cls_unknown=Not verified~pi_cond_new=New~pi_cond_used=Used~pi_cond_refurbished=Refurbished~pi_cond_repairable=Repairable~pi_cond_damaged=Damaged~pi_cond_scrap=Scrap~pi_cond_unknown=Unknown~pi_own_owned=Company owned~pi_own_consignment=Consignment~pi_own_supplier=Supplier owned~pi_own_customer=Customer owned~pi_own_unknown=Unknown~pi_role_item=Item~pi_role_label=Label~pi_role_location=Location~pi_role_packaging=Packaging~pi_role_damage=Damage~pi_role_other=Other~pi_attention=Item needs attention~pi_dismiss=Dismiss~pi_err_photo_missing=A photo file was removed from this phone before it was sent. The item itself is saved; dismiss to accept the missing photo.~pi_err_photo_read_failed=A photo could not be read just now. It stays on this phone and will be sent later.~pi_noStores=No store is set up for you yet. Ask an administrator to add the store on the web.~pi_scanStoreLabel=Or scan a store or bin label~pi_bin=Bin~pi_clearBin=Clear bin~pi_binUnknown=This label was not found. Pick the store from the list.~pi_binOtherStore=This bin belongs to another store.~pi_binOffline=Offline: bin kept. It is checked when the item is sent.~pi_captureTitle=Initial Physical Inventory~pi_online=Online~pi_offline=Offline~pi_location=Location~pi_chooseBin=Tap to choose a bin~pi_scanBin=Scan a bin label~pi_searchHint=Scan barcode / Search SKU, OEM, part no...~pi_ref_part_number=Manufacturer part number~pi_classification=Classification~pi_clsPick_genuine=Genuine OEM~pi_clsPick_aftermarket=Aftermarket~pi_clsPick_unknown=Unknown~pi_clsFromCatalog=Set by the approved material~pi_photoEvidence=Photo evidence (min. 1 required)~pi_slot_label=Part number~pi_photoRequired=Take at least one photo before saving.~pi_removePhoto=Remove photo~pi_saveCountNext=Save & count next item~pi_moreDetails=More details~pi_qtyMinus=Decrease quantity (hold for 10)~pi_qtyPlus=Increase quantity (hold for 10)~jc_menu=Issue or return~jc_issueTitle=Issue to job card~jc_returnTitle=Return from job card~jc_stockLine=Stock line~jc_jobCard=Job card number~jc_find=Check job card~jc_asset=Asset~jc_status=Status~jc_notFound=No job card with this number that you can see.~jc_lookupFailed=The job card could not be checked. Check the connection and try again.~jc_checkFirst=Check the job card before sending.~jc_closed=This job card is closed. Material cannot be issued to it.~jc_qty=Quantity~jc_reason=Reason~jc_reasonOptional=Reason (optional)~jc_onHand=On hand~jc_available=Available~jc_send=Issue stock~jc_sendReturn=Return stock~jc_needStock=Choose a stock line.~jc_needJobCard=Enter the job card number.~jc_needQty=Enter a quantity above zero.~jc_moreThanOnHand=That is more than is available on this line.~jc_needReason=Give a reason for the return.~jc_issued=Stock issued to the job card.~jc_returned=Stock returned from the job card.~jc_alreadyPosted=This was already recorded. Nothing was posted twice.~jc_shortage=Not enough stock: %n available. Nothing was posted.~jc_reserved=Reserved for this job card: %n. The issue uses this reservation.~jc_reservedOldest=(%n reservations, the oldest is used first.)~jc_noReservation=No open reservation for this job card on this stock line.~jc_reservationFailed=Could not check reservations. The issue can still be sent.~jc_offline=No connection. Nothing was posted; try again when online.~jc_failed=The stock could not be moved. Please try again.~jc_onlineNote=Needs a connection. The stock moves only when the server confirms it.~jc_returnNote=A return is limited to what this job card took from this line, and comes back at the cost it was issued at.~sr_entry=Receive goods~sr_title=Receive goods~sr_intro=Record what arrived against an approved purchase order. Stock goes in only after a second person approves.~sr_noLines=No open purchase order lines~sr_noLinesBody=Nothing is open to receive at your sites. The purchase order must be approved or ordered and have lines, and your sites must be assigned to you by name.~sr_search=Search PO, item code or name~sr_open=Open %n~sr_ordered=Ordered %n~sr_mine=My recent receipts~sr_status_pending=Waiting for approval~sr_status_approved=Approved, in stock~sr_status_rejected=Rejected~sr_status_cancelled=Withdrawn~sr_formTitle=Record delivery~sr_qtyReceived=Quantity received~sr_qtyRejected=Quantity rejected~sr_rejectionReason=Why rejected~sr_location=Receiving location~sr_noLocation=No receiving location at this site. Ask an admin to add one.~sr_deliveryNoteNo=Delivery note number (optional)~sr_notes=Notes (optional)~sr_photo=Photo of delivery note (optional)~sr_photoTaken=Photo attached~sr_photoRemove=Remove photo~sr_noPrice=The unit price and cost come from the purchase order. You cannot change them.~sr_send=Send for approval~sr_sent=Receipt sent for approval~sr_alreadySent=This receipt was already sent~sr_withdraw=Withdraw~sr_withdrawn=Receipt withdrawn~sr_offline=No connection. Nothing was sent. Try again when online; the same receipt will not be recorded twice.~sr_failed=The receipt could not be sent. Try again.~sr_photoFailed=The photo could not be uploaded. Nothing was sent. Try again, or remove the photo.~sr_qtyRequired=Enter the quantity received.~sr_qtyPositive=The quantity must be above zero.~sr_qtyTooLarge=That quantity is too large.~sr_rejectedRange=Rejected cannot be negative or more than received.~sr_reasonRequired=Say why goods were rejected.~sr_overOpen=More than is still open on this line.~sr_locationRequired=Choose a receiving location.~sr_noteTooLong=The delivery note number is too long.~sr_onlineNote=Online only. Stock does not change until a second person approves.~sr_qtyInvalid=Type the quantity as a plain number, for example 12 or 2.5. Do not use commas.~sr_rejectedInvalid=Type the rejected quantity as a plain number, or leave it empty.~sr_photoOffline=No connection. Connect before taking the photo; it is uploaded with the receipt.~sr_withdrawTitle=Withdraw this receipt?~sr_withdrawBody=It will not go for approval and no stock will change. You can record the delivery again.~sr_keep=Keep it~sr_errSite=This site is not assigned to you by name. Ask an admin to add it to your sites.~sr_errPoStatus=This purchase order is not approved or ordered yet.~sr_errLineClosed=This purchase order line is already closed.~sr_errNotKeeper=Only an approved store keeper can record goods received.~sr_more=More~sr_noMatch=No open line matches your search.';
+      'myAuditsTitle=My counts~audit=Inventory audit~noAudits=No counts assigned~noAuditsBody=No inventory count is assigned to you right now.~draftsUnreadable=Counts saved on this phone could not be read just now. Nothing was changed. Try again.~unsyncedLines=%n counted lines are saved on this phone and not yet sent. Tap to open.~unsyncedLines_one=1 counted line is saved on this phone and not yet sent. Tap to open.~pendingN=%n not sent~overdue=Overdue~due=Due~notCounting=This audit is not open for counting.~notProvisionedTitle=Inventory counts are not set up yet~notProvisionedBody=The server does not have inventory counting switched on yet. Your administrator needs to finish the inventory setup.~loadFailed=This could not be loaded.~countTitle=Blind count~resumed=Resumed: %n lines from your earlier session.~noLocations=No locations are in this audit.~progress=Locations counted: %a of %b~linesDone=%n lines counted~linesDone_one=1 line counted~unexpectedN=%n unexpected~scanLocation=Scan the location label first~scanItem=Scan an item, serial or barcode~scanCamera=Scan with camera~locations=Locations~atLocation=Counting at~scanningSerialsOf=Scanning serials of~stopSerials=Stop~serialTracked=Serial tracked~linesN=%n lines~linesN_one=1 line~myLines=My counts here~noLinesHere=Nothing counted at this location yet.~confirmedZero=Zero (confirmed)~notCountedYet=Not counted yet~unexpected=Unexpected item~unexpectedHint=Not in this location\'s list. It will be reviewed.~photosN=%n photos~photosN_one=1 photo~submitN=Send %n counted lines~submitN_one=Send 1 counted line~submitDone=%n lines sent.~submitDone_one=1 line sent.~submitNothing=Finish a line before sending.~submitOffline=No connection. Your counts are safe on this phone; send again when you have signal.~submitQueued=No connection. %n counted lines will be sent automatically when the connection returns.~submitQueued_one=No connection. 1 counted line will be sent automatically when the connection returns.~submitPartial=Some lines were not accepted or their photos could not be uploaded. Check the lines marked.~submitFailed=The counts could not be sent. They are still saved on this phone.~draftSaveFailed=This phone could not save the count just now. Do not close the app; try again.~serialCounted=Serial counted.~scan_locationSelected=Location selected.~scan_serialItemSelected=Now scan each unit\'s serial.~scan_locationOutOfScope=That location is not part of this audit.~scan_duplicateSerial=That serial is already counted in this audit.~scan_needsLocation=Scan the location label before counting items.~countedQty=Counted quantity~confirmZero=None found here~confirmZeroHint=Tick only after looking: an empty box is not a count of zero.~serialOne=One serialised unit.~condition=Condition~condition_good=Good~condition_damaged=Damaged~condition_repairable=Repairable~condition_quarantine=Quarantine~condition_scrap=Scrap~remarks=Remarks (optional)~photo=Photo~addPhoto=Add photo~photoFailed=The photo could not be taken.~removeLine=Remove~saveLine=Save~enterQty=Enter the counted quantity, or tick None found here.~invalidQty=Quantities cannot be negative.~confirmZeroFirst=For zero, tick None found here.~state_draft=On phone~state_submitted=Sent~state_rejected=Not accepted~status_draft=Draft~status_scheduled=Scheduled~status_assigned=Assigned~status_in_progress=In progress~status_counting_completed=Counting completed~status_reconciliation=Reconciliation~status_recount=Recount~status_investigation=Investigation~status_approval=Awaiting approval~status_adjustment_posted=Adjustment posted~status_closed=Closed~status_cancelled=Cancelled~status_rejected=Rejected~status_unknown=Status not recorded~type_full=Full count~type_partial=Partial count~type_cycle=Cycle count~type_category=Category count~type_high_value=High-value count~type_surprise=Surprise count~type_bin=Bin count~type_tyre_serial=Tyre serial count~type_vehicle_tyre=Vehicle tyre count~transfersTitle=Stock transfers~transfer=Transfer~noTransfers=No transfers~noTransfersBody=No stock transfers are visible to you.~tstatus_dispatched=Dispatched~tstatus_in_transit=In transit~tstatus_partially_received=Partly received~tstatus_completed=Completed~tstatus_cancelled=Cancelled~tstatus_unknown=Status not recorded~dispatchTitle=Dispatch stock~scanFrom=Scan the FROM location label~scanTo=Scan the TO location label~from=From~to=To~items=Items~noItemsScanned=No items scanned yet.~needFrom=Scan the location the stock leaves from.~needTo=Scan the location the stock goes to.~sameLocation=From and To must be different locations.~needLines=Add at least one line.~dispatchSend=Dispatch~dispatchDone=Transfer dispatched.~transferOffline=No connection. Nothing was sent; try again when you have signal.~transferFailed=The transfer could not be saved.~receiveTitle=Receive transfer~noLines=This transfer has no lines.~outstanding=Still to arrive~outstandingUnknown=Quantity sent not recorded~receiveSend=Confirm receipt~receiveDone=Receipt recorded.~manualSendNote=Your counts stay on this phone until the server confirms them. Without signal, finished lines (with their photos) are sent automatically when the connection returns. Tap Send to send them now.~finishCounting=Finish counting~finishNote=When every location is counted and sent, finish counting so the audit can be reconciled. You cannot add counts afterwards.~finishUnsent=%n lines are still on this phone. Send them before you finish counting.~finishUnsent_one=1 line is still on this phone. Send it before you finish counting.~finishNotOpen=Counting is not open on this audit, so it cannot be finished.~finishOffline=No connection. Finishing counting needs signal; nothing was changed.~finishConfirmTitle=Finish counting?~finishConfirmBody=The audit moves to reconciliation and no more counts can be added. Make sure every location has been counted.~finishCancel=Keep counting~finishDone=Counting finished. The audit is ready for reconciliation.~finishFailed=Counting could not be finished. Try again.~pi_title=Physical inventory~pi_entry=Physical inventory~pi_pendingN=%n waiting to send~pi_startLead=Register what is on the shelves. Nothing here changes official stock; a manager approves the opening balance later.~pi_store=Store~pi_start=Start physical inventory~pi_pickStore=Choose a store first.~pi_scanHint=Scan a bin label, barcode, SKU, OEM or aftermarket number~pi_scanned=Scanned~pi_change=Change~pi_variantUnknown=Material (variant not known)~pi_describe=Not found? Describe the item~pi_ref_description=Description~pi_ref_manufacturer=Manufacturer~pi_ref_oem=OEM part number~pi_ref_aftermarket=Aftermarket part number~pi_ref_company_sku=Company SKU~pi_unidentifiedHint=No price or purchase order needed. Unidentified items get a temporary reference and cannot be issued until reviewed.~pi_qty=Quantity~pi_uom=Unit~pi_condition=Condition~pi_ownership=Ownership~pi_locationHint=Rack, shelf or bin~pi_remarks=Remarks~pi_photoRole=Photo shows~pi_takePhoto=Take photo~pi_photosN=%n photos~pi_saveNext=Save and next~pi_leave=Back to sessions~pi_ledgerRule=Saved items wait on this phone until they are sent. Official stock changes only after another person approves the opening balance.~pi_noMatch=No approved material matches. Describe the item and save it.~pi_searchOffline=Offline: describe the item; it will be sent later.~pi_qtyInvalid=Enter a quantity of zero or more.~pi_savedLocal=Saved. Ready for the next item.~pi_saveFailed=This phone could not save the item. Nothing was lost; try again.~pi_cls_genuine=Genuine~pi_cls_oes=OES~pi_cls_aftermarket=Aftermarket~pi_cls_unknown=Not verified~pi_cond_new=New~pi_cond_used=Used~pi_cond_refurbished=Refurbished~pi_cond_repairable=Repairable~pi_cond_damaged=Damaged~pi_cond_scrap=Scrap~pi_cond_unknown=Unknown~pi_own_owned=Company owned~pi_own_consignment=Consignment~pi_own_supplier=Supplier owned~pi_own_customer=Customer owned~pi_own_unknown=Unknown~pi_role_item=Item~pi_role_label=Label~pi_role_location=Location~pi_role_packaging=Packaging~pi_role_damage=Damage~pi_role_other=Other~pi_attention=Item needs attention~pi_dismiss=Dismiss~pi_err_photo_missing=A photo file was removed from this phone before it was sent. The item itself is saved; dismiss to accept the missing photo.~pi_err_photo_read_failed=A photo could not be read just now. It stays on this phone and will be sent later.~pi_noStores=No store is set up for you yet. Ask an administrator to add the store on the web.~pi_scanStoreLabel=Or scan a store or bin label~pi_bin=Bin~pi_clearBin=Clear bin~pi_binUnknown=This label was not found. Pick the store from the list.~pi_binOtherStore=This bin belongs to another store.~pi_binOffline=Offline: bin kept. It is checked when the item is sent.~pi_captureTitle=Initial Physical Inventory~pi_online=Online~pi_offline=Offline~pi_location=Location~pi_chooseBin=Tap to choose a bin~pi_scanBin=Scan a bin label~pi_searchHint=Scan barcode / Search SKU, OEM, part no...~pi_ref_part_number=Manufacturer part number~pi_classification=Classification~pi_clsPick_genuine=Genuine OEM~pi_clsPick_aftermarket=Aftermarket~pi_clsPick_unknown=Unknown~pi_clsFromCatalog=Set by the approved material~pi_photoEvidence=Photo evidence (min. 1 required)~pi_slot_label=Part number~pi_photoRequired=Take at least one photo before saving.~pi_removePhoto=Remove photo~pi_saveCountNext=Save & count next item~pi_moreDetails=More details~pi_qtyMinus=Decrease quantity (hold for 10)~pi_qtyPlus=Increase quantity (hold for 10)~jc_menu=Issue or return~jc_issueTitle=Issue to job card~jc_returnTitle=Return from job card~jc_stockLine=Stock line~jc_jobCard=Job card number~jc_find=Check job card~jc_asset=Asset~jc_status=Status~jc_notFound=No job card with this number that you can see.~jc_lookupFailed=The job card could not be checked. Check the connection and try again.~jc_checkFirst=Check the job card before sending.~jc_closed=This job card is closed. Material cannot be issued to it.~jc_qty=Quantity~jc_reason=Reason~jc_reasonOptional=Reason (optional)~jc_onHand=On hand~jc_available=Available~jc_send=Issue stock~jc_sendReturn=Return stock~jc_needStock=Choose a stock line.~jc_needJobCard=Enter the job card number.~jc_needQty=Enter a quantity above zero.~jc_moreThanOnHand=That is more than is available on this line.~jc_needReason=Give a reason for the return.~jc_issued=Stock issued to the job card.~jc_returned=Stock returned from the job card.~jc_alreadyPosted=This was already recorded. Nothing was posted twice.~jc_shortage=Not enough stock: %n available. Nothing was posted.~jc_reserved=Reserved for this job card: %n. The issue uses this reservation.~jc_reservedOldest=(%n reservations, the oldest is used first.)~jc_noReservation=No open reservation for this job card on this stock line.~jc_reservationFailed=Could not check reservations. The issue can still be sent.~jc_offline=No connection. Nothing was posted; try again when online.~jc_failed=The stock could not be moved. Please try again.~jc_onlineNote=Needs a connection. The stock moves only when the server confirms it.~jc_returnNote=A return is limited to what this job card took from this line, and comes back at the cost it was issued at.~sr_entry=Receive goods~sr_title=Receive goods~sr_intro=Record what arrived against an approved purchase order. Stock goes in only after a second person approves.~sr_noLines=No open purchase order lines~sr_noLinesBody=Nothing is open to receive at your sites. The purchase order must be approved or ordered and have lines, and your sites must be assigned to you by name.~sr_search=Search PO, item code or name~sr_open=Open %n~sr_ordered=Ordered %n~sr_mine=My recent receipts~sr_status_pending=Waiting for approval~sr_status_approved=Approved, in stock~sr_status_rejected=Rejected~sr_status_cancelled=Withdrawn~sr_formTitle=Record delivery~sr_qtyReceived=Quantity received~sr_qtyRejected=Quantity rejected~sr_rejectionReason=Why rejected~sr_location=Receiving location~sr_noLocation=No receiving location at this site. Ask an admin to add one.~sr_deliveryNoteNo=Delivery note number (optional)~sr_notes=Notes (optional)~sr_photo=Photo of delivery note (optional)~sr_photoTaken=Photo attached~sr_photoRemove=Remove photo~sr_noPrice=The unit price and cost come from the purchase order. You cannot change them.~sr_send=Send for approval~sr_sent=Receipt sent for approval~sr_alreadySent=This receipt was already sent~sr_withdraw=Withdraw~sr_withdrawn=Receipt withdrawn~sr_offline=No connection. Nothing was sent. Try again when online; the same receipt will not be recorded twice.~sr_failed=The receipt could not be sent. Try again.~sr_photoFailed=The photo could not be uploaded. Nothing was sent. Try again, or remove the photo.~sr_qtyRequired=Enter the quantity received.~sr_qtyPositive=The quantity must be above zero.~sr_qtyTooLarge=That quantity is too large.~sr_rejectedRange=Rejected cannot be negative or more than received.~sr_reasonRequired=Say why goods were rejected.~sr_overOpen=More than is still open on this line.~sr_locationRequired=Choose a receiving location.~sr_noteTooLong=The delivery note number is too long.~sr_onlineNote=Online only. Stock does not change until a second person approves.~sr_qtyInvalid=Type the quantity as a plain number, for example 12 or 2.5. Do not use commas.~sr_rejectedInvalid=Type the rejected quantity as a plain number, or leave it empty.~sr_photoOffline=No connection. Connect before taking the photo; it is uploaded with the receipt.~sr_withdrawTitle=Withdraw this receipt?~sr_withdrawBody=It will not go for approval and no stock will change. You can record the delivery again.~sr_keep=Keep it~sr_errSite=This site is not assigned to you by name. Ask an admin to add it to your sites.~sr_errPoStatus=This purchase order is not approved or ordered yet.~sr_errLineClosed=This purchase order line is already closed.~sr_errNotKeeper=Only an approved store keeper can record goods received.~sr_more=More~sr_noMatch=No open line matches your search.~removePhoto=Remove photo~sr_photoKept=The photo is kept on this phone. Send again when there is a connection.~corr_action=Correct stock here~corr_title=Correct stock here~corr_note=The stock is not changed now. A different person reviews your request and photos; only after approval is the stock corrected.~corr_inSystem=In the system~corr_countedShort=Counted now~corr_difference=Difference~corr_countedNow=Quantity at this location now~corr_reasonPick=Why is it different?~corr_r_miscounted=Miscounted~corr_r_found_elsewhere=Found at another location~corr_r_damaged=Damaged~corr_r_missing=Missing~corr_r_wrong_item=Wrong item~corr_r_entry_error=Entry error~corr_r_other=Other~corr_noteOptional=Note (optional)~corr_noteRequired=Say what is wrong~corr_photos=Photos (at least 1)~corr_photoHint=Photograph the shelf or bin showing what is there. Up to 6 photos.~corr_moveToggle=Some were found at another location~corr_moveHint=The quantity found there is added to that location when approved.~corr_moveTo=Found at~corr_moveQty=Quantity found there~corr_blindNote=Blind count: the system quantity is not shown. Enter what you counted.~corr_send=Send for approval~corr_sent=Sent for approval.~corr_savedOffline=Saved on this phone. It is sent automatically when the connection returns.~corr_saveFailed=This phone could not save the request. Try again.~corr_currentFailed=The quantity at this location could not be read. Check the connection and try again.~corr_qtyRequired=Enter the quantity at this location now.~corr_reasonRequired=Say what is wrong (at least 3 characters).~corr_reasonTooLong=Keep the note under 1000 characters.~corr_qtyInvalid=The quantity must be a number, zero or more.~corr_moveQtyInvalid=Enter how many were found at the other location.~corr_moveSame=The other location must be different.~corr_movePick=Pick the location where they were found.~corr_noChange=The quantity is the same as the system. Nothing to correct.~corr_photoRequired=Take at least one photo.~corr_photoTooMany=Up to 6 photos.~corr_photoFailed=A photo could not be taken or uploaded. Try again.~corr_photoLost=A photo was removed from this phone before it was sent. Make the request again.~corr_failed=The request could not be sent. Try again.~corr_notSetUp=Stock corrections are not set up on the server yet.~corr_offline=No connection. It will be sent when you are back online.~corr_alreadyOpen=A correction is already waiting for this location.~corr_notYours=Only the person who recorded this entry can ask for a correction from it.~corr_notFound=This entry or location was not found.~corr_changed=The stock here changed since you opened it. Refresh and count again.~corr_stale=Stock changed since this request. Ask for a recount.~corr_ownRequest=You cannot decide your own request.~corr_adminOnly=Only an Admin can post a stock correction.~corr_noApprove=You need the stock adjustment approval permission.~corr_alreadyDecided=This request was already decided.~corr_rejectNote=Say why it is rejected.~corr_scope=This location is outside your sites.~corr_itemSection=Corrections~corr_reviewOpen=Review requests~corr_reviewTitle=Stock corrections to review~corr_reviewEmpty=No correction requests are waiting.~corr_none=No corrections for this item.~corr_waitingPhone=Waiting on this phone to be sent.~corr_movedLine=%q found at %l~corr_by=Asked by %n~corr_decidedBy=Decided by %n~corr_yours=Your request: a different person decides it.~corr_approve=Approve and correct~corr_reject=Reject~corr_rejectTitle=Reject this correction?~corr_rejectWhy=Why is it rejected?~corr_cancel=Cancel~corr_approved=Approved. The stock was corrected.~corr_rejected=Rejected. The stock was not changed.~corr_s_submitted=Waiting~corr_s_approved=Approved~corr_s_rejected=Rejected~corr_s_cancelled=Withdrawn~corr_lastCounted=Counted %d~corr_lastMoved=Moved %d~corr_locationsN=%n locations~retry=Try again';
 
   @override
   String get captchaSemanticLabel => 'Security check';
@@ -9672,8 +9684,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String accidentTasksDays(String count) {
-    return '$count days';
+  String accidentTasksDays(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -9997,16 +10015,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workshopIntakeCopyCatalog =>
-      'title=Vehicle intake~subtitle=Add vehicles and confirm the ones sent to you~open=Vehicle intake~waitingBanner=%n% vehicles waiting for you to confirm~waitingBannerOne=1 vehicle waiting for you to confirm~tabWaiting=Waiting for me~tabAdd=Add vehicle~noAccess=You need the Add workshop vehicles or Confirm workshop vehicles permission. Ask your administrator.~loading=Loading vehicles~loadFailed=The vehicles could not be loaded.~emptyTitle=Nothing is waiting for you~emptyMessage=New vehicles routed to you appear here. Pull down to check again.~enteredBy=Entered by %name%~system=System~jobCard=Job card~ownEntry=You entered this one. Another supervisor confirms it.~confirm=Confirm~return=Return~confirmed=Vehicle confirmed.~confirmFailed=The vehicle could not be confirmed.~notRouted=This vehicle is not routed to you.~alreadyConfirmed=Someone already confirmed this vehicle.~refused=You cannot confirm a vehicle you entered.~returnTitle=Return to the person who entered it~reason=Reason~reasonHint=What needs fixing?~reasonShort=Write at least 5 characters.~returned=Vehicle returned.~returnFailed=The vehicle could not be returned.~cancel=Cancel~assetCode=Asset code~assetRequired=Enter the asset code.~site=Workshop site~siteHint=Leave empty to use the vehicle\'s own site~complaint=Complaint~jobCardNo=Job card no (optional)~workType=Work type~priority=Priority~notSet=Not set~send=Send to supervisor~sent=Sent. The supervisor on shift gets a notice.~updatedRow=Updated.~sameRow=Nothing changed.~listedRow=This vehicle is already in the workshop list.~invalidRow=Check the asset code.~releasedRow=This vehicle was already released.~sendFailed=The vehicle could not be sent. Check the signal and try again.~pickCountry=Choose one country first. Vehicles are entered per country.~wt_Repair=Repair~wt_Emergency=Breakdown~wt_Preventive Maintenance=Preventive maintenance~wt_Service=Service~wt_Tyre Change=Tyre change~wt_Inspection=Inspection~wt_Other=Other~pr_Low=Low~pr_Medium=Medium~pr_High=High~pr_Critical=Critical~src_sheet=Shared sheet~src_phone=Phone~src_manual=Typed~src_erp=ERP job card~src_excel_upload=Daily Excel';
+      'title=Vehicle intake~subtitle=Add vehicles and confirm the ones sent to you~open=Vehicle intake~waitingBanner=%n% vehicles waiting for you to confirm~waitingBannerOne=1 vehicle waiting for you to confirm~tabWaiting=Waiting for me~tabAdd=Add vehicle~noAccess=You need the Add workshop vehicles or Confirm workshop vehicles permission. Ask your administrator.~loading=Loading vehicles~loadFailed=The vehicles could not be loaded.~emptyTitle=Nothing is waiting for you~emptyMessage=New vehicles routed to you appear here. Pull down to check again.~enteredBy=Entered by %name%~system=System~jobCard=Job card~ownEntry=You entered this one. Another supervisor confirms it.~confirm=Confirm~return=Return~confirmed=Vehicle confirmed.~confirmFailed=The vehicle could not be confirmed.~notRouted=This vehicle is not routed to you.~alreadyConfirmed=Someone already confirmed this vehicle.~refused=You cannot confirm a vehicle you entered.~returnTitle=Return to the person who entered it~reason=Reason~reasonHint=What needs fixing?~reasonShort=Write at least 5 characters.~returned=Vehicle returned.~returnFailed=The vehicle could not be returned.~cancel=Cancel~assetCode=Asset code~assetRequired=Enter the asset code.~site=Workshop site~siteHint=From the fleet register. Change only if the vehicle is at another site.~complaint=Complaint~jobCardNo=Job card no (optional)~workType=Work type~priority=Priority~notSet=Not set~send=Send to supervisor~sent=Sent. The supervisor on shift gets a notice.~updatedRow=Updated.~sameRow=Nothing changed.~listedRow=This vehicle is already in the workshop list.~invalidRow=Check the asset code.~releasedRow=This vehicle was already released.~sendFailed=The vehicle could not be sent. Check the signal and try again.~pickCountry=Choose one country first. Vehicles are entered per country.~wt_Repair=Repair~wt_Emergency=Breakdown~wt_Preventive Maintenance=Preventive maintenance~wt_Service=Service~wt_Tyre Change=Tyre change~wt_Inspection=Inspection~wt_Other=Other~pr_Low=Low~pr_Medium=Medium~pr_High=High~pr_Critical=Critical~src_sheet=Shared sheet~src_phone=Phone~src_manual=Typed~src_erp=ERP job card~src_excel_upload=Daily Excel~plate=Plate~vehicleType=Type~make=Make~plateMissing=Plate missing in fleet register~typeMissing=Type missing in fleet register~notInRegister=Not in the fleet register~lookupFailed=The vehicle could not be looked up. Check the network.~lookingUp=Looking up the vehicle...~siteChanged=Changed from register site %site%~openItem=Fill from open item~noItem=None, type it~noOpenItems=No open repair request, defect or work order. Type the complaint.~from_repair_request=Repair request %ref%~from_corrective_action=Defect: %ref%~from_work_order=Work order %ref%';
 
   @override
   String get washStepVehicle => 'Vehicle';
 
   @override
   String get washStepType => 'Wash type';
-
-  @override
-  String get washStepChecklist => 'Checklist and chemicals';
 
   @override
   String get washStepPhotos => 'Photos';
@@ -10041,7 +10056,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get washMissingType => 'Choose a wash type';
 
   @override
-  String get washMissingEvidence => 'Finish the checklist details';
+  String get washMissingEvidence => 'Finish the chemical details';
 
   @override
   String washLastWash(String date) {
@@ -10108,22 +10123,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get washTypeWaterlessDesc => 'Spray and wipe, no water';
 
   @override
-  String washChecklistProgress(int done, int total) {
-    return '$done of $total checked';
-  }
-
-  @override
-  String washIssuesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count issues',
-      one: '1 issue',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String washProductsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10152,14 +10151,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get washReviewTitle => 'Check before saving';
-
-  @override
-  String get washMoreDetails => 'More details (optional)';
-
-  @override
-  String washReviewChecklistValue(int checked, int total, String products) {
-    return '$checked of $total checked · $products';
-  }
 
   @override
   String get washSavedTitle => 'Wash saved';
@@ -10238,92 +10229,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get washChangeVehicle => 'Change vehicle';
 
   @override
-  String get washStepAreas => 'What was washed';
+  String get washTypeHint =>
+      'A wash always covers the whole vehicle. Choose Full when the cabin was cleaned inside too.';
 
   @override
-  String get washAreasHint =>
-      'Tap the sides on the picture and the parts you washed.';
+  String get washTypeExteriorHint => 'Outside of the whole vehicle';
 
   @override
-  String get washMissingAreas => 'Pick what was washed';
-
-  @override
-  String get washAreaExterior => 'Exterior body';
-
-  @override
-  String get washAreaExteriorDesc => 'Body, glass and lights';
-
-  @override
-  String get washAreaEngineBay => 'Engine bay';
-
-  @override
-  String get washAreaEngineBayDesc => 'Engine wash and degrease';
-
-  @override
-  String get washAreaUndercarriage => 'Undercarriage';
-
-  @override
-  String get washAreaUndercarriageDesc => 'Chassis and underbody';
-
-  @override
-  String get washAreaCabin => 'Cabin interior';
-
-  @override
-  String get washAreaCabinDesc => 'Seats, floor and dashboard';
-
-  @override
-  String get washAreaTyresRims => 'Tyres and rims';
-
-  @override
-  String get washAreaTyresRimsDesc => 'Tyres, rims and wheel arches';
-
-  @override
-  String get washAreaDrumHopper => 'Mixer drum and hopper';
-
-  @override
-  String get washAreaDrumHopperDesc => 'Drum shell, hopper and chute';
-
-  @override
-  String get washAreaSteam => 'Steam degrease';
-
-  @override
-  String get washAreaSteamDesc => 'Hot steam on grease and oil';
-
-  @override
-  String get washViewsTitle => 'Sides washed';
-
-  @override
-  String get washViewFront => 'Front';
-
-  @override
-  String get washViewLeft => 'Left';
-
-  @override
-  String get washViewRear => 'Rear';
-
-  @override
-  String get washViewRight => 'Right';
-
-  @override
-  String get washViewTop => 'Top';
-
-  @override
-  String get washViewsAll => 'All sides';
-
-  @override
-  String washViewsCount(int count, int total) {
-    return '$count of $total sides';
-  }
-
-  @override
-  String get washVehiclePictureNone =>
-      'No picture for this vehicle type yet. Mark the sides below.';
-
-  @override
-  String get washVehiclePicturePending => 'Pick a vehicle to see its picture.';
-
-  @override
-  String get washWaterless => 'Waterless wash (no water used)';
+  String get washTypeFullHint =>
+      'Outside of the whole vehicle and the cabin inside';
 
   @override
   String get washCostLabel => 'Cost';
@@ -10332,15 +10246,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get washCostNoCharge => 'No charge · washed in-house';
 
   @override
-  String get washAreasLabel => 'Washed areas';
-
-  @override
   String washRecordedAsType(String type) {
     return 'Recorded as $type';
   }
-
-  @override
-  String get washAreaSelected => 'Selected';
 
   @override
   String get washMissingPhotos => 'Take before and after photos';
@@ -10611,4 +10519,175 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileReplayIntro => 'Replay intro';
+
+  @override
+  String get accidentIssueAssetMissing =>
+      'Select a fleet asset or enter an asset number.';
+
+  @override
+  String get accidentIssueSiteRequired => 'Incident site is required.';
+
+  @override
+  String get accidentIssueEventTypeRequired => 'Select an event type.';
+
+  @override
+  String get accidentIssueNarrativeRequired => 'Describe what happened.';
+
+  @override
+  String get accidentIssueFutureIncident =>
+      'Incident date and time cannot be in the future.';
+
+  @override
+  String get accidentIssueDriverNameRequired => 'Driver name is required.';
+
+  @override
+  String get accidentIssueSafetyQuestions =>
+      'Answer every people and safety question.';
+
+  @override
+  String get accidentIssuePassengerCount => 'Record the passenger count.';
+
+  @override
+  String get accidentIssueInjuryDetails =>
+      'Record the injury count and details.';
+
+  @override
+  String get accidentIssueEmergencyDetails =>
+      'Record the emergency response details.';
+
+  @override
+  String get accidentIssueThirdPartyNajmQuestions =>
+      'Answer the third-party and Najm questions.';
+
+  @override
+  String get accidentIssueThirdPartyDetails =>
+      'Record the third party, contact, and vehicle or plate.';
+
+  @override
+  String get accidentIssueThirdPartyInvoice =>
+      'Record the third-party invoice number.';
+
+  @override
+  String get accidentIssueNajmReference => 'Record the Najm reference.';
+
+  @override
+  String accidentIssuePhotosMissing(int count) {
+    return '$count required photograph(s) are still missing.';
+  }
+
+  @override
+  String get tyreActionRotateNeedsIdentityMessage =>
+      'A rotation needs a tyre serial or an asset number.';
+
+  @override
+  String get workOrderStatusClosed => 'Closed';
+
+  @override
+  String get workOrderStatusCancelled => 'Cancelled';
+
+  @override
+  String get workOrderStatusOnHold => 'On hold';
+
+  @override
+  String get workOrderStatusWaitingParts => 'Waiting for parts';
+
+  @override
+  String get handoverFullCopyCatalog =>
+      'typeTitle=What kind of handover?~type_shift_change=Shift change~type_reassignment=Driver to driver~type_to_workshop=To workshop~type_from_workshop=From workshop~type_site_transfer=Site transfer~type_yard_in=Yard in~type_yard_out=Yard out~type_checkout=Check-out~type_checkin=Check-in~hint_shift_change=Day and night drivers swap the same vehicle~hint_reassignment=The vehicle moves to a new driver~hint_to_workshop=The driver leaves the vehicle at the workshop~hint_from_workshop=The workshop returns the vehicle after repair~hint_site_transfer=The vehicle moves to another site~hint_yard_in=The vehicle is parked in the yard~hint_yard_out=The vehicle leaves the yard~shift=Shift~shift_day=Day~shift_night=Night~needShift=Choose the day or night shift.~toSite=To site~toSiteHint=Site the vehicle is going to~needToSite=Choose the site the vehicle is going to.~people=Drivers~giverLabel=Handing over (giver)~receiverLabel=Taking over (receiver)~step_vehicle=Vehicle~step_previous=Previous shift~step_meters=Meters~step_checklist=Walk-around~step_equipment=Equipment~step_documents=Documents~step_damage=Damage~step_outcome=Outcome~step_signatures=Signatures~step_review=Review~stepOf=Step %i% of %n%~prevTitle=Left by the last driver~prevLoading=Checking the last handover...~prevNone=No earlier handover for this vehicle.~prevUnavailable=The last handover cannot be shown on this server yet. You can continue.~prevOffline=You are offline, so the last handover cannot be checked. You can continue.~prevFailed=The last handover could not be loaded. You can continue.~prevRetry=Try again~prevNeedVehicle=Choose a vehicle first.~prevBy=Handed over by %name%~prevAt=On %date%~prevUnfit=The last driver marked this vehicle unfit to drive.~prevDefects=Defects reported~prevDamage=Damage on record~prevDamageCount=%n% damage marks~prevReadings=Last readings~prevNoIssues=No defects or damage were reported.~prevNotes=Notes~prevReviewed=I reviewed these issues~needReviewed=Tick that you reviewed what the last driver reported.~adblue=AdBlue (%)~invalidAdblue=AdBlue must be a number from 0 to 100.~meterLower=Cannot be lower than the last reading (%v%).~lastReading=Last reading: %v%~checkIntro=Mark each item. A defect needs a photo and a note.~checklistFor=Checklist for: %c%~class_general=Truck~class_mixer=Mixer~class_pump=Concrete pump~check_ok=OK~check_defect=Defect~check_na=N/A~checkProgress=%d% of %n% checked~needAllChecks=Mark every walk-around item.~defectNeedsPhoto=Add a photo for each defect.~defectNeedsNote=Describe each defect.~defectNote=What is wrong?~defectPhoto=Add photo~defectPhotoAdded=Photo added~defectPhotoRetake=Retake photo~ci_tyres_wheel_nuts=Tyres and wheel nuts~ci_lights_indicators=Lights and indicators~ci_mirrors=Mirrors~ci_glass_wipers=Glass and wipers~ci_brakes_air=Brakes and air leaks~ci_fluids_leaks=Fluid levels and leaks~ci_horn=Horn~ci_seat_belt=Seat belt~ci_exhaust_smoke=Exhaust smoke~ci_body_load=Body and load~ci_drum=Drum~ci_chute_pins=Chute and pins~ci_travel_latch=Drum travel latch~ci_water_tank_pump=Water tank and pump~ci_hydraulics_pto=Hydraulics and PTO~ci_boom=Boom~ci_outriggers=Outriggers~ci_hoses_clamps=Hoses and clamps~ci_remote=Remote control~equipIntro=Check what is on the vehicle.~eq_fire_extinguisher=Fire extinguisher~eq_first_aid_kit=First aid kit~eq_warning_triangle=Warning triangle~eq_jack=Jack~eq_spare_tyre=Spare tyre~eq_wheel_spanner=Wheel spanner~eq_keys=Keys~eq_fuel_card=Fuel card~eq_radio_tablet=Radio or tablet~present=Present~missing=Missing~count=Count~expiry=Expiry date~pickDate=Pick date~expired=Expired~docIntro=Which documents are in the vehicle?~doc_registration=Registration (istimara)~doc_insurance=Insurance~doc_operating_card=Operating card~doc_driver_card=Driver card~carried=In vehicle~notCarried=Not in vehicle~damageIntro=Mark the damage you see. Say if it was already on record.~carriedOver=Already on record~newDamage=New~markCarried=Already on record before this handover~fitTitle=Is the vehicle fit to drive?~fit=Fit to drive~unfit=Unfit to drive~needFit=Choose fit or unfit to drive.~unfitWarn=Supervisors are alerted that this vehicle is unfit to drive.~sigIntro=After you submit, the giver and the receiver sign the saved handover. Signing needs a connection.~sigGiver=Giver signs first~sigReceiver=Receiver signs second~sigWitness=If one driver is not here, a supervisor signs for them as a witness on the saved handover.~reviewDefects=Defects~reviewEquipmentMissing=Missing equipment~reviewDocsMissing=Documents not in vehicle~reviewFit=Fit to drive~reviewReviewed=Previous issues reviewed~yes=Yes~no=No~none=None~recvTitle=Your decision~recvIntro=Check the vehicle, then accept or refuse the handover.~accept=Accept~acceptNotes=Accept with notes~refuse=Refuse~recvNote=Your notes~recvReason=Why are you refusing?~needReason=Give a reason for refusing.~needNote=Add your notes.~recvReviewed=I reviewed what the last driver reported~recvSend=Send decision~recvDone=Your decision is saved.~recvFailed=Your decision could not be saved. Try again.~recvUnavailable=Accepting a handover is not available on this server yet.~recvOffline=You are offline. Connect to send your decision.~recvForbidden=Only the receiving driver, the account that signed for them, or a supervisor can decide.~recvAlready=This handover was already decided.~decisionLabel=Receiver~decision_pending=Waiting for receiver~decision_accepted=Accepted~decision_accepted_with_notes=Accepted with notes~decision_refused=Refused~receiverNoteLabel=Receiver note~photosWaiting=%n% photos waiting to upload~photosWaitingOne=1 photo waiting to upload~recordsWaiting=%n% handovers waiting to send~recordsWaitingOne=1 handover waiting to send~savedPhotosLater=The handover is saved. %n% photos will upload when the connection allows.~detailChecklist=Walk-around~detailEquipment=Equipment~detailDocuments=Documents~notChecked=Not checked~offlineBanner=You are offline. The handover is kept on this phone and sent when you reconnect.~odometerJump=The odometer is %v% km above the last reading. Check it before you continue.~unfitNeedsNote=Explain in the notes why the vehicle is not fit to drive.~equipUnanswered=Mark every equipment item as present or missing.~keysCount=Enter how many keys were handed over.~docsUnanswered=Mark every document as in the vehicle or not.~toSiteSame=The site the vehicle moves to must be different from its current site.~photosRefused=%a%: the server refused %n% photos. They are kept on this phone. Ask a supervisor to check this handover.~photosRefusedOne=%a%: the server refused 1 photo. It is kept on this phone. Ask a supervisor to check this handover.~recvNotSignedYet=The driver handing over has not signed yet. You can decide after they sign.~savedNotOpened=The handover is saved. It will appear in your handovers in a moment. Open it there to collect both signatures.~meterBelowRegister=Cannot be lower than the fleet register reading (%v%).~savedTitle=Handover saved';
+
+  @override
+  String get stockBrandCopyCatalog =>
+      'brandLabel=Brand~brandHint=Search or type the brand on the shelf~brandNew=New brand~brandsFailed=Known brands could not be loaded. You can still type one.~brandNotSet=No brand~brandChange=Change brand~brandDialogTitle=Brand on the shelf~brandNote=A different brand is sent with the count for approval. Nothing changes until it is approved.~brandSent=The brand change was sent for approval.~brandKeptWithCount=The brand is kept with the count for the reviewer.~brandNotSent=The brand change could not be sent. Set it on the item card when you are online.~brandReason=Brand seen on the shelf during a stock count.~genuineUnknown=Unknown~notSure=Not sure~useBrand=Use this brand';
+
+  @override
+  String get storeBrandAddNew => 'Add new brand';
+
+  @override
+  String get storeBrandAddTitle => 'Add a new brand';
+
+  @override
+  String get storeBrandAddHint => 'Brand name as written on the part';
+
+  @override
+  String get storeBrandAddTooShort => 'Type at least 2 characters.';
+
+  @override
+  String get storeBrandAddTooLong => 'Keep it to 60 characters or fewer.';
+
+  @override
+  String storeBrandAddDuplicate(String name) {
+    return '$name is already in the list. Pick it instead.';
+  }
+
+  @override
+  String get storeBrandAddConfirm => 'Add brand';
+
+  @override
+  String get piItemDetails => 'Item details';
+
+  @override
+  String get piItemDetailsHint =>
+      'Brand, condition, up to 3 photos and notes for the reviewer.';
+
+  @override
+  String get piBrandLabel => 'Brand';
+
+  @override
+  String get piBrandHint => 'Search or type the brand on the part';
+
+  @override
+  String get piBrandNew => 'New brand';
+
+  @override
+  String get piBrandsFailed =>
+      'Known brands could not be loaded. You can still type one.';
+
+  @override
+  String get piQtyTypeHint => 'Type the quantity or use - and +';
+
+  @override
+  String workshopStatusDaysDown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days down',
+      one: '1 day down',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pmDaysOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days overdue',
+      one: '1 day overdue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pmDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days left',
+      one: '1 day left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handoverSavedPhotosLater(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The handover is saved. $count photos will upload when the connection allows.',
+      one:
+          'The handover is saved. 1 photo will upload when the connection allows.',
+    );
+    return '$_temp0';
+  }
 }

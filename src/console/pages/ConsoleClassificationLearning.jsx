@@ -429,7 +429,7 @@ export default function ConsoleClassificationLearning({ tabParam = 'tab' } = {})
         )}
         <p className="text-[11px] text-gray-500 mt-3">
           Correct the items behind a weak layer in{' '}
-          <a href="/console/material-master" className="text-orange-300 hover:text-orange-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Material Master</a>;
+          <a href="/console/material-master" className="text-green-300 hover:text-green-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">Material Master</a>;
           each correction becomes evidence here.
         </p>
       </Panel>

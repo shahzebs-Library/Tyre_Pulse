@@ -12,6 +12,7 @@
 import { supabase, fetchAllPages, isMissingRelation, isNotProvisioned, ServiceError, toServiceError } from './_client'
 import { toUserMessage } from '../safeError'
 import { mapWithConcurrency } from '../concurrency'
+import { importStoragePath } from './imports'
 
 /**
  * Insert many rows fast and reliably: batches of CHUNK, a small concurrency pool,
@@ -769,13 +770,20 @@ function sanitizeSite(r = {}, isPatch = false) {
 export async function logIntakeToHistory({ filename, sizeBytes, module, country, result = {}, at }) {
   try {
     const failed = Number(result.failed) > 0
-    const { data: f } = await supabase.from('import_files').insert({
-      original_filename: filename || `${module}.xlsx`,
+    const name = filename || `${module}.xlsx`
+    // storage_path is NOT NULL and must start with the caller's org (identity
+    // trigger). Cost/M3 keeps no file bytes, so this is a metadata-only path in
+    // the import pipeline's own shape, under a cost_m3 segment.
+    const storagePath = await importStoragePath({ country, module: `cost_m3_${module}`, filename: name })
+    const { data: f, error: fileError } = await supabase.from('import_files').insert({
+      storage_path: storagePath,
+      original_filename: name,
       size_bytes: sizeBytes || null,
       country: country || null,
       source_system: 'cost_m3',
       validation_status: failed ? 'error' : 'ok',
     }).select('id').single()
+    if (fileError || !f?.id) return
     await supabase.from('import_batches').insert({
       country: country || null,
       module,

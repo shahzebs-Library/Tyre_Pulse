@@ -382,7 +382,7 @@ export default function ConsoleApprovals() {
               Turning it off also needs an approved request from a second super admin, so one person cannot quietly remove the control.
               If you are the only active super admin left, the server lets you turn it off so you are never locked out.
               {!hasOpenDisable && (
-                <span className="ml-1"><button type="button" className="underline text-orange-300 hover:text-orange-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                <span className="ml-1"><button type="button" className="underline text-green-300 hover:text-green-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
                   onClick={() => { setRequestAction('dual_control_disable'); setRequestOpen(true) }}>Ask to turn it off</button>.</span>
               )}
             </Note>

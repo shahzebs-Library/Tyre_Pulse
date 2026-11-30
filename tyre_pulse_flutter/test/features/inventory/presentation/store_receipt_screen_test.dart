@@ -298,7 +298,8 @@ void main() {
     expect(repo.keys, <String>['key-0', 'key-0', 'key-1']);
   });
 
-  testWidgets('no connection: the photo is not taken',
+  testWidgets(
+      'no connection: the photo is taken and kept, Send waits for signal',
       (WidgetTester tester) async {
     _tall(tester);
     final _Repo repo = _Repo();
@@ -306,11 +307,13 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('inventory.sr.photo')));
     await tester.tap(find.byKey(const Key('inventory.sr.photo')));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Connect before taking the photo'),
-      findsOneWidget,
-    );
-    expect(find.text('Photo attached'), findsNothing);
+    expect(find.text('Photo attached'), findsOneWidget);
+    expect(find.byKey(const Key('inventory.sr.photoThumb')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('inventory.sr.qty')), '2');
+    await _send(tester);
+    expect(find.textContaining('kept on this phone'), findsOneWidget);
+    expect(repo.uploads, isEmpty);
+    expect(repo.payloads, isEmpty);
   });
 
   testWidgets('a server refusal is shown in the user\'s words, not raw text',

@@ -8,6 +8,8 @@ import { Undo2 } from 'lucide-react'
 import Modal from '../ui/Modal'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { listMovements, reverseMovement, newIdempotencyKey } from '../../lib/api/inventory'
+import CorrectionRequestsPanel from './CorrectionRequestsPanel'
+import { movementTypeLabel } from '../../lib/inventory/stockCorrections'
 import { formatMoney, formatQty } from '../../lib/inventory/inventoryMoney'
 import { toUserMessage } from '../../lib/inventory/errorText'
 import { useInvQuery, useHubTab, PagedTable, SearchBox, Field, ErrorNote, StatusPill, fmtDateTime } from './InvUi'
@@ -43,7 +45,7 @@ function LedgerPanel({ scope, can }) {
   const columns = [
     { key: 'posted_at', header: t('inventory.movements.posted'), cell: (m) => fmtDateTime(m.posted_at || m.created_at) },
     { key: 'movement_type', header: t('inventory.movements.type'), cell: (m) => (
-      <StatusPill value={m.movement_type} tone={m.reverses_movement_id ? 'muted' : inflow.has(m.movement_type) ? 'good' : 'warning'} />
+      <StatusPill value={m.movement_type} label={movementTypeLabel(t, m.movement_type)} tone={m.reverses_movement_id ? 'muted' : inflow.has(m.movement_type) ? 'good' : 'warning'} />
     ) },
     { key: 'item_code', header: t('inventory.common.item'), cell: (m) => m.item_code || <span className="cc-na">{t('wmsfloor.common.na')}</span> },
     { key: 'location_code', header: t('inventory.common.location'), cell: (m) => m.location_code || m.site || <span className="cc-na">{t('wmsfloor.common.na')}</span> },
@@ -77,7 +79,7 @@ function LedgerPanel({ scope, can }) {
           <span>{t('inventory.movements.type')}</span>
           <select className="cc-select" value={type} onChange={(e) => reset(setType)(e.target.value)}>
             <option value="all">{t('inventory.common.all')}</option>
-            {MOVEMENT_FILTER_TYPES.map((ty) => <option key={ty} value={ty}>{ty.replace(/_/g, ' ')}</option>)}
+            {MOVEMENT_FILTER_TYPES.map((ty) => <option key={ty} value={ty}>{movementTypeLabel(t, ty)}</option>)}
           </select>
         </label>
         <label className="cc-field"><span>{t('inventory.common.from')}</span><DateField value={from} onChange={reset(setFrom)} /></label>
@@ -109,14 +111,17 @@ function LedgerPanel({ scope, can }) {
 /** Movements: the ledger and the transfers that move stock between locations. */
 export default function MovementsSection(props) {
   const { t } = useLanguage()
-  const [tab, setTab] = useHubTab(props.tab, props.onTab, ['ledger', 'transfers'], 'ledger')
+  const [tab, setTab] = useHubTab(props.tab, props.onTab, ['ledger', 'transfers', 'corrections'], 'ledger')
   return (
     <div className="inv-hub">
       <Tabs label={t('inventory.sections.movements')} value={tab} onChange={setTab} tabs={[
         { key: 'ledger', label: t('inventory.flows.tabs.ledger') },
         { key: 'transfers', label: t('inventory.flows.tabs.transfers') },
+        { key: 'corrections', label: t('inventory.entryCorrections.tab') },
       ]} />
-      {tab === 'ledger' ? <LedgerPanel {...props} /> : <TransfersPanel {...props} />}
+      {tab === 'ledger' ? <LedgerPanel {...props} />
+        : tab === 'corrections' ? <CorrectionRequestsPanel {...props} />
+          : <TransfersPanel {...props} />}
     </div>
   )
 }

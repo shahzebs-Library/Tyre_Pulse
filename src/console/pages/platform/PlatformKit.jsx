@@ -1,7 +1,7 @@
 /**
  * Small shared pieces for the Control Center PLATFORM screens (Users, User
  * detail, Organizations, Billing, Settings). Built on the console kit so the
- * light theme and the gray / orange rules apply.
+ * light theme and the gray / green rules apply.
  */
 import { Link } from 'react-router-dom'
 import { CornerDownRight, ArrowUpRight, Scale } from 'lucide-react'
@@ -21,7 +21,7 @@ export function MovedHere({ from = [], children }) {
 }
 
 const TONE_DOT = {
-  danger: 'bg-red-500', warning: 'bg-amber-500', accent: 'bg-orange-500', info: 'bg-gray-500', good: 'bg-emerald-500', muted: 'bg-gray-600',
+  danger: 'bg-red-500', warning: 'bg-amber-500', accent: 'bg-green-500', info: 'bg-gray-500', good: 'bg-emerald-500', muted: 'bg-gray-600',
 }
 
 /** Needs-attention strip: one card per real problem, each with one action. */
@@ -45,7 +45,7 @@ export function AttentionStrip({ title = 'Needs attention', subtitle, items = []
               <p className="text-[11px] text-gray-400 leading-relaxed">{it.body}</p>
               <div className="mt-auto pt-1 flex flex-wrap items-center gap-2">
                 {it.to ? (
-                  <Link to={it.to} className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-400 hover:text-orange-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded">
+                  <Link to={it.to} className="inline-flex items-center gap-1 text-[11px] font-semibold text-green-400 hover:text-green-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded">
                     {it.action} <ArrowUpRight size={11} aria-hidden="true" />
                   </Link>
                 ) : it.action ? (
@@ -76,7 +76,7 @@ export function Pill({ tone = 'muted', children, title }) {
     good: 'text-emerald-300 bg-emerald-950/30 border-emerald-800/40',
     danger: 'text-red-300 bg-red-950/30 border-red-800/40',
     warning: 'text-amber-300 bg-amber-950/25 border-amber-800/40',
-    accent: 'text-orange-300 bg-orange-950/25 border-orange-800/40',
+    accent: 'text-green-300 bg-green-950/25 border-green-800/40',
     info: 'text-gray-300 bg-gray-900 border-gray-700',
     muted: 'text-gray-400 bg-gray-900 border-gray-800',
   }
@@ -97,8 +97,8 @@ export function PageTabs({ tabs = [], value, onChange, label = 'Sections' }) {
         const Icon = t.icon
         return (
           <button key={t.key} type="button" role="tab" aria-selected={on} onClick={() => onChange(t.key)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium whitespace-nowrap border-b-2 -mb-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded-t ${
-              on ? 'border-orange-500 text-gray-100' : 'border-transparent text-gray-500 hover:text-gray-300'}`}>
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium whitespace-nowrap border-b-2 -mb-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded-t ${
+              on ? 'border-green-500 text-gray-100' : 'border-transparent text-gray-500 hover:text-gray-300'}`}>
             {Icon && <Icon size={13} aria-hidden="true" />}
             {t.label}
             {t.count != null && <span className={`text-[10px] px-1.5 rounded ${t.countTone === 'danger' ? 'bg-red-950/40 text-red-300' : 'bg-gray-800 text-gray-400'}`}>{t.count}</span>}

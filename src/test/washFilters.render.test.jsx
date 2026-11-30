@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import WashAdvancedFilters from '../components/washing/WashAdvancedFilters'
 import { filterWashes } from '../lib/washAnalytics'
+vi.mock('../contexts/LanguageContext', async (importOriginal) => (await import('./helpers/washingLanguageMock.js')).washingLanguage(importOriginal))
 
 const defaults = {
   search: '', status: 'all', site: 'all', area: 'all', type: 'all', region: 'all',

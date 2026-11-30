@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
   DISPOSITIONS, REMOVED_STATUS, availableActions, filterRemoved, needsReason, reasonValid,
-  removedSites, removedStatus, sortRemoved, summarizeRemoved, activeRemovedFilterCount,
+  removedSites, removedStatus, sortRemoved, summarizeRemoved, activeRemovedFilterCount, REMOVAL_REASONS, removalReasonLabel,
 } from '../lib/workshopStatus/removedView'
 
 const ALL = { disposition: true, restore: true, archive: true, soft_delete: true, permanent_delete: true }
@@ -56,5 +56,24 @@ describe('removedView', () => {
     expect(removedSites(rows)).toEqual(['JED', 'NHC'])
     expect(summarizeRemoved(rows)).toEqual({ total: 3, released: 1, archived: 1, deleted: 1, awaitingDisposition: 1, withDisposition: 1 })
     expect(activeRemovedFilterCount({ search: 'x', status: 'archived', site: 'NHC' })).toBe(2)
+  })
+})
+
+describe('removalReasonLabel', () => {
+  const dict = { 'ns.removedReason.released_by_person': 'Released by a person' }
+  const tr = (k) => dict[`ns.${k}`] || `ns.${k}`
+  it('every live writer reason has an en and ar label', async () => {
+    const en = (await import('../locales/en/workshopStatusRemoved.json')).default
+    const ar = (await import('../locales/ar/workshopStatusRemoved.json')).default
+    for (const r of REMOVAL_REASONS) {
+      expect(typeof en.removedReason[r]).toBe('string')
+      expect(typeof ar.removedReason[r]).toBe('string')
+    }
+  })
+  it('uses the translation, and readable words for an unknown reason (never a raw key)', () => {
+    expect(removalReasonLabel(tr, 'released_by_person')).toBe('Released by a person')
+    expect(removalReasonLabel(tr, 'some_new_reason')).toBe('Some new reason')
+    expect(removalReasonLabel(tr, null, 'N/A')).toBe('N/A')
+    expect(removalReasonLabel(tr, '  ', 'N/A')).toBe('N/A')
   })
 })

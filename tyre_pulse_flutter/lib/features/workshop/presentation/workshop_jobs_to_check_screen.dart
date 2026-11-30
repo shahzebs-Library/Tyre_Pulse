@@ -109,11 +109,8 @@ class _WorkshopJobsToCheckScreenState
     final WorkshopCopy copy = WorkshopCopy.of(context);
     return TpScaffold(
       key: WorkshopJobsToCheckKeys.screen,
-      backgroundColor: TpPalette.of(context).surface,
-      appBar: TpAppBar(
-        title: copy('jc_title'),
-        subtitle: _loading ? null : '${_items.length}',
-      ),
+      // The list says how many there are; no bare count in the app bar.
+      appBar: TpAppBar(title: copy('jc_title')),
       body: Column(
         children: <Widget>[
           Padding(
@@ -125,6 +122,7 @@ class _WorkshopJobsToCheckScreenState
             ),
             child: SegmentedButton<WorkshopCheckQueue>(
               showSelectedIcon: false,
+              expandedInsets: EdgeInsets.zero,
               segments: <ButtonSegment<WorkshopCheckQueue>>[
                 ButtonSegment<WorkshopCheckQueue>(
                   value: WorkshopCheckQueue.toCheck,
@@ -194,7 +192,7 @@ class _WorkshopJobsToCheckScreenState
           TpSpace.lg,
           TpSpace.sm,
           TpSpace.lg,
-          TpSpace.xxl,
+          TpSpace.xxxl,
         ),
         itemCount: _items.length,
         itemBuilder: (BuildContext context, int i) => _ItemCard(
@@ -230,46 +228,26 @@ class _ItemCard extends StatelessWidget {
     final TpPalette palette = TpPalette.of(context);
     final TextTheme text = Theme.of(context).textTheme;
     final bool returned = item.status == 'returned';
+    // "Waiting for you" and "Returned" are what the selected tab already
+    // says, so a row does not repeat them. Extra work and a partial
+    // completion are facts about this one job: a quiet line, not a badge.
+    final String? note = item.isExtra
+        ? copy('jc_extra')
+        : (item.isPartial && !returned ? copy('jc_partial') : null);
     return TpCard(
       key: WorkshopJobsToCheckKeys.item(item.id),
       margin: const EdgeInsets.only(bottom: TpSpace.sm),
+      padding: const EdgeInsets.all(TpSpace.md),
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  item.workOrderNo ?? item.jobId,
-                  style: text.titleSmall,
-                ),
-              ),
-              if (item.isExtra)
-                TpStatusChip(
-                  status: TpStatus.neutral,
-                  label: copy('jc_extra'),
-                  isCompact: true,
-                )
-              else if (item.isPartial && !returned)
-                TpStatusChip(
-                  status: TpStatus.neutral,
-                  label: copy('jc_partial'),
-                  isCompact: true,
-                )
-              else if (returned)
-                TpStatusChip(
-                  status: TpStatus.warning,
-                  label: copy('returned'),
-                  isCompact: true,
-                )
-              else
-                TpStatusChip(
-                  status: TpStatus.info,
-                  label: copy('jc_waiting'),
-                  isCompact: true,
-                ),
-            ],
+          Text(
+            item.workOrderNo ?? item.jobId,
+            style: text.bodyLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              height: 1.2,
+            ),
           ),
           const SizedBox(height: TpSpace.xs),
           Text(
@@ -290,6 +268,13 @@ class _ItemCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: text.bodyMedium,
           ),
+          if (note != null) ...<Widget>[
+            const SizedBox(height: TpSpace.xs),
+            Text(
+              note,
+              style: text.bodySmall?.copyWith(color: palette.textSecondary),
+            ),
+          ],
         ],
       ),
     );
@@ -392,7 +377,6 @@ class _WorkshopJobCheckDetailScreenState
     final TpPalette palette = TpPalette.of(context);
     final bool waiting = item.status == 'submitted';
     return TpScaffold(
-      backgroundColor: palette.surface,
       appBar: TpAppBar(
         title: item.workOrderNo ?? copy('jc_title'),
         subtitle: item.assetNo,
@@ -409,30 +393,30 @@ class _WorkshopJobCheckDetailScreenState
                   TpSpace.lg,
                   TpSpace.sm,
                 ),
-                child: Row(
+                // Stacked, full width: side by side "Pass and close" was cut
+                // to "Pass and cl..." on a 360 dp phone.
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Expanded(
-                      child: TpButton.secondary(
-                        key: WorkshopJobsToCheckKeys.returnJob,
-                        label: copy('jc_return'),
-                        icon: Icons.undo_rounded,
-                        isFullWidth: true,
-                        onPressed: _busy ? null : () => unawaited(_askReturn()),
-                      ),
-                    ),
                     if (!item.isPartial) ...<Widget>[
-                      const SizedBox(width: TpSpace.sm),
-                      Expanded(
-                        child: TpButton.primary(
-                          key: WorkshopJobsToCheckKeys.pass,
-                          label: copy('jc_pass'),
-                          icon: Icons.check_circle_outline,
-                          isBusy: _busy,
-                          isFullWidth: true,
-                          onPressed: () => unawaited(_decide('pass')),
-                        ),
+                      TpButton.primary(
+                        key: WorkshopJobsToCheckKeys.pass,
+                        label: copy('jc_pass'),
+                        icon: Icons.check_circle_outline,
+                        isBusy: _busy,
+                        isFullWidth: true,
+                        onPressed: () => unawaited(_decide('pass')),
                       ),
+                      const SizedBox(height: TpSpace.sm),
                     ],
+                    TpButton.secondary(
+                      key: WorkshopJobsToCheckKeys.returnJob,
+                      label: copy('jc_return'),
+                      icon: Icons.undo_rounded,
+                      isFullWidth: true,
+                      onPressed: _busy ? null : () => unawaited(_askReturn()),
+                    ),
                   ],
                 ),
               ),
@@ -443,7 +427,7 @@ class _WorkshopJobCheckDetailScreenState
           TpSpace.lg,
           TpSpace.md,
           TpSpace.lg,
-          TpSpace.xxl,
+          TpSpace.xxxl,
         ),
         children: <Widget>[
           _Section(
@@ -572,9 +556,10 @@ class _Section extends StatelessWidget {
           children: <Widget>[
             Text(
               title,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: TpPalette.of(context).textSecondary,
-                  ),
+              style: Theme.of(context)
+                  .textTheme
+                  .titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: TpSpace.sm),
             child,

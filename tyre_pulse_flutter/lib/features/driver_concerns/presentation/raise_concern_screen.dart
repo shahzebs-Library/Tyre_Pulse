@@ -9,10 +9,14 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/app/theme/tp_colors.dart';
+import 'package:tyre_pulse/app/theme/tp_spacing.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/features/driver_concerns/data/driver_concern_repository.dart';
 import 'package:tyre_pulse/features/driver_concerns/domain/driver_concern_rules.dart';
 import 'package:tyre_pulse/features/driver_concerns/driver_concerns_providers.dart';
 import 'package:tyre_pulse/features/driver_concerns/presentation/driver_concerns_copy.dart';
+import 'package:tyre_pulse/features/driver_concerns/presentation/driver_list_ui.dart';
 
 abstract final class RaiseConcernKeys {
   static Key category(String k) => Key('dc.category.$k');
@@ -109,133 +113,144 @@ class _RaiseConcernScreenState extends ConsumerState<RaiseConcernScreen> {
         _subtype != null &&
         _text.text.trim().isNotEmpty &&
         !_sending;
-    return Scaffold(
-      appBar: AppBar(title: Text(c('raise'))),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: <Widget>[
-            Text(c('raiseHint'), style: theme.textTheme.bodyMedium),
-            const SizedBox(height: 16),
-            Text(c('pickCategory'), style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            GridView.count(
-              crossAxisCount: 4,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: 0.82,
+    final TpPalette palette = TpPalette.of(context);
+    final TextStyle? muted =
+        theme.textTheme.bodySmall?.copyWith(color: palette.textSecondary);
+    // Numbered steps; "Which one?" only appears when the topic has more
+    // than one choice, so the numbers are counted, not fixed.
+    final bool askSubtype = cat != null && cat.subtypes.length > 1;
+    int step = 0;
+    String numbered(String label) => '${++step}. $label';
+    final String hCategory = numbered(c('pickCategory'));
+    final String? hSubtype = askSubtype ? numbered(c('pickSubtype')) : null;
+    final String hDescribe = numbered(c('describe'));
+    final String hPhotos = numbered(c('addPhoto'));
+    return TpScaffold(
+      appBar: TpAppBar(
+        title: c('raise'),
+        onBack: () => Navigator.of(context).maybePop(),
+      ),
+      body: ListView(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          TpSpace.lg,
+          TpSpace.md,
+          TpSpace.lg,
+          TpSpace.xxxl,
+        ),
+        children: <Widget>[
+          Text(
+            c('raiseHint'),
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(color: palette.textSecondary),
+          ),
+          const SizedBox(height: TpSpace.xl),
+          DriverSectionHeader(hCategory, first: true),
+          GridView.count(
+            crossAxisCount: 4,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: TpSpace.sm,
+            crossAxisSpacing: TpSpace.sm,
+            childAspectRatio: 0.82,
+            children: <Widget>[
+              for (final ConcernCategory k in concernCategories)
+                _CategoryTile(
+                  key: RaiseConcernKeys.category(k.key),
+                  icon: k.icon,
+                  label: c('category.${k.key}'),
+                  selected: _category == k.key,
+                  onTap: () => setState(() {
+                    _category = k.key;
+                    _subtype = k.subtypes.length == 1 ? k.subtypes.first : null;
+                  }),
+                ),
+            ],
+          ),
+          if (cat != null && cat.sensitive) ...<Widget>[
+            const SizedBox(height: TpSpace.md),
+            TpCard(
+              key: RaiseConcernKeys.sensitiveNote,
+              padding: const EdgeInsets.all(TpSpace.md),
+              background: palette.surfaceAlt,
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.lock_outline, color: palette.textSecondary),
+                  const SizedBox(width: TpSpace.md),
+                  Expanded(child: Text(c('sensitiveNote'))),
+                ],
+              ),
+            ),
+          ],
+          if (askSubtype) ...<Widget>[
+            DriverSectionHeader(hSubtype!),
+            Wrap(
+              spacing: TpSpace.sm,
+              runSpacing: TpSpace.sm,
               children: <Widget>[
-                for (final ConcernCategory k in concernCategories)
-                  _CategoryTile(
-                    key: RaiseConcernKeys.category(k.key),
-                    icon: k.icon,
-                    label: c('category.${k.key}'),
-                    selected: _category == k.key,
-                    onTap: () => setState(() {
-                      _category = k.key;
-                      _subtype =
-                          k.subtypes.length == 1 ? k.subtypes.first : null;
-                    }),
+                for (final String s in cat.subtypes)
+                  ChoiceChip(
+                    key: RaiseConcernKeys.subtype(s),
+                    label: Text(c('subtype.$s')),
+                    selected: _subtype == s,
+                    onSelected: (_) => setState(() => _subtype = s),
                   ),
               ],
             ),
-            if (cat != null && cat.sensitive) ...<Widget>[
-              const SizedBox(height: 12),
-              Card(
-                key: RaiseConcernKeys.sensitiveNote,
-                color: theme.colorScheme.secondaryContainer,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: <Widget>[
-                      const Icon(Icons.lock_outline),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(c('sensitiveNote'))),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            if (cat != null && cat.subtypes.length > 1) ...<Widget>[
-              const SizedBox(height: 16),
-              Text(c('pickSubtype'), style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  for (final String s in cat.subtypes)
-                    ChoiceChip(
-                      key: RaiseConcernKeys.subtype(s),
-                      label: Text(c('subtype.$s')),
-                      selected: _subtype == s,
-                      onSelected: (_) => setState(() => _subtype = s),
-                    ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 16),
-            Text(c('describe'), style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            TextField(
-              key: RaiseConcernKeys.text,
-              controller: _text,
-              minLines: 4,
-              maxLines: 10,
-              maxLength: 4000,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: c('describeHint'),
-                border: const OutlineInputBorder(),
-              ),
+          ],
+          DriverSectionHeader(hDescribe),
+          TextField(
+            key: RaiseConcernKeys.text,
+            controller: _text,
+            minLines: 4,
+            maxLines: 10,
+            maxLength: 4000,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: c('describeHint'),
+              border: const OutlineInputBorder(),
             ),
-            Text(
-              c('voiceSoon'),
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.outline),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: <Widget>[
-                OutlinedButton.icon(
+          ),
+          Text(c('voiceSoon'), style: muted),
+          DriverSectionHeader(hPhotos),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: OutlinedButton.icon(
                   onPressed: _photos.length >= 6 ? null : () => _addPhoto(true),
                   icon: const Icon(Icons.photo_camera_outlined),
                   label: Text(c('camera')),
                 ),
-                OutlinedButton.icon(
+              ),
+              const SizedBox(width: TpSpace.sm),
+              Expanded(
+                child: OutlinedButton.icon(
                   onPressed:
                       _photos.length >= 6 ? null : () => _addPhoto(false),
                   icon: const Icon(Icons.photo_library_outlined),
                   label: Text(c('gallery')),
                 ),
-                Text(
-                  c.fill(
-                    'photosCount',
-                    <String, String>{'n': '${_photos.length}'},
-                  ),
-                ),
-              ],
-            ),
-            if (_error != null) ...<Widget>[
-              const SizedBox(height: 12),
-              Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
-            ],
-            const SizedBox(height: 20),
-            FilledButton(
-              key: RaiseConcernKeys.send,
-              onPressed: ready ? () => _send(c) : null,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
               ),
-              child: Text(_sending ? c('sending') : c('send')),
-            ),
+            ],
+          ),
+          const SizedBox(height: TpSpace.xs),
+          Text(
+            c.fill('photosCount', <String, String>{'n': '${_photos.length}'}),
+            style: muted,
+          ),
+          if (_error != null) ...<Widget>[
+            const SizedBox(height: TpSpace.md),
+            Text(_error!, style: TextStyle(color: palette.critical.base)),
           ],
-        ),
+          const SizedBox(height: TpSpace.xxl),
+          FilledButton(
+            key: RaiseConcernKeys.send,
+            onPressed: ready ? () => _send(c) : null,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(TpSizing.controlHeight),
+            ),
+            child: Text(_sending ? c('sending') : c('send')),
+          ),
+        ],
       ),
     );
   }
@@ -264,12 +279,12 @@ class _CategoryTile extends StatelessWidget {
       label: label,
       child: Material(
         color: selected ? cs.primaryContainer : cs.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(TpRadius.md),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(TpRadius.md),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.all(TpSpace.xs),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
@@ -278,7 +293,7 @@ class _CategoryTile extends StatelessWidget {
                   size: 30,
                   color: selected ? cs.onPrimaryContainer : cs.onSurfaceVariant,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: TpSpace.xs),
                 Text(
                   label,
                   textAlign: TextAlign.center,

@@ -1970,12 +1970,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get washStatusLabel => 'الحالة';
 
   @override
-  String get washStatusInProgress => 'قيد التنفيذ';
-
-  @override
-  String get washStatusCompleted => 'مكتمل';
-
-  @override
   String get washPhotosLabel => 'الصور';
 
   @override
@@ -1995,18 +1989,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get washOperatorHint => 'من قام بغسل المركبة';
-
-  @override
-  String get washBayLabel => 'الحظيرة';
-
-  @override
-  String get washBayHint => 'اختياري';
-
-  @override
-  String get washOdometerLabel => 'عداد المسافات (كم)';
-
-  @override
-  String get washOdometerHint => 'اختياري';
 
   @override
   String get washNotesLabel => 'ملاحظات';
@@ -2129,6 +2111,36 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get homeMenuTooltip => 'فتح الخدمات';
+
+  @override
+  String get homeMenuButton => 'القائمة';
+
+  @override
+  String get homeServicesTitle => 'جميع الخدمات';
+
+  @override
+  String get homeServicesSearchHint => 'ابحث في الخدمات';
+
+  @override
+  String get homeServicesClearSearch => 'مسح البحث';
+
+  @override
+  String get homeServicesEmpty => 'لا توجد خدمات مطابقة';
+
+  @override
+  String get homeServicesSectionField => 'العمل الميداني';
+
+  @override
+  String get homeServicesSectionFleet => 'الأسطول';
+
+  @override
+  String get homeServicesSectionMaintenance => 'الصيانة والورشة';
+
+  @override
+  String get homeServicesSectionManagement => 'الإدارة';
+
+  @override
+  String get homeServicesSectionApprovals => 'الموافقات';
 
   @override
   String get homeNotificationsTooltip => 'فتح تنبيهات الإطارات';
@@ -2290,6 +2302,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get workOrderAdvanceToCompleted => 'مكتمل';
+
+  @override
+  String get workOrderMarkComplete => 'تحديد كمكتمل';
 
   @override
   String get workOrderStatusQueuedMessage =>
@@ -2904,15 +2919,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pmCopyCatalog =>
-      'title=مركز التحكم بالصيانة~subtitle=تحكم في عبء أعمال الصيانة اليوم~createWorkOrder=إنشاء أمر عمل~pmDue=الصيانة الوقائية المستحقة~priorityQueue=قائمة الأعمال ذات الأولوية~viewAll=عرض الكل~allWorkOrders=عرض جميع أوامر العمل~quickAccess=وصول سريع~workOrders=أوامر العمل~workOrdersHint=إنشاء وإدارة~pmSchedule=جدول الصيانة~pmScheduleHint=تخطيط ومتابعة الصيانة~inspections=الفحوصات~inspectionsHint=فحص وإبلاغ~parts=قطع الغيار~partsHint=المخزون والطلبات~tyres=الإطارات~tyresHint=السجلات والتدوير والاستبدال~overdue=متأخرة~dueSoon=مستحقة قريباً~active=الخطط النشطة~due=المستحقة الآن~all=كل الخطط~empty=لا توجد خطط صيانة~emptyDue=لا توجد صيانة وقائية مستحقة خلال 14 يوماً القادمة.~emptyAll=لا توجد خطط صيانة وقائية نشطة.~plan=خطة الصيانة~daysOverdue=يوم تأخير~daysLeft=يوم متبقٍ~noDate=لا يوجد تاريخ استحقاق~record=تسجيل الخدمة~meter=قراءة العداد~performedBy=نفذها~workshop=الورشة~partsCost=تكلفة القطع~labourCost=تكلفة العمالة~findings=الملاحظات~completed=مكتملة~partial=مكتملة جزئياً~deferred=مؤجلة~failed=غير مكتملة~save=حفظ الخدمة~invalidNumber=أدخل قيماً رقمية صحيحة.~loadFailed=تعذر تحميل خطط الصيانة.~saveFailed=تعذر حفظ سجل الخدمة. حاول مرة أخرى.~openBreakdowns=الأعطال المفتوحة~activeWorkOrders=أوامر العمل النشطة~breakdown=عطل~workOrder=أمر عمل~dueToday=مستحق اليوم~since=منذ~opened=فُتح~queueEmpty=لا يوجد ما يحتاج إلى متابعة~woLoadFailed=تعذر تحميل أوامر العمل المفتوحة.~retry=إعادة المحاولة~countFailed=تعذر تحميل هذا العدد. اضغط لإعادة المحاولة.~saveMeterBelow=قراءة العداد أقل من آخر قراءة مسجلة. راجعها وحاول مرة أخرى.~saveNotAllowed=لا يمكن لحسابك تسجيل صيانة على هذه الخطة (يلزم دور مسؤول أو مدير أو مدير عام في مساحة عمل الخطة).';
+      'title=مركز التحكم بالصيانة~subtitle=تحكم في عبء أعمال الصيانة اليوم~createWorkOrder=إنشاء أمر عمل~pmDue=الصيانة الوقائية المستحقة~priorityQueue=قائمة الأعمال ذات الأولوية~viewAll=عرض الكل~allWorkOrders=عرض جميع أوامر العمل~quickAccess=وصول سريع~workOrders=أوامر العمل~workOrdersHint=إنشاء وإدارة~pmSchedule=جدول الصيانة~pmScheduleHint=تخطيط ومتابعة الصيانة~inspections=الفحوصات~inspectionsHint=فحص وإبلاغ~parts=قطع الغيار~partsHint=المخزون والطلبات~tyres=الإطارات~tyresHint=السجلات والتدوير والاستبدال~overdue=متأخرة~dueSoon=مستحقة قريباً~active=الخطط النشطة~due=المستحقة الآن~all=كل الخطط~empty=لا توجد خطط صيانة~emptyDue=لا توجد صيانة وقائية مستحقة خلال 14 يوماً القادمة.~emptyAll=لا توجد خطط صيانة وقائية نشطة.~plan=خطة الصيانة~daysOverdue=يوم تأخير~daysLeft=يوم متبقٍ~noDate=لا يوجد تاريخ استحقاق~record=تسجيل الخدمة~meter=قراءة العداد~performedBy=نفذها~workshop=الورشة~partsCost=تكلفة القطع~labourCost=تكلفة العمالة~outcome=النتيجة~findings=الملاحظات~completed=مكتملة~partial=مكتملة جزئياً~deferred=مؤجلة~failed=غير مكتملة~save=حفظ الخدمة~invalidNumber=أدخل قيماً رقمية صحيحة.~loadFailed=تعذر تحميل خطط الصيانة.~saveFailed=تعذر حفظ سجل الخدمة. حاول مرة أخرى.~openBreakdowns=الأعطال المفتوحة~activeWorkOrders=أوامر العمل النشطة~breakdown=عطل~workOrder=أمر عمل~dueToday=مستحق اليوم~since=منذ~opened=فُتح~queueEmpty=لا يوجد ما يحتاج إلى متابعة~woLoadFailed=تعذر تحميل أوامر العمل المفتوحة.~retry=إعادة المحاولة~countFailed=تعذر تحميل هذا العدد. اضغط لإعادة المحاولة.~saveMeterBelow=قراءة العداد أقل من آخر قراءة مسجلة. راجعها وحاول مرة أخرى.~saveNotAllowed=لا يمكن لحسابك تسجيل صيانة على هذه الخطة (يلزم دور مسؤول أو مدير أو مدير عام في مساحة عمل الخطة).';
 
   @override
   String get stockCountCopyCatalog =>
-      'title=جرد المخزون~items=الأصناف~reorder=تحتاج طلباً~notToday=لم تجرد~search=بحث بالوصف أو الموقع~all=الكل~low=مخزون منخفض~stale=لم يجرد اليوم~empty=لا توجد أصناف~emptyBody=لا توجد سجلات مخزون تطابق المرشحات.~count=جرد~stockItem=صنف مخزون~physicalCount=الكمية الفعلية~reason=السبب (اختياري)~cancel=إلغاء~save=حفظ الجرد~invalid=أدخل كمية صفر أو أكثر.~offlineSaved=حفظ الجرد دون اتصال ووضع في قائمة المزامنة.~saveFailed=تعذر حفظ جرد المخزون.~loadFailed=تعذر تحميل سجلات المخزون.~Critical=حرج~Low=منخفض~OK=جيد~onHand=متوفر~add=إضافة مخزون~addTitle=إضافة مخزون~size=مقاس الإطار~description=الوصف (اختياري)~site=الموقع~quantity=الكمية~minLevel=الحد الأدنى~criticalLevel=الحد الحرج~sizeRequired=أدخل مقاس الإطار لهذا المخزون.~siteRequired=أدخل الموقع لهذا المخزون.~addFailed=تعذّرت إضافة المخزون. يرجى المحاولة مرة أخرى.~increase=زيادة~decrease=إنقاص~myCounts=عمليات الجرد الخاصة بي~transfers=التحويلات~needsApproval=فرق الجرد يحتاج إلى موافقة. استخدم الجرد لتسجيل ما على الرف؛ ويقوم المعتمِد بترحيل التغيير.~countNote=يُسجَّل جردك للمراجعة. لا يتغير رصيد المخزون إلا عندما يرحّل المعتمِد الفرق.~countRecorded=تم تسجيل الجرد للمراجعة.~countSavedOnPhone=تم حفظ الجرد على هذا الهاتف. سيُرسل عند عودة الاتصال.~countNoPlace=لا يحتوي بند المخزون هذا على مخزن أو دولة، لذا لا يمكن تسجيل الجرد.~countNeedsConnection=أول جرد في هذا المخزن يحتاج إلى اتصال لفتح جلسة جرد.~countRefused=لم يُقبل الجرد:~matches=مطابق~notMatch=غير مطابق~matchesRecorded=تم التسجيل: الرف مطابق للنظام.~matchesSavedOnPhone=تم الحفظ على هذا الهاتف: الرف مطابق للنظام. سيُرسل عند عودة الاتصال.~genuineQuestion=هل القطعة أصلية؟~genuine=أصلية~notGenuine=غير أصلية~genuineNote=ملاحظة عن القطعة (اختياري)~countedToday=تم الجرد اليوم~bin=الموقع~code=الرمز~offlineShowingLast=غير متصل - تُعرض آخر بيانات محمّلة~refreshFailedShowingLast=تعذّر التحديث - تُعرض آخر بيانات محمّلة~movementsOffline=لا يمكن تحميل الحركات دون اتصال. ستظهر عند عودة الاتصال.~refreshing=جارٍ التحديث~aftermarket=بديلة~unchecked=لم يتم التحقق~countedItem=تم الجرد:~undo=تراجع~countUndone=أُزيل الجرد. لم يُرسل شيء.~undoTooLate=أُرسل بالفعل، لذا يبقى للمراجعة.~markMatches=تسجيل كمطابق';
+      'title=جرد المخزون~items=الأصناف~reorder=تحتاج طلباً~notToday=لم تجرد~search=بحث بالوصف أو الموقع~all=الكل~low=مخزون منخفض~stale=لم يجرد اليوم~empty=لا توجد أصناف~emptyBody=لا توجد سجلات مخزون تطابق المرشحات.~count=جرد~stockItem=صنف مخزون~physicalCount=الكمية الفعلية~reason=السبب (اختياري)~cancel=إلغاء~save=حفظ الجرد~invalid=أدخل كمية صفر أو أكثر.~offlineSaved=حفظ الجرد دون اتصال ووضع في قائمة المزامنة.~saveFailed=تعذر حفظ جرد المخزون.~loadFailed=تعذر تحميل سجلات المخزون.~Critical=حرج~Low=منخفض~OK=جيد~onHand=متوفر~add=إضافة مخزون~addTitle=إضافة مخزون~size=مقاس الإطار~description=الوصف (اختياري)~site=الموقع~quantity=الكمية~minLevel=الحد الأدنى~criticalLevel=الحد الحرج~sizeRequired=أدخل مقاس الإطار لهذا المخزون.~siteRequired=أدخل الموقع لهذا المخزون.~addFailed=تعذّرت إضافة المخزون. يرجى المحاولة مرة أخرى.~increase=زيادة~decrease=إنقاص~myCounts=عمليات الجرد الخاصة بي~transfers=التحويلات~needsApproval=فرق الجرد يحتاج إلى موافقة. استخدم الجرد لتسجيل ما على الرف؛ ويقوم المعتمِد بترحيل التغيير.~countNote=يُسجَّل جردك للمراجعة. لا يتغير رصيد المخزون إلا عندما يرحّل المعتمِد الفرق.~countRecorded=تم تسجيل الجرد للمراجعة.~countSavedOnPhone=تم حفظ الجرد على هذا الهاتف. سيُرسل عند عودة الاتصال.~countNoPlace=لا يحتوي بند المخزون هذا على مخزن أو دولة، لذا لا يمكن تسجيل الجرد.~countNeedsConnection=أول جرد في هذا المخزن يحتاج إلى اتصال لفتح جلسة جرد.~countRefused=لم يُقبل الجرد:~matches=مطابق~notMatch=غير مطابق~matchesRecorded=تم التسجيل: الرف مطابق للنظام.~matchesSavedOnPhone=تم الحفظ على هذا الهاتف: الرف مطابق للنظام. سيُرسل عند عودة الاتصال.~genuineQuestion=هل القطعة أصلية؟~genuine=أصلية~notGenuine=غير أصلية~genuineNote=ملاحظة عن القطعة (اختياري)~countedToday=تم الجرد اليوم~bin=الموقع~code=الرمز~offlineShowingLast=غير متصل - تُعرض آخر بيانات محمّلة~refreshFailedShowingLast=تعذّر التحديث - تُعرض آخر بيانات محمّلة~movementsOffline=لا يمكن تحميل الحركات دون اتصال. ستظهر عند عودة الاتصال.~refreshing=جارٍ التحديث~aftermarket=بديلة~unchecked=لم يتم التحقق~countedItem=تم الجرد:~undo=تراجع~countUndone=أُزيل الجرد. لم يُرسل شيء.~undoTooLate=أُرسل بالفعل، لذا يبقى للمراجعة.~markMatches=تسجيل كمطابق~searchCodes=ابحث بالصنف أو مقاس الإطار أو الرقم التسلسلي أو الباركود~clearSearch=مسح البحث~scanCode=امسح باركود أو رقما تسلسليا~lookingUpCode=جار البحث في الأرقام التسلسلية والباركود...~codeLookupOffline=البحث بالرقم التسلسلي والباركود يحتاج إلى اتصال. تظهر المطابقات النصية فقط.~noCodeMatch=لا يوجد سطر مخزون يطابق هذا البحث أو المقاس أو الرقم التسلسلي أو الباركود.';
 
   @override
   String get storeItemCopyCatalog =>
-      'title=صنف المخزن~addPhoto=إضافة صورة~camera=التقاط صورة~gallery=اختيار من الصور~noPhoto=لا توجد صورة بعد~photoAdded=أُضيفت الصورة. يمكن لكل من في الشركة رؤيتها.~photoNeedsConnection=يلزم اتصال. لم تُحفظ الصورة؛ حاول مرة أخرى عند الاتصال.~photoFailed=تعذّرت إضافة الصورة.~photoUnavailable=تعذّر تحميل الصورة~companySku=رمز الشركة~itemCode=رمز النظام~brand=العلامة التجارية~noBrand=لا توجد علامة تجارية مسجلة~category=الفئة~pendingApproval=بانتظار الموافقة~verified=موثّق~notLinked=غير موجود في كتالوج الشركة بعد~notLinkedBody=تُشارك أرقام القطع والباركود والصور عبر كتالوج الشركة. اقترح هذا الصنف وسيقوم مراجع بربطه.~propose=اقتراح للكتالوج~proposeTitle=اقتراح لكتالوج الشركة~proposeSent=أُرسل للمراجعة. سيضيفه مراجع إلى الكتالوج ويربط هذا الصنف.~description=الوصف~whereItIs=مكان وجوده~bin=الموقع~noBin=لا يوجد موقع مسجل~total=الإجمالي~reserved=محجوز~available=متاح~onHand=المتوفر~condition=الحالة~partNumbers=أرقام القطع~noPartNumbers=لا توجد أرقام قطع بعد~addPartNumber=إضافة رقم قطعة~partNumber=رقم القطعة~manufacturer=الشركة المصنعة (اختياري)~partNumberSent=أُرسل رقم القطعة للموافقة. بعد الموافقة يراه كل من في الشركة.~barcodes=الباركود والأرقام الأخرى~noBarcodes=لا يوجد باركود بعد~addBarcode=إضافة باركود~barcode=الباركود أو الرقم~numberType=النوع~typeBarcode=باركود~typeOem=رقم قطعة المصنع الأصلي~typeAlternative=رقم آخر~scan=مسح~barcodeSent=أُرسل للموافقة. يُضاف بعد موافقة المراجع.~setBrand=تصحيح العلامة التجارية~brandSent=أُرسل تغيير العلامة التجارية للموافقة.~reason=السبب~reasonRequired=اكتب سبباً قصيراً (3 أحرف على الأقل).~searchBrand=بحث في العلامات التجارية~newBrand=إضافة علامة تجارية جديدة~newBrandName=اسم العلامة التجارية الجديدة~brandRequired=اختر أو اكتب علامة تجارية.~partNumberRequired=اكتب رقم القطعة.~valueRequired=اكتب الرقم.~descriptionRequired=اكتب وصفاً.~send=إرسال~cancel=إلغاء~needsConnection=يلزم اتصال. لم يُرسل شيء؛ حاول مرة أخرى عند الاتصال.~failed=لم يُرسل:~moveBin=نقل إلى موقع آخر~pendingChanges=بانتظار الموافقة~recent=آخر الحركات~loadFailed=تعذّر تحميل هذا الصنف.~brandsFailed=تعذّر تحميل قائمة العلامات التجارية. لا يزال بإمكانك كتابة علامة جديدة.~defaultReason=أُضيف من المخزن~unit=الوحدة~levelsReceive=المستويات واستلام المخزون';
+      'title=صنف المخزن~addPhoto=إضافة صورة~camera=التقاط صورة~gallery=اختيار من الصور~noPhoto=لا توجد صورة بعد~photoAdded=أُضيفت الصورة. يمكن لكل من في الشركة رؤيتها.~photoNeedsConnection=يلزم اتصال. لم تُحفظ الصورة؛ حاول مرة أخرى عند الاتصال.~photoFailed=تعذّرت إضافة الصورة.~photoUnavailable=تعذّر تحميل الصورة~companySku=رمز الشركة~itemCode=رمز النظام~brand=العلامة التجارية~noBrand=لا توجد علامة تجارية مسجلة~category=الفئة~pendingApproval=بانتظار الموافقة~verified=موثّق~notLinked=غير موجود في كتالوج الشركة بعد~notLinkedBody=تُشارك أرقام القطع والباركود والصور عبر كتالوج الشركة. اقترح هذا الصنف وسيقوم مراجع بربطه.~propose=اقتراح للكتالوج~proposeTitle=اقتراح لكتالوج الشركة~proposeSent=أُرسل للمراجعة. سيضيفه مراجع إلى الكتالوج ويربط هذا الصنف.~description=الوصف~whereItIs=مكان وجوده~bin=الموقع~noBin=لا يوجد موقع مسجل~total=الإجمالي~reserved=محجوز~available=متاح~onHand=المتوفر~condition=الحالة~partNumbers=أرقام القطع~noPartNumbers=لا توجد أرقام قطع بعد~addPartNumber=إضافة رقم قطعة~partNumber=رقم القطعة~manufacturer=الشركة المصنعة (اختياري)~partNumberSent=أُرسل رقم القطعة للموافقة. بعد الموافقة يراه كل من في الشركة.~barcodes=الباركود والأرقام الأخرى~noBarcodes=لا يوجد باركود بعد~addBarcode=إضافة باركود~barcode=الباركود أو الرقم~numberType=النوع~typeBarcode=باركود~typeOem=رقم قطعة المصنع الأصلي~typeAlternative=رقم آخر~scan=مسح~barcodeSent=أُرسل للموافقة. يُضاف بعد موافقة المراجع.~setBrand=تصحيح العلامة التجارية~brandSent=أُرسل تغيير العلامة التجارية للموافقة.~reason=السبب~reasonRequired=اكتب سبباً قصيراً (3 أحرف على الأقل).~searchBrand=بحث في العلامات التجارية~newBrand=إضافة علامة تجارية جديدة~newBrandName=اسم العلامة التجارية الجديدة~brandRequired=اختر أو اكتب علامة تجارية.~partNumberRequired=اكتب رقم القطعة.~valueRequired=اكتب الرقم.~descriptionRequired=اكتب وصفاً.~send=إرسال~cancel=إلغاء~needsConnection=يلزم اتصال. لم يُرسل شيء؛ حاول مرة أخرى عند الاتصال.~failed=لم يُرسل:~moveBin=نقل إلى موقع آخر~pendingChanges=بانتظار الموافقة~recent=آخر الحركات~loadFailed=تعذّر تحميل هذا الصنف.~brandsFailed=تعذّر تحميل قائمة العلامات التجارية. لا يزال بإمكانك كتابة علامة جديدة.~defaultReason=أُضيف من المخزن~unit=الوحدة~levelsReceive=المستويات واستلام المخزون~incoming=قيد الطلب وفي الطريق~incomingNone=لا شيء قيد الطلب أو في الطريق.~incomingOffline=لا يوجد اتصال. تظهر الطلبات والتحويلات عند عودة الاتصال.~incomingFailed=تعذر تحميل الطلبات والتحويلات.~retry=إعادة المحاولة~onOrder=قيد الطلب~onTheWay=في الطريق~nextArrival=الوصول المتوقع التالي~ordered=تاريخ الطلب~expected=متوقع~overdue=متأخر~noExpectedDate=لا يوجد تاريخ متوقع مسجل~dispatched=تاريخ الإرسال~noExpectedArrival=لا يوجد موعد وصول متوقع مسجل~fromTo=من %a إلى %b';
 
   @override
   String get calendarCopyCatalog =>
@@ -2998,9 +3013,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get washNotApplicable => 'لا ينطبق';
-
-  @override
-  String get washIssueNote => 'تفاصيل المشكلة / تعليق';
 
   @override
   String get washEvidenceRequired =>
@@ -7762,7 +7774,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get workshopStatusCopyCatalog =>
-      'title=حالة الورشة~subtitle=المركبات في تقرير الورشة اليومي~noAccess=ليس لديك صلاحية الوصول إلى حالة الورشة. اطلب ذلك من المسؤول.~loading=جارٍ تحميل مركبات الورشة~loadFailed=تعذر تحميل مركبات الورشة.~searchHint=ابحث بالأصل أو الموقع أو المرحلة أو طلب المواد أو أمر الشراء~mine=الخاصة بي~all=الكل~vehicles=المركبات~notUpdatedToday=لم تُحدَّث اليوم~neverUpdated=لم تُحدَّث أبدًا~truncated=تعذر تحميل جزء من التقرير فقط. ضيّق البحث أو حاول لاحقًا.~emptyMineTitle=لا توجد مركبات مسندة إليك~emptyMineMessage=لا توجد مركبة في التقرير الحالي تحددك كمسؤول.~emptyTitle=لا توجد مركبات لعرضها~emptyMessage=لا توجد مركبة في التقرير الحالي مطابقة.~showAll=عرض كل المركبات~noAsset=لا يوجد رمز أصل~assignedToYou=مسندة إليك~assignedToSomeone=مسندة إلى شخص آخر~unassigned=غير مسندة~responsible=المسؤول~assignToMe=إسناد إليّ~noStage=بلا مرحلة~daysUnknown=أيام التوقف غير معروفة~daysDown=أيام توقف~released=تم الإفراج~nothingChanged=لم يتغير شيء.~saved=تم تحديث المركبة.~saveFailed=تعذر حفظ التحديث. حاول مرة أخرى.~staleTitle=حدّثها شخص آخر~staleMessage=قام شخص آخر بتحديث هذه المركبة بعد فتحك لها. أعد التحميل لرؤية أحدث التفاصيل ثم أجرِ تعديلك مرة أخرى.~cancel=إلغاء~reload=إعادة التحميل~goneMessage=لم تعد هذه المركبة ضمن التقرير المتاح لك.~discardTitle=تجاهل التغييرات؟~discardMessage=لم يتم حفظ تغييراتك على هذه المركبة.~keepEditing=متابعة التعديل~discard=تجاهل~readOnly=يمكنك عرض هذه المركبة لكن لا يمكنك تحديثها.~stage=المرحلة الحالية~delayReason=سبب التأخير~detailedReason=السبب التفصيلي~partsStatus=حالة قطع الغيار~mrNumber=رقم طلب المواد~poNumber=رقم أمر الشراء~expectedPartDate=التاريخ المتوقع لوصول القطعة~expectedReleaseDate=التاريخ المتوقع للإفراج~workDone=العمل المنجز~actionTaken=الإجراء المتخذ~nextAction=الإجراء التالي~blocker=العائق~remarks=ملاحظات~save=حفظ التحديث~notSet=غير محدد~clearDate=مسح التاريخ~complaint=الشكوى~lastUpdatedBy=آخر تحديث بواسطة~nobody=لا أحد بعد~err_detailRequired=اكتب السبب التفصيلي عندما يكون سبب التأخير أخرى.~err_notInList=اختر قيمة من القائمة.~err_invalidDate=أدخل تاريخًا صحيحًا.~err_dateRange=أدخل تاريخًا واقعيًا.~err_releaseBeforePart=لا يمكن أن يكون تاريخ الإفراج قبل تاريخ وصول القطعة.~err_tooLong=هذا النص طويل جدًا.';
+      'title=حالة الورشة~subtitle=المركبات في تقرير الورشة اليومي~noAccess=ليس لديك صلاحية الوصول إلى حالة الورشة. اطلب ذلك من المسؤول.~loading=جارٍ تحميل مركبات الورشة~loadFailed=تعذر تحميل مركبات الورشة.~searchHint=ابحث بالأصل أو الموقع أو المرحلة أو طلب المواد أو أمر الشراء~mine=الخاصة بي~all=الكل~vehicles=المركبات~notUpdatedToday=لم تُحدَّث اليوم~neverUpdated=لم تُحدَّث أبدًا~truncated=تعذر تحميل جزء من التقرير فقط. ضيّق البحث أو حاول لاحقًا.~emptyMineTitle=لا توجد مركبات مسندة إليك~emptyMineMessage=لا توجد مركبة في التقرير الحالي تحددك كمسؤول.~emptyTitle=لا توجد مركبات لعرضها~emptyMessage=لا توجد مركبة في التقرير الحالي مطابقة.~showAll=عرض كل المركبات~noAsset=لا يوجد رمز أصل~assignedToYou=مسندة إليك~assignedToSomeone=مسندة إلى شخص آخر~unassigned=غير مسندة~responsible=المسؤول~assignToMe=إسناد إليّ~noStage=بلا مرحلة~daysUnknown=أيام التوقف غير معروفة~daysDown=أيام توقف~released=تم الإفراج~nothingChanged=لم يتغير شيء.~saved=تم تحديث المركبة.~saveFailed=تعذر حفظ التحديث. حاول مرة أخرى.~staleTitle=حدّثها شخص آخر~staleMessage=قام شخص آخر بتحديث هذه المركبة بعد فتحك لها. أعد التحميل لرؤية أحدث التفاصيل ثم أجرِ تعديلك مرة أخرى.~cancel=إلغاء~reload=إعادة التحميل~goneMessage=لم تعد هذه المركبة ضمن التقرير المتاح لك.~discardTitle=تجاهل التغييرات؟~discardMessage=لم يتم حفظ تغييراتك على هذه المركبة.~keepEditing=متابعة التعديل~discard=تجاهل~readOnly=يمكنك عرض هذه المركبة لكن لا يمكنك تحديثها.~stage=المرحلة الحالية~delayReason=سبب التأخير~detailedReason=السبب التفصيلي~partsStatus=حالة قطع الغيار~mrNumber=رقم طلب المواد~poNumber=رقم أمر الشراء~expectedPartDate=التاريخ المتوقع لوصول القطعة~expectedReleaseDate=التاريخ المتوقع للإفراج~workDone=العمل المنجز~actionTaken=الإجراء المتخذ~nextAction=الإجراء التالي~blocker=العائق~remarks=ملاحظات~save=حفظ التحديث~notSet=غير محدد~clearDate=مسح التاريخ~complaint=الشكوى~lastUpdatedBy=آخر تحديث بواسطة~nobody=لا أحد بعد~err_detailRequired=اكتب السبب التفصيلي عندما يكون سبب التأخير أخرى.~err_notInList=اختر قيمة من القائمة.~err_invalidDate=أدخل تاريخًا صحيحًا.~err_dateRange=أدخل تاريخًا واقعيًا.~err_releaseBeforePart=لا يمكن أن يكون تاريخ الإفراج قبل تاريخ وصول القطعة.~err_tooLong=هذا النص طويل جدًا.~sec_stage=المرحلة والتأخير~sec_parts=قطع الغيار~sec_work=العمل والإفراج';
 
   @override
   String get workshopStatusVocabCatalog =>
@@ -8750,7 +8762,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get inventoryCopyCatalog =>
-      'myAuditsTitle=عمليات الجرد الخاصة بي~audit=جرد المخزون~noAudits=لا توجد عمليات جرد مسندة~noAuditsBody=لا توجد عملية جرد مسندة إليك حاليا.~draftsUnreadable=تعذرت قراءة عمليات الجرد المحفوظة على هذا الهاتف الآن. لم يتغير شيء. حاول مرة أخرى.~unsyncedLines=%n سطر جرد محفوظة على هذا الهاتف ولم ترسل بعد. اضغط للفتح.~pendingN=%n غير مرسلة~overdue=متأخر~due=الاستحقاق~notCounting=هذه العملية غير مفتوحة للجرد.~notProvisionedTitle=عمليات جرد المخزون غير مهيأة بعد~notProvisionedBody=لم يفعل الخادم جرد المخزون بعد. يجب على المسؤول إكمال إعداد المخزون.~loadFailed=تعذر التحميل.~countTitle=جرد أعمى~resumed=تم الاستئناف: %n سطر من جلستك السابقة.~noLocations=لا توجد مواقع في هذه العملية.~progress=المواقع المجرودة: %a من %b~linesDone=%n سطر مجرود~unexpectedN=%n غير متوقع~scanLocation=امسح ملصق الموقع أولا~scanItem=امسح صنفا أو رقما تسلسليا أو باركود~scanCamera=المسح بالكاميرا~locations=المواقع~atLocation=الجرد في~scanningSerialsOf=مسح الأرقام التسلسلية لـ~stopSerials=إيقاف~serialTracked=متتبع بالرقم التسلسلي~linesN=%n سطر~myLines=جردي هنا~noLinesHere=لم يجرد شيء في هذا الموقع بعد.~confirmedZero=صفر (مؤكد)~notCountedYet=لم يجرد بعد~unexpected=صنف غير متوقع~unexpectedHint=ليس في قائمة هذا الموقع. ستتم مراجعته.~photosN=%n صور~submitN=إرسال %n سطر مجرود~submitDone=تم إرسال %n سطر.~submitNothing=أكمل سطرا قبل الإرسال.~submitOffline=لا يوجد اتصال. جردك محفوظ على هذا الهاتف؛ أرسله مرة أخرى عند توفر الإشارة.~submitQueued=لا يوجد اتصال. سترسل %n من البنود المعدودة تلقائيا عند عودة الاتصال.~submitPartial=لم تقبل بعض السطور أو تعذر رفع صورها. راجع السطور المعلمة.~submitFailed=تعذر إرسال الجرد. لا يزال محفوظا على هذا الهاتف.~draftSaveFailed=تعذر على الهاتف حفظ الجرد الآن. لا تغلق التطبيق؛ حاول مرة أخرى.~serialCounted=تم جرد الرقم التسلسلي.~scan_locationSelected=تم اختيار الموقع.~scan_serialItemSelected=الآن امسح الرقم التسلسلي لكل وحدة.~scan_locationOutOfScope=هذا الموقع ليس ضمن هذه العملية.~scan_duplicateSerial=هذا الرقم التسلسلي مجرود بالفعل في هذه العملية.~scan_needsLocation=امسح ملصق الموقع قبل جرد الأصناف.~countedQty=الكمية المجرودة~confirmZero=لم يوجد شيء هنا~confirmZeroHint=ضع علامة فقط بعد التحقق: الخانة الفارغة ليست جردا بصفر.~serialOne=وحدة واحدة برقم تسلسلي.~condition=الحالة~condition_good=جيد~condition_damaged=تالف~condition_repairable=قابل للإصلاح~condition_quarantine=حجر~condition_scrap=خردة~remarks=ملاحظات (اختياري)~photo=صورة~addPhoto=إضافة صورة~photoFailed=تعذر التقاط الصورة.~removeLine=إزالة~saveLine=حفظ~enterQty=أدخل الكمية المجرودة أو ضع علامة لم يوجد شيء هنا.~invalidQty=لا يمكن أن تكون الكميات سالبة.~confirmZeroFirst=للصفر، ضع علامة لم يوجد شيء هنا.~state_draft=على الهاتف~state_submitted=مرسل~state_rejected=غير مقبول~status_draft=مسودة~status_scheduled=مجدول~status_assigned=مسند~status_in_progress=قيد التنفيذ~status_counting_completed=اكتمل الجرد~status_reconciliation=مطابقة~status_recount=إعادة جرد~status_investigation=تحقيق~status_approval=بانتظار الموافقة~status_adjustment_posted=تم ترحيل التسوية~status_closed=مغلق~status_cancelled=ملغى~status_rejected=مرفوض~status_unknown=الحالة غير مسجلة~type_full=جرد كامل~type_partial=جرد جزئي~type_cycle=جرد دوري~type_category=جرد فئة~type_high_value=جرد عالي القيمة~type_surprise=جرد مفاجئ~type_bin=جرد رف~type_tyre_serial=جرد أرقام الإطارات~type_vehicle_tyre=جرد إطارات المركبات~transfersTitle=تحويلات المخزون~transfer=تحويل~noTransfers=لا توجد تحويلات~noTransfersBody=لا توجد تحويلات مخزون مرئية لك.~tstatus_dispatched=مرسل~tstatus_in_transit=في الطريق~tstatus_partially_received=مستلم جزئيا~tstatus_completed=مكتمل~tstatus_cancelled=ملغى~tstatus_unknown=الحالة غير مسجلة~dispatchTitle=إرسال مخزون~scanFrom=امسح ملصق موقع المصدر~scanTo=امسح ملصق موقع الوجهة~from=من~to=إلى~items=الأصناف~noItemsScanned=لم يتم مسح أي صنف بعد.~needFrom=امسح الموقع الذي يخرج منه المخزون.~needTo=امسح الموقع الذي يذهب إليه المخزون.~sameLocation=يجب أن يكون المصدر والوجهة موقعين مختلفين.~needLines=أضف سطرا واحدا على الأقل.~dispatchSend=إرسال~dispatchDone=تم إرسال التحويل.~transferOffline=لا يوجد اتصال. لم يرسل شيء؛ حاول مرة أخرى عند توفر الإشارة.~transferFailed=تعذر حفظ التحويل.~receiveTitle=استلام تحويل~noLines=لا يحتوي هذا التحويل على سطور.~outstanding=متبقي للوصول~outstandingUnknown=الكمية المرسلة غير مسجلة~receiveSend=تأكيد الاستلام~receiveDone=تم تسجيل الاستلام.~manualSendNote=تبقى أعدادك على هذا الهاتف حتى يؤكدها الخادم. عند انقطاع الاتصال ترسل البنود المكتملة (مع صورها) تلقائيا عند عودة الاتصال. اضغط إرسال لإرسالها الآن.~finishCounting=إنهاء الجرد~finishNote=عند جرد كل المواقع وإرسالها، أنهِ الجرد حتى تتم مطابقته. لا يمكنك إضافة أعداد بعد ذلك.~finishUnsent=لا يزال %n من البنود على هذا الهاتف. أرسلها قبل إنهاء الجرد.~finishNotOpen=الجرد غير مفتوح في هذا التدقيق، لذا لا يمكن إنهاؤه.~finishOffline=لا يوجد اتصال. إنهاء الجرد يحتاج إلى إشارة؛ لم يتغير شيء.~finishConfirmTitle=إنهاء الجرد؟~finishConfirmBody=سينتقل التدقيق إلى المطابقة ولن يمكن إضافة أعداد أخرى. تأكد من جرد كل المواقع.~finishCancel=متابعة الجرد~finishDone=تم إنهاء الجرد. التدقيق جاهز للمطابقة.~finishFailed=تعذر إنهاء الجرد. حاول مرة أخرى.~pi_title=الجرد الفعلي~pi_entry=الجرد الفعلي~pi_pendingN=%n بانتظار الإرسال~pi_startLead=سجّل ما هو موجود على الرفوف. لا شيء هنا يغيّر المخزون الرسمي؛ يعتمد المدير الرصيد الافتتاحي لاحقاً.~pi_store=المستودع~pi_start=بدء الجرد الفعلي~pi_pickStore=اختر المستودع أولاً.~pi_scanHint=امسح ملصق الرف أو الباركود أو الرقم أو رقم OEM أو البديل~pi_scanned=الممسوح~pi_change=تغيير~pi_variantUnknown=المادة (النوع غير معروف)~pi_describe=لم يُعثر عليه؟ صف الصنف~pi_ref_description=الوصف~pi_ref_manufacturer=المصنّع~pi_ref_oem=رقم قطعة OEM~pi_ref_aftermarket=رقم القطعة البديلة~pi_ref_company_sku=رقم الشركة~pi_unidentifiedHint=لا يلزم سعر أو أمر شراء. الأصناف غير المعرّفة تحصل على مرجع مؤقت ولا تُصرف حتى تُراجع.~pi_qty=الكمية~pi_uom=الوحدة~pi_condition=الحالة~pi_ownership=الملكية~pi_locationHint=الرف أو الخانة~pi_remarks=ملاحظات~pi_photoRole=الصورة تُظهر~pi_takePhoto=التقاط صورة~pi_photosN=%n صور~pi_saveNext=حفظ والتالي~pi_leave=العودة إلى الجلسات~pi_ledgerRule=تبقى الأصناف المحفوظة على هذا الهاتف حتى تُرسل. لا يتغير المخزون الرسمي إلا بعد اعتماد الرصيد الافتتاحي من شخص آخر.~pi_noMatch=لا توجد مادة معتمدة مطابقة. صف الصنف واحفظه.~pi_searchOffline=غير متصل: صف الصنف وسيُرسل لاحقاً.~pi_qtyInvalid=أدخل كمية صفراً أو أكثر.~pi_savedLocal=تم الحفظ. جاهز للصنف التالي.~pi_saveFailed=تعذّر على الهاتف حفظ الصنف. لم يُفقد شيء؛ حاول مرة أخرى.~pi_cls_genuine=أصلي~pi_cls_oes=مورّد أصلي OES~pi_cls_aftermarket=بديل~pi_cls_unknown=غير موثّق~pi_cond_new=جديد~pi_cond_used=مستعمل~pi_cond_refurbished=مجدد~pi_cond_repairable=قابل للإصلاح~pi_cond_damaged=تالف~pi_cond_scrap=خردة~pi_cond_unknown=غير معروف~pi_own_owned=ملك الشركة~pi_own_consignment=أمانة~pi_own_supplier=ملك المورد~pi_own_customer=ملك العميل~pi_own_unknown=غير معروف~pi_role_item=الصنف~pi_role_label=الملصق~pi_role_location=الموقع~pi_role_packaging=التغليف~pi_role_damage=التلف~pi_role_other=أخرى~pi_attention=صنف يحتاج انتباهاً~pi_dismiss=تجاهل~pi_err_photo_missing=حُذف ملف صورة من الهاتف قبل إرساله. الصنف نفسه محفوظ؛ اختر تجاهل لقبول الصورة المفقودة.~pi_err_photo_read_failed=تعذّرت قراءة صورة الآن. تبقى على الهاتف وستُرسل لاحقاً.~pi_noStores=لم يُعدّ أي مستودع لك بعد. اطلب من المسؤول إضافة المستودع من الويب.~pi_scanStoreLabel=أو امسح ملصق المستودع أو الرف~pi_bin=الرف~pi_clearBin=إلغاء الرف~pi_binUnknown=لم يُعثر على هذا الملصق. اختر المستودع من القائمة.~pi_binOtherStore=هذا الرف يتبع مستودعاً آخر.~pi_binOffline=بدون اتصال: تم حفظ الرف وسيُتحقق منه عند الإرسال.~pi_captureTitle=الجرد الفعلي الأولي~pi_online=متصل~pi_offline=غير متصل~pi_location=الموقع~pi_chooseBin=اضغط لاختيار الرف~pi_scanBin=امسح ملصق الرف~pi_searchHint=امسح الباركود / ابحث برقم الشركة أو OEM أو رقم القطعة...~pi_ref_part_number=رقم قطعة المصنّع~pi_classification=التصنيف~pi_clsPick_genuine=أصلي OEM~pi_clsPick_aftermarket=بديل~pi_clsPick_unknown=غير معروف~pi_clsFromCatalog=محدد من المادة المعتمدة~pi_photoEvidence=صور الإثبات (صورة واحدة على الأقل مطلوبة)~pi_slot_label=رقم القطعة~pi_photoRequired=التقط صورة واحدة على الأقل قبل الحفظ.~pi_removePhoto=إزالة الصورة~pi_saveCountNext=حفظ وجرد الصنف التالي~pi_moreDetails=تفاصيل إضافية~pi_qtyMinus=إنقاص الكمية (اضغط مطولاً لعشرة)~pi_qtyPlus=زيادة الكمية (اضغط مطولاً لعشرة)~jc_menu=صرف أو إرجاع~jc_issueTitle=صرف إلى بطاقة العمل~jc_returnTitle=إرجاع من بطاقة العمل~jc_stockLine=بند المخزون~jc_jobCard=رقم بطاقة العمل~jc_find=تحقق من بطاقة العمل~jc_asset=الأصل~jc_status=الحالة~jc_notFound=لا توجد بطاقة عمل بهذا الرقم ضمن صلاحياتك.~jc_lookupFailed=تعذّر التحقق من بطاقة العمل. تحقق من الاتصال وحاول مرة أخرى.~jc_checkFirst=تحقق من بطاقة العمل قبل الإرسال.~jc_closed=بطاقة العمل هذه مغلقة. لا يمكن صرف مواد عليها.~jc_qty=الكمية~jc_reason=السبب~jc_reasonOptional=السبب (اختياري)~jc_onHand=المتوفر~jc_available=المتاح~jc_send=صرف المخزون~jc_sendReturn=إرجاع المخزون~jc_needStock=اختر بند مخزون.~jc_needJobCard=أدخل رقم بطاقة العمل.~jc_needQty=أدخل كمية أكبر من صفر.~jc_moreThanOnHand=هذه الكمية أكثر من المتاح في هذا البند.~jc_needReason=اذكر سبب الإرجاع.~jc_issued=تم صرف المخزون إلى بطاقة العمل.~jc_returned=تم إرجاع المخزون من بطاقة العمل.~jc_alreadyPosted=تم تسجيل هذا من قبل. لم يُسجَّل مرتين.~jc_shortage=المخزون غير كافٍ: المتاح %n. لم يُسجَّل شيء.~jc_reserved=محجوز لبطاقة العمل هذه: %n. يستخدم الصرف هذا الحجز.~jc_reservedOldest=(%n حجوزات، يُستخدم الأقدم أولاً.)~jc_noReservation=لا يوجد حجز مفتوح لبطاقة العمل هذه على بند المخزون هذا.~jc_reservationFailed=تعذّر التحقق من الحجوزات. لا يزال بالإمكان إرسال الصرف.~jc_offline=لا يوجد اتصال. لم يُسجَّل شيء؛ حاول مرة أخرى عند الاتصال.~jc_failed=تعذّر تحريك المخزون. يرجى المحاولة مرة أخرى.~jc_onlineNote=يتطلب اتصالاً. لا يتحرك المخزون إلا بعد تأكيد الخادم.~jc_returnNote=يقتصر الإرجاع على ما صُرف لهذه البطاقة من هذا البند، ويعود بتكلفة الصرف نفسها.~sr_entry=استلام بضاعة~sr_title=استلام بضاعة~sr_intro=سجّل ما وصل مقابل أمر شراء معتمد. لا تدخل الكمية إلى المخزون إلا بعد موافقة شخص آخر.~sr_noLines=لا توجد بنود مفتوحة في أوامر الشراء~sr_noLinesBody=لا يوجد شيء مفتوح للاستلام في مواقعك. يجب أن يكون أمر الشراء معتمدًا أو صادرًا للمورّد وفيه بنود، وأن تكون مواقعك مخصصة لك بالاسم.~sr_search=ابحث برقم أمر الشراء أو رمز الصنف أو اسمه~sr_open=المتبقي %n~sr_ordered=كمية أمر الشراء %n~sr_mine=آخر استلاماتي~sr_status_pending=بانتظار الموافقة~sr_status_approved=معتمد وأُدخل في المخزون~sr_status_rejected=مرفوض~sr_status_cancelled=مسحوب~sr_formTitle=تسجيل التسليم~sr_qtyReceived=الكمية المستلمة~sr_qtyRejected=الكمية المرفوضة~sr_rejectionReason=سبب الرفض~sr_location=موقع الاستلام~sr_noLocation=لا يوجد موقع استلام في هذا الموقع. اطلب من المسؤول إضافته.~sr_deliveryNoteNo=رقم إشعار التسليم (اختياري)~sr_notes=ملاحظات (اختياري)~sr_photo=صورة إشعار التسليم (اختياري)~sr_photoTaken=تم إرفاق الصورة~sr_photoRemove=إزالة الصورة~sr_noPrice=سعر الوحدة والتكلفة محددان في أمر الشراء، ولا يمكنك تعديلهما.~sr_send=إرسال للموافقة~sr_sent=تم إرسال الاستلام للموافقة~sr_alreadySent=تم إرسال هذا الاستلام من قبل~sr_withdraw=سحب~sr_withdrawn=تم سحب الاستلام~sr_offline=لا يوجد اتصال. لم يُرسل شيء. أعد المحاولة عند الاتصال، ولن يُسجّل الاستلام نفسه مرتين.~sr_failed=تعذّر إرسال الاستلام. أعد المحاولة.~sr_photoFailed=تعذّر رفع الصورة. لم يُرسل شيء. أعد المحاولة أو أزل الصورة.~sr_qtyRequired=أدخل الكمية المستلمة.~sr_qtyPositive=يجب أن تكون الكمية أكبر من صفر.~sr_qtyTooLarge=هذه الكمية كبيرة جدًا.~sr_rejectedRange=لا يمكن أن تكون الكمية المرفوضة سالبة أو أكبر من المستلمة.~sr_reasonRequired=اذكر سبب رفض البضاعة.~sr_overOpen=أكثر من الكمية المتبقية في هذا البند.~sr_locationRequired=اختر موقع الاستلام.~sr_noteTooLong=رقم إشعار التسليم طويل جدًا.~sr_onlineNote=يعمل مع الاتصال فقط. لا يتغير المخزون حتى يوافق شخص آخر.~sr_qtyInvalid=اكتب الكمية رقمًا فقط، مثل 12 أو 2.5، دون فواصل.~sr_rejectedInvalid=اكتب الكمية المرفوضة رقمًا فقط، أو اتركها فارغة.~sr_photoOffline=لا يوجد اتصال. اتصل قبل التقاط الصورة، فهي تُرفع مع الاستلام.~sr_withdrawTitle=سحب هذا الاستلام؟~sr_withdrawBody=لن يُرسل للموافقة ولن يتغير المخزون. يمكنك تسجيل التسليم مرة أخرى.~sr_keep=إبقاؤه~sr_errSite=هذا الموقع غير مخصص لك بالاسم. اطلب من المسؤول إضافته إلى مواقعك.~sr_errPoStatus=أمر الشراء هذا لم يُعتمد ولم يصدر للمورّد بعد.~sr_errLineClosed=بند أمر الشراء هذا مغلق بالفعل.~sr_errNotKeeper=لا يمكن تسجيل البضاعة المستلمة إلا لأمين مستودع معتمد.~sr_more=المزيد~sr_noMatch=لا يوجد بند مفتوح يطابق بحثك.';
+      'myAuditsTitle=عمليات الجرد الخاصة بي~audit=جرد المخزون~noAudits=لا توجد عمليات جرد مسندة~noAuditsBody=لا توجد عملية جرد مسندة إليك حاليا.~draftsUnreadable=تعذرت قراءة عمليات الجرد المحفوظة على هذا الهاتف الآن. لم يتغير شيء. حاول مرة أخرى.~unsyncedLines=%n سطر جرد محفوظة على هذا الهاتف ولم ترسل بعد. اضغط للفتح.~unsyncedLines_one=سطر جرد واحد محفوظ على هذا الهاتف ولم يرسل بعد. اضغط للفتح.~pendingN=%n غير مرسلة~overdue=متأخر~due=الاستحقاق~notCounting=هذه العملية غير مفتوحة للجرد.~notProvisionedTitle=عمليات جرد المخزون غير مهيأة بعد~notProvisionedBody=لم يفعل الخادم جرد المخزون بعد. يجب على المسؤول إكمال إعداد المخزون.~loadFailed=تعذر التحميل.~countTitle=جرد أعمى~resumed=تم الاستئناف: %n سطر من جلستك السابقة.~noLocations=لا توجد مواقع في هذه العملية.~progress=المواقع المجرودة: %a من %b~linesDone=%n سطر مجرود~linesDone_one=سطر مجرود واحد~unexpectedN=%n غير متوقع~scanLocation=امسح ملصق الموقع أولا~scanItem=امسح صنفا أو رقما تسلسليا أو باركود~scanCamera=المسح بالكاميرا~locations=المواقع~atLocation=الجرد في~scanningSerialsOf=مسح الأرقام التسلسلية لـ~stopSerials=إيقاف~serialTracked=متتبع بالرقم التسلسلي~linesN=%n سطر~linesN_one=سطر واحد~myLines=جردي هنا~noLinesHere=لم يجرد شيء في هذا الموقع بعد.~confirmedZero=صفر (مؤكد)~notCountedYet=لم يجرد بعد~unexpected=صنف غير متوقع~unexpectedHint=ليس في قائمة هذا الموقع. ستتم مراجعته.~photosN=%n صور~photosN_one=صورة واحدة~submitN=إرسال %n سطر مجرود~submitN_one=إرسال سطر مجرود واحد~submitDone=تم إرسال %n سطر.~submitDone_one=تم إرسال سطر واحد.~submitNothing=أكمل سطرا قبل الإرسال.~submitOffline=لا يوجد اتصال. جردك محفوظ على هذا الهاتف؛ أرسله مرة أخرى عند توفر الإشارة.~submitQueued=لا يوجد اتصال. سترسل %n من البنود المعدودة تلقائيا عند عودة الاتصال.~submitQueued_one=لا يوجد اتصال. سيرسل بند معدود واحد تلقائيا عند عودة الاتصال.~submitPartial=لم تقبل بعض السطور أو تعذر رفع صورها. راجع السطور المعلمة.~submitFailed=تعذر إرسال الجرد. لا يزال محفوظا على هذا الهاتف.~draftSaveFailed=تعذر على الهاتف حفظ الجرد الآن. لا تغلق التطبيق؛ حاول مرة أخرى.~serialCounted=تم جرد الرقم التسلسلي.~scan_locationSelected=تم اختيار الموقع.~scan_serialItemSelected=الآن امسح الرقم التسلسلي لكل وحدة.~scan_locationOutOfScope=هذا الموقع ليس ضمن هذه العملية.~scan_duplicateSerial=هذا الرقم التسلسلي مجرود بالفعل في هذه العملية.~scan_needsLocation=امسح ملصق الموقع قبل جرد الأصناف.~countedQty=الكمية المجرودة~confirmZero=لم يوجد شيء هنا~confirmZeroHint=ضع علامة فقط بعد التحقق: الخانة الفارغة ليست جردا بصفر.~serialOne=وحدة واحدة برقم تسلسلي.~condition=الحالة~condition_good=جيد~condition_damaged=تالف~condition_repairable=قابل للإصلاح~condition_quarantine=حجر~condition_scrap=خردة~remarks=ملاحظات (اختياري)~photo=صورة~addPhoto=إضافة صورة~photoFailed=تعذر التقاط الصورة.~removeLine=إزالة~saveLine=حفظ~enterQty=أدخل الكمية المجرودة أو ضع علامة لم يوجد شيء هنا.~invalidQty=لا يمكن أن تكون الكميات سالبة.~confirmZeroFirst=للصفر، ضع علامة لم يوجد شيء هنا.~state_draft=على الهاتف~state_submitted=مرسل~state_rejected=غير مقبول~status_draft=مسودة~status_scheduled=مجدول~status_assigned=مسند~status_in_progress=قيد التنفيذ~status_counting_completed=اكتمل الجرد~status_reconciliation=مطابقة~status_recount=إعادة جرد~status_investigation=تحقيق~status_approval=بانتظار الموافقة~status_adjustment_posted=تم ترحيل التسوية~status_closed=مغلق~status_cancelled=ملغى~status_rejected=مرفوض~status_unknown=الحالة غير مسجلة~type_full=جرد كامل~type_partial=جرد جزئي~type_cycle=جرد دوري~type_category=جرد فئة~type_high_value=جرد عالي القيمة~type_surprise=جرد مفاجئ~type_bin=جرد رف~type_tyre_serial=جرد أرقام الإطارات~type_vehicle_tyre=جرد إطارات المركبات~transfersTitle=تحويلات المخزون~transfer=تحويل~noTransfers=لا توجد تحويلات~noTransfersBody=لا توجد تحويلات مخزون مرئية لك.~tstatus_dispatched=مرسل~tstatus_in_transit=في الطريق~tstatus_partially_received=مستلم جزئيا~tstatus_completed=مكتمل~tstatus_cancelled=ملغى~tstatus_unknown=الحالة غير مسجلة~dispatchTitle=إرسال مخزون~scanFrom=امسح ملصق موقع المصدر~scanTo=امسح ملصق موقع الوجهة~from=من~to=إلى~items=الأصناف~noItemsScanned=لم يتم مسح أي صنف بعد.~needFrom=امسح الموقع الذي يخرج منه المخزون.~needTo=امسح الموقع الذي يذهب إليه المخزون.~sameLocation=يجب أن يكون المصدر والوجهة موقعين مختلفين.~needLines=أضف سطرا واحدا على الأقل.~dispatchSend=إرسال~dispatchDone=تم إرسال التحويل.~transferOffline=لا يوجد اتصال. لم يرسل شيء؛ حاول مرة أخرى عند توفر الإشارة.~transferFailed=تعذر حفظ التحويل.~receiveTitle=استلام تحويل~noLines=لا يحتوي هذا التحويل على سطور.~outstanding=متبقي للوصول~outstandingUnknown=الكمية المرسلة غير مسجلة~receiveSend=تأكيد الاستلام~receiveDone=تم تسجيل الاستلام.~manualSendNote=تبقى أعدادك على هذا الهاتف حتى يؤكدها الخادم. عند انقطاع الاتصال ترسل البنود المكتملة (مع صورها) تلقائيا عند عودة الاتصال. اضغط إرسال لإرسالها الآن.~finishCounting=إنهاء الجرد~finishNote=عند جرد كل المواقع وإرسالها، أنهِ الجرد حتى تتم مطابقته. لا يمكنك إضافة أعداد بعد ذلك.~finishUnsent=لا يزال %n من البنود على هذا الهاتف. أرسلها قبل إنهاء الجرد.~finishUnsent_one=لا يزال بند واحد على هذا الهاتف. أرسله قبل إنهاء الجرد.~finishNotOpen=الجرد غير مفتوح في هذا التدقيق، لذا لا يمكن إنهاؤه.~finishOffline=لا يوجد اتصال. إنهاء الجرد يحتاج إلى إشارة؛ لم يتغير شيء.~finishConfirmTitle=إنهاء الجرد؟~finishConfirmBody=سينتقل التدقيق إلى المطابقة ولن يمكن إضافة أعداد أخرى. تأكد من جرد كل المواقع.~finishCancel=متابعة الجرد~finishDone=تم إنهاء الجرد. التدقيق جاهز للمطابقة.~finishFailed=تعذر إنهاء الجرد. حاول مرة أخرى.~pi_title=الجرد الفعلي~pi_entry=الجرد الفعلي~pi_pendingN=%n بانتظار الإرسال~pi_startLead=سجّل ما هو موجود على الرفوف. لا شيء هنا يغيّر المخزون الرسمي؛ يعتمد المدير الرصيد الافتتاحي لاحقاً.~pi_store=المستودع~pi_start=بدء الجرد الفعلي~pi_pickStore=اختر المستودع أولاً.~pi_scanHint=امسح ملصق الرف أو الباركود أو الرقم أو رقم OEM أو البديل~pi_scanned=الممسوح~pi_change=تغيير~pi_variantUnknown=المادة (النوع غير معروف)~pi_describe=لم يُعثر عليه؟ صف الصنف~pi_ref_description=الوصف~pi_ref_manufacturer=المصنّع~pi_ref_oem=رقم قطعة OEM~pi_ref_aftermarket=رقم القطعة البديلة~pi_ref_company_sku=رقم الشركة~pi_unidentifiedHint=لا يلزم سعر أو أمر شراء. الأصناف غير المعرّفة تحصل على مرجع مؤقت ولا تُصرف حتى تُراجع.~pi_qty=الكمية~pi_uom=الوحدة~pi_condition=الحالة~pi_ownership=الملكية~pi_locationHint=الرف أو الخانة~pi_remarks=ملاحظات~pi_photoRole=الصورة تُظهر~pi_takePhoto=التقاط صورة~pi_photosN=%n صور~pi_saveNext=حفظ والتالي~pi_leave=العودة إلى الجلسات~pi_ledgerRule=تبقى الأصناف المحفوظة على هذا الهاتف حتى تُرسل. لا يتغير المخزون الرسمي إلا بعد اعتماد الرصيد الافتتاحي من شخص آخر.~pi_noMatch=لا توجد مادة معتمدة مطابقة. صف الصنف واحفظه.~pi_searchOffline=غير متصل: صف الصنف وسيُرسل لاحقاً.~pi_qtyInvalid=أدخل كمية صفراً أو أكثر.~pi_savedLocal=تم الحفظ. جاهز للصنف التالي.~pi_saveFailed=تعذّر على الهاتف حفظ الصنف. لم يُفقد شيء؛ حاول مرة أخرى.~pi_cls_genuine=أصلي~pi_cls_oes=مورّد أصلي OES~pi_cls_aftermarket=بديل~pi_cls_unknown=غير موثّق~pi_cond_new=جديد~pi_cond_used=مستعمل~pi_cond_refurbished=مجدد~pi_cond_repairable=قابل للإصلاح~pi_cond_damaged=تالف~pi_cond_scrap=خردة~pi_cond_unknown=غير معروف~pi_own_owned=ملك الشركة~pi_own_consignment=أمانة~pi_own_supplier=ملك المورد~pi_own_customer=ملك العميل~pi_own_unknown=غير معروف~pi_role_item=الصنف~pi_role_label=الملصق~pi_role_location=الموقع~pi_role_packaging=التغليف~pi_role_damage=التلف~pi_role_other=أخرى~pi_attention=صنف يحتاج انتباهاً~pi_dismiss=تجاهل~pi_err_photo_missing=حُذف ملف صورة من الهاتف قبل إرساله. الصنف نفسه محفوظ؛ اختر تجاهل لقبول الصورة المفقودة.~pi_err_photo_read_failed=تعذّرت قراءة صورة الآن. تبقى على الهاتف وستُرسل لاحقاً.~pi_noStores=لم يُعدّ أي مستودع لك بعد. اطلب من المسؤول إضافة المستودع من الويب.~pi_scanStoreLabel=أو امسح ملصق المستودع أو الرف~pi_bin=الرف~pi_clearBin=إلغاء الرف~pi_binUnknown=لم يُعثر على هذا الملصق. اختر المستودع من القائمة.~pi_binOtherStore=هذا الرف يتبع مستودعاً آخر.~pi_binOffline=بدون اتصال: تم حفظ الرف وسيُتحقق منه عند الإرسال.~pi_captureTitle=الجرد الفعلي الأولي~pi_online=متصل~pi_offline=غير متصل~pi_location=الموقع~pi_chooseBin=اضغط لاختيار الرف~pi_scanBin=امسح ملصق الرف~pi_searchHint=امسح الباركود / ابحث برقم الشركة أو OEM أو رقم القطعة...~pi_ref_part_number=رقم قطعة المصنّع~pi_classification=التصنيف~pi_clsPick_genuine=أصلي OEM~pi_clsPick_aftermarket=بديل~pi_clsPick_unknown=غير معروف~pi_clsFromCatalog=محدد من المادة المعتمدة~pi_photoEvidence=صور الإثبات (صورة واحدة على الأقل مطلوبة)~pi_slot_label=رقم القطعة~pi_photoRequired=التقط صورة واحدة على الأقل قبل الحفظ.~pi_removePhoto=إزالة الصورة~pi_saveCountNext=حفظ وجرد الصنف التالي~pi_moreDetails=تفاصيل إضافية~pi_qtyMinus=إنقاص الكمية (اضغط مطولاً لعشرة)~pi_qtyPlus=زيادة الكمية (اضغط مطولاً لعشرة)~jc_menu=صرف أو إرجاع~jc_issueTitle=صرف إلى بطاقة العمل~jc_returnTitle=إرجاع من بطاقة العمل~jc_stockLine=بند المخزون~jc_jobCard=رقم بطاقة العمل~jc_find=تحقق من بطاقة العمل~jc_asset=الأصل~jc_status=الحالة~jc_notFound=لا توجد بطاقة عمل بهذا الرقم ضمن صلاحياتك.~jc_lookupFailed=تعذّر التحقق من بطاقة العمل. تحقق من الاتصال وحاول مرة أخرى.~jc_checkFirst=تحقق من بطاقة العمل قبل الإرسال.~jc_closed=بطاقة العمل هذه مغلقة. لا يمكن صرف مواد عليها.~jc_qty=الكمية~jc_reason=السبب~jc_reasonOptional=السبب (اختياري)~jc_onHand=المتوفر~jc_available=المتاح~jc_send=صرف المخزون~jc_sendReturn=إرجاع المخزون~jc_needStock=اختر بند مخزون.~jc_needJobCard=أدخل رقم بطاقة العمل.~jc_needQty=أدخل كمية أكبر من صفر.~jc_moreThanOnHand=هذه الكمية أكثر من المتاح في هذا البند.~jc_needReason=اذكر سبب الإرجاع.~jc_issued=تم صرف المخزون إلى بطاقة العمل.~jc_returned=تم إرجاع المخزون من بطاقة العمل.~jc_alreadyPosted=تم تسجيل هذا من قبل. لم يُسجَّل مرتين.~jc_shortage=المخزون غير كافٍ: المتاح %n. لم يُسجَّل شيء.~jc_reserved=محجوز لبطاقة العمل هذه: %n. يستخدم الصرف هذا الحجز.~jc_reservedOldest=(%n حجوزات، يُستخدم الأقدم أولاً.)~jc_noReservation=لا يوجد حجز مفتوح لبطاقة العمل هذه على بند المخزون هذا.~jc_reservationFailed=تعذّر التحقق من الحجوزات. لا يزال بالإمكان إرسال الصرف.~jc_offline=لا يوجد اتصال. لم يُسجَّل شيء؛ حاول مرة أخرى عند الاتصال.~jc_failed=تعذّر تحريك المخزون. يرجى المحاولة مرة أخرى.~jc_onlineNote=يتطلب اتصالاً. لا يتحرك المخزون إلا بعد تأكيد الخادم.~jc_returnNote=يقتصر الإرجاع على ما صُرف لهذه البطاقة من هذا البند، ويعود بتكلفة الصرف نفسها.~sr_entry=استلام بضاعة~sr_title=استلام بضاعة~sr_intro=سجّل ما وصل مقابل أمر شراء معتمد. لا تدخل الكمية إلى المخزون إلا بعد موافقة شخص آخر.~sr_noLines=لا توجد بنود مفتوحة في أوامر الشراء~sr_noLinesBody=لا يوجد شيء مفتوح للاستلام في مواقعك. يجب أن يكون أمر الشراء معتمدًا أو صادرًا للمورّد وفيه بنود، وأن تكون مواقعك مخصصة لك بالاسم.~sr_search=ابحث برقم أمر الشراء أو رمز الصنف أو اسمه~sr_open=المتبقي %n~sr_ordered=كمية أمر الشراء %n~sr_mine=آخر استلاماتي~sr_status_pending=بانتظار الموافقة~sr_status_approved=معتمد وأُدخل في المخزون~sr_status_rejected=مرفوض~sr_status_cancelled=مسحوب~sr_formTitle=تسجيل التسليم~sr_qtyReceived=الكمية المستلمة~sr_qtyRejected=الكمية المرفوضة~sr_rejectionReason=سبب الرفض~sr_location=موقع الاستلام~sr_noLocation=لا يوجد موقع استلام في هذا الموقع. اطلب من المسؤول إضافته.~sr_deliveryNoteNo=رقم إشعار التسليم (اختياري)~sr_notes=ملاحظات (اختياري)~sr_photo=صورة إشعار التسليم (اختياري)~sr_photoTaken=تم إرفاق الصورة~sr_photoRemove=إزالة الصورة~sr_noPrice=سعر الوحدة والتكلفة محددان في أمر الشراء، ولا يمكنك تعديلهما.~sr_send=إرسال للموافقة~sr_sent=تم إرسال الاستلام للموافقة~sr_alreadySent=تم إرسال هذا الاستلام من قبل~sr_withdraw=سحب~sr_withdrawn=تم سحب الاستلام~sr_offline=لا يوجد اتصال. لم يُرسل شيء. أعد المحاولة عند الاتصال، ولن يُسجّل الاستلام نفسه مرتين.~sr_failed=تعذّر إرسال الاستلام. أعد المحاولة.~sr_photoFailed=تعذّر رفع الصورة. لم يُرسل شيء. أعد المحاولة أو أزل الصورة.~sr_qtyRequired=أدخل الكمية المستلمة.~sr_qtyPositive=يجب أن تكون الكمية أكبر من صفر.~sr_qtyTooLarge=هذه الكمية كبيرة جدًا.~sr_rejectedRange=لا يمكن أن تكون الكمية المرفوضة سالبة أو أكبر من المستلمة.~sr_reasonRequired=اذكر سبب رفض البضاعة.~sr_overOpen=أكثر من الكمية المتبقية في هذا البند.~sr_locationRequired=اختر موقع الاستلام.~sr_noteTooLong=رقم إشعار التسليم طويل جدًا.~sr_onlineNote=يعمل مع الاتصال فقط. لا يتغير المخزون حتى يوافق شخص آخر.~sr_qtyInvalid=اكتب الكمية رقمًا فقط، مثل 12 أو 2.5، دون فواصل.~sr_rejectedInvalid=اكتب الكمية المرفوضة رقمًا فقط، أو اتركها فارغة.~sr_photoOffline=لا يوجد اتصال. اتصل قبل التقاط الصورة، فهي تُرفع مع الاستلام.~sr_withdrawTitle=سحب هذا الاستلام؟~sr_withdrawBody=لن يُرسل للموافقة ولن يتغير المخزون. يمكنك تسجيل التسليم مرة أخرى.~sr_keep=إبقاؤه~sr_errSite=هذا الموقع غير مخصص لك بالاسم. اطلب من المسؤول إضافته إلى مواقعك.~sr_errPoStatus=أمر الشراء هذا لم يُعتمد ولم يصدر للمورّد بعد.~sr_errLineClosed=بند أمر الشراء هذا مغلق بالفعل.~sr_errNotKeeper=لا يمكن تسجيل البضاعة المستلمة إلا لأمين مستودع معتمد.~sr_more=المزيد~sr_noMatch=لا يوجد بند مفتوح يطابق بحثك.~removePhoto=إزالة الصورة~sr_photoKept=الصورة محفوظة على هذا الهاتف. أرسل مرة أخرى عند توفر الاتصال.~corr_action=تصحيح المخزون هنا~corr_title=تصحيح المخزون هنا~corr_note=لا يتغير المخزون الآن. يراجع شخص آخر طلبك وصورك، ولا يُصحح المخزون إلا بعد الموافقة.~corr_inSystem=في النظام~corr_countedShort=المعدود الآن~corr_difference=الفرق~corr_countedNow=الكمية في هذا الموقع الآن~corr_reasonPick=لماذا يوجد اختلاف؟~corr_r_miscounted=خطأ في العد~corr_r_found_elsewhere=وُجد في موقع آخر~corr_r_damaged=تالف~corr_r_missing=مفقود~corr_r_wrong_item=صنف خاطئ~corr_r_entry_error=خطأ في الإدخال~corr_r_other=أخرى~corr_noteOptional=ملاحظة (اختياري)~corr_noteRequired=اذكر ما الخطأ~corr_photos=الصور (صورة واحدة على الأقل)~corr_photoHint=صوّر الرف أو الخانة لإظهار الموجود فعلاً. حتى 6 صور.~corr_moveToggle=وُجد جزء منه في موقع آخر~corr_moveHint=تُضاف الكمية الموجودة هناك إلى ذلك الموقع عند الموافقة.~corr_moveTo=وُجد في~corr_moveQty=الكمية الموجودة هناك~corr_blindNote=عد أعمى: لا تظهر كمية النظام. أدخل ما عددته.~corr_send=إرسال للموافقة~corr_sent=أُرسل للموافقة.~corr_savedOffline=حُفظ على هذا الهاتف. يُرسل تلقائياً عند عودة الاتصال.~corr_saveFailed=تعذر حفظ الطلب على هذا الهاتف. حاول مرة أخرى.~corr_currentFailed=تعذرت قراءة الكمية في هذا الموقع. تحقق من الاتصال وحاول مرة أخرى.~corr_qtyRequired=أدخل الكمية في هذا الموقع الآن.~corr_reasonRequired=اذكر ما الخطأ (3 أحرف على الأقل).~corr_reasonTooLong=اجعل الملاحظة أقل من 1000 حرف.~corr_qtyInvalid=يجب أن تكون الكمية رقماً، صفراً أو أكثر.~corr_moveQtyInvalid=أدخل عدد ما وُجد في الموقع الآخر.~corr_moveSame=يجب أن يكون الموقع الآخر مختلفاً.~corr_movePick=اختر الموقع الذي وُجد فيه.~corr_noChange=الكمية مطابقة للنظام. لا يوجد ما يُصحح.~corr_photoRequired=التقط صورة واحدة على الأقل.~corr_photoTooMany=حتى 6 صور.~corr_photoFailed=تعذر التقاط الصورة أو رفعها. حاول مرة أخرى.~corr_photoLost=حُذفت صورة من هذا الهاتف قبل إرسالها. أعد تقديم الطلب.~corr_failed=تعذر إرسال الطلب. حاول مرة أخرى.~corr_notSetUp=تصحيحات المخزون غير مفعلة على الخادم بعد.~corr_offline=لا يوجد اتصال. سيُرسل عند عودة الاتصال.~corr_alreadyOpen=يوجد طلب تصحيح بانتظار القرار لهذا الموقع.~corr_notYours=لا يطلب التصحيح من هذا القيد إلا من سجّله.~corr_notFound=لم يُعثر على هذا القيد أو الموقع.~corr_changed=تغير المخزون هنا منذ فتحته. حدّث الصفحة وأعد العد.~corr_stale=تغير المخزون منذ هذا الطلب. اطلب إعادة العد.~corr_ownRequest=لا يمكنك البت في طلبك.~corr_adminOnly=لا يرحّل تصحيح المخزون إلا المسؤول.~corr_noApprove=تحتاج صلاحية الموافقة على تسويات المخزون.~corr_alreadyDecided=تم البت في هذا الطلب مسبقاً.~corr_rejectNote=اذكر سبب الرفض.~corr_scope=هذا الموقع خارج مواقعك.~corr_itemSection=التصحيحات~corr_reviewOpen=مراجعة الطلبات~corr_reviewTitle=تصحيحات مخزون للمراجعة~corr_reviewEmpty=لا توجد طلبات تصحيح بانتظار القرار.~corr_none=لا توجد تصحيحات لهذا الصنف.~corr_waitingPhone=بانتظار الإرسال من هذا الهاتف.~corr_movedLine=%q وُجد في %l~corr_by=طلبه %n~corr_decidedBy=قرره %n~corr_yours=طلبك: يبت فيه شخص آخر.~corr_approve=موافقة وتصحيح~corr_reject=رفض~corr_rejectTitle=رفض هذا التصحيح؟~corr_rejectWhy=لماذا يُرفض؟~corr_cancel=إلغاء~corr_approved=تمت الموافقة. صُحح المخزون.~corr_rejected=رُفض. لم يتغير المخزون.~corr_s_submitted=بانتظار القرار~corr_s_approved=موافق عليه~corr_s_rejected=مرفوض~corr_s_cancelled=مسحوب~corr_lastCounted=عُدّ %d~corr_lastMoved=تحرك %d~corr_locationsN=%n مواقع~retry=حاول مرة أخرى';
 
   @override
   String get captchaSemanticLabel => 'التحقق الأمني';
@@ -9672,8 +9684,17 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String accidentTasksDays(String count) {
-    return '$count يوم';
+  String accidentTasksDays(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count يوم',
+      many: '$count يومًا',
+      few: '$count أيام',
+      two: 'يومان',
+      one: 'يوم واحد',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -9995,16 +10016,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get workshopIntakeCopyCatalog =>
-      'title=استقبال المركبات~subtitle=أضف المركبات وأكد المركبات الموجهة إليك~open=استقبال المركبات~waitingBanner=%n% مركبات بانتظار تأكيدك~waitingBannerOne=مركبة واحدة بانتظار تأكيدك~tabWaiting=بانتظاري~tabAdd=إضافة مركبة~noAccess=تحتاج صلاحية إضافة مركبات الورشة أو تأكيدها. اطلبها من المسؤول.~loading=جارٍ تحميل المركبات~loadFailed=تعذر تحميل المركبات.~emptyTitle=لا شيء بانتظارك~emptyMessage=تظهر هنا المركبات الجديدة الموجهة إليك. اسحب للأسفل للتحقق مجدداً.~enteredBy=أدخلها %name%~system=النظام~jobCard=بطاقة العمل~ownEntry=أنت من أدخلها. يؤكدها مشرف آخر.~confirm=تأكيد~return=إرجاع~confirmed=تم تأكيد المركبة.~confirmFailed=تعذر تأكيد المركبة.~notRouted=هذه المركبة غير موجهة إليك.~alreadyConfirmed=أكد شخص آخر هذه المركبة مسبقاً.~refused=لا يمكنك تأكيد مركبة أدخلتها بنفسك.~returnTitle=إرجاع إلى من أدخلها~reason=السبب~reasonHint=ما الذي يحتاج إلى تصحيح؟~reasonShort=اكتب 5 أحرف على الأقل.~returned=تم إرجاع المركبة.~returnFailed=تعذر إرجاع المركبة.~cancel=إلغاء~assetCode=رقم الأصل~assetRequired=أدخل رقم الأصل.~site=موقع الورشة~siteHint=اتركه فارغاً لاستخدام موقع المركبة~complaint=الشكوى~jobCardNo=رقم بطاقة العمل (اختياري)~workType=نوع العمل~priority=الأولوية~notSet=غير محدد~send=إرسال إلى المشرف~sent=تم الإرسال. يصل إشعار إلى المشرف المناوب.~updatedRow=تم التحديث.~sameRow=لم يتغير شيء.~listedRow=هذه المركبة موجودة في قائمة الورشة.~invalidRow=تحقق من رقم الأصل.~releasedRow=تم الإفراج عن هذه المركبة مسبقاً.~sendFailed=تعذر إرسال المركبة. تحقق من الشبكة وحاول مجدداً.~pickCountry=اختر دولة واحدة أولاً. تُدخل المركبات لكل دولة.~wt_Repair=إصلاح~wt_Emergency=عطل~wt_Preventive Maintenance=صيانة وقائية~wt_Service=خدمة~wt_Tyre Change=تغيير إطار~wt_Inspection=فحص~wt_Other=أخرى~pr_Low=منخفضة~pr_Medium=متوسطة~pr_High=عالية~pr_Critical=حرجة~src_sheet=الجدول المشترك~src_phone=الهاتف~src_manual=إدخال يدوي~src_erp=بطاقة عمل ERP~src_excel_upload=ملف Excel اليومي';
+      'title=استقبال المركبات~subtitle=أضف المركبات وأكد المركبات الموجهة إليك~open=استقبال المركبات~waitingBanner=%n% مركبات بانتظار تأكيدك~waitingBannerOne=مركبة واحدة بانتظار تأكيدك~tabWaiting=بانتظاري~tabAdd=إضافة مركبة~noAccess=تحتاج صلاحية إضافة مركبات الورشة أو تأكيدها. اطلبها من المسؤول.~loading=جارٍ تحميل المركبات~loadFailed=تعذر تحميل المركبات.~emptyTitle=لا شيء بانتظارك~emptyMessage=تظهر هنا المركبات الجديدة الموجهة إليك. اسحب للأسفل للتحقق مجدداً.~enteredBy=أدخلها %name%~system=النظام~jobCard=بطاقة العمل~ownEntry=أنت من أدخلها. يؤكدها مشرف آخر.~confirm=تأكيد~return=إرجاع~confirmed=تم تأكيد المركبة.~confirmFailed=تعذر تأكيد المركبة.~notRouted=هذه المركبة غير موجهة إليك.~alreadyConfirmed=أكد شخص آخر هذه المركبة مسبقاً.~refused=لا يمكنك تأكيد مركبة أدخلتها بنفسك.~returnTitle=إرجاع إلى من أدخلها~reason=السبب~reasonHint=ما الذي يحتاج إلى تصحيح؟~reasonShort=اكتب 5 أحرف على الأقل.~returned=تم إرجاع المركبة.~returnFailed=تعذر إرجاع المركبة.~cancel=إلغاء~assetCode=رقم الأصل~assetRequired=أدخل رقم الأصل.~site=موقع الورشة~siteHint=من سجل الأسطول. غيّره فقط إذا كانت المركبة في موقع آخر.~complaint=الشكوى~jobCardNo=رقم بطاقة العمل (اختياري)~workType=نوع العمل~priority=الأولوية~notSet=غير محدد~send=إرسال إلى المشرف~sent=تم الإرسال. يصل إشعار إلى المشرف المناوب.~updatedRow=تم التحديث.~sameRow=لم يتغير شيء.~listedRow=هذه المركبة موجودة في قائمة الورشة.~invalidRow=تحقق من رقم الأصل.~releasedRow=تم الإفراج عن هذه المركبة مسبقاً.~sendFailed=تعذر إرسال المركبة. تحقق من الشبكة وحاول مجدداً.~pickCountry=اختر دولة واحدة أولاً. تُدخل المركبات لكل دولة.~wt_Repair=إصلاح~wt_Emergency=عطل~wt_Preventive Maintenance=صيانة وقائية~wt_Service=خدمة~wt_Tyre Change=تغيير إطار~wt_Inspection=فحص~wt_Other=أخرى~pr_Low=منخفضة~pr_Medium=متوسطة~pr_High=عالية~pr_Critical=حرجة~src_sheet=الجدول المشترك~src_phone=الهاتف~src_manual=إدخال يدوي~src_erp=بطاقة عمل ERP~src_excel_upload=ملف Excel اليومي~plate=اللوحة~vehicleType=النوع~make=الصنع~plateMissing=اللوحة غير مسجلة في سجل الأسطول~typeMissing=النوع غير مسجل في سجل الأسطول~notInRegister=غير موجود في سجل الأسطول~lookupFailed=تعذر البحث عن المركبة. تحقق من الشبكة.~lookingUp=جارٍ البحث عن المركبة...~siteChanged=تم التغيير من موقع السجل %site%~openItem=التعبئة من بند مفتوح~noItem=لا شيء، اكتبه~noOpenItems=لا يوجد طلب إصلاح أو عطل أو أمر عمل مفتوح. اكتب الشكوى.~from_repair_request=طلب إصلاح %ref%~from_corrective_action=عطل: %ref%~from_work_order=أمر عمل %ref%';
 
   @override
   String get washStepVehicle => 'المركبة';
 
   @override
   String get washStepType => 'نوع الغسيل';
-
-  @override
-  String get washStepChecklist => 'قائمة الفحص والمواد الكيميائية';
 
   @override
   String get washStepPhotos => 'الصور';
@@ -10039,7 +10057,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get washMissingType => 'اختر نوع الغسيل';
 
   @override
-  String get washMissingEvidence => 'أكمل تفاصيل قائمة الفحص';
+  String get washMissingEvidence => 'أكمل تفاصيل المواد الكيميائية';
 
   @override
   String washLastWash(String date) {
@@ -10112,25 +10130,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get washTypeWaterlessDesc => 'رشّ ومسح بدون ماء';
 
   @override
-  String washChecklistProgress(int done, int total) {
-    return 'تم فحص $done من $total';
-  }
-
-  @override
-  String washIssuesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count مشكلة',
-      many: '$count مشكلة',
-      few: '$count مشكلات',
-      two: 'مشكلتان',
-      one: 'مشكلة واحدة',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String washProductsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10161,14 +10160,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get washReviewTitle => 'راجع قبل الحفظ';
-
-  @override
-  String get washMoreDetails => 'تفاصيل إضافية (اختياري)';
-
-  @override
-  String washReviewChecklistValue(int checked, int total, String products) {
-    return 'تم فحص $checked من $total · $products';
-  }
 
   @override
   String get washSavedTitle => 'تم حفظ الغسيل';
@@ -10253,92 +10244,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get washChangeVehicle => 'تغيير المركبة';
 
   @override
-  String get washStepAreas => 'ما الذي تم غسله';
+  String get washTypeHint =>
+      'الغسيل يشمل المركبة كاملة دائماً. اختر شامل إذا نُظفت المقصورة من الداخل أيضاً.';
 
   @override
-  String get washAreasHint =>
-      'اضغط على جوانب المركبة في الصورة والأجزاء التي غسلتها.';
+  String get washTypeExteriorHint => 'الجزء الخارجي من المركبة كاملة';
 
   @override
-  String get washMissingAreas => 'اختر ما تم غسله';
-
-  @override
-  String get washAreaExterior => 'الهيكل الخارجي';
-
-  @override
-  String get washAreaExteriorDesc => 'الهيكل والزجاج والأضواء';
-
-  @override
-  String get washAreaEngineBay => 'حجرة المحرك';
-
-  @override
-  String get washAreaEngineBayDesc => 'غسل المحرك وإزالة الشحوم';
-
-  @override
-  String get washAreaUndercarriage => 'أسفل المركبة';
-
-  @override
-  String get washAreaUndercarriageDesc => 'الشاسيه والجزء السفلي';
-
-  @override
-  String get washAreaCabin => 'داخل المقصورة';
-
-  @override
-  String get washAreaCabinDesc => 'المقاعد والأرضية ولوحة القيادة';
-
-  @override
-  String get washAreaTyresRims => 'الإطارات والجنوط';
-
-  @override
-  String get washAreaTyresRimsDesc => 'الإطارات والجنوط وأقواس العجلات';
-
-  @override
-  String get washAreaDrumHopper => 'حلة الخلاطة والقمع';
-
-  @override
-  String get washAreaDrumHopperDesc => 'جسم الحلة والقمع والمزلق';
-
-  @override
-  String get washAreaSteam => 'إزالة الشحوم بالبخار';
-
-  @override
-  String get washAreaSteamDesc => 'بخار ساخن على الشحوم والزيوت';
-
-  @override
-  String get washViewsTitle => 'الجوانب المغسولة';
-
-  @override
-  String get washViewFront => 'الأمام';
-
-  @override
-  String get washViewLeft => 'اليسار';
-
-  @override
-  String get washViewRear => 'الخلف';
-
-  @override
-  String get washViewRight => 'اليمين';
-
-  @override
-  String get washViewTop => 'الأعلى';
-
-  @override
-  String get washViewsAll => 'كل الجوانب';
-
-  @override
-  String washViewsCount(int count, int total) {
-    return '$count من $total جوانب';
-  }
-
-  @override
-  String get washVehiclePictureNone =>
-      'لا توجد صورة لهذا النوع من المركبات بعد. حدّد الجوانب أدناه.';
-
-  @override
-  String get washVehiclePicturePending => 'اختر مركبة لعرض صورتها.';
-
-  @override
-  String get washWaterless => 'غسيل بدون ماء';
+  String get washTypeFullHint =>
+      'الجزء الخارجي من المركبة كاملة والمقصورة من الداخل';
 
   @override
   String get washCostLabel => 'التكلفة';
@@ -10347,15 +10261,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get washCostNoCharge => 'بدون تكلفة · غسيل داخلي';
 
   @override
-  String get washAreasLabel => 'المناطق المغسولة';
-
-  @override
   String washRecordedAsType(String type) {
     return 'يُسجَّل كـ $type';
   }
-
-  @override
-  String get washAreaSelected => 'محدد';
 
   @override
   String get washMissingPhotos => 'التقط صور قبل وبعد';
@@ -10623,4 +10531,184 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get profileReplayIntro => 'إعادة عرض المقدمة';
+
+  @override
+  String get accidentIssueAssetMissing =>
+      'اختر أصلاً من الأسطول أو أدخل رقم الأصل.';
+
+  @override
+  String get accidentIssueSiteRequired => 'موقع الحادث مطلوب.';
+
+  @override
+  String get accidentIssueEventTypeRequired => 'اختر نوع الحدث.';
+
+  @override
+  String get accidentIssueNarrativeRequired => 'صِف ما حدث.';
+
+  @override
+  String get accidentIssueFutureIncident =>
+      'لا يمكن أن يكون تاريخ الحادث ووقته في المستقبل.';
+
+  @override
+  String get accidentIssueDriverNameRequired => 'اسم السائق مطلوب.';
+
+  @override
+  String get accidentIssueSafetyQuestions =>
+      'أجب عن جميع أسئلة الأشخاص والسلامة.';
+
+  @override
+  String get accidentIssuePassengerCount => 'سجّل عدد الركاب.';
+
+  @override
+  String get accidentIssueInjuryDetails => 'سجّل عدد الإصابات وتفاصيلها.';
+
+  @override
+  String get accidentIssueEmergencyDetails => 'سجّل تفاصيل الاستجابة للطوارئ.';
+
+  @override
+  String get accidentIssueThirdPartyNajmQuestions =>
+      'أجب عن أسئلة الطرف الثالث ونجم.';
+
+  @override
+  String get accidentIssueThirdPartyDetails =>
+      'سجّل الطرف الثالث وبيانات الاتصال والمركبة أو اللوحة.';
+
+  @override
+  String get accidentIssueThirdPartyInvoice => 'سجّل رقم فاتورة الطرف الثالث.';
+
+  @override
+  String get accidentIssueNajmReference => 'سجّل مرجع نجم.';
+
+  @override
+  String accidentIssuePhotosMissing(int count) {
+    return 'لا تزال $count من الصور المطلوبة ناقصة.';
+  }
+
+  @override
+  String get tyreActionRotateNeedsIdentityMessage =>
+      'يتطلب التدوير الرقم التسلسلي للإطار أو رقم الأصل.';
+
+  @override
+  String get workOrderStatusClosed => 'مغلق';
+
+  @override
+  String get workOrderStatusCancelled => 'ملغى';
+
+  @override
+  String get workOrderStatusOnHold => 'معلّق';
+
+  @override
+  String get workOrderStatusWaitingParts => 'بانتظار قطع الغيار';
+
+  @override
+  String get handoverFullCopyCatalog =>
+      'typeTitle=ما نوع التسليم؟~type_shift_change=تبديل الوردية~type_reassignment=من سائق إلى سائق~type_to_workshop=إلى الورشة~type_from_workshop=من الورشة~type_site_transfer=نقل بين المواقع~type_yard_in=دخول الساحة~type_yard_out=خروج من الساحة~type_checkout=تسليم~type_checkin=استلام~hint_shift_change=سائقا النهار والليل يتبادلان المركبة نفسها~hint_reassignment=تنتقل المركبة إلى سائق جديد~hint_to_workshop=يترك السائق المركبة في الورشة~hint_from_workshop=تعيد الورشة المركبة بعد الإصلاح~hint_site_transfer=تنتقل المركبة إلى موقع آخر~hint_yard_in=تُركن المركبة في الساحة~hint_yard_out=تغادر المركبة الساحة~shift=الوردية~shift_day=نهار~shift_night=ليل~needShift=اختر وردية النهار أو الليل.~toSite=إلى الموقع~toSiteHint=الموقع الذي تذهب إليه المركبة~needToSite=اختر الموقع الذي تذهب إليه المركبة.~people=السائقون~giverLabel=المسلِّم~receiverLabel=المستلِم~step_vehicle=المركبة~step_previous=الوردية السابقة~step_meters=العدادات~step_checklist=الفحص حول المركبة~step_equipment=المعدات~step_documents=المستندات~step_damage=الأضرار~step_outcome=النتيجة~step_signatures=التواقيع~step_review=المراجعة~stepOf=الخطوة %i% من %n%~prevTitle=ما تركه السائق السابق~prevLoading=جارٍ التحقق من آخر تسليم...~prevNone=لا يوجد تسليم سابق لهذه المركبة.~prevUnavailable=لا يمكن عرض آخر تسليم على هذا الخادم بعد. يمكنك المتابعة.~prevOffline=أنت غير متصل، لذا لا يمكن التحقق من آخر تسليم. يمكنك المتابعة.~prevFailed=تعذر تحميل آخر تسليم. يمكنك المتابعة.~prevRetry=حاول مرة أخرى~prevNeedVehicle=اختر مركبة أولاً.~prevBy=سلّمها %name%~prevAt=بتاريخ %date%~prevUnfit=اعتبر السائق السابق هذه المركبة غير صالحة للقيادة.~prevDefects=الأعطال المبلّغ عنها~prevDamage=الأضرار المسجلة~prevDamageCount=%n% علامات ضرر~prevReadings=آخر القراءات~prevNoIssues=لم يُبلّغ عن أي أعطال أو أضرار.~prevNotes=ملاحظات~prevReviewed=راجعت هذه المشكلات~needReviewed=أكّد أنك راجعت ما أبلغ عنه السائق السابق.~adblue=أدبلو (%)~invalidAdblue=يجب أن يكون أدبلو رقماً من 0 إلى 100.~meterLower=لا يمكن أن تكون أقل من آخر قراءة (%v%).~lastReading=آخر قراءة: %v%~checkIntro=قيّم كل بند. العطل يحتاج إلى صورة وملاحظة.~checklistFor=قائمة الفحص لـ: %c%~class_general=شاحنة~class_mixer=خلاطة~class_pump=مضخة خرسانة~check_ok=سليم~check_defect=عطل~check_na=لا ينطبق~checkProgress=تم فحص %d% من %n%~needAllChecks=قيّم كل بنود الفحص حول المركبة.~defectNeedsPhoto=أضف صورة لكل عطل.~defectNeedsNote=صف كل عطل.~defectNote=ما المشكلة؟~defectPhoto=أضف صورة~defectPhotoAdded=أُضيفت الصورة~defectPhotoRetake=التقط الصورة مجدداً~ci_tyres_wheel_nuts=الإطارات وصواميل العجلات~ci_lights_indicators=الأضواء والإشارات~ci_mirrors=المرايا~ci_glass_wipers=الزجاج والمساحات~ci_brakes_air=المكابح وتسرب الهواء~ci_fluids_leaks=مستويات السوائل والتسرب~ci_horn=البوق~ci_seat_belt=حزام الأمان~ci_exhaust_smoke=دخان العادم~ci_body_load=الهيكل والحمولة~ci_drum=الحلة (البرميل)~ci_chute_pins=المزلق والمسامير~ci_travel_latch=قفل الحلة أثناء السير~ci_water_tank_pump=خزان الماء والمضخة~ci_hydraulics_pto=الهيدروليك ومأخذ القدرة~ci_boom=الذراع~ci_outriggers=الأرجل الثابتة~ci_hoses_clamps=الخراطيم والمشابك~ci_remote=جهاز التحكم عن بعد~equipIntro=تحقق مما هو موجود في المركبة.~eq_fire_extinguisher=طفاية الحريق~eq_first_aid_kit=حقيبة الإسعافات الأولية~eq_warning_triangle=مثلث التحذير~eq_jack=الرافعة~eq_spare_tyre=الإطار الاحتياطي~eq_wheel_spanner=مفتاح العجلات~eq_keys=المفاتيح~eq_fuel_card=بطاقة الوقود~eq_radio_tablet=جهاز اللاسلكي أو اللوحي~present=موجود~missing=مفقود~count=العدد~expiry=تاريخ الانتهاء~pickDate=اختر التاريخ~expired=منتهية الصلاحية~docIntro=ما المستندات الموجودة في المركبة؟~doc_registration=الاستمارة~doc_insurance=التأمين~doc_operating_card=بطاقة التشغيل~doc_driver_card=بطاقة السائق~carried=في المركبة~notCarried=ليست في المركبة~damageIntro=سجّل الأضرار التي تراها. حدّد إن كانت مسجلة من قبل.~carriedOver=مسجل من قبل~newDamage=جديد~markCarried=كان مسجلاً قبل هذا التسليم~fitTitle=هل المركبة صالحة للقيادة؟~fit=صالحة للقيادة~unfit=غير صالحة للقيادة~needFit=اختر صالحة أو غير صالحة للقيادة.~unfitWarn=سيُبلَّغ المشرفون بأن هذه المركبة غير صالحة للقيادة.~sigIntro=بعد الإرسال يوقّع المسلِّم والمستلِم على التسليم المحفوظ. التوقيع يحتاج إلى اتصال.~sigGiver=يوقّع المسلِّم أولاً~sigReceiver=يوقّع المستلِم ثانياً~sigWitness=إذا لم يكن أحد السائقين حاضراً، يوقّع المشرف عنه كشاهد على التسليم المحفوظ.~reviewDefects=الأعطال~reviewEquipmentMissing=المعدات المفقودة~reviewDocsMissing=مستندات ليست في المركبة~reviewFit=صالحة للقيادة~reviewReviewed=تمت مراجعة المشكلات السابقة~yes=نعم~no=لا~none=لا شيء~recvTitle=قرارك~recvIntro=افحص المركبة، ثم اقبل التسليم أو ارفضه.~accept=قبول~acceptNotes=قبول مع ملاحظات~refuse=رفض~recvNote=ملاحظاتك~recvReason=لماذا ترفض؟~needReason=اذكر سبب الرفض.~needNote=أضف ملاحظاتك.~recvReviewed=راجعت ما أبلغ عنه السائق السابق~recvSend=إرسال القرار~recvDone=تم حفظ قرارك.~recvFailed=تعذر حفظ قرارك. حاول مرة أخرى.~recvUnavailable=قبول التسليم غير متاح على هذا الخادم بعد.~recvOffline=أنت غير متصل. اتصل لإرسال قرارك.~recvForbidden=يمكن فقط للسائق المستلم أو الحساب الذي وقّع عنه أو المشرف اتخاذ القرار.~recvAlready=تم اتخاذ قرار بشأن هذا التسليم مسبقاً.~decisionLabel=المستلِم~decision_pending=بانتظار المستلِم~decision_accepted=مقبول~decision_accepted_with_notes=مقبول مع ملاحظات~decision_refused=مرفوض~receiverNoteLabel=ملاحظة المستلِم~photosWaiting=%n% صور بانتظار الرفع~photosWaitingOne=صورة واحدة بانتظار الرفع~recordsWaiting=%n% عمليات تسليم بانتظار الإرسال~recordsWaitingOne=عملية تسليم واحدة بانتظار الإرسال~savedPhotosLater=تم حفظ التسليم. سيتم رفع %n% صور عندما يسمح الاتصال.~detailChecklist=الفحص حول المركبة~detailEquipment=المعدات~detailDocuments=المستندات~notChecked=لم يُفحص~offlineBanner=أنت غير متصل. يُحفظ التسليم على هذا الهاتف ويُرسل عند عودة الاتصال.~odometerJump=العداد أعلى بـ %v% كم من آخر قراءة. تحقق منه قبل المتابعة.~unfitNeedsNote=اشرح في الملاحظات لماذا المركبة غير صالحة للقيادة.~equipUnanswered=حدد لكل بند من المعدات هل هو موجود أم مفقود.~keysCount=أدخل عدد المفاتيح التي سُلّمت.~docsUnanswered=حدد لكل مستند هل هو في المركبة أم لا.~toSiteSame=يجب أن يختلف الموقع الذي تنتقل إليه المركبة عن موقعها الحالي.~photosRefused=%a%: رفض الخادم %n% صور. ما زالت محفوظة على هذا الهاتف. اطلب من المشرف مراجعة هذا التسليم.~photosRefusedOne=%a%: رفض الخادم صورة واحدة. ما زالت محفوظة على هذا الهاتف. اطلب من المشرف مراجعة هذا التسليم.~recvNotSignedYet=لم يوقّع السائق المسلِّم بعد. يمكنك اتخاذ القرار بعد توقيعه.~savedNotOpened=تم حفظ التسليم. سيظهر في قائمة التسليمات خلال لحظات. افتحه هناك لجمع التوقيعين.~meterBelowRegister=لا يمكن أن تكون أقل من قراءة سجل الأسطول (%v%).~savedTitle=تم حفظ التسليم';
+
+  @override
+  String get stockBrandCopyCatalog =>
+      'brandLabel=العلامة التجارية~brandHint=ابحث عن العلامة التجارية الموجودة على الرف أو اكتبها~brandNew=علامة تجارية جديدة~brandsFailed=تعذر تحميل العلامات التجارية المعروفة. لا يزال بإمكانك كتابة واحدة.~brandNotSet=بدون علامة تجارية~brandChange=تغيير العلامة التجارية~brandDialogTitle=العلامة التجارية على الرف~brandNote=تُرسل العلامة التجارية المختلفة مع الجرد للموافقة. لا يتغير شيء حتى تتم الموافقة عليها.~brandSent=أُرسل تغيير العلامة التجارية للموافقة.~brandKeptWithCount=حُفظت العلامة التجارية مع الجرد للمراجع.~brandNotSent=تعذر إرسال تغيير العلامة التجارية. عيّنها من بطاقة الصنف عند الاتصال بالإنترنت.~brandReason=علامة تجارية شوهدت على الرف أثناء جرد المخزون.~genuineUnknown=غير معروف~notSure=غير متأكد~useBrand=استخدم هذه العلامة التجارية';
+
+  @override
+  String get storeBrandAddNew => 'إضافة علامة تجارية جديدة';
+
+  @override
+  String get storeBrandAddTitle => 'إضافة علامة تجارية جديدة';
+
+  @override
+  String get storeBrandAddHint =>
+      'اسم العلامة التجارية كما هو مكتوب على القطعة';
+
+  @override
+  String get storeBrandAddTooShort => 'اكتب حرفين على الأقل.';
+
+  @override
+  String get storeBrandAddTooLong => 'اجعلها 60 حرفًا أو أقل.';
+
+  @override
+  String storeBrandAddDuplicate(String name) {
+    return '$name موجودة في القائمة بالفعل. اخترها بدلًا من ذلك.';
+  }
+
+  @override
+  String get storeBrandAddConfirm => 'إضافة العلامة التجارية';
+
+  @override
+  String get piItemDetails => 'تفاصيل الصنف';
+
+  @override
+  String get piItemDetailsHint =>
+      'العلامة التجارية والحالة وما يصل إلى 3 صور وملاحظات للمراجع.';
+
+  @override
+  String get piBrandLabel => 'العلامة التجارية';
+
+  @override
+  String get piBrandHint =>
+      'ابحث عن العلامة التجارية الموجودة على القطعة أو اكتبها';
+
+  @override
+  String get piBrandNew => 'علامة تجارية جديدة';
+
+  @override
+  String get piBrandsFailed =>
+      'تعذر تحميل العلامات التجارية المعروفة. لا يزال بإمكانك كتابة واحدة.';
+
+  @override
+  String get piQtyTypeHint => 'اكتب الكمية أو استخدم - و +';
+
+  @override
+  String workshopStatusDaysDown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'متوقفة $count يوم',
+      many: 'متوقفة $count يومًا',
+      few: 'متوقفة $count أيام',
+      two: 'متوقفة يومين',
+      one: 'متوقفة يومًا واحدًا',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pmDaysOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'متأخر $count يوم',
+      many: 'متأخر $count يومًا',
+      few: 'متأخر $count أيام',
+      two: 'متأخر يومين',
+      one: 'متأخر يومًا واحدًا',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pmDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count يوم متبقٍ',
+      many: '$count يومًا متبقيًا',
+      few: '$count أيام متبقية',
+      two: 'يومان متبقيان',
+      one: 'يوم واحد متبقٍ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String handoverSavedPhotosLater(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم حفظ التسليم. سيتم رفع $count صورة عندما يسمح الاتصال.',
+      many: 'تم حفظ التسليم. سيتم رفع $count صورة عندما يسمح الاتصال.',
+      few: 'تم حفظ التسليم. سيتم رفع $count صور عندما يسمح الاتصال.',
+      two: 'تم حفظ التسليم. سيتم رفع صورتين عندما يسمح الاتصال.',
+      one: 'تم حفظ التسليم. سيتم رفع صورة واحدة عندما يسمح الاتصال.',
+    );
+    return '$_temp0';
+  }
 }

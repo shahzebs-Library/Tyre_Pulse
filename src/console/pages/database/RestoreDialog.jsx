@@ -104,13 +104,13 @@ export default function RestoreDialog({ snapshot, onClose, onRestored }) {
             <label className="block">
               <span className="block text-[11px] font-semibold text-gray-400 mb-1">Reason (goes to the audit log)</span>
               <input value={reason} onChange={(e) => setReason(e.target.value)} autoComplete="off"
-                className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
                 placeholder="Why are you restoring?" />
             </label>
             <label className="block">
               <span className="block text-[11px] font-semibold text-gray-400 mb-1">Type <span className="font-mono text-gray-200">RESTORE</span> to confirm</span>
               <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} aria-label="Type RESTORE to confirm"
-                className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs font-mono text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs font-mono text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
             </label>
           </>
         )}

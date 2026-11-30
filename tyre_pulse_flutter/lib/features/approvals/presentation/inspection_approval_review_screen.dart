@@ -360,7 +360,9 @@ class _InspectionApprovalReviewScreenState
     return TpScaffold(
       backFallback: fallback,
       appBar: TpAppBar(title: title, backFallback: fallback),
-      bottomNavigationBar: item?.isPending == true
+      // A non-signer (V606) reads the sheet with no approve/return bar.
+      bottomNavigationBar: item?.isPending == true &&
+              ref.watch(inspectionApprovalCanSignProvider)
           ? _ApprovalDecisionActionBar(
               busy: _busy,
               canApprove: evidence!.canApprove,
@@ -398,6 +400,7 @@ class _InspectionApprovalReviewScreenState
       signatureFromSaved: _signatureFromSaved,
       noteController: _noteController,
       busy: _busy,
+      canSign: ref.watch(inspectionApprovalCanSignProvider),
       onSignatureChanged: (InspectionApprovalSignatureCapture? capture) {
         setState(() {
           _approverSignature = capture;
@@ -550,10 +553,15 @@ class _ReviewBody extends StatelessWidget {
     required this.signatureFromSaved,
     required this.noteController,
     required this.busy,
+    required this.canSign,
     required this.onSignatureChanged,
   });
 
   final InspectionApprovalItem item;
+  // A non-signer (V606) reads a pending sheet with no signature pad, note
+  // box or decision heading: they have nothing to press, so the form would
+  // only invite work the server refuses.
+  final bool canSign;
   final String? approverName;
   final InspectionApprovalSignatureCapture? approverSignature;
   final bool signatureFromSaved;
@@ -687,10 +695,11 @@ class _ReviewBody extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: TpSpace.lg),
-        if (!item.isPending)
-          _DecidedSection(item: item)
-        else
+        if (!item.isPending) ...<Widget>[
+          const SizedBox(height: TpSpace.lg),
+          _DecidedSection(item: item),
+        ] else if (canSign) ...<Widget>[
+          const SizedBox(height: TpSpace.lg),
           _DecisionForm(
             approverName: approverName,
             approverSignature: approverSignature,
@@ -699,6 +708,7 @@ class _ReviewBody extends StatelessWidget {
             busy: busy,
             onSignatureChanged: onSignatureChanged,
           ),
+        ],
       ],
     );
   }
@@ -1018,8 +1028,8 @@ class _SummaryCard extends StatelessWidget {
         .join(' - ');
 
     return TpCard(
-      background: palette.primarySoft,
-      borderColor: palette.primary.withValues(alpha: 0.28),
+      // The normal card surface; the green icon tile is the accent
+      // (owner, 2026-11-29: no green-tinted header cards).
       padding: const EdgeInsets.all(TpSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1052,7 +1062,10 @@ class _SummaryCard extends StatelessWidget {
                             fontWeight: FontWeight.w800,
                           ),
                     ),
-                    if (identity.isNotEmpty) ...<Widget>[
+                    // The app bar already names the asset and type; only
+                    // without an asset number does the bar fall back.
+                    if (identity.isNotEmpty &&
+                        (item.assetNo?.trim().isEmpty ?? true)) ...<Widget>[
                       const SizedBox(height: 2),
                       TpIdentifierText(
                         identity,

@@ -26,6 +26,7 @@ import 'package:tyre_pulse/features/accidents/data/accident_photo_capture.dart';
 import 'package:tyre_pulse/features/accidents/domain/accident_case_vocab.dart';
 import 'package:tyre_pulse/features/accidents/domain/accident_handover_gating.dart';
 import 'package:tyre_pulse/features/accidents/domain/accident_models.dart';
+import 'package:tyre_pulse/features/accidents/presentation/accident_copy.dart';
 import 'package:tyre_pulse/features/accidents/presentation/accident_mock_copy.dart';
 import 'package:tyre_pulse/features/accidents/presentation/widgets/accident_ws_header.dart';
 import 'package:tyre_pulse/features/accidents/presentation/widgets/accident_ws_mock_kit.dart';
@@ -522,7 +523,7 @@ class _State extends ConsumerState<AccidentDispatchHandoverMockWorkspace> {
         );
       }
     }
-    return humaniseAccidentToken(token);
+    return accidentTokenText(context, token);
   }
 
   String _slaLabel(WsKitCopy c, VendorSlaChip chip) => switch (chip.label) {

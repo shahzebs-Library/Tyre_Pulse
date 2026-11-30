@@ -9,13 +9,9 @@ import 'package:tyre_pulse/features/washing/presentation/widgets/wash_details_fo
 import 'package:tyre_pulse/features/washing/presentation/widgets/wash_record_viewer.dart';
 
 void main() {
-  test('new checklist is unanswered and issues require a comment', () {
+  test('a new wash carries no checklist; old issues still need a comment', () {
     final details = emptyWashDetails();
-    expect(
-      detailItems(details, 'checklist')
-          .every((c) => c['result'] == 'not_checked'),
-      isTrue,
-    );
+    expect(detailItems(details, 'checklist'), isEmpty);
     expect(validWashDetails(details), isTrue);
     details['chemical_status'] = 'used';
     expect(validWashDetails(details), isFalse);
@@ -43,8 +39,7 @@ void main() {
     expect(wash.washDetails?['chemical_status'], 'not_recorded');
   });
   for (final lang in ['en', 'ar', 'ur']) {
-    testWidgets('compact $lang evidence form expands without overflow',
-        (tester) async {
+    testWidgets('compact $lang chemicals form has no overflow', (tester) async {
       tester.view.physicalSize = const Size(320, 640);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -68,12 +63,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      const passKey = ValueKey<String>('washing.checkResult.pass');
-      expect(find.byKey(passKey), findsNothing);
-      await tester.tap(find.byType(ExpansionTile));
-      await tester.pumpAndSettle();
-      // One row of result chips per checklist item, three chemical choices.
-      expect(find.byKey(passKey), findsNWidgets(5));
+      // No checklist rows any more; the three chemical choices show at once.
+      expect(
+        find.byKey(const ValueKey<String>('washing.checkResult.pass')),
+        findsNothing,
+      );
       expect(
         find.byKey(const ValueKey<String>('washing.chemical.used')),
         findsOneWidget,

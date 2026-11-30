@@ -37,7 +37,8 @@ void main() {
 
     expect(find.text('Admin console'), findsOneWidget);
     // 3 inspections + 2 checklists.
-    expect(find.text('5'), findsNWidgets(2)); // stat card + tile badge
+    // Said once: on the stat card (the tile no longer repeats it).
+    expect(find.text('5'), findsOneWidget);
     expect(find.text('Mobile access'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('admin.hub.users')));

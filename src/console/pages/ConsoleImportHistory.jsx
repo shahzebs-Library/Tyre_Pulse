@@ -267,7 +267,7 @@ export default function ConsoleImportHistory({ tabParam = 'tab' } = {}) {
                   ? '1 file has been uploaded more than once.'
                   : `${reuploads.length} files have been uploaded more than once.`}
                 {' '}They are marked below. Check{' '}
-                <Link to="/console/duplicates" className="underline hover:text-amber-100 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Duplicate Control</Link>
+                <Link to="/console/duplicates" className="underline hover:text-amber-100 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">Duplicate Control</Link>
                 {' '}if any of them added rows.
               </Note>
             )}
@@ -288,11 +288,11 @@ export default function ConsoleImportHistory({ tabParam = 'tab' } = {}) {
                   <Select value={countryFilter} onChange={setCountryFilter} placeholder="All countries" options={countryOptions} ariaLabel="Filter by country" className="w-36" />
                   <label className="flex items-center gap-1 text-[11px] text-gray-400">From
                     <input type="date" value={fromDay} max={toDay || undefined} onChange={(e) => setFromDay(e.target.value)} aria-label="Uploaded from"
-                      className="px-2 py-1 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                      className="px-2 py-1 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
                   </label>
                   <label className="flex items-center gap-1 text-[11px] text-gray-400">To
                     <input type="date" value={toDay} min={fromDay || undefined} onChange={(e) => setToDay(e.target.value)} aria-label="Uploaded to"
-                      className="px-2 py-1 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+                      className="px-2 py-1 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
                   </label>
                   {filtersActive && (
                     <Btn variant="quiet" onClick={() => { setSearch(''); setModuleFilter(''); setOutcomeFilter(''); setOnlyRepeats(false); setCountryFilter(''); setFromDay(''); setToDay('') }}>Clear filters</Btn>
@@ -378,7 +378,7 @@ export default function ConsoleImportHistory({ tabParam = 'tab' } = {}) {
           {suspiciousCount > 0 && (
             <Note icon={AlertTriangle} tone="warning">
               {suspiciousCount} load(s) here match another load of the same size.{' '}
-              <Link to="/console/duplicates" className="underline hover:text-amber-100 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+              <Link to="/console/duplicates" className="underline hover:text-amber-100 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                 Check Duplicate Control
               </Link>{' '}to see whether they actually added duplicate rows.
             </Note>
@@ -455,7 +455,7 @@ export default function ConsoleImportHistory({ tabParam = 'tab' } = {}) {
               {detail.reupload_of && (
                 <Note icon={AlertTriangle} tone="warning">
                   This file has the same content as one imported on {fmtTime(detail.reupload_first_seen)}.{' '}
-                  <Link to="/console/duplicates" className="underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Check Duplicate Control</Link>{' '}
+                  <Link to="/console/duplicates" className="underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">Check Duplicate Control</Link>{' '}
                   for rows it may have added twice.
                 </Note>
               )}

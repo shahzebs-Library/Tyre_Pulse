@@ -29,6 +29,13 @@ abstract interface class WorkshopIntakeRepository {
 
   Future<Object?> confirm(List<String> ids);
 
+  /// The fleet register row, the open items and the site register for one
+  /// typed asset code. Reads go through RLS and are bounded.
+  Future<IntakeVehicleLookup> lookupVehicle({
+    required String country,
+    required String assetNo,
+  });
+
   Future<void> returnToSender({required String id, required String reason});
 }
 
@@ -106,6 +113,98 @@ final class SupabaseWorkshopIntakeRepository
         },
       ),
     );
+  }
+
+  @override
+  Future<IntakeVehicleLookup> lookupVehicle({
+    required String country,
+    required String assetNo,
+  }) {
+    return guard<IntakeVehicleLookup>(() async {
+      final String asset = intakeAssetKey(assetNo);
+      final List<Map<String, dynamic>> sites = await _client
+          .from(SupabaseTables.sites)
+          .select('id,name')
+          .eq('country', country)
+          .eq('active', true)
+          .order('name', ascending: true)
+          .order('id', ascending: true)
+          .limit(900);
+      final List<String> siteNames = sites
+          .map(
+            (Map<String, dynamic> r) =>
+                (r['name'] ?? '').toString().trim().toUpperCase(),
+          )
+          .where((String v) => v.isNotEmpty)
+          .toSet()
+          .toList(growable: false);
+      if (asset.isEmpty) return IntakeVehicleLookup(sites: siteNames);
+      final List<Map<String, dynamic>> fleet = await _client
+          .from(SupabaseTables.vehicleFleet)
+          .select('id,asset_no,registration_no,vehicle_type,make,model,site')
+          .eq('country', country)
+          .eq('asset_no', asset)
+          .limit(1);
+      if (fleet.isEmpty) return IntakeVehicleLookup(sites: siteNames);
+      final List<List<Map<String, dynamic>>> parts = await Future.wait(
+        <Future<List<Map<String, dynamic>>>>[
+          _client
+              .from(SupabaseTables.repairRequests)
+              .select(
+                'id,asset_no,rfr_no,fault_category,description,priority,status,work_order_no,reported_at,created_at',
+              )
+              .eq('country', country)
+              .eq('asset_no', asset)
+              .inFilter('status', kOpenRepairStatuses)
+              .order('reported_at', ascending: false)
+              .order('id', ascending: true)
+              .limit(50)
+              .then(
+                (List<Map<String, dynamic>> v) => v,
+                onError: (Object _) => <Map<String, dynamic>>[],
+              ),
+          _client
+              .from(SupabaseTables.correctiveActions)
+              .select(
+                'id,asset_no,title,description,priority,status,work_order_id,created_at',
+              )
+              .eq('country', country)
+              .eq('asset_no', asset)
+              .inFilter('status', kOpenActionStatuses)
+              .order('created_at', ascending: false)
+              .order('id', ascending: true)
+              .limit(50)
+              .then(
+                (List<Map<String, dynamic>> v) => v,
+                onError: (Object _) => <Map<String, dynamic>>[],
+              ),
+          _client
+              .from(SupabaseTables.workOrders)
+              .select(
+                'id,asset_no,work_order_no,work_type,priority,status,description,opened_at,created_at',
+              )
+              .eq('country', country)
+              .eq('asset_no', asset)
+              .not('status', 'in', '("Completed","Closed","Cancelled")')
+              .order('opened_at', ascending: false)
+              .order('id', ascending: true)
+              .limit(50)
+              .then(
+                (List<Map<String, dynamic>> v) => v,
+                onError: (Object _) => <Map<String, dynamic>>[],
+              ),
+        ],
+      );
+      return IntakeVehicleLookup(
+        vehicle: IntakeFleetVehicle.fromRow(fleet.first),
+        items: intakeOpenItems(
+          repairs: parts[0],
+          actions: parts[1],
+          workOrders: parts[2],
+        ),
+        sites: siteNames,
+      );
+    });
   }
 
   @override

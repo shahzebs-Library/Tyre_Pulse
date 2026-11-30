@@ -136,7 +136,9 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "claude/intake-asset-only": false,
       "claude/owner-batch-1126": false,
+      "claude/stock-lookup-photos": false,
       "claude/wms-wp0-register": false,
       "claude/live-test-fixes": false,
       "claude/flutter-qa": false,
@@ -188,7 +190,13 @@
       "claude/staging-main-7rxp2t": false,
       "claude/auth-captcha-7rxp2t": false,
       "claude/inventory-closure-7rxp2t": false,
-      "claude/brand-icon-intro": false
+      "claude/brand-icon-intro": false,
+      "claude/home-and-tyre-fixes": false,
+      "claude/app-speed-web": false,
+      "claude/app-speed-flutter": false,
+      "claude/handover-full": false,
+      "claude/washing-whole-vehicle": false,
+      "claude/release-integration": false
     }
   },
   "ignoreCommand": "node scripts/vercel-ignore-build.mjs"

@@ -109,20 +109,20 @@ export default function DailyOpsWorkshopStrip({ country }) {
       {empty && <p className="dows-note">{t(`${p}.empty`)}</p>}
 
       <div className="dows-grid">
-        <Kpi icon={Truck} tone="t-blue" loading={loading} value={summary.active} display={show(summary.active)}
+        <Kpi icon={Truck} tone="t-neutral" loading={loading} value={summary.active} display={show(summary.active)}
           label={t(`${p}.active`)} to={DAILY_OPS_WORKSHOP_LINKS.active} title={t(`${p}.activeHint`)} />
-        <Kpi icon={Timer} tone="t-amber" loading={loading} value={summary.waiting7} display={show(summary.waiting7)}
+        <Kpi icon={Timer} tone={summary.waiting7 > 0 ? 't-amber' : 't-neutral'} loading={loading} value={summary.waiting7} display={show(summary.waiting7)}
           label={t(`${p}.waiting7`)} to={DAILY_OPS_WORKSHOP_LINKS.waiting} title={t(`${p}.waiting7Hint`)}
           danger={summary.waiting7 > 0} />
-        <Kpi icon={AlertTriangle} tone="t-red" loading={loading} value={summary.overdueRelease} display={show(summary.overdueRelease)}
+        <Kpi icon={AlertTriangle} tone={summary.overdueRelease > 0 ? 't-red' : 't-neutral'} loading={loading} value={summary.overdueRelease} display={show(summary.overdueRelease)}
           label={t(`${p}.overdue`)} to={DAILY_OPS_WORKSHOP_LINKS.overdue} title={t(`${p}.overdueHint`)}
           danger={summary.overdueRelease > 0} />
         {canRemoved && (
-          <Kpi icon={CheckCircle2} tone="t-green" loading={loading} value={summary.releasedToday} display={show(summary.releasedToday)}
+          <Kpi icon={CheckCircle2} tone="t-neutral" loading={loading} value={summary.releasedToday} display={show(summary.releasedToday)}
             label={t(`${p}.releasedToday`)} to={DAILY_OPS_WORKSHOP_LINKS.released} title={t(`${p}.releasedTodayHint`)} />
         )}
         {canUploads && (
-          <Kpi icon={Upload} tone="t-blue" loading={loading}
+          <Kpi icon={Upload} tone="t-neutral" loading={loading}
             display={!summary.uploadsKnown ? na : (uploadAt || t(`${p}.noUpload`))}
             label={upload?.by ? t(`${p}.lastUploadBy`, { name: upload.by }) : t(`${p}.lastUpload`)}
             to={DAILY_OPS_WORKSHOP_LINKS.upload} title={t(`${p}.lastUploadHint`)} />

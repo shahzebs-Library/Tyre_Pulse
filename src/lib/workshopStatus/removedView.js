@@ -22,8 +22,27 @@ export const DISPOSITIONS = Object.freeze([
 ])
 export const DISPOSITION_OTHER = 'other'
 
-/** Why the upload took the vehicle off the report (removed_reason). */
-export const REMOVAL_REASONS = Object.freeze(['missing_from_upload', 'listed_as_closed'])
+/**
+ * Why the vehicle left the report (removed_reason). Every value the live
+ * writers set: workshop_status_confirm_upload ('missing_from_upload',
+ * 'listed_as_closed') and workshop_status_record_action ('released_by_person').
+ */
+export const REMOVAL_REASONS = Object.freeze(['missing_from_upload', 'listed_as_closed', 'released_by_person'])
+
+/**
+ * Readable label for a removed_reason. `tr` resolves the translation key; when
+ * the key is missing (a reason a newer server writes) the translator returns
+ * the key path itself, so fall back to the value in plain words instead of
+ * showing a raw key.
+ */
+export function removalReasonLabel(tr, reason, na = '') {
+  if (reason == null || String(reason).trim() === '') return na
+  const key = `removedReason.${reason}`
+  const out = typeof tr === 'function' ? tr(key) : null
+  if (out && typeof out === 'string' && out !== key && !out.endsWith(key)) return out
+  const words = String(reason).trim().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').toLowerCase()
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
 
 /** Row status on this screen. */
 export const REMOVED_STATUS = Object.freeze({

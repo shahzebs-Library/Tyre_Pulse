@@ -213,6 +213,8 @@ describe('capped documents disclose the cap', () => {
   it('exportToPdf still supports the subtitleNote a capped caller uses', () => {
     const src = read('lib/exportUtils.js')
     expect(src.includes('opts.subtitleNote')).toBe(true)
-    expect(src.includes('${rows.length.toLocaleString()} records${scopeNote}')).toBe(true)
+    // The record count is translated (common.records); the scope note still
+    // follows it on the header line.
+    expect(src.includes('${recordsLabel(rows.length)}${scopeNote}')).toBe(true)
   })
 })

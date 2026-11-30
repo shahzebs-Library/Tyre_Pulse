@@ -373,8 +373,8 @@ export default function ConsoleOrganisations({ tabParam = 'tab' } = {}) {
                       <Tr key={org.id} onClick={() => toggleExpand(org)} ariaLabel={`Open ${org.name}`}>
                         <Td>
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-8 h-8 rounded-lg bg-orange-900/30 border border-orange-800/40 flex items-center justify-center flex-shrink-0">
-                              <Building2 size={14} className="text-orange-400" aria-hidden="true" />
+                            <div className="w-8 h-8 rounded-lg bg-green-900/30 border border-green-800/40 flex items-center justify-center flex-shrink-0">
+                              <Building2 size={14} className="text-green-400" aria-hidden="true" />
                             </div>
                             <div className="min-w-0">
                               <p className="font-semibold text-gray-100 truncate max-w-[220px]" title={org.name}>{org.name}</p>
@@ -452,7 +452,7 @@ export default function ConsoleOrganisations({ tabParam = 'tab' } = {}) {
             </div>
             <p className="text-xs text-gray-400">Created {fmtDate(openOrg.created_at)}</p>
             <ImpactLine change={canOfferOrgDelete(overview?.[openOrg.id]).ok ? 'Delete is available: this organisation holds nothing.' : `Delete is not offered. ${canOfferOrgDelete(overview?.[openOrg.id]).reason}`} />
-            <Link to={`/console/users?tab=manage&org=${openOrg.id}`} className="inline-flex items-center gap-1 text-xs text-orange-300 hover:text-orange-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+            <Link to={`/console/users?tab=manage&org=${openOrg.id}`} className="inline-flex items-center gap-1 text-xs text-green-300 hover:text-green-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
               Manage this organisation&apos;s users <ArrowUpRight size={11} aria-hidden="true" />
             </Link>
           </>
@@ -502,7 +502,7 @@ export default function ConsoleOrganisations({ tabParam = 'tab' } = {}) {
             <div className="flex items-end gap-4">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={form.active} onChange={e => setForm(f => ({ ...f, active: e.target.checked }))}
-                  className="w-4 h-4 accent-orange-500" />
+                  className="w-4 h-4 accent-green-500" />
                 <span className="text-xs text-gray-300">Active</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
@@ -519,20 +519,20 @@ export default function ConsoleOrganisations({ tabParam = 'tab' } = {}) {
             <input value={countrySearch} onChange={e => setCountrySearch(e.target.value)}
               aria-label="Search countries"
               placeholder="Search countries..."
-              className="w-full h-8 bg-gray-800 border border-gray-700 rounded-lg px-3 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-orange-500 mb-2" />
+              className="w-full h-8 bg-gray-800 border border-gray-700 rounded-lg px-3 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-green-500 mb-2" />
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 max-h-40 overflow-y-auto">
               {filteredCountries.map(c => (
                 <label key={c} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg cursor-pointer text-xs transition-colors ${
-                  form.countries.includes(c) ? 'bg-orange-900/40 text-orange-300 border border-orange-700/40' : 'bg-gray-800/60 text-gray-400 hover:bg-gray-800'
+                  form.countries.includes(c) ? 'bg-green-900/40 text-green-300 border border-green-700/40' : 'bg-gray-800/60 text-gray-400 hover:bg-gray-800'
                 }`}>
                   <input type="checkbox" checked={form.countries.includes(c)} onChange={() => toggleCountry(c)}
-                    className="w-3 h-3 accent-orange-500 flex-shrink-0" />
+                    className="w-3 h-3 accent-green-500 flex-shrink-0" />
                   <span className="truncate" title={c}>{c}</span>
                 </label>
               ))}
             </div>
             {form.countries.length > 0 && (
-              <p className="text-[10px] text-orange-400 mt-1.5">{form.countries.length} countries selected</p>
+              <p className="text-[10px] text-green-400 mt-1.5">{form.countries.length} countries selected</p>
             )}
           </fieldset>
         </div>
@@ -607,7 +607,7 @@ function PlanBadge({ plan }) {
 function Stat({ label, value, icon: Icon }) {
   return (
     <div className="flex items-center gap-2 min-w-0">
-      <Icon size={14} className="shrink-0 text-orange-400" aria-hidden="true" />
+      <Icon size={14} className="shrink-0 text-green-400" aria-hidden="true" />
       <div className="min-w-0">
         <p className="text-xs font-semibold text-gray-100 break-all">{value}</p>
         <p className="text-[10px] text-gray-400">{label}</p>

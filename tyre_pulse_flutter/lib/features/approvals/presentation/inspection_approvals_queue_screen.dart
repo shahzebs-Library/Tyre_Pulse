@@ -76,33 +76,29 @@ class _QueueKindSwitch extends StatelessWidget {
   final String checklistsLabel;
   final VoidCallback onChecklists;
 
+  // A segmented tab, not a second row of filter chips: it moves between
+  // the two queues, while the status chips below filter this one (owner
+  // rule: one filter control per screen).
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        TpSpace.lg,
-        TpSpace.md,
-        TpSpace.lg,
-        0,
-      ),
-      child: Wrap(
-        spacing: TpSpace.sm,
-        runSpacing: TpSpace.sm,
-        children: <Widget>[
-          QueueFilterChip(
-            key: InspectionApprovalsQueueKeys.kindInspections,
-            label: inspectionsLabel,
-            selected: true,
-            onSelected: () {},
-          ),
-          QueueFilterChip(
-            key: InspectionApprovalsQueueKeys.kindChecklists,
-            label: checklistsLabel,
-            selected: false,
-            onSelected: onChecklists,
-          ),
-        ],
-      ),
+    return TpSegmented<int>(
+      expanded: true,
+      value: 0,
+      options: <TpSegmentedOption<int>>[
+        TpSegmentedOption<int>(
+          value: 0,
+          label: inspectionsLabel,
+          icon: Icons.assignment_outlined,
+        ),
+        TpSegmentedOption<int>(
+          value: 1,
+          label: checklistsLabel,
+          icon: Icons.checklist_rtl_outlined,
+        ),
+      ],
+      onChanged: (int v) {
+        if (v == 1) onChecklists();
+      },
     );
   }
 }
@@ -265,7 +261,10 @@ class _InspectionApprovalsQueueScreenState
         title: l10n.inspectionApprovalsTitle,
         backFallback: fallback,
         actions: <Widget>[
-          if (_tab == InspectionApprovalTab.pending &&
+          // Reading the queue is wider than signing it (V606): only a
+          // signer is offered bulk approve.
+          if (ref.watch(inspectionApprovalCanSignProvider) &&
+              _tab == InspectionApprovalTab.pending &&
               _items.isNotEmpty &&
               _bulkProgress == null)
             Padding(
@@ -453,23 +452,18 @@ class _InspectionApprovalsQueueScreenState
 
   Widget _body(AppLocalizations l10n) {
     final Widget header = _capped(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          _QueueKindSwitch(
-            inspectionsLabel: l10n.adminApprovalsTabInspections,
-            checklistsLabel: l10n.adminApprovalsTabChecklists,
-            onChecklists: () =>
-                context.push(const ChecklistApprovalsRoute().location),
-          ),
-          _QueueSummary(
-            tab: _tab,
-            pendingCount: _pendingCount ?? _items.length,
-            onTabChanged: _changeTab,
-            searchController: _search,
-            onSearchChanged: (String value) => setState(() => _query = value),
-          ),
-        ],
+      _QueueSummary(
+        kindSwitch: _QueueKindSwitch(
+          inspectionsLabel: l10n.adminApprovalsTabInspections,
+          checklistsLabel: l10n.adminApprovalsTabChecklists,
+          onChecklists: () =>
+              context.push(const ChecklistApprovalsRoute().location),
+        ),
+        tab: _tab,
+        pendingCount: _pendingCount ?? _items.length,
+        onTabChanged: _changeTab,
+        searchController: _search,
+        onSearchChanged: (String value) => setState(() => _query = value),
       ),
     );
 
@@ -637,6 +631,7 @@ class _InspectionApprovalsQueueScreenState
 
 class _QueueSummary extends StatelessWidget {
   const _QueueSummary({
+    required this.kindSwitch,
     required this.tab,
     required this.pendingCount,
     required this.onTabChanged,
@@ -644,6 +639,7 @@ class _QueueSummary extends StatelessWidget {
     required this.searchController,
   });
 
+  final Widget kindSwitch;
   final TextEditingController searchController;
   final InspectionApprovalTab tab;
   final int pendingCount;
@@ -681,6 +677,8 @@ class _QueueSummary extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            kindSwitch,
+            const SizedBox(height: TpSpace.md),
             TpSearchField(
               controller: searchController,
               onChanged: onSearchChanged,
@@ -757,11 +755,6 @@ class _QueueRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
-    final (TpStatus status, String label) = switch (tab) {
-      InspectionApprovalTab.pending => (TpStatus.warning, pendingLabel),
-      InspectionApprovalTab.approved => (TpStatus.ok, approvedLabel),
-      InspectionApprovalTab.returned => (TpStatus.info, returnedLabel),
-    };
     final String inspector = item.inspector?.trim().isNotEmpty == true
         ? item.inspector!.trim()
         : inspectorFallback;
@@ -773,21 +766,23 @@ class _QueueRow extends StatelessWidget {
       key: InspectionApprovalsQueueKeys.row(item.id),
       titleKey: InspectionApprovalsQueueKeys.heading(item.id),
       icon: Icons.assignment_outlined,
-      status: status,
+      // Every row on a tab shares the tab's status, so the icon stays
+      // neutral: colour only where it means something on this row.
+      status: TpStatus.neutral,
       title: _headingFor(item, fallbackTitle),
       // The date already heads the group this row sits in, so the row
       // carries only the time of day - the mock's trailing "10m ago" slot.
       time: _formatTime(item.createdAt, locale),
-      tags: <Widget>[
-        // No per-row status chip: every row on a tab shares that tab's
-        // status, which the selected tab already states.
-        if (signed)
-          Icon(
-            Icons.draw_outlined,
-            size: TpSizing.iconSm,
-            color: palette.forStatus(TpStatus.ok).base,
-          ),
-      ],
+      // No per-row status chip: every row on a tab shares that tab's
+      // status, which the selected tab already states. The inspector's
+      // signature mark sits beside the title instead of on its own line.
+      titleTrailing: signed
+          ? Icon(
+              Icons.draw_outlined,
+              size: TpSizing.iconSm,
+              color: palette.forStatus(TpStatus.ok).base,
+            )
+          : null,
       details: <String>[
         <String>[
           if (site != null && site.isNotEmpty) site,

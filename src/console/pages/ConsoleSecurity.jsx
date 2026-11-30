@@ -48,7 +48,7 @@ export default function ConsoleSecurity() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1>
-            <ShieldAlert size={18} className="text-orange-400" /> Security
+            <ShieldAlert size={18} className="text-green-400" /> Security
           </h1>
           <p className="text-xs text-gray-400 mt-1">Account security, session control and single sign-on.</p>
         </div>
@@ -59,8 +59,8 @@ export default function ConsoleSecurity() {
           const Icon = r.icon
           return (
             <Link key={r.to} to={r.to}
-              className="flex items-start gap-2 px-3 py-2.5 rounded-xl border border-gray-800 bg-gray-900/50 hover:bg-gray-900 hover:border-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
-              <Icon size={15} className="text-orange-400 mt-0.5 shrink-0" aria-hidden="true" />
+              className="flex items-start gap-2 px-3 py-2.5 rounded-xl border border-gray-800 bg-gray-900/50 hover:bg-gray-900 hover:border-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
+              <Icon size={15} className="text-green-400 mt-0.5 shrink-0" aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1 text-xs font-medium text-gray-200">{r.label} <ArrowUpRight size={11} aria-hidden="true" /></span>
                 <span className="block text-[11px] text-gray-500 mt-0.5">{r.desc}</span>

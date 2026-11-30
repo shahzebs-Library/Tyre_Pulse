@@ -799,7 +799,7 @@ export default function QrLabels() {
       <div className="cc ql-page">
         <div className="ql-hero-wrap">
           <PageHero
-            hello={<nav aria-label="Breadcrumb" className="ql-crumb">Fleet &amp; Assets <ChevronRight size={13} aria-hidden="true" /> <span aria-current="page">QR Labels</span></nav>}
+            hello={<span role="navigation" aria-label="Breadcrumb" className="ql-crumb">Fleet &amp; Assets <ChevronRight size={13} aria-hidden="true" /> <span aria-current="page">QR Labels</span></span>}
             title="QR Labels"
             lead="Generate and manage QR labels for tyres, vehicles and assets. Print, track and assign QR codes for easy identification in the field."
             imgLight="/dashboard/hero-assets-light.webp"

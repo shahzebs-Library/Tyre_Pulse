@@ -642,6 +642,8 @@ class _ChecklistsHomeScreenState extends ConsumerState<ChecklistsHomeScreen> {
               now: DateTime.now(),
               onDraftTap: _resumeDraft,
               onAssignmentTap: _openAssignment,
+              // The asset card above already shows the site.
+              omitSite: selectedAssetNo != null,
               meterRow: lastOdometer == null || selectedAssetNo == null
                   ? null
                   : _MeterReadingRow(
@@ -738,15 +740,11 @@ bool _sameAsset(String? left, String? right) {
   return a.isNotEmpty && a == b;
 }
 
-Color _checklistAccent(TpPalette palette) =>
-    palette.brightness == Brightness.light
-        ? const Color(0xFF0648D9)
-        : palette.primary;
+// Green is the one accent and ink is the title colour, in both themes
+// (owner rule 2026-11-29); the hub used to run its own blue / navy.
+Color _checklistAccent(TpPalette palette) => palette.primary;
 
-Color _checklistNavy(TpPalette palette) =>
-    palette.brightness == Brightness.light
-        ? const Color(0xFF082B70)
-        : palette.text;
+Color _checklistNavy(TpPalette palette) => palette.text;
 
 String _initials(String? fullName) {
   final List<String> parts = (fullName ?? '')
@@ -1274,8 +1272,11 @@ class _RequiredChecklistCard extends StatelessWidget {
     required this.onDraftTap,
     required this.onAssignmentTap,
     this.meterRow,
+    this.omitSite = false,
     super.key,
   });
+
+  final bool omitSite;
 
   final List<ChecklistDraftHeader> drafts;
   final List<ChecklistAssignmentRecord> assignments;
@@ -1326,7 +1327,7 @@ class _RequiredChecklistCard extends StatelessWidget {
             l10n,
             cadence: cadenceFor(_templateFor(a.templateId)?.minIntervalDays),
             minIntervalDays: _templateFor(a.templateId)?.minIntervalDays,
-            site: a.site,
+            site: omitSite ? null : a.site,
           ),
           status: _dueLabel(l10n, due, locale) ??
               _assignmentStatusLabel(l10n, a.status),
@@ -1340,22 +1341,20 @@ class _RequiredChecklistCard extends StatelessWidget {
       if (meterRow != null) meterRow!,
     ];
 
-    return TpCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: <Widget>[
-          for (int index = 0; index < rows.length; index += 1) ...<Widget>[
-            rows[index],
-            if (index < rows.length - 1)
-              Divider(
-                height: 1,
-                indent: TpSpace.lg,
-                endIndent: TpSpace.lg,
-                color: TpPalette.of(context).border,
-              ),
-          ],
-        ],
-      ),
+    // One card per item with a small gap (owner rule: no cards glued
+    // together with dividers).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (int index = 0; index < rows.length; index += 1)
+          TpCard(
+            padding: EdgeInsets.zero,
+            margin: EdgeInsets.only(
+              bottom: index < rows.length - 1 ? TpSpace.sm : 0,
+            ),
+            child: rows[index],
+          ),
+      ],
     );
   }
 }
@@ -1800,72 +1799,66 @@ class _ChecklistHubLink extends StatelessWidget {
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
     final Color accent = _checklistAccent(palette);
-    return InkWell(
+    // Its own card, like every other row on the hub (the ruled lines above
+    // and below each link doubled up between neighbours).
+    return TpCard(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(TpRadius.md),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: TpSpace.lg),
-        decoration: BoxDecoration(
-          border: Border.symmetric(
-            horizontal: BorderSide(color: palette.border),
+      padding: const EdgeInsets.all(TpSpace.md),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.09),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: TpIcon(icon, color: _checklistNavy(palette), size: 27),
           ),
-        ),
-        child: Row(
-          children: <Widget>[
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.09),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: TpIcon(icon, color: _checklistNavy(palette), size: 27),
-            ),
-            const SizedBox(width: TpSpace.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
+          const SizedBox(width: TpSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: _checklistNavy(palette),
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+                if (subtitle != null && subtitle!.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 2),
                   Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: _checklistNavy(palette),
-                          fontWeight: FontWeight.w800,
-                        ),
+                    subtitle!,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: palette.textSecondary),
                   ),
-                  if (subtitle != null && subtitle!.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle!,
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(color: palette.textSecondary),
-                    ),
-                  ],
                 ],
-              ),
+              ],
             ),
-            if (badge != null) ...<Widget>[
-              const SizedBox(width: TpSpace.sm),
-              _CountChip(label: badge!, status: TpStatus.info),
-            ],
-            if (trailing != null) ...<Widget>[
-              const SizedBox(width: TpSpace.sm),
-              Flexible(child: trailing!),
-            ],
-            const SizedBox(width: TpSpace.xs),
-            Icon(
-              expanded
-                  ? Icons.expand_less_rounded
-                  : Icons.chevron_right_rounded,
-              color: accent,
+          ),
+          if (badge != null) ...<Widget>[
+            const SizedBox(width: TpSpace.sm),
+            Flexible(
+              child: _CountChip(label: badge!, status: TpStatus.neutral),
             ),
           ],
-        ),
+          if (trailing != null) ...<Widget>[
+            const SizedBox(width: TpSpace.sm),
+            Flexible(child: trailing!),
+          ],
+          const SizedBox(width: TpSpace.xs),
+          Icon(
+            expanded ? Icons.expand_less_rounded : Icons.chevron_right_rounded,
+            color: palette.textMuted,
+          ),
+        ],
       ),
     );
   }
@@ -1880,12 +1873,15 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: TpSpace.sm),
-      child: Text(
-        label,
-        style: Theme.of(context)
-            .textTheme
-            .labelLarge
-            ?.copyWith(color: TpPalette.of(context).textMuted),
+      child: Semantics(
+        header: true,
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: TpPalette.of(context).text,
+                fontWeight: FontWeight.w700,
+              ),
+        ),
       ),
     );
   }
@@ -2157,6 +2153,7 @@ class _CountChip extends StatelessWidget {
         ),
         child: Text(
           label,
+          maxLines: 2,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: colors.onSoft,
                 fontWeight: FontWeight.w700,

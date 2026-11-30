@@ -1,0 +1,72 @@
+{
+  "title": "RFID Scanner",
+  "subtitle": "Scan RFID, QR code or enter manually",
+  "close": "Close scanner",
+  "mode": {
+    "camera": "Camera",
+    "manual": "Manual"
+  },
+  "camera": {
+    "point": "Point at RFID tag or QR code",
+    "capturePrompt": "Capture image to scan",
+    "capture": "Capture Image to Scan",
+    "captureIos": "Capture & Scan (iOS)"
+  },
+  "errors": {
+    "denied": "Camera permission denied. Please allow camera access in your browser settings.",
+    "unavailable": "Unable to access camera. Use manual entry below.",
+    "unsupported": "Barcode detection not supported on this device. Use manual entry.",
+    "noBarcode": "No barcode found in the captured image. Try again or use manual entry.",
+    "unreadable": "Could not read barcode. Try again or use manual entry."
+  },
+  "manual": {
+    "label": "RFID Tag UID / Serial Number",
+    "hint": "Enter RFID tag ID, tyre serial, or vehicle asset number",
+    "placeholder": "e.g. RFID-ABC123 or CM-0123",
+    "lookup": "Lookup RFID"
+  },
+  "loading": "Looking up RFID tag...",
+  "result": {
+    "tag": "RFID Tag · {status}",
+    "tyre": "Tyre found (no RFID tag assigned)",
+    "fleet": "Vehicle asset found",
+    "none": "Not found in database"
+  },
+  "status": {
+    "available": "Available",
+    "assigned": "Assigned",
+    "attached": "Attached",
+    "removed": "Removed",
+    "lost": "Lost",
+    "damaged": "Damaged",
+    "active": "Active",
+    "unassigned": "Unassigned",
+    "retired": "Retired"
+  },
+  "field": {
+    "tag": "Tag",
+    "tyreSerial": "Tyre serial",
+    "asset": "Asset",
+    "site": "Site",
+    "lastSeen": "Last Seen",
+    "notes": "Notes",
+    "brand": "Brand",
+    "status": "Status",
+    "tread": "Tread",
+    "pressure": "Pressure",
+    "assetNo": "Asset No",
+    "vehicleType": "Vehicle Type",
+    "registration": "Registration"
+  },
+  "reads": {
+    "title": "Recent Reads",
+    "dateTime": "Date/Time",
+    "zone": "Zone",
+    "rssi": "RSSI"
+  },
+  "actions": {
+    "scanAgain": "Scan Again",
+    "viewTyre": "View Tyre Record",
+    "viewVehicle": "View Vehicle"
+  }
+}

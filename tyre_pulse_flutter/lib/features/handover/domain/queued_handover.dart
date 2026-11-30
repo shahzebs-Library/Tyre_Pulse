@@ -35,6 +35,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_damage_marker.dart';
+import 'package:tyre_pulse/features/handover/domain/handover_inspection.dart';
 import 'package:tyre_pulse/features/handover/domain/handover_payload.dart';
 
 /// Mirrors the three states a dedicated queue needs - this queue has exactly
@@ -66,7 +67,46 @@ class QueuedHandover {
     this.syncedAt,
     this.error,
     this.attempts = 0,
+    this.recordSyncedAt,
+    this.photosRefused = false,
+    this.unattachedPhotos = 0,
   });
+
+  /// Photos already uploaded to storage whose link onto the server row has
+  /// not been confirmed yet. Kept until the attach succeeds, so a refused
+  /// attach is retried instead of silently dropped.
+  final int unattachedPhotos;
+
+  /// Every photo of this entry not yet on the server row.
+  int get photosNotOnServer => localPhotoCount + unattachedPhotos;
+
+  /// True when the row is on the server but the server refused the late
+  /// photos (not a network failure). The phone keeps them and says so on the
+  /// handover, instead of only counting them as "waiting".
+  final bool photosRefused;
+
+  /// When the handover ROW reached the server, even if some photos have not
+  /// uploaded yet. Photos never block the record: once this is set the entry
+  /// stays only to finish uploading the photos still local.
+  final DateTime? recordSyncedAt;
+
+  bool get isRecordSynced => recordSyncedAt != null;
+
+  /// Photos still on this device (general, damage and defect photos).
+  int get localPhotoCount =>
+      payload.photos.where((String p) => !isDurablePhotoReference(p)).length +
+      payload.damages
+          .where(
+            (HandoverDamageMarker m) =>
+                m.photoLocalPath != null && m.photoUrl == null,
+          )
+          .length +
+      payload.checklist
+          .where(
+            (HandoverCheckEntry e) =>
+                e.photoLocalPath != null && e.photoUrl == null,
+          )
+          .length;
 
   /// The client-generated idempotency key. Shared by the immediate online
   /// attempt AND every queued retry - written as `handover_reports.client_uuid`
@@ -92,8 +132,14 @@ class QueuedHandover {
     String? error,
     bool clearError = false,
     int? attempts,
+    DateTime? recordSyncedAt,
+    bool? photosRefused,
+    int? unattachedPhotos,
   }) {
     return QueuedHandover(
+      photosRefused: photosRefused ?? this.photosRefused,
+      unattachedPhotos: unattachedPhotos ?? this.unattachedPhotos,
+      recordSyncedAt: recordSyncedAt ?? this.recordSyncedAt,
       id: id,
       payload: payload ?? this.payload,
       createdAt: createdAt,
@@ -112,6 +158,9 @@ class QueuedHandover {
         'syncedAt': syncedAt?.toIso8601String(),
         'error': error,
         'attempts': attempts,
+        'recordSyncedAt': recordSyncedAt?.toIso8601String(),
+        'photosRefused': photosRefused,
+        'unattachedPhotos': unattachedPhotos,
         'payload': _payloadToJson(payload),
       };
 
@@ -136,6 +185,9 @@ class QueuedHandover {
       syncedAt: _dateTimeOrNull(json['syncedAt']),
       error: json['error'] as String?,
       attempts: (json['attempts'] as num?)?.toInt() ?? 0,
+      recordSyncedAt: _dateTimeOrNull(json['recordSyncedAt']),
+      photosRefused: json['photosRefused'] == true,
+      unattachedPhotos: (json['unattachedPhotos'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -157,17 +209,7 @@ class QueuedHandover {
       // Each marker keeps BOTH its durable ref (if any) and its still-local
       // path, so a retry after a restart can re-upload the exact file.
       'damages': <Map<String, Object?>>[
-        for (final HandoverDamageMarker m in p.damages)
-          <String, Object?>{
-            'view': m.view.key,
-            'x': m.x,
-            'y': m.y,
-            'type': m.type.key,
-            'level': m.level.key,
-            'note': m.note,
-            'photo_url': m.photoUrl,
-            'photoLocalPath': m.photoLocalPath,
-          },
+        for (final HandoverDamageMarker m in p.damages) m.toLocalJson(),
       ],
       'signatureDataUrl': p.signatureDataUrl,
       'photos': List<String>.of(p.photos),
@@ -178,34 +220,32 @@ class QueuedHandover {
       'toDriverId': p.toDriverId,
       'hourMeter': p.hourMeter,
       'site': p.site,
+      'shift': p.shift?.key,
+      'adbluePct': p.adbluePct,
+      'checklist': <Map<String, Object?>>[
+        for (final HandoverCheckEntry e in p.checklist) e.toLocalJson(),
+      ],
+      'equipment': <Map<String, Object?>>[
+        for (final HandoverEquipmentEntry e in p.equipment) e.toJson(),
+      ],
+      'documents': <Map<String, Object?>>[
+        for (final HandoverDocumentEntry e in p.documents) e.toJson(),
+      ],
+      'fitToDrive': p.fitToDrive,
+      'toSite': p.toSite,
+      'openIssuesReviewed': p.openIssuesReviewed,
+      'previousHandoverId': p.previousHandoverId,
     };
   }
 
   static HandoverPayload _payloadFromJson(Map<String, Object?> json) {
-    final List<HandoverDamageMarker> damages = <HandoverDamageMarker>[];
-    final Object? rawDamages = json['damages'];
-    if (rawDamages is List) {
-      for (final Object? item in rawDamages) {
-        if (item is Map) {
-          final Map<String, Object?> m = item.cast<String, Object?>();
-          damages.add(
-            HandoverDamageMarker(
-              view: HandoverDamageView.fromKey(m['view'] as String?) ??
-                  HandoverDamageView.front,
-              type: HandoverDamageType.fromKey(m['type'] as String?) ??
-                  HandoverDamageType.other,
-              level: HandoverDamageLevel.fromKey(m['level'] as String?) ??
-                  HandoverDamageLevel.minor,
-              x: (m['x'] as num?)?.toDouble(),
-              y: (m['y'] as num?)?.toDouble(),
-              note: m['note']?.toString(),
-              photoUrl: m['photo_url']?.toString(),
-              photoLocalPath: m['photoLocalPath']?.toString(),
-            ),
-          );
-        }
-      }
-    }
+    final List<HandoverDamageMarker> damages = <HandoverDamageMarker>[
+      if (json['damages'] case final List<Object?> raw)
+        for (final Object? item in raw)
+          if (item is Map)
+            HandoverDamageMarker.fromLocalJson(item.cast<String, Object?>()),
+    ];
+    final Object? fit = json['fitToDrive'];
 
     final List<String> photos = <String>[];
     final Object? rawPhotos = json['photos'];
@@ -238,6 +278,15 @@ class QueuedHandover {
       toDriverId: json['toDriverId'] as String?,
       hourMeter: (json['hourMeter'] as num?)?.toDouble(),
       site: json['site'] as String?,
+      shift: HandoverShift.fromKey(json['shift'] as String?),
+      adbluePct: (json['adbluePct'] as num?)?.toDouble(),
+      checklist: HandoverCheckEntry.listFromJson(json['checklist']),
+      equipment: HandoverEquipmentEntry.listFromJson(json['equipment']),
+      documents: HandoverDocumentEntry.listFromJson(json['documents']),
+      fitToDrive: fit is bool ? fit : null,
+      toSite: json['toSite'] as String?,
+      openIssuesReviewed: json['openIssuesReviewed'] == true,
+      previousHandoverId: json['previousHandoverId'] as String?,
     );
   }
 

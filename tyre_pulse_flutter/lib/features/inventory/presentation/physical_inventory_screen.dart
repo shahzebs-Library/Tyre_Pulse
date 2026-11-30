@@ -14,6 +14,8 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/app/localization/tp_localizations.dart';
+import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
@@ -24,9 +26,9 @@ import 'package:tyre_pulse/features/inventory/domain/physical_capture.dart';
 import 'package:tyre_pulse/features/inventory/inventory_providers.dart';
 import 'package:tyre_pulse/features/inventory/physical_inventory_providers.dart';
 import 'package:tyre_pulse/features/inventory/presentation/inventory_copy.dart';
-import 'package:tyre_pulse/features/inventory/presentation/inventory_theme.dart';
 import 'package:tyre_pulse/features/inventory/presentation/inventory_widgets.dart';
 import 'package:tyre_pulse/features/inventory/presentation/physical_capture_widgets.dart';
+import 'package:tyre_pulse/features/stock_count/presentation/store_brand_field.dart';
 
 class PhysicalInventoryScreen extends ConsumerStatefulWidget {
   const PhysicalInventoryScreen({super.key});
@@ -59,6 +61,9 @@ class _PhysicalInventoryScreenState
       'aftermarket',
       'company_sku',
       'part_number',
+      // The brand on the part (the shared brand picker); sent as refs.brand,
+      // the same evidence Stock Count records for the reviewer.
+      'brand',
     ])
       k: TextEditingController(),
   };
@@ -493,8 +498,6 @@ class _PhysicalInventoryScreenState
               ),
               if (_bin != null) ...<Widget>[
                 const SizedBox(height: TpSpace.md),
-                // Material button, not TpButton.secondary: that one inks its
-                // label with the accent, which is yellow here.
                 OutlinedButton.icon(
                   key: const Key('pi.clearBin'),
                   style: OutlinedButton.styleFrom(
@@ -513,19 +516,12 @@ class _PhysicalInventoryScreenState
         ),
       );
 
-  /// The context under the scoped inventory theme, so a bottom sheet opened
-  /// from this screen captures the same yellow accent.
+  /// The screen's context, so a bottom sheet opened from it reads the same
+  /// theme.
   BuildContext? _themedContext;
 
   @override
-  Widget build(BuildContext context) {
-    // Owner mockup: the same safety-yellow accent in light and dark, scoped
-    // to this screen only (the rest of the light app stays fleet green).
-    return Theme(
-      data: inventoryThemeFor(Theme.of(context).brightness),
-      child: Builder(builder: _buildScreen),
-    );
-  }
+  Widget build(BuildContext context) => _buildScreen(context);
 
   Widget _buildScreen(BuildContext context) {
     _themedContext = context;
@@ -731,7 +727,9 @@ class _PhysicalInventoryScreenState
               copy: copy,
               onScan: (String code) => unawaited(_onCaptureScan(code, copy)),
             ),
-            if (_scanned != null)
+            // The scanned code shows only while nothing matched it; once an
+            // item is picked its card carries the code.
+            if (_scanned != null && _pick == null)
               Padding(
                 padding: const EdgeInsets.only(top: TpSpace.sm),
                 child: Text('${copy('pi_scanned')}: $_scanned'),
@@ -746,19 +744,19 @@ class _PhysicalInventoryScreenState
               )
             else
               for (final MaterialPick p in _results)
-                Card(
-                  child: ListTile(
-                    minTileHeight: inventoryTouchTarget,
-                    leading: const Icon(Icons.inventory_2_outlined),
-                    title: Text(p.label),
-                    subtitle: Text(
-                      p.classification == null
-                          ? copy('pi_variantUnknown')
-                          : copy.label('pi_cls_', p.classification!),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => setState(() => _pick = p),
+                InventoryListCard(
+                  title: p.label,
+                  details: <String>[
+                    if (p.classification == null)
+                      copy('pi_variantUnknown')
+                    else
+                      copy.label('pi_cls_', p.classification!),
+                  ],
+                  trailing: Icon(
+                    Icons.chevron_right,
+                    color: TpPalette.of(context).textMuted,
                   ),
+                  onTap: () => setState(() => _pick = p),
                 ),
             const SizedBox(height: TpSpace.md),
             TpInput(
@@ -808,7 +806,35 @@ class _PhysicalInventoryScreenState
               copy: copy,
               onChanged: () => setState(() {}),
             ),
-            const SizedBox(height: TpSpace.lg),
+            const SizedBox(height: TpSpace.xl),
+            // What was found on the shelf, for the reviewer: brand,
+            // condition, ownership, photos and notes in one titled block.
+            Text(
+              AppLocalizations.of(context).piItemDetails,
+              key: const Key('pi.details'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: TpSpace.xs),
+            Text(
+              AppLocalizations.of(context).piItemDetailsHint,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: TpPalette.of(context).textSecondary,
+                  ),
+            ),
+            const SizedBox(height: TpSpace.md),
+            StoreBrandField(
+              key: const Key('pi.brand'),
+              controller: _refs['brand']!,
+              keyPrefix: 'pi',
+              enabled: !_busy,
+              labels: StoreBrandFieldLabels(
+                label: AppLocalizations.of(context).piBrandLabel,
+                hint: AppLocalizations.of(context).piBrandHint,
+                newBrand: AppLocalizations.of(context).piBrandNew,
+                failed: AppLocalizations.of(context).piBrandsFailed,
+              ),
+            ),
+            const SizedBox(height: TpSpace.md),
             PiFieldLabel(copy('pi_condition'), required: true),
             PiChoiceChips(
               values: piConditions,

@@ -1,15 +1,17 @@
 import { describe, it, expect, vi } from 'vitest'
 import { parseWorkshopSheet } from '../lib/workshopStatus/excelParser.js'
 import {
-  compareWorkshopUpload, isManualNewer, localDay, countryTimeZone, normaliseResolution, resolutionSummary,
-  CONFLICT_MANUAL_NEWER, DEFAULT_RESOLUTION,
+  compareWorkshopUpload, isManualAfterFile, localDay, countryTimeZone, releasableByUpload,
+  RULE_KEPT, RULE_TAKE_FILE,
 } from '../lib/workshopStatus/compareUpload.js'
 
 vi.mock('../lib/supabase', () => ({ supabase: {} }))
 const api = await import('../lib/api/workshopStatus.js')
 
-// Loop 16 - a stale daily Excel must not overwrite a newer manual update.
-// Mirror of workshop_status_manual_newer() in migration 20261011140000.
+// A stale daily Excel and a newer manual update. Mirror of the LIVE
+// workshop_status_confirm_upload rule: a vehicle missing from the file is kept
+// only when its manual update's local day is strictly after the file date and
+// it is not listed as closed; a changed vehicle always takes the file.
 
 const HEADER = ['SR.NO', 'ASSET NO.', 'REG. NO.', 'JOB CARD NO.', 'LOCATION', 'PRODUCTION / FLEET COMPLIANT',
   'DIAGNOSTICS', 'BREAKDOWN DATE', 'DOWN DAYS', 'REMARKS']
@@ -24,7 +26,7 @@ const rec = (id, asset, complaint, manualAt) => ({
   last_updated_by_name: 'Super Visor',
 })
 
-describe('isManualNewer / localDay', () => {
+describe('isManualAfterFile / localDay', () => {
   it('reads the local calendar day of the country', () => {
     expect(countryTimeZone('KSA')).toBe('Asia/Riyadh')
     expect(countryTimeZone('uae')).toBe('Asia/Dubai')
@@ -37,71 +39,71 @@ describe('isManualNewer / localDay', () => {
     expect(localDay(null, 'KSA')).toBe(null)
   })
 
-  it('same day or later is newer; earlier is not; no report date never conflicts', () => {
-    expect(isManualNewer('2026-10-07T05:00:00Z', '2026-10-07', 'KSA')).toBe(true)
-    expect(isManualNewer('2026-10-09T05:00:00Z', '2026-10-07', 'KSA')).toBe(true)
-    expect(isManualNewer('2026-10-06T05:00:00Z', '2026-10-07', 'KSA')).toBe(false)
-    expect(isManualNewer('2026-10-07T22:30:00Z', '2026-10-08', 'KSA')).toBe(true)
-    expect(isManualNewer('2026-10-07T20:00:00Z', '2026-10-08', 'KSA')).toBe(false)
-    expect(isManualNewer('2026-10-07T05:00:00Z', null, 'KSA')).toBe(false)
-    expect(isManualNewer(null, '2026-10-07', 'KSA')).toBe(false)
+  it('only a strictly later local day counts; no report date never counts', () => {
+    expect(isManualAfterFile('2026-10-07T05:00:00Z', '2026-10-07', 'KSA')).toBe(false)
+    expect(isManualAfterFile('2026-10-08T05:00:00Z', '2026-10-07', 'KSA')).toBe(true)
+    expect(isManualAfterFile('2026-10-06T05:00:00Z', '2026-10-07', 'KSA')).toBe(false)
+    // 22:30 UTC on the 7th is the 8th in Riyadh.
+    expect(isManualAfterFile('2026-10-07T22:30:00Z', '2026-10-07', 'KSA')).toBe(true)
+    expect(isManualAfterFile('2026-10-07T20:00:00Z', '2026-10-07', 'KSA')).toBe(false)
+    expect(isManualAfterFile('2026-10-08T05:00:00Z', null, 'KSA')).toBe(false)
+    expect(isManualAfterFile(null, '2026-10-07', 'KSA')).toBe(false)
   })
 
-  it('normaliseResolution defaults to keeping TyrePulse', () => {
-    expect(DEFAULT_RESOLUTION).toBe('keep_manual')
-    expect(normaliseResolution('take_file')).toBe('take_file')
-    expect(normaliseResolution('keep_manual')).toBe('keep_manual')
-    expect(normaliseResolution('nonsense')).toBe('keep_manual')
-    expect(normaliseResolution(undefined)).toBe('keep_manual')
+  it('only records from the daily Excel can be released by an upload', () => {
+    expect(releasableByUpload({})).toBe(true)
+    expect(releasableByUpload({ intake_source: 'excel_upload' })).toBe(true)
+    expect(releasableByUpload({ intake_source: 'intake' })).toBe(false)
   })
 })
 
-describe('compareWorkshopUpload conflicts', () => {
-  const preview = sheet([line(1, 'TM1', 'Stale complaint'), line(2, 'TM3', 'Complaint TM3'), line(3, 'TM4', 'Changed')])
+describe('compareWorkshopUpload follows the server rule', () => {
+  const preview = sheet([
+    line(1, 'TM1', 'Stale complaint'), line(2, 'TM3', 'Complaint TM3'), line(3, 'TM4', 'Changed'),
+  ].concat([['JOB CARD CLOSED DETAILS'], HEADER, line(1, 'TM6', 'Done')]))
   const current = [
-    rec('r1', 'TM1', 'Engine', '2026-10-07T08:00:00Z'), // newer manual, changed -> conflict
-    rec('r2', 'TM2', 'Gearbox', '2026-10-07T09:00:00Z'), // newer manual, missing -> release conflict
-    rec('r3', 'TM3', 'Complaint TM3', '2026-10-08T09:00:00Z'), // newer but unchanged -> no conflict
+    rec('r1', 'TM1', 'Engine', '2026-10-08T08:00:00Z'), // changed, manual after file -> takes file (flagged)
+    rec('r2', 'TM2', 'Gearbox', '2026-10-08T09:00:00Z'), // missing, manual after file -> KEPT
+    rec('r3', 'TM3', 'Complaint TM3', '2026-10-09T09:00:00Z'), // unchanged -> nothing to say
     rec('r4', 'TM4', 'Old', '2026-10-05T09:00:00Z'), // older manual -> overwritten normally
-    rec('r5', 'TM5', 'Gone', null), // never updated by hand -> released normally
+    rec('r5', 'TM5', 'Gone', null), // never updated by hand -> released
+    rec('r6', 'TM6', 'Closed', '2026-10-08T09:00:00Z'), // listed as closed -> released even if newer
+    rec('r7', 'TM7', 'Same day', '2026-10-07T09:00:00Z'), // same day as file -> released
+    { ...rec('r8', 'TM8', 'Intake', null), intake_source: 'intake' }, // not from the Excel -> untouched
   ]
   const cmp = compareWorkshopUpload(preview, current, { country: 'KSA' })
 
-  it('flags newer manual updates on changed and released vehicles only', () => {
+  it('keeps only missing vehicles updated after the file and not listed closed', () => {
     expect(preview.reportDate).toBe('2026-10-07')
-    expect(cmp.summary.conflict).toBe(2)
-    expect(cmp.conflictRecords.map((c) => [c.asset_no, c.kind])).toEqual([['TM1', 'changed'], ['TM2', 'removed']])
+    expect(cmp.keptRecords.map((r) => [r.asset_no, r.rule])).toEqual([['TM2', RULE_KEPT]])
+    expect(cmp.removedRecords.map((r) => [r.asset_no, r.reason])).toEqual([
+      ['TM5', 'missing_from_upload'], ['TM6', 'listed_as_closed'], ['TM7', 'missing_from_upload'],
+    ])
+    expect(cmp.summary.kept).toBe(1)
+    expect(cmp.summary.removed).toBe(3)
+  })
+
+  it('a changed vehicle always takes the file; a newer update is only flagged', () => {
     const tm1 = cmp.changedRecords.find((c) => c.asset_no === 'TM1')
-    expect(tm1.conflict).toBe(CONFLICT_MANUAL_NEWER)
+    expect(tm1.rule).toBe(RULE_TAKE_FILE)
     expect(tm1.record.last_updated_by_name).toBe('Super Visor')
-    expect(tm1.record.current_stage).toBe('Repair in Progress')
     expect(tm1.changes.complaint).toEqual({ from: 'Engine', to: 'Stale complaint' })
-    expect(cmp.changedRecords.find((c) => c.asset_no === 'TM4').conflict).toBeUndefined()
-    expect(cmp.removedRecords.find((c) => c.asset_no === 'TM5').conflict).toBeUndefined()
-    expect(cmp.removedRecords.find((c) => c.asset_no === 'TM2').conflict).toBe(CONFLICT_MANUAL_NEWER)
+    expect(cmp.changedRecords.find((c) => c.asset_no === 'TM4').rule).toBeUndefined()
+    expect(cmp.conflictRecords.map((c) => [c.asset_no, c.kind])).toEqual([['TM1', 'changed'], ['TM2', 'kept']])
+    expect(cmp.summary.conflict).toBe(2)
   })
 
-  it('an explicit report date option overrides the preview date', () => {
+  it('a later report date makes nothing kept', () => {
     const later = compareWorkshopUpload(preview, current, { country: 'KSA', reportDate: '2026-10-09' })
-    expect(later.summary.conflict).toBe(0)
+    expect(later.summary.kept).toBe(0)
+    expect(later.removedRecords.map((r) => r.asset_no)).toContain('TM2')
   })
 
-  it('resolutionSummary counts keep vs take (missing = keep)', () => {
-    expect(resolutionSummary(cmp, {})).toEqual({ total: 2, keep: 2, take: 0 })
-    expect(resolutionSummary(cmp, { TM2: 'take_file' })).toEqual({ total: 2, keep: 1, take: 1 })
-    expect(resolutionSummary(cmp, new Map([['TM1', 'take_file'], ['TM2', 'take_file']]))).toEqual({ total: 2, keep: 0, take: 2 })
-    expect(resolutionSummary(null)).toEqual({ total: 0, keep: 0, take: 0 })
-  })
-
-  it('buildStagedRows sends a resolution only on conflicting rows (default keep)', () => {
-    const rows = api.buildStagedRows(cmp, preview, { resolutions: { TM2: 'take_file' } })
-    const by = (a, o) => rows.find((r) => r.asset_no === a && r.outcome === o)
-    expect(by('TM1', 'changed').resolution).toBe('keep_manual')
-    expect(by('TM2', 'removed').resolution).toBe('take_file')
-    expect(by('TM4', 'changed')).not.toHaveProperty('resolution')
-    expect(by('TM5', 'removed')).not.toHaveProperty('resolution')
-    expect(by('TM3', 'unchanged')).not.toHaveProperty('resolution')
-    const plain = api.buildStagedRows(cmp, preview)
-    expect(plain.find((r) => r.asset_no === 'TM1').resolution).toBe('keep_manual')
+  it('buildStagedRows sends no resolution and does not stage the kept vehicle as removed', () => {
+    const rows = api.buildStagedRows(cmp, preview)
+    expect(rows.some((r) => 'resolution' in r)).toBe(false)
+    expect(rows.find((r) => r.asset_no === 'TM2' && r.outcome === 'removed')).toBeUndefined()
+    expect(rows.find((r) => r.asset_no === 'TM5').outcome).toBe('removed')
+    expect(rows.find((r) => r.asset_no === 'TM1').outcome).toBe('changed')
   })
 })

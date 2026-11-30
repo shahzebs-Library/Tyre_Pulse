@@ -53,6 +53,9 @@
     "searchPlaceholder": "تلاش کریں..."
   },
   "pager": {
+    "range": "{total} میں سے {from} تا {to}",
+    "perPageShort": "{n} / صفحہ",
+    "pageCount": "{page} / {pages}",
     "showing": "{total} {noun} میں سے {from} تا {to}",
     "rows": "قطاریں",
     "previous": "پچھلا صفحہ",

@@ -170,6 +170,7 @@
     "noteLabel": "السبب أو الملاحظة",
     "notePlaceholder": "السبب (مطلوب للرفض)",
     "approve": "موافقة",
-    "reject": "رفض"
+    "reject": "رفض",
+    "photoLabel": "صورة مذكرة التسليم {no}"
   }
 }

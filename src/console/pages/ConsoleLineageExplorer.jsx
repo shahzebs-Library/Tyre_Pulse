@@ -54,7 +54,7 @@ function kindIcon(kind) { return KIND_ICON[kind] || Database }
 
 /** Node colour by kind, on the dark console surface. */
 const NODE_COLOR = { table: '#38bdf8', metric: '#f59e0b', dashboard: '#34d399' }
-const CENTER_COLOR = '#fb923c'
+const CENTER_COLOR = '#22c55e'
 const GRAPH_CAP = 16 // per side, to keep the diagram legible
 
 /**
@@ -124,7 +124,7 @@ function buildLineageOption(asset, graph, impact, theme = 'dark') {
       edgeSymbolSize: 9,
       label: { show: true, position: 'bottom', formatter: '{b}' },
       lineStyle: { color: edgeInk, width: 1.4, curveness: 0.06, opacity: 0.85 },
-      emphasis: { focus: 'adjacency', lineStyle: { width: 2.6, color: '#fb923c' } },
+      emphasis: { focus: 'adjacency', lineStyle: { width: 2.6, color: '#22c55e' } },
       data: nodes,
       links,
     }],
@@ -285,9 +285,9 @@ export default function ConsoleLineageExplorer() {
                       aria-pressed={on}
                       className={`w-full text-left rounded-lg border px-3 py-2 transition-colors ${
                         on
-                          ? 'border-orange-600/60 bg-orange-950/20'
+                          ? 'border-green-600/60 bg-green-950/20'
                           : 'border-gray-800 bg-gray-900/40 hover:border-gray-700 hover:bg-gray-900'
-                      } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500`}
+                      } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-medium text-gray-100 truncate" title={a.name || a.asset_id}>{a.name || assetShortName(a.asset_id)}</span>
@@ -473,7 +473,7 @@ function LineageDetail({ asset, graph, impact, view, onView, onSelect }) {
           {view === 'upstream' && (
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <ArrowUp size={14} className="text-orange-400" aria-hidden="true" />
+                <ArrowUp size={14} className="text-green-400" aria-hidden="true" />
                 <h4 className="text-sm font-semibold text-gray-200">Upstream: where the data comes from</h4>
               </div>
               <NodeTable rows={upstream} label="Source" onSelect={onSelect}
@@ -519,7 +519,7 @@ function EdgeTable({ edges, nameById, onSelect }) {
   return (
     <div>
       <div className="flex items-center gap-2 mb-2">
-        <Network size={14} className="text-orange-400" aria-hidden="true" />
+        <Network size={14} className="text-green-400" aria-hidden="true" />
         <h4 className="text-sm font-semibold text-gray-200">Raw graph edges</h4>
       </div>
       <Toolbar className="mb-2">
@@ -540,7 +540,7 @@ function EdgeTable({ edges, nameById, onSelect }) {
             <Tr key={e.rowKey}>
               <Td nowrap>
                 <button type="button" onClick={() => onSelect(e.from)}
-                  className="text-gray-200 hover:text-orange-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                  className="text-gray-200 hover:text-green-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                   {e.fromName}
                 </button>
               </Td>
@@ -552,7 +552,7 @@ function EdgeTable({ edges, nameById, onSelect }) {
               </Td>
               <Td nowrap>
                 <button type="button" onClick={() => onSelect(e.to)}
-                  className="text-gray-200 hover:text-orange-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                  className="text-gray-200 hover:text-green-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                   {e.toName}
                 </button>
               </Td>

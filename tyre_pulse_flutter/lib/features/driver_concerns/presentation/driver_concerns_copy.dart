@@ -35,6 +35,8 @@ final class DriverConcernsCopy {
   static const Map<String, Map<String, String>> values =
       <String, Map<String, String>>{
     'en': <String, String>{
+      'overdue': 'Overdue',
+      'dueSoon': 'Due soon',
       'photoMissing': 'A photo is missing on this phone. Retry or discard.',
       'failed': 'Could not send',
       'discard': 'Discard',
@@ -171,6 +173,8 @@ final class DriverConcernsCopy {
       'youWrote': 'What you wrote',
     },
     'ar': <String, String>{
+      'overdue': 'متأخر',
+      'dueSoon': 'يستحق قريبا',
       'photoMissing': 'صورة مفقودة على هذا الهاتف. أعد المحاولة أو احذفها.',
       'failed': 'تعذّر الإرسال',
       'discard': 'حذف',
@@ -302,6 +306,8 @@ final class DriverConcernsCopy {
       'youWrote': 'ما كتبته',
     },
     'ur': <String, String>{
+      'overdue': 'تاخیر ہو گئی',
+      'dueSoon': 'جلد مقررہ وقت',
       'photoMissing':
           'اس فون پر ایک تصویر موجود نہیں۔ دوبارہ کوشش کریں یا ہٹا دیں۔',
       'failed': 'بھیجی نہیں جا سکی',

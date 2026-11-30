@@ -85,18 +85,36 @@ final class StoreItemBin {
     this.locationCode,
     this.locationName,
     this.condition,
+    this.itemId,
+    this.locationId,
+    this.storeName,
+    this.path = const <String>[],
+    this.lastCounted,
+    this.lastMoved,
   });
 
   factory StoreItemBin.fromJson(Map<String, Object?> j) {
     final Map<String, Object?>? loc = _map(j['location']);
+    DateTime? d(Object? v) => v == null ? null : DateTime.tryParse('$v');
+    final List<DateTime> moved = <DateTime?>[
+      d(j['last_receipt_at']),
+      d(j['last_issue_at']),
+      d(j['updated_at']),
+    ].whereType<DateTime>().toList()
+      ..sort();
     return StoreItemBin(
       stockId: '${j['id'] ?? ''}',
-      quantity: _num(j['stock_qty'] ?? j['qty_on_hand']),
+      // qty_on_hand is the ledger balance; stock_qty is the legacy integer.
+      quantity: _num(j['qty_on_hand'] ?? j['stock_qty']),
       reserved: _num(j['qty_reserved']),
       site: _text(j['site']),
       locationCode: _text(loc?['code']),
       locationName: _text(loc?['name']),
       condition: _text(j['condition']),
+      itemId: _text(j['item_id']),
+      locationId: _text(j['location_id']) ?? _text(loc?['id']),
+      lastCounted: d(j['last_counted_at']),
+      lastMoved: moved.isEmpty ? null : moved.last,
     );
   }
 
@@ -107,11 +125,71 @@ final class StoreItemBin {
   final String? locationCode;
   final String? locationName;
   final String? condition;
+  final String? itemId;
+  final String? locationId;
+
+  /// The top location (store / warehouse) above the bin, when known.
+  final String? storeName;
+
+  /// Location codes from the store down to the bin.
+  final List<String> path;
+  final DateTime? lastCounted;
+  final DateTime? lastMoved;
 
   num get available {
     final num free = quantity - reserved;
     return free < 0 ? 0 : free;
   }
+
+  /// "Store > Rack > Bin" (or the bin code alone). Pure.
+  String get pathLabel =>
+      path.isNotEmpty ? path.join(' / ') : (locationCode ?? '');
+
+  StoreItemBin withPath({String? storeName, List<String>? path}) =>
+      StoreItemBin(
+        stockId: stockId,
+        quantity: quantity,
+        reserved: reserved,
+        site: site,
+        locationCode: locationCode,
+        locationName: locationName,
+        condition: condition,
+        itemId: itemId,
+        locationId: locationId,
+        storeName: storeName ?? this.storeName,
+        path: path ?? this.path,
+        lastCounted: lastCounted,
+        lastMoved: lastMoved,
+      );
+}
+
+/// Builds the store-to-bin chain of [locationId] from location rows keyed by
+/// id (each with code, name and parent_id). Stops at 8 levels and on a loop.
+/// Returns (store name, codes root-first). Pure, for tests.
+(String?, List<String>) locationChain(
+  String? locationId,
+  Map<String, Map<String, Object?>> byId,
+) {
+  final List<Map<String, Object?>> up = <Map<String, Object?>>[];
+  final Set<String> seen = <String>{};
+  String? id = locationId;
+  while (id != null && byId.containsKey(id) && seen.add(id) && up.length < 8) {
+    final Map<String, Object?> row = byId[id]!;
+    up.add(row);
+    final String p = '${row['parent_id'] ?? ''}';
+    id = p.isEmpty ? null : p;
+  }
+  if (up.isEmpty) return (null, const <String>[]);
+  final List<Map<String, Object?>> down = up.reversed.toList();
+  final Map<String, Object?> root = down.first;
+  final String? store = _text(root['name']) ?? _text(root['code']);
+  return (
+    store,
+    <String>[
+      for (final Map<String, Object?> r in down)
+        if (_text(r['code']) != null) _text(r['code'])!,
+    ],
+  );
 }
 
 /// A brand + part number for this item (a `material_variants` row).
@@ -334,9 +412,22 @@ final class StockItemFace {
     this.classification,
     this.genuineByStock = const <String, bool>{},
     this.genuineMark,
+    this.canonicalId,
+    this.countedBrandByStock = const <String, String>{},
   });
   final String? photo;
+
+  /// The approved brand: the catalogue item's, else the ERP item's.
   final String? brand;
+
+  /// The catalogue item the ERP item is linked to (the target of a brand
+  /// correction); null when it is not linked yet.
+  final String? canonicalId;
+
+  /// The newest brand a Store Keeper wrote on a count of each stock line
+  /// (`entered_refs.brand`). Evidence for review, shown only while nothing
+  /// approved names a brand.
+  final Map<String, String> countedBrandByStock;
 
   /// The linked part number (or the catalogue item's first active one) and
   /// its brand; null when the item has none.
@@ -356,4 +447,37 @@ final class StockItemFace {
         mark: genuineByStock[stockId] ?? genuineMark,
         classification: classification,
       );
+}
+
+/// The brand a stock row shows. A brand stated on this phone this session
+/// wins ([local]); then the part number's brand, the approved brand, the
+/// stock line's own brand, and last the brand written on an earlier count.
+/// Null when nothing names one (the row then says so, never guesses).
+/// Pure, for tests.
+String? stockBrandFor({
+  required String stockId,
+  StockItemFace? face,
+  String? lineBrand,
+  String? local,
+}) =>
+    _text(local) ??
+    _text(face?.partBrand) ??
+    _text(face?.brand) ??
+    _text(lineBrand) ??
+    _text(face?.countedBrandByStock[stockId]);
+
+/// The brand to prefill and compare against when counting: the approved
+/// brand (what a correction would change), else the line's own.
+String? stockCurrentBrand({StockItemFace? face, String? lineBrand}) =>
+    _text(face?.brand) ?? _text(lineBrand);
+
+/// The brand to send with a count: the typed value when it names a brand
+/// different from [current] (case and spaces ignored), else null (nothing
+/// changed, nothing to review). Pure, for tests.
+String? stockBrandChange(String? typed, String? current) {
+  final String? t = _text(typed);
+  if (t == null) return null;
+  final String? c = _text(current);
+  if (c != null && c.toLowerCase() == t.toLowerCase()) return null;
+  return t;
 }

@@ -718,10 +718,34 @@ void main() {
     // 3006 -> 3041: merged branch keys.
     // 3041 + 4 = 3045: first-run intro (introTagline, introSkip,
     // introSkipSemantics) and Profile's profileReplayIntro row.
-    test('en, ar and ur each carry exactly 3045 translatable keys today', () {
-      expect(_translatableKeys(en).length, 3045);
-      expect(_translatableKeys(ar).length, 3045);
-      expect(_translatableKeys(ur).length, 3045);
+    // 3045 + 10 = 3055: the full "All services" menu (homeMenuButton,
+    // homeServicesTitle, search hint/clear/empty and five section headings).
+    // 3071 + 4 = 3075: work order status badge labels (closed, cancelled,
+    // on hold, waiting for parts).
+    // 3075 + 1 = 3076: handoverFullCopyCatalog, the full vehicle handover
+    // (types, shift, previous shift, walk-around, equipment, documents,
+    // outcome, receiver accept / refuse, sync status) - one catalog key.
+    // 3076 + 3 - 42 = 3037: washing is always the whole vehicle. Added the
+    // wash type hint and the Exterior / Full descriptions (washTypeHint,
+    // washTypeExteriorHint, washTypeFullHint); removed the per-side and
+    // per-area picker (washView*, washArea*, washWaterless, washVehicle*),
+    // the bay / odometer inputs, the In Progress / Completed choice and the
+    // washing checklist form strings.
+    // 3038 + 1 = 3039: workOrderMarkComplete (the advance button says the
+    // action, "Mark complete", not the status). Earlier: 3037 + 1 = 3038:
+    // stockBrandCopyCatalog, the brand picker and genuine
+    // marks on Stock Count (one catalog key).
+    test('en, ar and ur each carry exactly 3039 translatable keys today', () {
+      // 3039 + 7 = 3046: the brand picker's Add new brand dialog
+      // (storeBrandAdd*). + 7 = 3053: physical inventory item details,
+      // brand picker and typable quantity hint (pi*). + 4 = 3057: ICU
+      // plurals for days down (workshopStatusDaysDown), PM days overdue / left
+      // (pmDaysOverdue, pmDaysLeft) and photos saved for later upload
+      // (handoverSavedPhotosLater); accidentTasksDays became a plural in
+      // place (no new key).
+      expect(_translatableKeys(en).length, 3057);
+      expect(_translatableKeys(ar).length, 3057);
+      expect(_translatableKeys(ur).length, 3057);
     });
   });
 

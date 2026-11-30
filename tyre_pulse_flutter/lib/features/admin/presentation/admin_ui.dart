@@ -88,15 +88,17 @@ class AdminNavTile extends StatelessWidget {
   const AdminNavTile({
     required this.icon,
     required this.title,
-    required this.subtitle,
     required this.onTap,
+    this.subtitle,
     this.badge,
     super.key,
   });
 
   final IconData icon;
   final String title;
-  final String subtitle;
+
+  /// What the destination is for. Null when it would only say "open".
+  final String? subtitle;
   final VoidCallback onTap;
 
   /// A count to show at the trailing edge. Null shows nothing.
@@ -129,13 +131,15 @@ class AdminNavTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(title, style: text.titleSmall),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: text.bodySmall?.copyWith(
-                    color: palette.textSecondary,
+                if (subtitle != null) ...<Widget>[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    style: text.bodySmall?.copyWith(
+                      color: palette.textSecondary,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

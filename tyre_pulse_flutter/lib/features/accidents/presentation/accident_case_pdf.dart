@@ -85,7 +85,7 @@ final class AccidentCaseSummaryText {
       AccidentSummaryValueKind.count => '${line.number}',
       AccidentSummaryValueKind.yesNo => line.flag! ? l10n.accYes : l10n.accNo,
       AccidentSummaryValueKind.date => date(line.text!),
-      AccidentSummaryValueKind.token => humaniseAccidentToken(line.text),
+      AccidentSummaryValueKind.token => accidentTokenLabel(copy, line.text),
       AccidentSummaryValueKind.text => line.text!.trim(),
     };
   }

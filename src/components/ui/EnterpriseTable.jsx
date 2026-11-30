@@ -16,6 +16,17 @@ import {
   ChevronsUpDown, Columns, Pin, PinOff, RotateCcw, Rows, Search, X,
 } from 'lucide-react'
 import { cn } from '../../lib/cn'
+import { useLanguage } from '../../contexts/LanguageContext'
+
+/**
+ * Translated shell text with the English wording as the fallback. Shared by
+ * many pages (and test doubles whose `t` is missing or echoes the key), so a
+ * missing translation never renders a key path or crashes the table.
+ */
+function tr(t, key, fallback, vars) {
+  const v = typeof t === 'function' ? t(key, vars) : null
+  return typeof v === 'string' && v && v !== key ? v : fallback
+}
 import Skeleton from './Skeleton'
 import ExportMenu from './ExportMenu'
 import useAnchoredPopover from './useAnchoredPopover'
@@ -131,6 +142,14 @@ export default function EnterpriseTable({
   toolbarExtras = null,
   onRowClick,
 }) {
+  const { t } = useLanguage() || {}
+  // Pager text in the reader's language. Falls back to the English string
+  // when a caller's language context (often a test mock) returns nothing
+  // usable, so the table can never render an object or a raw key.
+  const tp = (key, vars, en) => {
+    const s = typeof t === 'function' ? t(key, vars) : null
+    return typeof s === 'string' && s && s !== key ? s : en
+  }
   // ── table state ────────────────────────────────────────────────────────────
   const [sorting, setSorting] = useState([])
   const [columnFilters, setColumnFilters] = useState([])
@@ -438,7 +457,7 @@ export default function EnterpriseTable({
                 aria-pressed={density === 'compact'}
                 title={density === 'compact' ? 'Switch to comfortable rows' : 'Switch to compact rows'}
               >
-                <Rows size={13} /> {density === 'compact' ? 'Compact' : 'Comfortable'}
+                <Rows size={13} /> {density === 'compact' ? tr(t, 'common.table.compact', 'Compact') : tr(t, 'common.table.comfortable', 'Comfortable')}
               </button>
             )}
             {viewActive && rv.customised && (
@@ -674,7 +693,7 @@ export default function EnterpriseTable({
               <p className="text-sm text-muted">
                 {paginationLabel
                   ? paginationLabel({ from: fromRow, to: toRow, total: filteredTotal, page: effectivePageIndex + 1, pageCount: effectivePageCount })
-                  : `${fromRow.toLocaleString()} to ${toRow.toLocaleString()} of ${filteredTotal.toLocaleString()}`}
+                  : tp('ui.pager.range', { from: fromRow.toLocaleString(), to: toRow.toLocaleString(), total: filteredTotal.toLocaleString() }, `${fromRow.toLocaleString()} to ${toRow.toLocaleString()} of ${filteredTotal.toLocaleString()}`)}
               </p>
               <div className="flex items-center gap-2">
                 {showPageSizeSelector && (
@@ -682,10 +701,10 @@ export default function EnterpriseTable({
                     className="input w-auto py-1.5 px-2 text-xs"
                     value={effectivePageSize}
                     onChange={e => changePageSize(Number(e.target.value))}
-                    aria-label="Rows per page"
+                    aria-label={tp('ui.pager.rowsPerPage', undefined, 'Rows per page')}
                   >
                     {pageSizeOptions.map(size => (
-                      <option key={size} value={size}>{size} / page</option>
+                      <option key={size} value={size}>{tp('ui.pager.perPageShort', { n: size }, `${size} / page`)}</option>
                     ))}
                   </select>
                 )}
@@ -696,19 +715,19 @@ export default function EnterpriseTable({
                       onClick={() => goToPage(effectivePageIndex - 1)}
                       disabled={effectivePageIndex === 0}
                       className="btn-secondary py-1.5 px-3 disabled:opacity-40 tp-touch-target"
-                      aria-label="Previous page"
+                      aria-label={tp('ui.pager.previous', undefined, 'Previous page')}
                     >
                       <ChevronLeft size={16} />
                     </button>
                     <span className="text-sm text-muted whitespace-nowrap">
-                      {effectivePageIndex + 1} / {effectivePageCount}
+                      {tp('ui.pager.pageCount', { page: effectivePageIndex + 1, pages: effectivePageCount }, `${effectivePageIndex + 1} / ${effectivePageCount}`)}
                     </span>
                     <button
                       type="button"
                       onClick={() => goToPage(effectivePageIndex + 1)}
                       disabled={effectivePageIndex >= effectivePageCount - 1}
                       className="btn-secondary py-1.5 px-3 disabled:opacity-40 tp-touch-target"
-                      aria-label="Next page"
+                      aria-label={tp('ui.pager.next', undefined, 'Next page')}
                     >
                       <ChevronRight size={16} />
                     </button>
@@ -816,6 +835,7 @@ function ColumnFilter({ column }) {
 
 // ── Column visibility dropdown ─────────────────────────────────────────────────
 function ColumnVisibilityMenu({ table, pinningOn = false, onTogglePin, onToggleVisibility, maxPinned = 4 }) {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const menuRef = useRef(null)
   const popRef = useRef(null)
@@ -853,7 +873,7 @@ function ColumnVisibilityMenu({ table, pinningOn = false, onTogglePin, onToggleV
         aria-expanded={open}
         title="Show / hide columns"
       >
-        <Columns size={13} /> Columns
+        <Columns size={13} /> {tr(t, 'common.table.columns', 'Columns')}
       </button>
       {open && coords && createPortal(
         <div

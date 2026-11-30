@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
@@ -107,48 +108,85 @@ class _AccidentClaimsScreenState extends ConsumerState<AccidentClaimsScreen> {
           : _error != null
               ? TpErrorState(error: _error!, onRetry: _load)
               : ListView(
-                  padding: const EdgeInsets.all(TpSpace.lg),
+                  padding: const EdgeInsets.fromLTRB(
+                    TpSpace.lg,
+                    TpSpace.md,
+                    TpSpace.lg,
+                    TpSpace.xxxl,
+                  ),
                   children: <Widget>[
-                    Text(copy('online')),
-                    const SizedBox(height: TpSpace.lg),
                     if (_claim == null)
-                      Text(copy('empty'))
-                    else
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(TpSpace.lg),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                _claim!.claimNo ?? copy('unrecorded'),
-                                style: Theme.of(context).textTheme.titleLarge,
-                              ),
-                              Text(
-                                '${copy('insurer')}: ${_claim!.insurer ?? copy('unrecorded')}',
-                              ),
-                              Text(
-                                '${copy('policy')}: ${_claim!.policyNo ?? copy('unrecorded')}',
-                              ),
-                              Text(
-                                '${copy('status')}: ${_claim!.decision ?? copy('unrecorded')}',
-                              ),
-                              Text(
-                                '${copy('approved')}: ${_claim!.approvedAmount ?? copy('unrecorded')}',
-                              ),
-                            ],
-                          ),
+                      TpCard(
+                        padding: const EdgeInsets.all(TpSpace.md),
+                        child: Text(
+                          copy('empty'),
+                          style: Theme.of(context).textTheme.bodyMedium,
                         ),
-                      ),
-                    const SizedBox(height: TpSpace.lg),
-                    FilledButton(
+                      )
+                    else
+                      _ClaimCard(claim: _claim!, copy: copy),
+                    const SizedBox(height: TpSpace.md),
+                    TpButton.primary(
+                      label: copy(_claim == null ? 'register' : 'update'),
                       onPressed: _register,
-                      child: Text(
-                        copy(_claim == null ? 'register' : 'update'),
-                      ),
+                      isFullWidth: true,
+                    ),
+                    const SizedBox(height: TpSpace.sm),
+                    // How saving works, in quiet text under the action it
+                    // describes, not above the content.
+                    Text(
+                      copy('online'),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: TpPalette.of(context).textSecondary,
+                          ),
                     ),
                   ],
                 ),
+    );
+  }
+}
+
+/// The latest claim: its number as the title, then one quiet line per
+/// recorded fact. A fact that was never recorded is left out rather than
+/// printed as "Not recorded" on every line.
+class _ClaimCard extends StatelessWidget {
+  const _ClaimCard({required this.claim, required this.copy});
+
+  final AccidentClaim claim;
+  final String Function(String key) copy;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    final TextStyle? muted =
+        text.bodySmall?.copyWith(color: TpPalette.of(context).textSecondary);
+    final List<String> lines = <String>[
+      for (final (String key, Object? value) in <(String, Object?)>[
+        ('insurer', claim.insurer),
+        ('policy', claim.policyNo),
+        ('status', claim.decision),
+        ('approved', claim.approvedAmount),
+      ])
+        if (value != null && '$value'.trim().isNotEmpty) '${copy(key)}: $value',
+    ];
+    return TpCard(
+      padding: const EdgeInsets.all(TpSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            claim.claimNo ?? copy('unrecorded'),
+            style: text.bodyLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              height: 1.2,
+            ),
+          ),
+          for (final String line in lines) ...<Widget>[
+            const SizedBox(height: TpSpace.xs),
+            Text(line, style: muted),
+          ],
+        ],
+      ),
     );
   }
 }

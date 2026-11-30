@@ -10,7 +10,6 @@
  * evidence for the upload register, not instructions.
  */
 import { supabase, fetchAllPages, ServiceError, toServiceError } from './_client'
-import { normaliseResolution } from '../workshopStatus/compareUpload'
 
 /** Columns the Workshop Status list reads (explicit, least privilege). */
 export const RECORD_COLS = [
@@ -23,7 +22,7 @@ export const RECORD_COLS = [
   'expected_part_date', 'expected_release_date', 'blocker', 'remarks',
   'current_active', 'daily_report_status', 'first_seen_upload_id', 'first_seen_at',
   'last_seen_upload_id', 'last_seen_at', 'last_manual_update_at', 'last_updated_by',
-  'last_updated_by_name', 'last_update_source', 'created_at', 'updated_at',
+  'last_updated_by_name', 'last_update_source', 'intake_source', 'created_at', 'updated_at',
 ].join(',')
 
 const UPLOAD_LOOKUP_COLS = 'id,upload_no,uploaded_at,uploaded_by_name,status'
@@ -124,7 +123,6 @@ export async function stageUpload({
     uploadId: data?.upload_id ?? null,
     uploadNo: data?.upload_no ?? null,
     duplicateOf: data?.duplicate_of ?? null,
-    conflicts: Number.isFinite(Number(data?.conflicts)) ? Number(data.conflicts) : 0,
   }
 }
 
@@ -166,23 +164,19 @@ export async function cancelUpload(uploadId) {
  * p_rows array for stageUpload: one row per preview row, plus one 'removed' row
  * per record that would leave the report.
  *
- * `resolutions` (asset -> 'keep_manual' | 'take_file') carries the person's
- * choice for a conflicting row (a newer manual update, Loop 16). A conflicting
- * row always gets a resolution (keep_manual when no choice was made); the
- * server re-checks the conflict at confirm time and only then reads it.
+ * No per-vehicle choice is sent: workshop_status_confirm_upload stores none and
+ * applies its own rule (a vehicle missing from the file is kept only when its
+ * manual update is after the file date and it is not listed as closed; a
+ * changed vehicle always takes the file). Kept vehicles are not staged as
+ * 'removed' because the server will not release them.
  */
-export function buildStagedRows(comparison, preview, { resolutions } = {}) {
+export function buildStagedRows(comparison, preview) {
   const cmp = comparison || {}
   const p = preview || {}
-  const choiceFor = (asset) => normaliseResolution(
-    resolutions && typeof resolutions.get === 'function' ? resolutions.get(asset) : resolutions?.[asset])
   const byRow = new Map()
   for (const r of cmp.newRecords || []) byRow.set(r.row, { outcome: 'new', recordId: null, changes: {} })
   for (const r of cmp.changedRecords || []) {
-    byRow.set(r.row, {
-      outcome: 'changed', recordId: r.recordId ?? null, changes: r.changes || {},
-      resolution: r.conflict ? choiceFor(r.asset_no) : null,
-    })
+    byRow.set(r.row, { outcome: 'changed', recordId: r.recordId ?? null, changes: r.changes || {} })
   }
   for (const r of cmp.unchangedRecords || []) byRow.set(r.row, { outcome: 'unchanged', recordId: r.recordId ?? null, changes: {} })
 
@@ -196,16 +190,13 @@ export function buildStagedRows(comparison, preview, { resolutions } = {}) {
     let outcome
     let recordId = null
     let changes = {}
-    let resolution = null
     if (row.status === 'invalid') outcome = 'invalid'
     else if (row.status === 'duplicate') outcome = 'duplicate'
     else if (row.status === 'closed') outcome = 'closed'
     else {
       const hit = byRow.get(row)
-      if (hit) {
-        ({ outcome, recordId, changes } = hit)
-        resolution = hit.resolution || null
-      } else outcome = 'duplicate' // an active row the comparison skipped (repeat asset)
+      if (hit) ({ outcome, recordId, changes } = hit)
+      else outcome = 'duplicate' // an active row the comparison skipped (repeat asset)
     }
     const staged = {
       row_number: row.rowNumber ?? null,
@@ -219,7 +210,6 @@ export function buildStagedRows(comparison, preview, { resolutions } = {}) {
       errors: Array.isArray(row.errors) ? row.errors.map(String) : [],
       record_id: recordId,
     }
-    if (resolution) staged.resolution = resolution
     out.push(staged)
   }
   for (const r of cmp.removedRecords || []) {
@@ -235,8 +225,37 @@ export function buildStagedRows(comparison, preview, { resolutions } = {}) {
       errors: [],
       record_id: r.recordId ?? null,
     }
-    if (r.conflict) staged.resolution = choiceFor(r.asset_no)
     out.push(staged)
   }
   return out
+}
+
+/** Report tokens workshop_status_log_export accepts (mirror of its CASE list). */
+export const EXPORT_REPORTS = Object.freeze(['active', 'report', 'activity', 'workload', 'released', 'history', 'uploads'])
+
+/**
+ * Record a Workshop Status export in the activity log through the live
+ * workshop_status_log_export(p_report, p_country, p_format, p_rows, p_filters).
+ * Best effort: the file is already in the person's hands, so a failed log
+ * write never turns a finished export into an error. Returns the event id or null.
+ *
+ * @param {{ report: string, country?: string|null, format: 'xlsx'|'pdf', rows?: number, filters?: object }} args
+ */
+export async function logWorkshopExport({ report, country, format, rows, filters } = {}) {
+  if (!EXPORT_REPORTS.includes(report)) return null
+  const fmt = format === 'pdf' ? 'pdf' : 'xlsx'
+  const c = trimmed(country)
+  try {
+    const { data, error } = await supabase.rpc('workshop_status_log_export', {
+      p_report: report,
+      p_country: c && c.toLowerCase() !== 'all' ? c : null,
+      p_format: fmt,
+      p_rows: Number.isFinite(Number(rows)) ? Math.max(0, Math.round(Number(rows))) : 0,
+      p_filters: filters && typeof filters === 'object' && !Array.isArray(filters) ? filters : {},
+    })
+    if (error) return null
+    return data ?? null
+  } catch {
+    return null
+  }
 }

@@ -24,4 +24,5 @@ export 'package:tyre_pulse/core/design_system/tp_states.dart';
 export 'package:tyre_pulse/core/design_system/tp_status_chip.dart';
 export 'package:tyre_pulse/core/design_system/tp_sync_status.dart';
 export 'package:tyre_pulse/core/design_system/tp_text_scale.dart';
+export 'package:tyre_pulse/core/design_system/tp_thumbnail_cache.dart';
 export 'package:tyre_pulse/core/design_system/tp_tyre_chip.dart';

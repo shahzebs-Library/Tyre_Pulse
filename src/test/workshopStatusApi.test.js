@@ -109,7 +109,7 @@ describe('stageUpload / confirmUpload / cancelUpload', () => {
       country: ' KSA ', fileName: 'daily.xlsx', fileHash: 'abc', fileSize: 10.4, sheetName: 'Oct',
       reportDate: '2026-10-07', headerMap: { a: 'b' }, unmappedHeaders: ['X'], rows: [{ outcome: 'new' }],
     })
-    expect(res).toEqual({ uploadId: 'u1', uploadNo: 7, duplicateOf: { id: 'u0', upload_no: 6 }, conflicts: 0 })
+    expect(res).toEqual({ uploadId: 'u1', uploadNo: 7, duplicateOf: { id: 'u0', upload_no: 6 } })
     expect(h.state.calls[0]).toEqual(['workshop_status_stage_upload', {
       p_country: 'KSA', p_file_name: 'daily.xlsx', p_file_hash: 'abc', p_file_size: 10, p_sheet_name: 'Oct',
       p_report_date: '2026-10-07', p_header_map: { a: 'b' }, p_unmapped: ['X'], p_rows: [{ outcome: 'new' }],
@@ -190,5 +190,25 @@ describe('reads', () => {
     })
     expect(await api.findPreviousUploadByHash({ fileHash: 'abc', country: 'KSA' }))
       .toEqual({ id: 'c', upload_no: 8, uploaded_at: 't1', uploaded_by_name: 'B', status: 'confirmed' })
+  })
+})
+
+describe('logWorkshopExport', () => {
+  it('calls the live workshop_status_log_export with its exact parameters', async () => {
+    h.state.results.workshop_status_log_export = { data: 'ev1', error: null }
+    const id = await api.logWorkshopExport({ report: 'released', country: 'KSA', format: 'pdf', rows: 12.4, filters: { a: 1 } })
+    expect(id).toBe('ev1')
+    expect(h.state.calls[0]).toEqual(['workshop_status_log_export', {
+      p_report: 'released', p_country: 'KSA', p_format: 'pdf', p_rows: 12, p_filters: { a: 1 },
+    }])
+  })
+
+  it('All countries is sent as null; unknown report is not sent; a failure never throws', async () => {
+    await api.logWorkshopExport({ report: 'active', country: 'All', format: 'xlsx', rows: 3 })
+    expect(h.state.calls[0][1]).toMatchObject({ p_country: null, p_format: 'xlsx', p_filters: {} })
+    expect(await api.logWorkshopExport({ report: 'nope', format: 'pdf' })).toBeNull()
+    expect(h.state.calls).toHaveLength(1)
+    h.state.results.workshop_status_log_export = { data: null, error: { code: '42501', message: 'denied' } }
+    await expect(api.logWorkshopExport({ report: 'active', format: 'xlsx' })).resolves.toBeNull()
   })
 })

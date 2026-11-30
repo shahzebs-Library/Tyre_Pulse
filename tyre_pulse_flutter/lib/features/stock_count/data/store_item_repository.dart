@@ -10,6 +10,7 @@
 /// | Add a part number + brand | `inv_material_variant_propose` | proposed variant, visible company wide, a second person approves |
 /// | Add a barcode / other number | `inv_correction_request` (add_reference) | correction waiting for approval |
 /// | Correct the brand | `inv_correction_request` (field_update brand) | correction waiting for approval |
+/// | Brand seen while counting | `inv_pi_capture` `refs.brand` (with the count, offline-safe) + the brand correction above when the item is in the catalogue | evidence for review; the approved brand changes only after approval |
 /// | Add a photo | Storage upload + `inv_pi_photo_attach` | stored at once (evidence, never deleted) |
 /// | Item not in the catalogue | `inv_material_canonical_propose` | proposed entry; a reviewer links the ERP item |
 ///
@@ -40,10 +41,15 @@ final class StoreItemPermissions {
   const StoreItemPermissions({
     this.canPropose = false,
     this.canTransfer = false,
+    this.canApproveCorrections = false,
   });
 
+  /// Count or receive: may also ask for a stock correction at a location.
   final bool canPropose;
   final bool canTransfer;
+
+  /// adjustment_approve: may decide other people's stock corrections.
+  final bool canApproveCorrections;
 }
 
 abstract interface class StoreItemRepository {
@@ -105,6 +111,38 @@ const Duration storeItemReadTimeout = Duration(seconds: 15);
 const Duration storeItemWriteTimeout = Duration(seconds: 30);
 const Duration storeItemPhotoTimeout = Duration(seconds: 60);
 
+/// Rows per page when reading the distinct brands of a column.
+const int brandsPageSize = 1000;
+
+/// Every distinct value of one sorted column, read page by page: each page
+/// asks for values after the last one seen ([page] gets it, '' at first),
+/// so duplicates are skipped by the server and a page that comes back short
+/// is the end. Stops after [maxPages] so a broken source cannot loop. The
+/// old single read took the first 1,000 sorted ROWS, which on a large
+/// register held only the first few brands. Pure, for tests.
+Future<List<String>> pageDistinctValues(
+  Future<List<String?>> Function(String after) page, {
+  int pageSize = brandsPageSize,
+  int maxPages = 50,
+}) async {
+  final List<String> out = <String>[];
+  final Set<String> seen = <String>{};
+  String after = '';
+  for (int i = 0; i < maxPages; i++) {
+    final List<String?> rows = await page(after);
+    if (rows.isEmpty) break;
+    String? last;
+    for (final String? v in rows) {
+      if (v == null) continue;
+      last = v;
+      if (v.trim().isNotEmpty && seen.add(v)) out.add(v);
+    }
+    if (rows.length < pageSize || last == null || last == after) break;
+    after = last;
+  }
+  return out;
+}
+
 final class SupabaseStoreItemRepository
     with SupabaseGateway
     implements StoreItemRepository {
@@ -136,8 +174,10 @@ final class SupabaseStoreItemRepository
               _client
                   .from('stock_records')
                   .select(
-                    'id,site,stock_qty,qty_reserved,condition,'
-                    'location:inventory_locations(code,name)',
+                    'id,site,stock_qty,qty_on_hand,qty_reserved,condition,'
+                    'item_id,location_id,last_counted_at,last_receipt_at,'
+                    'last_issue_at,updated_at,'
+                    'location:inventory_locations(id,code,name,parent_id)',
                   )
                   .eq('item_id', itemId)
                   .order('site')
@@ -169,9 +209,12 @@ final class SupabaseStoreItemRepository
               masterRows.isEmpty ? null : masterRows.first;
           final List<StoreItemBin> bins = stockRows.isEmpty
               ? <StoreItemBin>[_binOf(item)]
-              : stockRows
-                  .map((Map<String, dynamic> r) => StoreItemBin.fromJson(r))
-                  .toList(growable: false);
+              : await _withLocationChains(
+                  stockRows
+                      .map((Map<String, dynamic> r) => StoreItemBin.fromJson(r))
+                      .toList(growable: false),
+                  stockRows,
+                );
           final String? canonicalId = linkRows.isEmpty
               ? null
               : linkRows.first['canonical_id'] as String?;
@@ -310,6 +353,53 @@ final class SupabaseStoreItemRepository
         timeout: storeItemReadTimeout,
       );
 
+  /// Adds the store-to-bin chain to each bin by walking parent_id up from
+  /// the bin (a few small reads, at most 6 levels). A chain that cannot be
+  /// read leaves the bin code alone; the quantities are never affected.
+  Future<List<StoreItemBin>> _withLocationChains(
+    List<StoreItemBin> bins,
+    List<Map<String, dynamic>> rows,
+  ) async {
+    final Map<String, Map<String, Object?>> byId =
+        <String, Map<String, Object?>>{};
+    for (final Map<String, dynamic> r in rows) {
+      final Object? loc = r['location'];
+      if (loc is Map && loc['id'] != null) {
+        byId['${loc['id']}'] = Map<String, Object?>.from(loc);
+      }
+    }
+    try {
+      for (int level = 0; level < 6; level++) {
+        final Set<String> missing = <String>{
+          for (final Map<String, Object?> l in byId.values)
+            if ('${l['parent_id'] ?? ''}'.isNotEmpty &&
+                !byId.containsKey('${l['parent_id']}'))
+              '${l['parent_id']}',
+        };
+        if (missing.isEmpty) break;
+        final List<Map<String, dynamic>> parents = await _client
+            .from('inventory_locations')
+            .select('id,code,name,parent_id')
+            .inFilter('id', missing.toList())
+            .limit(200);
+        if (parents.isEmpty) break;
+        for (final Map<String, dynamic> p in parents) {
+          byId['${p['id']}'] = Map<String, Object?>.from(p);
+        }
+      }
+    } on Object {
+      // Chains are a convenience; the bins and quantities stand without them.
+    }
+    return <StoreItemBin>[
+      for (final StoreItemBin b in bins)
+        () {
+          final (String? store, List<String> path) =
+              locationChain(b.locationId, byId);
+          return b.withPath(storeName: store, path: path);
+        }(),
+    ];
+  }
+
   static StoreItemBin _binOf(StockItem item) => StoreItemBin(
         stockId: item.id,
         quantity: item.quantity,
@@ -324,15 +414,20 @@ final class SupabaseStoreItemRepository
         () async {
           Future<List<String?>> col(String table, String column) async {
             try {
-              final List<Map<String, dynamic>> rows = await _client
-                  .from(table)
-                  .select(column)
-                  .not(column, 'is', null)
-                  .order(column)
-                  .limit(1000);
-              return <String?>[
-                for (final Map<String, dynamic> r in rows) r[column] as String?,
-              ];
+              return await pageDistinctValues(
+                (String after) async => <String?>[
+                  for (final Map<String, dynamic> r in await _client
+                      .from(table)
+                      .select(column)
+                      // Greater than the last value seen: skips nulls, blanks
+                      // and the duplicates already counted, so a column with
+                      // 23,000 rows and 47 brands takes a few small pages.
+                      .gt(column, after)
+                      .order(column)
+                      .limit(brandsPageSize))
+                    r[column] as String?,
+                ],
+              );
             } on PostgrestException {
               // One source the person cannot read (RLS / not set up) must
               // not hide the brands every other source knows.
@@ -346,6 +441,7 @@ final class SupabaseStoreItemRepository
               col('material_canonical', 'brand'),
               col('material_master', 'brand'),
               col('brand_aliases', 'canonical'),
+              col('stock_records', 'brand'),
             ],
           );
           return mergeBrands(all);
@@ -368,10 +464,12 @@ final class SupabaseStoreItemRepository
             can('count'),
             can('receive'),
             can('transfer'),
+            can('adjustment_approve'),
           ]);
           return StoreItemPermissions(
             canPropose: caps[0] || caps[1],
             canTransfer: caps[2],
+            canApproveCorrections: caps[3],
           );
         },
         timeout: storeItemReadTimeout,
@@ -383,16 +481,31 @@ final class SupabaseStoreItemRepository
     // a request URL proxies refuse. Read in bounded chunks and merge.
     final List<String> ids = itemIds.toSet().toList()..sort();
     if (ids.length <= _facesChunk) return _facesChunked(ids);
+    final List<List<String>> chunks = <List<String>>[
+      for (int i = 0; i < ids.length; i += _facesChunk)
+        ids.sublist(
+          i,
+          i + _facesChunk > ids.length ? ids.length : i + _facesChunk,
+        ),
+    ];
+    // A few chunks at a time: a 5,000 line register is ~30 chunks, and one
+    // after the other they kept the photos waiting for many seconds.
     final Map<String, StockItemFace> out = <String, StockItemFace>{};
-    for (int i = 0; i < ids.length; i += _facesChunk) {
-      final int end =
-          i + _facesChunk > ids.length ? ids.length : i + _facesChunk;
-      out.addAll(await _facesChunked(ids.sublist(i, end)));
+    for (int i = 0; i < chunks.length; i += _facesParallel) {
+      final int end = i + _facesParallel > chunks.length
+          ? chunks.length
+          : i + _facesParallel;
+      final List<Map<String, StockItemFace>> parts =
+          await Future.wait(<Future<Map<String, StockItemFace>>>[
+        for (final List<String> c in chunks.sublist(i, end)) _facesChunked(c),
+      ]);
+      parts.forEach(out.addAll);
     }
     return out;
   }
 
   static const int _facesChunk = 120;
+  static const int _facesParallel = 5;
 
   Future<Map<String, StockItemFace>> _facesChunked(List<String> itemIds) =>
       guard<Map<String, StockItemFace>>(
@@ -497,6 +610,8 @@ final class SupabaseStoreItemRepository
                   .order('captured_at', ascending: false)
                   .limit(600),
             ),
+            // Brands written on a count (entered_refs.brand), same batch.
+            _countedBrands(ids),
           ]);
           int rank(Map<String, dynamic> v) {
             final int st = v['status'] == 'active' ? 0 : 10;
@@ -530,6 +645,20 @@ final class SupabaseStoreItemRepository
                   .putIfAbsent(stock, () => g);
             }
           }
+          // The newest brand written on a count, per stock line.
+          final Map<String, Map<String, String>> countedBrand =
+              <String, Map<String, String>>{};
+          for (final Map<String, dynamic> c
+              in second[2]! as List<Map<String, dynamic>>) {
+            final String? item = c['item_id'] as String?;
+            final Object? refs = c['entered_refs'];
+            if (item == null || refs is! Map) continue;
+            final String b = '${refs['brand'] ?? ''}'.trim();
+            final Object? stock = refs['stock_id'];
+            if (b.isEmpty || stock is! String || stock.isEmpty) continue;
+            (countedBrand[item] ??= <String, String>{})
+                .putIfAbsent(stock, () => b);
+          }
           String? clean(String? s) =>
               (s ?? '').trim().isEmpty ? null : s!.trim();
           return <String, StockItemFace>{
@@ -547,12 +676,31 @@ final class SupabaseStoreItemRepository
                   classification: v?['part_classification'] as String?,
                   genuineByStock: markByStock[id] ?? const <String, bool>{},
                   genuineMark: markByItem[id],
+                  canonicalId: canonicalOf[id],
+                  countedBrandByStock:
+                      countedBrand[id] ?? const <String, String>{},
                 );
               }(),
           };
         },
         timeout: storeItemReadTimeout,
       );
+
+  /// Counts that carried a brand, newest first. A read that fails (an older
+  /// server, RLS) only drops the counted-brand fallback, never the faces.
+  Future<List<Map<String, dynamic>>> _countedBrands(List<String> ids) async {
+    try {
+      return await _client
+          .from('physical_inventory_captures')
+          .select('item_id,entered_refs,captured_at')
+          .inFilter('item_id', ids)
+          .not('entered_refs->>brand', 'is', null)
+          .order('captured_at', ascending: false)
+          .limit(600);
+    } on PostgrestException {
+      return const <Map<String, dynamic>>[];
+    }
+  }
 
   Future<Object?> _rpc(String fn, Map<String, Object?> payload) =>
       _client.rpc<Object?>(fn, params: <String, Object?>{'p_payload': payload});

@@ -97,6 +97,7 @@ import 'package:tyre_pulse/features/approvals/data/checklist_approval_template_i
 import 'package:tyre_pulse/features/approvals/domain/approval_decision_requirements.dart';
 import 'package:tyre_pulse/features/approvals/domain/checklist_approval.dart';
 import 'package:tyre_pulse/features/approvals/domain/checklist_review_outcome.dart';
+import 'package:tyre_pulse/features/approvals/presentation/checklist_approval_stage_text.dart';
 import 'package:tyre_pulse/features/approvals/presentation/widgets/approval_decision_bar.dart';
 import 'package:tyre_pulse/features/approvals/presentation/widgets/approval_signature_preview.dart';
 import 'package:tyre_pulse/features/approvals/presentation/widgets/checklist_approval_signature_pad.dart';
@@ -486,6 +487,13 @@ class _ChecklistApprovalReviewScreenState
       workspace?.role.rawValue,
       isSuperAdmin: workspace?.isSuperAdmin ?? false,
     );
+    // The server only lets supervisor roles send a sheet back.
+    final bool mayReturn = canReturn(
+      _templateLike,
+      item.asSubmissionLike,
+      workspace?.role.rawValue,
+      isSuperAdmin: workspace?.isSuperAdmin ?? false,
+    );
 
     final ChecklistApprovalTemplateInfo? info = _templateInfo;
     final ChecklistReviewOutcome outcome = buildChecklistReviewOutcome(
@@ -581,7 +589,7 @@ class _ChecklistApprovalReviewScreenState
             busy: _busy,
             canApprove: canApprove,
             onApprove: () => _decide(true),
-            onReturn: () => _decide(false),
+            onReturn: mayReturn ? () => _decide(false) : null,
           ),
       ],
     );
@@ -804,11 +812,6 @@ class _ApprovalSummaryDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final TpPalette palette = TpPalette.of(context);
-    final String? submitted = _formatDateTime(item.submittedAt);
-    final String? filledBy = (item.printedName?.trim().isNotEmpty ?? false)
-        ? item.printedName!.trim()
-        : null;
-    final bool operatorSigned = item.signatureData?.trim().isNotEmpty ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -834,43 +837,8 @@ class _ApprovalSummaryDetails extends StatelessWidget {
         const SizedBox(height: TpSpace.xs),
         if (item.site != null)
           _SummaryRow(icon: Icons.place_outlined, text: item.site!),
-        _SummaryRow(
-          icon: Icons.event_outlined,
-          text: submitted == null
-              ? l10n.valueUnavailable
-              : l10n.clMockSubmittedOn(submitted),
-        ),
-        _SummaryRow(
-          icon: Icons.person_outline_rounded,
-          text: l10n.clMockFilledBy(
-            filledBy == null
-                ? l10n.valueUnavailable
-                : TpDirection.isolateLtr(filledBy),
-          ),
-        ),
-        if (operatorSigned)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 24, top: 2),
-            child: Row(
-              children: <Widget>[
-                Flexible(
-                  child: Text(
-                    l10n.clMockOperatorSignatureCaptured,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(color: palette.textSecondary),
-                  ),
-                ),
-                const SizedBox(width: TpSpace.xs),
-                Icon(
-                  Icons.check_circle_outline_rounded,
-                  size: 16,
-                  color: palette.ok.base,
-                ),
-              ],
-            ),
-          ),
+        // Who filled it and when are on the progress ladder below, and the
+        // operator signature in the evidence strip: said once, there.
       ],
     );
   }
@@ -1714,11 +1682,11 @@ class _SignOffLadder extends StatelessWidget {
       for (int i = 0; i < progress.length; i++)
         _ApprovalRungData(
           index: i + 2,
-          label: progress[i].key == ApprovalStage.areaManager
-              ? l10n.checklistApprovalStageAreaManager
-              : twoStage
-                  ? l10n.checklistApprovalStageSupervisor
-                  : l10n.checklistApprovalStageApproval,
+          label: checklistApprovalStageText(
+            l10n,
+            progress[i].key,
+            twoStage: twoStage,
+          ),
           name: progress[i].name,
           at: progress[i].at,
           done: progress[i].done,
@@ -2326,7 +2294,9 @@ class _DecisionForm extends StatelessWidget {
   /// its only requirement (a note) is checked with a clear message.
   final bool canApprove;
   final VoidCallback onApprove;
-  final VoidCallback onReturn;
+
+  /// `null` when the signer's role may not send the sheet back.
+  final VoidCallback? onReturn;
 
   static const int _noteMax = 500;
 
@@ -2440,8 +2410,9 @@ class _DecisionForm extends StatelessWidget {
               : l10n.clMockApprove,
           isReturning: busy == _DecisionBusy.rejecting,
           isApproving: busy == _DecisionBusy.approving,
-          onReturn: isBusy ? null : onReturn,
+          onReturn: isBusy || onReturn == null ? null : onReturn,
           onApprove: isBusy || !canApprove ? null : onApprove,
+          showReturn: onReturn != null,
         ),
         if (!canApprove && !isBusy) ...<Widget>[
           const SizedBox(height: TpSpace.xs),

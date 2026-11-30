@@ -22,10 +22,12 @@ import 'package:tyre_pulse/features/inventory/presentation/my_audits_screen.dart
 import 'package:tyre_pulse/features/inventory/presentation/physical_inventory_screen.dart';
 import 'package:tyre_pulse/features/inventory/presentation/store_receipt_screen.dart';
 import 'package:tyre_pulse/features/inventory/presentation/transfers_screen.dart';
+import 'package:tyre_pulse/features/scanning/presentation/asset_camera_scanner_dialog.dart';
 import 'package:tyre_pulse/features/stock_count/data/stock_count_recorder.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_item.dart';
 import 'package:tyre_pulse/features/stock_count/domain/store_item_card.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/stock_count_copy.dart';
+import 'package:tyre_pulse/features/stock_count/presentation/store_brand_field.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/store_history_copy.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/store_history_screen.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/store_item_screen.dart';
@@ -43,6 +45,144 @@ class StockCountScreen extends ConsumerStatefulWidget {
 class _StockCountScreenState extends ConsumerState<StockCountScreen> {
   final TextEditingController _search = TextEditingController();
   StockCountFilter _filter = StockCountFilter.all;
+
+  /// The search term sent to the serial / barcode lookup: set after a short
+  /// pause in typing (so each keystroke is not a server read), or at once
+  /// for a scan.
+  String _codeTerm = '';
+  Timer? _codeDebounce;
+
+  /// The term the list is filtered by (trimmed, lower case): follows the
+  /// box after a short pause, so a fast typist does not re-filter a large
+  /// register on every key.
+  String _term = '';
+  Timer? _termDebounce;
+
+  void _searchChanged(String value) {
+    final String typed = value.trim().toLowerCase();
+    // Only the clear button depends on the raw text.
+    if ((value.trim().isEmpty) != _searchWasEmpty) {
+      setState(() => _searchWasEmpty = value.trim().isEmpty);
+    }
+    _termDebounce?.cancel();
+    if (typed.isEmpty) {
+      if (_term.isNotEmpty) setState(() => _term = '');
+    } else {
+      _termDebounce = Timer(const Duration(milliseconds: 150), () {
+        if (mounted && _term != typed) setState(() => _term = typed);
+      });
+    }
+    _codeDebounce?.cancel();
+    final String t = value.trim();
+    if (t.length < 4) {
+      if (_codeTerm.isNotEmpty) setState(() => _codeTerm = '');
+      return;
+    }
+    _codeDebounce = Timer(const Duration(milliseconds: 450), () {
+      if (mounted) setState(() => _codeTerm = t);
+    });
+  }
+
+  Future<void> _scanSearch() async {
+    final String? code = await showAssetCameraScanner(context);
+    if (code == null || !mounted) return;
+    _codeDebounce?.cancel();
+    _termDebounce?.cancel();
+    setState(() {
+      _search.text = code.trim();
+      _codeTerm = code.trim();
+      _term = code.trim().toLowerCase();
+      _searchWasEmpty = _term.isEmpty;
+    });
+  }
+
+  bool _searchWasEmpty = true;
+
+  // Worked out once per loaded list, not on every rebuild (a tap, a key, a
+  // count): the photos key, the reorder count and each line's search text.
+  List<StockItem>? _indexedRows;
+  String _facesKey = '';
+  int _lowCount = 0;
+  List<StockSearchIndex> _index = const <StockSearchIndex>[];
+
+  void _reindex(List<StockItem> rows) {
+    if (identical(rows, _indexedRows)) return;
+    _indexedRows = rows;
+    _facesKey = stockFacesKey(rows);
+    _lowCount = rows.where((StockItem row) => row.needsReorder).length;
+    _index = <StockSearchIndex>[
+      for (final StockItem row in rows) StockSearchIndex.of(row),
+    ];
+    _staleFor = null;
+    _visibleFor = null;
+  }
+
+  // "Not counted today", recomputed only when the list, the phone's own
+  // counts or the day change.
+  (List<StockItem>, Map<String, DateTime>, int)? _staleFor;
+  int _staleCount = 0;
+
+  int _stale(List<StockItem> rows, DateTime now, Map<String, DateTime> local) {
+    final int day = now.year * 10000 + now.month * 100 + now.day;
+    final (List<StockItem>, Map<String, DateTime>, int)? f = _staleFor;
+    if (f == null ||
+        !identical(f.$1, rows) ||
+        !identical(f.$2, local) ||
+        f.$3 != day) {
+      _staleCount = rows
+          .where((StockItem row) => !stockLineCountedToday(row, now, local))
+          .length;
+      _staleFor = (rows, local, day);
+    }
+    return _staleCount;
+  }
+
+  // The filtered list, recomputed only when one of its inputs changes.
+  (
+    List<StockItem>,
+    String,
+    StockCountFilter,
+    StockCodeMatch?,
+    Map<String, DateTime>,
+    int,
+  )? _visibleFor;
+  List<StockItem> _visible = const <StockItem>[];
+
+  List<StockItem> _filtered(
+    List<StockItem> rows,
+    String term,
+    StockCodeMatch? code,
+    DateTime now,
+    Map<String, DateTime> local,
+  ) {
+    final int day = now.year * 10000 + now.month * 100 + now.day;
+    final f = _visibleFor;
+    // The phone's own counts only matter to the "not counted" filter.
+    final bool usesLocal = _filter == StockCountFilter.stale;
+    if (f != null &&
+        identical(f.$1, rows) &&
+        f.$2 == term &&
+        f.$3 == _filter &&
+        identical(f.$4, code) &&
+        (!usesLocal || (identical(f.$5, local) && f.$6 == day))) {
+      return _visible;
+    }
+    final String termKey = stockSearchKey(term);
+    _visible = <StockItem>[
+      for (int i = 0; i < rows.length; i++)
+        if (switch (_filter) {
+              StockCountFilter.all => true,
+              StockCountFilter.low => rows[i].needsReorder,
+              StockCountFilter.stale =>
+                !stockLineCountedToday(rows[i], now, local),
+            } &&
+            _index[i].matches(rows[i], term, termKey, codeMatch: code))
+          rows[i],
+    ];
+    _visibleFor = (rows, term, _filter, code, local, day);
+    return _visible;
+  }
+
   String? _busyId;
 
   @override
@@ -70,6 +210,62 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
   /// The genuine / not genuine mark chosen on a line before "Matches" (and
   /// the starting choice in the count dialog). Null = not stated.
   final Map<String, bool?> _genuine = <String, bool?>{};
+
+  /// A brand stated on this phone this session for a line (the shelf brand
+  /// sent with a count, or picked on the card before "Matches"). Shown on
+  /// the row at once; the approved brand changes only after review.
+  final Map<String, String> _brand = <String, String>{};
+
+  /// The shared faces read for [item] (no extra read: the list's key).
+  StockItemFace? _face(StockItem item) {
+    final String? id = item.itemId;
+    if (id == null || _facesKey.isEmpty) return null;
+    return ref.read(stockItemFacesProvider(_facesKey)).asData?.value[id];
+  }
+
+  String? _currentBrand(StockItem item) =>
+      stockCurrentBrand(face: _face(item), lineBrand: item.brand);
+
+  /// Sends the brand seen on the shelf as a brand correction for approval
+  /// (`inv_correction_request`, the same path as Set brand on the item
+  /// card) after the count itself was saved, and returns the sentence to
+  /// add. A line not linked to a catalogue item keeps the brand only with
+  /// the count (entered_refs.brand) for the reviewer.
+  Future<String> _sendBrand(
+    StockItem item,
+    String brand,
+    StockCountCopy copy,
+  ) async {
+    final String? canonicalId = _face(item)?.canonicalId;
+    if (canonicalId == null || canonicalId.isEmpty) {
+      return copy('brandKeptWithCount');
+    }
+    try {
+      await ref.read(storeItemRepositoryProvider).correctBrand(
+            targetKind: 'canonical',
+            targetId: canonicalId,
+            brand: brand,
+            reason: copy('brandReason'),
+            idempotencyKey: ref.read(inventoryIdFactoryProvider)(),
+          );
+      return copy('brandSent');
+    } on Object {
+      return copy('brandNotSent');
+    }
+  }
+
+  /// [outcome]'s message, plus what happened to a stated brand [change].
+  Future<String> _withBrand(
+    StockItem item,
+    String? change,
+    _CountOutcome outcome,
+    StockCountCopy copy,
+  ) async {
+    if (change == null || !outcome.saved) return outcome.message;
+    if (mounted) setState(() => _brand[item.id] = change);
+    final String extra = await _sendBrand(item, change, copy);
+    return '${outcome.message} $extra';
+  }
 
   /// Quick +/- (Expo `quickAdjust`): one audited movement per tap.
   Future<void> _adjust(StockItem item, int delta, StockCountCopy copy) async {
@@ -119,8 +315,17 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
         countPanel: (BuildContext context) => _CountPanel(
           item: item,
           canAdjust: canAdjust,
+          facesKey: _facesKey,
           initialGenuine: _genuine[item.id],
           onGenuine: (bool? value) => _genuine[item.id] = value,
+          initialBrand: _brand[item.id],
+          onBrand: (String? value) => setState(() {
+            if (value == null) {
+              _brand.remove(item.id);
+            } else {
+              _brand[item.id] = value;
+            }
+          }),
           onMatches: () => _matches(item, copy),
           onCount: () => _count(item, copy),
           onAdjust: (int delta) => _adjust(item, delta, copy),
@@ -183,18 +388,26 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
                         key: const Key('stock.add.size'),
                         controller: size,
                         autofocus: true,
-                        decoration: InputDecoration(labelText: copy('size')),
+                        decoration: tpFieldDecoration(
+                          context,
+                          labelText: copy('size'),
+                        ),
                       ),
                       TextField(
                         key: const Key('stock.add.description'),
                         controller: description,
-                        decoration:
-                            InputDecoration(labelText: copy('description')),
+                        decoration: tpFieldDecoration(
+                          context,
+                          labelText: copy('description'),
+                        ),
                       ),
                       TextField(
                         key: const Key('stock.add.site'),
                         controller: site,
-                        decoration: InputDecoration(labelText: copy('site')),
+                        decoration: tpFieldDecoration(
+                          context,
+                          labelText: copy('site'),
+                        ),
                       ),
                       if (sites.isNotEmpty) ...<Widget>[
                         const SizedBox(height: TpSpace.xs),
@@ -217,8 +430,10 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: false,
                         ),
-                        decoration:
-                            InputDecoration(labelText: copy('quantity')),
+                        decoration: tpFieldDecoration(
+                          context,
+                          labelText: copy('quantity'),
+                        ),
                       ),
                       const SizedBox(height: TpSpace.sm),
                       Text(
@@ -310,6 +525,8 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
 
   @override
   void dispose() {
+    _codeDebounce?.cancel();
+    _termDebounce?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -331,11 +548,6 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
       backFallback: fallback,
       appBar: TpAppBar(
         title: copy('title'),
-        subtitle: switch (state) {
-          AsyncData<List<StockItem>>(:final value) =>
-            '${value.length} ${copy('items')}',
-          _ => null,
-        },
         backFallback: fallback,
         actions: <Widget>[
           // At most three icons on a phone bar; the rest sit in a labelled
@@ -471,158 +683,197 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
     _ListBanner? banner,
   }) {
     // One thumbnail / brand read for the whole register, not per filter.
-    final String facesKey = stockFacesKey(rows);
+    _reindex(rows);
+    final String facesKey = _facesKey;
     final DateTime now = DateTime.now();
     final Map<String, DateTime> local = ref.watch(stockCountedTodayProvider);
     final bool canAdjust = ref.watch(canPostCountDifferenceProvider);
     bool counted(StockItem row) => stockLineCountedToday(row, now, local);
-    final int low = rows.where((StockItem row) => row.needsReorder).length;
-    final int stale = rows.where((StockItem row) => !counted(row)).length;
-    final String term = _search.text.trim().toLowerCase();
-    final List<StockItem> visible = rows.where((StockItem row) {
-      final bool filterMatch = switch (_filter) {
-        StockCountFilter.all => true,
-        StockCountFilter.low => row.needsReorder,
-        StockCountFilter.stale => !counted(row),
-      };
-      if (!filterMatch) return false;
-      if (term.isEmpty) return true;
-      return <String?>[
-        row.description,
-        row.site,
-        row.locationCode,
-        row.itemCode,
-      ].any((String? v) => (v ?? '').toLowerCase().contains(term));
-    }).toList(growable: false);
+    final int low = _lowCount;
+    final int stale = _stale(rows, now, local);
+    final String term = _term;
+    final bool lookingUp =
+        _codeTerm.isNotEmpty && _codeTerm.toLowerCase() == term;
+    final AsyncValue<StockCodeMatch>? code =
+        lookingUp ? ref.watch(stockCodeMatchProvider(_codeTerm)) : null;
+    final List<StockItem> visible =
+        _filtered(rows, term, code?.value, now, local);
 
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(stockItemsProvider);
+        ref.invalidate(stockItemFacesProvider);
         await ref.read(stockItemsProvider.future);
       },
-      child: ListView(
+      // Slivers, so only the lines on screen are built: a register of
+      // thousands of lines used to build every line before the first frame.
+      child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         // A scroll puts the keyboard away so it never covers the list.
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.fromLTRB(
-          TpSpace.lg,
-          TpSpace.md,
-          TpSpace.lg,
-          TpSpace.xxxl,
-        ),
-        children: <Widget>[
-          if (banner != null) ...<Widget>[
-            _ListBannerView(banner: banner, copy: copy),
-            const SizedBox(height: TpSpace.sm),
-          ],
-          // Equal-height tiles: a label that wraps (e.g. "Need reorder") must
-          // not push its tile out of line with the others.
-          // Summary tiles hold a number and a short label: text is capped at
-          // 1.5x here so "Need reorder" is not cut to "Need reo..." at 2x;
-          // the list below follows the full setting.
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.5,
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Expanded(
-                    child: _Metric(value: rows.length, label: copy('items')),
+        slivers: <Widget>[
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              TpSpace.lg,
+              TpSpace.md,
+              TpSpace.lg,
+              0,
+            ),
+            sliver: SliverList.list(
+              children: <Widget>[
+                if (banner != null) ...<Widget>[
+                  _ListBannerView(banner: banner, copy: copy),
+                  const SizedBox(height: TpSpace.sm),
+                ],
+                // One compact strip (owner, 2026-11-29): number and label on
+                // one line each, so "Need reorder" never wraps into a tall
+                // tile. A tap on a count opens that filter.
+                _SummaryStrip(
+                  segments: <_Segment>[
+                    _Segment(
+                      key: 'items',
+                      value: rows.length,
+                      label: copy('items'),
+                      filter: StockCountFilter.all,
+                    ),
+                    _Segment(
+                      key: 'reorder',
+                      value: low,
+                      label: copy('reorder'),
+                      filter: StockCountFilter.low,
+                      tone: low > 0 ? TpStatus.warning : null,
+                    ),
+                    _Segment(
+                      key: 'notToday',
+                      value: stale,
+                      label: copy('notToday'),
+                      filter: StockCountFilter.stale,
+                    ),
+                  ],
+                  selected: _filter,
+                  onSelect: (StockCountFilter f) => setState(() => _filter = f),
+                ),
+                const SizedBox(height: TpSpace.md),
+                TextField(
+                  key: const Key('stock.search'),
+                  controller: _search,
+                  // Never opens the keyboard on entry; a tap outside closes it.
+                  autofocus: false,
+                  onTapOutside: (_) =>
+                      FocusManager.instance.primaryFocus?.unfocus(),
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) =>
+                      FocusManager.instance.primaryFocus?.unfocus(),
+                  onChanged: _searchChanged,
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    hintText: copy('searchCodes'),
+                    suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        if (!_searchWasEmpty)
+                          IconButton(
+                            key: const Key('stock.search.clear'),
+                            tooltip: copy('clearSearch'),
+                            onPressed: () => setState(() {
+                              _codeDebounce?.cancel();
+                              _termDebounce?.cancel();
+                              _search.clear();
+                              _codeTerm = '';
+                              _term = '';
+                              _searchWasEmpty = true;
+                            }),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        IconButton(
+                          key: const Key('stock.search.scan'),
+                          tooltip: copy('scanCode'),
+                          onPressed: () => unawaited(_scanSearch()),
+                          icon: const Icon(Icons.qr_code_scanner_rounded),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(width: TpSpace.sm),
-                  Expanded(child: _Metric(value: low, label: copy('reorder'))),
-                  const SizedBox(width: TpSpace.sm),
-                  Expanded(
-                    child: _Metric(value: stale, label: copy('notToday')),
+                ),
+                if (code != null && code.isLoading) ...<Widget>[
+                  const SizedBox(height: TpSpace.xs),
+                  Text(
+                    copy('lookingUpCode'),
+                    key: const Key('stock.search.lookingUp'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ] else if (code != null && code.hasError) ...<Widget>[
+                  const SizedBox(height: TpSpace.xs),
+                  Text(
+                    copy('codeLookupOffline'),
+                    key: const Key('stock.search.lookupFailed'),
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
-              ),
+                const SizedBox(height: TpSpace.md),
+              ],
             ),
           ),
-          const SizedBox(height: TpSpace.md),
-          TextField(
-            key: const Key('stock.search'),
-            controller: _search,
-            // Never opens the keyboard on entry; a tap outside closes it.
-            autofocus: false,
-            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search_rounded),
-              hintText: copy('search'),
-              suffixIcon: term.isEmpty
-                  ? null
-                  : IconButton(
-                      onPressed: () => setState(_search.clear),
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-            ),
-          ),
-          const SizedBox(height: TpSpace.sm),
-          // Chips, not a segmented bar: at large text each label wraps
-          // inside its own chip instead of being clipped by the bar.
-          Wrap(
-            key: const Key('stock.filters'),
-            spacing: TpSpace.xs,
-            runSpacing: TpSpace.xs,
-            children: <Widget>[
-              for (final (StockCountFilter f, String label)
-                  in <(StockCountFilter, String)>[
-                (StockCountFilter.all, copy('all')),
-                (StockCountFilter.low, copy('low')),
-                (StockCountFilter.stale, copy('stale')),
-              ])
-                ChoiceChip(
-                  key: Key('stock.filter.${f.name}'),
-                  label: Text(label),
-                  selected: _filter == f,
-                  onSelected: (_) => setState(() => _filter = f),
-                ),
-            ],
-          ),
-          const SizedBox(height: TpSpace.md),
           if (visible.isEmpty)
-            SizedBox(
-              height: MediaQuery.sizeOf(context).height * 0.4,
-              child: TpEmptyState(
-                icon: Icons.inventory_2_outlined,
-                title: copy('empty'),
-                message: copy('emptyBody'),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                TpSpace.lg,
+                0,
+                TpSpace.lg,
+                TpSpace.xxxl,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: SizedBox(
+                  height: MediaQuery.sizeOf(context).height * 0.4,
+                  child: TpEmptyState(
+                    icon: Icons.inventory_2_outlined,
+                    title: copy('empty'),
+                    message:
+                        term.isEmpty ? copy('emptyBody') : copy('noCodeMatch'),
+                  ),
+                ),
               ),
             )
           else
             // One compact line per item (owner, 2026-11-27): thumbnail, name
             // and brand / bin, quantity and a status dot. Counting, genuine,
             // SKU, bins and part numbers are on the item card a tap away.
-            TpCard(
-              key: const Key('stock.list'),
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: <Widget>[
-                  for (int i = 0; i < visible.length; i++) ...<Widget>[
-                    if (i > 0) const Divider(height: 1),
-                    _StockRow(
-                      item: visible[i],
-                      copy: copy,
-                      countedToday: counted(visible[i]),
-                      facesKey: facesKey,
-                      localGenuine: _genuine[visible[i].id],
-                      onOpen: () => unawaited(
-                        _open(visible[i], copy: copy, canAdjust: canAdjust),
-                      ),
-                      onQuickMatches: (StockGenuine g) => unawaited(
-                        _quickMatches(
-                          visible[i],
-                          copy,
-                          g,
-                          canAdjust: canAdjust,
-                        ),
+            // Same look as a TpCard around the lines, drawn as a sliver.
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                TpSpace.lg,
+                0,
+                TpSpace.lg,
+                TpSpace.xxxl,
+              ),
+              sliver: SliverList.separated(
+                key: const Key('stock.list'),
+                itemCount: visible.length,
+                separatorBuilder: (BuildContext context, int i) =>
+                    const SizedBox(height: TpSpace.sm),
+                itemBuilder: (BuildContext context, int i) {
+                  final StockItem item = visible[i];
+                  return _StockRow(
+                    key: ValueKey<String>(item.id),
+                    item: item,
+                    copy: copy,
+                    countedToday: counted(item),
+                    facesKey: facesKey,
+                    localGenuine: _genuine[item.id],
+                    localBrand: _brand[item.id],
+                    onOpen: () => unawaited(
+                      _open(item, copy: copy, canAdjust: canAdjust),
+                    ),
+                    onQuickMatches: (StockGenuine g) => unawaited(
+                      _quickMatches(
+                        item,
+                        copy,
+                        g,
+                        canAdjust: canAdjust,
                       ),
                     ),
-                  ],
-                ],
+                  );
+                },
               ),
             ),
         ],
@@ -641,17 +892,22 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
         item: item,
         copy: copy,
         initialGenuine: _genuine[item.id],
+        initialBrand: _brand[item.id] ?? _currentBrand(item),
+        currentBrand: _currentBrand(item),
         onSave: (_CountInput input) async {
           _genuine[item.id] = input.genuine;
+          final String? change =
+              stockBrandChange(input.brand, _currentBrand(item));
           final _CountOutcome outcome = await _record(
             item: item,
             count: input.count,
             reason: input.reason,
             genuine: input.genuine,
             genuineNote: input.genuineNote,
+            brand: change,
             copy: copy,
           );
-          return outcome.message;
+          return _withBrand(item, change, outcome, copy);
         },
       ),
     );
@@ -668,19 +924,23 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
   Future<void> _matches(StockItem item, StockCountCopy copy) async {
     if (_busyId != null) return;
     setState(() => _busyId = item.id);
+    final String? change =
+        stockBrandChange(_brand[item.id], _currentBrand(item));
     final _CountOutcome outcome = await _record(
       item: item,
       count: item.quantity,
       reason: null,
       genuine: _genuine[item.id],
       genuineNote: null,
+      brand: change,
       copy: copy,
       matches: true,
     );
+    final String message = await _withBrand(item, change, outcome, copy);
     if (!mounted) return;
     setState(() => _busyId = null);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(outcome.message)),
+      SnackBar(content: Text(message)),
     );
   }
 
@@ -725,6 +985,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
         userId: workspace.userId,
         fallbackCountry: workspace.activeCountry,
         genuine: mark,
+        brand: stockBrandChange(_brand[item.id], _currentBrand(item)),
       );
     } on StockCountRecordFailure catch (f) {
       say(
@@ -858,6 +1119,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
     required bool? genuine,
     required String? genuineNote,
     required StockCountCopy copy,
+    String? brand,
     bool matches = false,
   }) async {
     final workspace = ref.read(workspaceContextProvider);
@@ -882,6 +1144,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
                 deviceId: device,
                 genuine: genuine,
                 genuineNote: genuineNote,
+                brand: brand,
               );
       // Saved (sent, or on the phone): this line has been counted today.
       if (mounted) {
@@ -960,11 +1223,15 @@ final class _CountInput {
     required this.reason,
     required this.genuine,
     required this.genuineNote,
+    required this.brand,
   });
   final num count;
   final String reason;
   final bool? genuine;
   final String? genuineNote;
+
+  /// The brand typed or picked (may equal the current one).
+  final String? brand;
 }
 
 final class _AddOutcome {
@@ -973,43 +1240,148 @@ final class _AddOutcome {
   final String message;
 }
 
-class _Metric extends StatelessWidget {
-  const _Metric({required this.value, required this.label});
+/// One count in the summary strip.
+@immutable
+class _Segment {
+  const _Segment({
+    required this.key,
+    required this.value,
+    required this.label,
+    required this.filter,
+    this.tone,
+  });
+  final String key;
   final int value;
   final String label;
+  final StockCountFilter filter;
 
-  @override
-  Widget build(BuildContext context) => TpCard(
-        padding: const EdgeInsets.all(TpSpace.md),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Text('$value', style: Theme.of(context).textTheme.headlineSmall),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      );
+  /// Colours the number when it needs attention (`null` = normal ink).
+  final TpStatus? tone;
 }
 
-/// One stock line in the list, three short lines so the part is clear at a
+/// The list's summary as one short strip: three counts, each a number and
+/// a one-line label, divided by hairlines. A tap filters the list.
+class _SummaryStrip extends StatelessWidget {
+  const _SummaryStrip({
+    required this.segments,
+    required this.selected,
+    required this.onSelect,
+  });
+  final List<_Segment> segments;
+  final StockCountFilter selected;
+  final ValueChanged<StockCountFilter> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final TpPalette palette = TpPalette.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    return TpCard(
+      key: const Key('stock.summary'),
+      padding: EdgeInsets.zero,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int i = 0; i < segments.length; i++) ...<Widget>[
+              if (i > 0)
+                VerticalDivider(
+                  width: TpBorderWidth.hairline,
+                  thickness: TpBorderWidth.hairline,
+                  color: palette.border,
+                ),
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: selected == segments[i].filter,
+                  label: '${segments[i].value} ${segments[i].label}',
+                  excludeSemantics: true,
+                  // The strip is the list's only filter (the chips that
+                  // repeated it were removed, owner 2026-11-29), so the
+                  // chosen count is tinted and underlined.
+                  child: InkWell(
+                    key: Key('stock.summary.${segments[i].key}'),
+                    onTap: () => onSelect(segments[i].filter),
+                    child: DecoratedBox(
+                      key: selected == segments[i].filter
+                          ? Key('stock.summary.${segments[i].key}.selected')
+                          : null,
+                      decoration: selected == segments[i].filter
+                          ? BoxDecoration(
+                              color: palette.primary.withValues(alpha: 0.10),
+                              border: Border(
+                                bottom: BorderSide(
+                                  color: palette.primary,
+                                  width: 2,
+                                ),
+                              ),
+                            )
+                          : const BoxDecoration(),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: TpSpace.xs,
+                          vertical: TpSpace.md,
+                        ),
+                        // Scales down rather than wrapping or clipping when a
+                        // label is long or the text is very large.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text.rich(
+                            TextSpan(
+                              children: <InlineSpan>[
+                                TextSpan(
+                                  text: '${segments[i].value}',
+                                  style: text.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: segments[i].tone == null
+                                        ? palette.text
+                                        : palette
+                                            .forStatus(segments[i].tone!)
+                                            .base,
+                                    fontFeatures: const <FontFeature>[
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: ' ${segments[i].label}',
+                                  style: text.bodySmall?.copyWith(
+                                    color: palette.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            maxLines: 1,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One stock line in the list, four short lines so the part is clear at a
 /// glance: the name (at most two lines), part number and brand (else SKU /
-/// ERP code), and bin and site with the genuine status. A 60dp thumbnail on
-/// the left (tap = full screen photo) and the quantity with its unit and a
-/// status dot on the right. About 88-104dp tall at normal text; at large
+/// ERP code), bin and site, then the genuine status beside the count status
+/// (a dot and its word). A 60dp thumbnail on the left (tap = full screen
+/// photo) and the quantity with its unit on the right. About 88-104dp tall at normal text; at large
 /// text it grows and the part number and bin lines wrap instead of clipping.
 /// Long-press records "Matches" (see _StockCountScreenState._quickMatches).
 class _StockRow extends ConsumerWidget {
   const _StockRow({
     required this.item,
+    super.key,
     required this.copy,
     required this.countedToday,
     required this.facesKey,
     required this.localGenuine,
+    required this.localBrand,
     required this.onOpen,
     required this.onQuickMatches,
   });
@@ -1020,6 +1392,9 @@ class _StockRow extends ConsumerWidget {
 
   /// A genuine mark stated on this phone this session (wins over the read).
   final bool? localGenuine;
+
+  /// A brand stated on this phone this session (wins over the read).
+  final String? localBrand;
   final VoidCallback onOpen;
   final ValueChanged<StockGenuine> onQuickMatches;
 
@@ -1036,13 +1411,18 @@ class _StockRow extends ConsumerWidget {
     final StockGenuine genuine = localGenuine != null
         ? stockGenuineFor(mark: localGenuine)
         : (face?.genuineFor(item.id) ?? StockGenuine.unchecked);
-    // Line 2: the part number and its brand; else the SKU / ERP code with
-    // the item brand.
+    // Line 2: the part number (else the SKU / ERP code) and the brand. Every
+    // line names its brand, or says it has none (never a guess).
     final String? number = face?.partNumber ?? item.itemCode;
-    final String? brand = face?.partBrand ?? face?.brand;
+    final String? brand = stockBrandFor(
+      stockId: item.id,
+      face: face,
+      lineBrand: item.brand,
+      local: localBrand,
+    );
     final String line2 = <String>[
       if ((number ?? '').isNotEmpty) number!,
-      if ((brand ?? '').isNotEmpty) brand!,
+      brand ?? copy('brandNotSet'),
     ].join(' · ');
     // Line 3: where it is.
     final String line3 = <String>[
@@ -1054,14 +1434,14 @@ class _StockRow extends ConsumerWidget {
       StockGenuine.genuine => (TpStatus.ok, copy('genuine')),
       StockGenuine.notGenuine => (TpStatus.critical, copy('notGenuine')),
       StockGenuine.aftermarket => (TpStatus.warning, copy('aftermarket')),
-      StockGenuine.unchecked => (TpStatus.unknown, copy('unchecked')),
+      StockGenuine.unchecked => (TpStatus.unknown, copy('genuineUnknown')),
     };
     // The dot says what needs attention: stock level first, then whether it
     // was counted today. A fine line counted today has a quiet green dot.
     final (Color dot, bool hollow, String dotLabel) = switch (status) {
       'Critical' => (palette.critical.base, false, copy('Critical')),
       'Low' => (palette.warning.base, false, copy('Low')),
-      _ when !countedToday => (palette.textSecondary, true, copy('stale')),
+      _ when !countedToday => (palette.textSecondary, true, copy('notToday')),
       _ => (palette.ok.base, false, copy('countedToday')),
     };
     final TextStyle? muted =
@@ -1105,102 +1485,126 @@ class _StockRow extends ConsumerWidget {
             onQuickMatches(genuine),
       },
       excludeSemantics: true,
-      child: InkWell(
-        key: Key('stock.item.${item.id}'),
-        onTap: onOpen,
-        onLongPress: () => onQuickMatches(genuine),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: TpSpace.sm,
-            vertical: TpSpace.sm,
+      // Each line is its own card with space between (owner, 2026-11-29).
+      child: Material(
+        color: palette.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TpRadius.lg),
+          side: BorderSide(
+            color: palette.border,
+            width: TpBorderWidth.hairline,
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              StockItemThumb(item: item, facesKey: facesKey, size: 60),
-              const SizedBox(width: TpSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      name,
-                      key: Key('stock.name.${item.id}'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        height: 1.2,
-                      ),
-                    ),
-                    if (line2.isNotEmpty)
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('stock.item.${item.id}'),
+          onTap: onOpen,
+          onLongPress: () => onQuickMatches(genuine),
+          child: Padding(
+            padding: const EdgeInsets.all(TpSpace.md),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                StockItemThumb(item: item, facesKey: facesKey, size: 60),
+                const SizedBox(width: TpSpace.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
                       Text(
-                        line2,
-                        key: Key('stock.part.${item.id}'),
-                        style: muted,
-                        maxLines: large ? null : 1,
-                        overflow: large ? null : TextOverflow.ellipsis,
+                        name,
+                        key: Key('stock.name.${item.id}'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          height: 1.2,
+                        ),
                       ),
-                    const SizedBox(height: 2),
-                    // Place and genuine chip share a line when they fit;
-                    // otherwise the chip moves under the place (never
-                    // clipped, never overflowing).
-                    LayoutBuilder(
-                      builder: (BuildContext context, BoxConstraints box) =>
-                          Wrap(
-                        spacing: TpSpace.xs,
-                        runSpacing: 2,
+                      if (line2.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: TpSpace.xs),
+                        Text(
+                          line2,
+                          key: Key('stock.part.${item.id}'),
+                          style: muted,
+                          maxLines: large ? null : 1,
+                          overflow: large ? null : TextOverflow.ellipsis,
+                        ),
+                      ],
+                      if (whereText != null) ...<Widget>[
+                        const SizedBox(height: TpSpace.xs),
+                        whereText,
+                      ],
+                      const SizedBox(height: TpSpace.sm),
+                      // Last line: genuine and count status side by side, the
+                      // status moving under the chip when they do not fit.
+                      Wrap(
+                        spacing: TpSpace.sm,
+                        runSpacing: TpSpace.xs,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
-                          if (whereText != null)
-                            ConstrainedBox(
-                              constraints:
-                                  BoxConstraints(maxWidth: box.maxWidth),
-                              child: whereText,
-                            ),
                           chip,
+                          // Nothing to say for a fine line not yet counted:
+                          // "Not counted" is said once, in the summary strip.
+                          if (!hollow)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Container(
+                                  key: Key('stock.dot.${item.id}'),
+                                  width: 10,
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: hollow ? null : dot,
+                                    border: hollow
+                                        ? Border.all(color: dot, width: 2)
+                                        : null,
+                                  ),
+                                ),
+                                // "Not counted" is said once, in the summary
+                                // strip; a line shows only the quiet ring here.
+                                const SizedBox(width: TpSpace.xs),
+                                Flexible(
+                                  child: Text(
+                                    dotLabel,
+                                    key: Key('stock.statusText.${item.id}'),
+                                    style: muted,
+                                  ),
+                                ),
+                              ],
+                            ),
                         ],
                       ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: TpSpace.sm),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: <Widget>[
+                    Text.rich(
+                      TextSpan(
+                        children: <InlineSpan>[
+                          TextSpan(
+                            text: '${item.quantity}',
+                            style: text.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: const <FontFeature>[
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                          if ((item.uom ?? '').isNotEmpty)
+                            TextSpan(text: ' ${item.uom}', style: muted),
+                        ],
+                      ),
+                      key: Key('stock.qty.${item.id}'),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: TpSpace.sm),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  Text.rich(
-                    TextSpan(
-                      children: <InlineSpan>[
-                        TextSpan(
-                          text: '${item.quantity}',
-                          style: text.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: const <FontFeature>[
-                              FontFeature.tabularFigures(),
-                            ],
-                          ),
-                        ),
-                        if ((item.uom ?? '').isNotEmpty)
-                          TextSpan(text: ' ${item.uom}', style: muted),
-                      ],
-                    ),
-                    key: Key('stock.qty.${item.id}'),
-                  ),
-                  const SizedBox(height: TpSpace.xs),
-                  Container(
-                    key: Key('stock.dot.${item.id}'),
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: hollow ? null : dot,
-                      border: hollow ? Border.all(color: dot, width: 2) : null,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1217,8 +1621,11 @@ class _CountPanel extends ConsumerStatefulWidget {
   const _CountPanel({
     required this.item,
     required this.canAdjust,
+    required this.facesKey,
     required this.initialGenuine,
     required this.onGenuine,
+    required this.initialBrand,
+    required this.onBrand,
     required this.onMatches,
     required this.onCount,
     required this.onAdjust,
@@ -1226,8 +1633,13 @@ class _CountPanel extends ConsumerStatefulWidget {
   });
   final StockItem item;
   final bool canAdjust;
+  final String facesKey;
   final bool? initialGenuine;
   final ValueChanged<bool?> onGenuine;
+
+  /// The brand stated on this phone for the line (null: not stated).
+  final String? initialBrand;
+  final ValueChanged<String?> onBrand;
   final Future<void> Function() onMatches;
   final Future<void> Function() onCount;
   final Future<void> Function(int delta) onAdjust;
@@ -1239,8 +1651,26 @@ class _CountPanel extends ConsumerStatefulWidget {
 
 class _CountPanelState extends ConsumerState<_CountPanel> {
   late bool? _genuine = widget.initialGenuine;
+  late String? _brand = widget.initialBrand;
   bool _busy = false;
   bool _matching = false;
+
+  /// Picks the brand on the shelf; it is sent with the next count of this
+  /// line (Matches or Doesn't match), never on its own.
+  Future<void> _pickBrand(StockCountCopy copy, String? current) async {
+    final String? picked = await showDialog<String>(
+      context: context,
+      builder: (BuildContext context) => _BrandDialog(
+        copy: copy,
+        initial: _brand ?? current,
+        current: current,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final String? value = stockBrandChange(picked, current);
+    setState(() => _brand = value);
+    widget.onBrand(value);
+  }
 
   Future<void> _run(
     Future<void> Function() action, {
@@ -1284,6 +1714,17 @@ class _CountPanelState extends ConsumerState<_CountPanel> {
       _ => TpStatus.ok,
     };
     final TextTheme text = Theme.of(context).textTheme;
+    // The list's shared faces read (same key, so no extra read).
+    final StockItemFace? face = widget.facesKey.isEmpty || item.itemId == null
+        ? null
+        : ref
+            .watch(stockItemFacesProvider(widget.facesKey))
+            .asData
+            ?.value[item.itemId];
+    final String? current =
+        stockCurrentBrand(face: face, lineBrand: item.brand);
+    final String? shown = _brand ?? current;
+    final TpPalette palette = TpPalette.of(context);
     return TpCard(
       key: Key('stock.panel.${item.id}'),
       padding: const EdgeInsets.all(TpSpace.md),
@@ -1323,7 +1764,10 @@ class _CountPanelState extends ConsumerState<_CountPanel> {
                   icon: const Icon(Icons.add_circle_outline_rounded),
                 ),
               Text(copy('onHand')),
-              TpStatusChip(status: tpStatus, label: copy(status)),
+              // A status shows only when it needs action (Low / Critical);
+              // "OK" is the normal state and says nothing (owner rule).
+              if (status != 'OK')
+                TpStatusChip(status: tpStatus, label: copy(status)),
               if (counted)
                 TpStatusChip(
                   key: Key('stock.countedToday.${item.id}'),
@@ -1332,6 +1776,67 @@ class _CountPanelState extends ConsumerState<_CountPanel> {
                 ),
             ],
           ),
+          // The brand seen on the shelf, with a way to correct it. The
+          // button moves under the brand when both do not fit (large text,
+          // long Arabic / Urdu labels), never overflowing.
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints box) => Wrap(
+              spacing: TpSpace.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth),
+                  child: Text.rich(
+                    TextSpan(
+                      children: <InlineSpan>[
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              end: TpSpace.xs,
+                            ),
+                            child: Icon(
+                              Icons.sell_outlined,
+                              size: 18,
+                              color: palette.textSecondary,
+                            ),
+                          ),
+                        ),
+                        TextSpan(
+                          text: '${copy('brandLabel')}: ',
+                          style: text.bodyMedium
+                              ?.copyWith(color: palette.textSecondary),
+                        ),
+                        TextSpan(
+                          // Isolated, so a Latin brand in Arabic / Urdu text
+                          // keeps the label and colon in reading order.
+                          text: shown == null
+                              ? copy('brandNotSet')
+                              : '\u2068$shown\u2069',
+                          style: text.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                    key: Key('stock.panel.brand.${item.id}'),
+                  ),
+                ),
+                TextButton(
+                  key: Key('stock.panel.changeBrand.${item.id}'),
+                  onPressed: _busy ? null : () => _pickBrand(copy, current),
+                  child: Text(copy('brandChange')),
+                ),
+              ],
+            ),
+          ),
+          if (_brand != null) ...<Widget>[
+            Text(
+              copy('brandNote'),
+              key: Key('stock.panel.brandNote.${item.id}'),
+              style: text.bodySmall?.copyWith(color: palette.textSecondary),
+            ),
+            const SizedBox(height: TpSpace.xs),
+          ],
           const SizedBox(height: TpSpace.sm),
           if (widget.canAdjust)
             Align(
@@ -1356,32 +1861,49 @@ class _CountPanelState extends ConsumerState<_CountPanel> {
                     },
             ),
             const SizedBox(height: TpSpace.sm),
-            Wrap(
-              spacing: TpSpace.sm,
-              runSpacing: TpSpace.sm,
-              alignment: WrapAlignment.end,
-              children: <Widget>[
-                FilledButton.tonalIcon(
-                  key: Key('stock.matches.${item.id}'),
-                  onPressed: _busy
-                      ? null
-                      : () => _run(widget.onMatches, matching: true),
-                  icon: _matching
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2.2),
-                        )
-                      : const Icon(Icons.check_circle_outline_rounded),
-                  label: Text(copy('matches')),
-                ),
-                OutlinedButton.icon(
-                  key: Key('stock.notMatch.${item.id}'),
-                  onPressed: _busy ? null : () => _run(widget.onCount),
-                  icon: const Icon(Icons.edit_note_rounded),
-                  label: Text(copy('notMatch')),
-                ),
-              ],
+            // Two equal buttons across the card's width, so they line up
+            // with the card's padding instead of floating to one side, and
+            // keep the same height when one label wraps.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      key: Key('stock.matches.${item.id}'),
+                      onPressed: _busy
+                          ? null
+                          : () => _run(widget.onMatches, matching: true),
+                      icon: _matching
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child:
+                                  CircularProgressIndicator(strokeWidth: 2.2),
+                            )
+                          : const Icon(Icons.check_circle_outline_rounded),
+                      label: Text(
+                        copy('matches'),
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: TpSpace.sm),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: Key('stock.notMatch.${item.id}'),
+                      onPressed: _busy ? null : () => _run(widget.onCount),
+                      icon: const Icon(Icons.edit_note_rounded),
+                      label: Text(
+                        copy('notMatch'),
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
           const Divider(height: TpSpace.lg),
@@ -1414,6 +1936,59 @@ class _CountPanelState extends ConsumerState<_CountPanel> {
 
 /// Genuine / Not genuine, both optional: tapping the chosen one again clears
 /// it (not stated).
+/// One of the three genuine answers: equal width, 48dp tall.
+Widget _answer(
+  BuildContext context, {
+  required Key key,
+  required String label,
+  required bool selected,
+  required VoidCallback? onTap,
+}) {
+  final TpPalette palette = TpPalette.of(context);
+  final BorderRadius radius = BorderRadius.circular(TpRadius.sm);
+  return Expanded(
+    child: Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        key: key,
+        color: selected
+            ? palette.primary.withValues(alpha: 0.12)
+            : palette.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: selected ? palette.primary : palette.borderStrong,
+            width: selected ? 1.5 : TpBorderWidth.hairline,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: TpSpace.xs),
+              child: Center(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: selected ? palette.text : palette.textSecondary,
+                        fontWeight:
+                            selected ? FontWeight.w800 : FontWeight.w600,
+                      ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _GenuineChoice extends StatelessWidget {
   const _GenuineChoice({
     required this.keyPrefix,
@@ -1426,35 +2001,164 @@ class _GenuineChoice extends StatelessWidget {
   final bool? value;
   final ValueChanged<bool?>? onChanged;
 
+  // The question on its own line and the three answers under it, so the
+  // answers stay together instead of one wrapping beside the question.
   @override
-  Widget build(BuildContext context) => Wrap(
-        spacing: TpSpace.xs,
-        runSpacing: TpSpace.xs,
-        crossAxisAlignment: WrapCrossAlignment.center,
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
             copy('genuineQuestion'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          ChoiceChip(
-            key: Key('$keyPrefix.yes'),
-            label: Text(copy('genuine')),
-            selected: value == true,
-            onSelected: onChanged == null
-                ? null
-                : (bool on) => onChanged!(on ? true : null),
-          ),
-          ChoiceChip(
-            key: Key('$keyPrefix.no'),
-            label: Text(copy('notGenuine')),
-            selected: value == false,
-            onSelected: onChanged == null
-                ? null
-                : (bool on) => onChanged!(on ? false : null),
+          const SizedBox(height: TpSpace.xs),
+          // One row of three equal answers, so "Not sure" never drops to
+          // its own line on a phone. Labels scale down rather than clip.
+          Row(
+            children: <Widget>[
+              _answer(
+                context,
+                key: Key('$keyPrefix.yes'),
+                label: copy('genuine'),
+                selected: value == true,
+                onTap: onChanged == null
+                    ? null
+                    : () => onChanged!(value == true ? null : true),
+              ),
+              const SizedBox(width: TpSpace.xs),
+              _answer(
+                context,
+                key: Key('$keyPrefix.no'),
+                label: copy('notGenuine'),
+                selected: value == false,
+                onTap: onChanged == null
+                    ? null
+                    : () => onChanged!(value == false ? null : false),
+              ),
+              const SizedBox(width: TpSpace.xs),
+              // Not stated: never shown as genuine.
+              _answer(
+                context,
+                key: Key('$keyPrefix.unknown'),
+                label: copy('notSure'),
+                selected: value == null,
+                onTap: onChanged == null ? null : () => onChanged!(null),
+              ),
+            ],
           ),
         ],
       );
 }
+
+/// Picks the brand seen on the shelf (the shared searchable picker). Pops
+/// the typed / picked name (blank or the system's brand = no change); null
+/// when cancelled.
+class _BrandDialog extends StatefulWidget {
+  const _BrandDialog({
+    required this.copy,
+    required this.initial,
+    required this.current,
+  });
+  final StockCountCopy copy;
+  final String? initial;
+
+  /// The system's brand for the line (no change when picked again).
+  final String? current;
+
+  @override
+  State<_BrandDialog> createState() => _BrandDialogState();
+}
+
+class _BrandDialogState extends State<_BrandDialog> {
+  late final TextEditingController _brand =
+      TextEditingController(text: widget.initial ?? '');
+
+  @override
+  void dispose() {
+    _brand.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final StockCountCopy copy = widget.copy;
+    return AlertDialog(
+      title: Text(copy('brandDialogTitle')),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            StoreBrandField(
+              controller: _brand,
+              keyPrefix: 'stock.brandDialog',
+              alsoKnown: <String>[
+                if (widget.current != null) widget.current!,
+              ],
+              labels: _brandLabels(copy),
+            ),
+            _BrandChangeNote(
+              controller: _brand,
+              current: widget.current,
+              copy: copy,
+              noteKey: const Key('stock.brandDialog.brandNote'),
+            ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(copy('cancel')),
+        ),
+        FilledButton(
+          key: const Key('stock.brandDialog.use'),
+          onPressed: () => Navigator.of(context).pop(_brand.text.trim()),
+          child: Text(copy('useBrand')),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Sent for approval" under a brand field, only while the brand differs
+/// from the system's (no note for nothing).
+class _BrandChangeNote extends StatelessWidget {
+  const _BrandChangeNote({
+    required this.controller,
+    required this.current,
+    required this.copy,
+    required this.noteKey,
+  });
+  final TextEditingController controller;
+  final String? current;
+  final StockCountCopy copy;
+  final Key noteKey;
+
+  @override
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<TextEditingValue>(
+        valueListenable: controller,
+        builder: (BuildContext context, TextEditingValue v, _) =>
+            stockBrandChange(v.text, current) == null
+                ? const SizedBox.shrink()
+                : Text(
+                    copy('brandNote'),
+                    key: noteKey,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: TpPalette.of(context).textSecondary,
+                        ),
+                  ),
+      );
+}
+
+StoreBrandFieldLabels _brandLabels(StockCountCopy copy) =>
+    StoreBrandFieldLabels(
+      label: copy('brandLabel'),
+      hint: copy('brandHint'),
+      newBrand: copy('brandNew'),
+      failed: copy('brandsFailed'),
+    );
 
 /// The count dialog. It OWNS its controllers and disposes them in its own
 /// [State.dispose], which runs only after the route has finished animating
@@ -1472,11 +2176,19 @@ class _CountDialog extends StatefulWidget {
     required this.item,
     required this.copy,
     required this.initialGenuine,
+    required this.initialBrand,
+    required this.currentBrand,
     required this.onSave,
   });
   final StockItem item;
   final StockCountCopy copy;
   final bool? initialGenuine;
+
+  /// The system's brand for the line (what a change is compared with).
+  final String? currentBrand;
+
+  /// Prefilled: a brand stated this session, else the system's brand.
+  final String? initialBrand;
 
   /// Records the count and returns the sentence to show. Never throws.
   final Future<String> Function(_CountInput input) onSave;
@@ -1491,6 +2203,8 @@ class _CountDialogState extends State<_CountDialog> {
   final TextEditingController _quantity = TextEditingController();
   final TextEditingController _reason = TextEditingController();
   final TextEditingController _note = TextEditingController();
+  late final TextEditingController _brand =
+      TextEditingController(text: widget.initialBrand ?? '');
   late bool? _genuine = widget.initialGenuine;
   bool _saving = false;
   String? _problem;
@@ -1500,6 +2214,7 @@ class _CountDialogState extends State<_CountDialog> {
     _quantity.dispose();
     _reason.dispose();
     _note.dispose();
+    _brand.dispose();
     super.dispose();
   }
 
@@ -1522,6 +2237,7 @@ class _CountDialogState extends State<_CountDialog> {
         reason: _reason.text,
         genuine: _genuine,
         genuineNote: _note.text,
+        brand: _brand.text,
       ),
     );
     if (!mounted) return;
@@ -1556,7 +2272,8 @@ class _CountDialogState extends State<_CountDialog> {
                 enabled: !_saving,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: false),
-                decoration: InputDecoration(
+                decoration: tpFieldDecoration(
+                  context,
                   labelText: copy('physicalCount'),
                   errorText: _problem,
                 ),
@@ -1565,7 +2282,10 @@ class _CountDialogState extends State<_CountDialog> {
                 key: const Key('stock.reason'),
                 controller: _reason,
                 enabled: !_saving,
-                decoration: InputDecoration(labelText: copy('reason')),
+                decoration: tpFieldDecoration(
+                  context,
+                  labelText: copy('reason'),
+                ),
               ),
               const SizedBox(height: TpSpace.md),
               _GenuineChoice(
@@ -1580,8 +2300,30 @@ class _CountDialogState extends State<_CountDialog> {
                   key: const Key('stock.genuineNote'),
                   controller: _note,
                   enabled: !_saving,
-                  decoration: InputDecoration(labelText: copy('genuineNote')),
+                  decoration: tpFieldDecoration(
+                    context,
+                    labelText: copy('genuineNote'),
+                  ),
                 ),
+              const SizedBox(height: TpSpace.md),
+              // Optional: the brand on the shelf. A different one goes with
+              // the count for approval.
+              StoreBrandField(
+                controller: _brand,
+                keyPrefix: 'stock.dialog',
+                alsoKnown: <String>[
+                  if (widget.currentBrand != null) widget.currentBrand!,
+                ],
+                enabled: !_saving,
+                maxChips: 8,
+                labels: _brandLabels(copy),
+              ),
+              _BrandChangeNote(
+                controller: _brand,
+                current: widget.currentBrand,
+                copy: copy,
+                noteKey: const Key('stock.dialog.brandNote'),
+              ),
             ],
           ),
         ),

@@ -16,6 +16,7 @@ import SideDrawer from '../ui/SideDrawer'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { toUserMessage } from '../../lib/safeError'
 import { listRecordHistory, resolveHistoryNames } from '../../lib/api/workshopStatusHistory'
+import { logWorkshopExport } from '../../lib/api/workshopStatus'
 import {
   HISTORY_CATEGORIES, groupHistory, filterEntries, categoryCounts, formatValue, fieldLabel,
   historyExportRows, CATEGORY_LABELS, SOURCE_LABELS,
@@ -165,6 +166,7 @@ export default function VehicleHistoryDrawer({ record, open, onClose }) {
       const headers = [h('colAt'), h('colActor'), h('colSource'), h('colCategory'), h('colField'), h('colOld'), h('colNew'), h('colReason')]
       await exportToExcel(rows, cols, headers,
         reportFileName('TyrePulse Workshop History', record?.asset_no || '', reportDateLabel()), 'History')
+      logWorkshopExport({ report: 'history', country: record?.country, format: 'xlsx', rows: rows.length, filters: { asset_no: record?.asset_no ?? null } })
     } catch (err) {
       setExportError(toUserMessage(err, h('exportError')))
     } finally {

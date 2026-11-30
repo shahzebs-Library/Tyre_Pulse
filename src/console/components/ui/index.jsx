@@ -8,7 +8,7 @@
  *
  * TWO RULES THAT ARE NOT COSMETIC:
  *
- * 1. Stay inside the gray and orange class families. The light theme is built
+ * 1. Stay inside the gray and green class families. The light theme is built
  *    from attribute selectors in index.css (`html.light .console-root
  *    [class*="bg-gray-900"]` and friends), so a surface painted with slate or
  *    zinc would stay dark for anyone using light mode. Dark output is unchanged
@@ -20,7 +20,7 @@
  */
 import { useId, useRef } from 'react'
 
-const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500'
 import { createPortal } from 'react-dom'
 import { Loader2, Inbox, AlertTriangle, Search, X, ChevronDown } from 'lucide-react'
 import useDialogBehavior from '../../../components/ui/useDialogBehavior'
@@ -30,7 +30,7 @@ import useDialogBehavior from '../../../components/ui/useDialogBehavior'
 export function Panel({ children, className = '', flush = false, tone }) {
   const toneRing = tone === 'warning' ? 'border-amber-800/40'
     : tone === 'danger' ? 'border-red-800/40'
-      : tone === 'accent' ? 'border-orange-800/40'
+      : tone === 'accent' ? 'border-green-800/40'
         : 'border-gray-800'
   return (
     <section className={`bg-gray-900/50 border ${toneRing} rounded-xl ${flush ? '' : 'p-4'} ${className}`}>
@@ -41,7 +41,7 @@ export function Panel({ children, className = '', flush = false, tone }) {
 
 export function PanelHeader({ icon: Icon, title, subtitle, actions, tone = 'default' }) {
   const iconTone = tone === 'warning' ? 'text-amber-400'
-    : tone === 'danger' ? 'text-red-400' : 'text-orange-400'
+    : tone === 'danger' ? 'text-red-400' : 'text-green-400'
   return (
     <header className="flex flex-wrap items-start gap-3 mb-3">
       {Icon && <Icon size={16} className={`${iconTone} mt-0.5 shrink-0`} />}
@@ -58,11 +58,11 @@ export function PanelHeader({ icon: Icon, title, subtitle, actions, tone = 'defa
 export function Note({ icon: Icon, children, tone = 'default' }) {
   const map = {
     default: 'bg-gray-900/50 border-gray-800 text-gray-400',
-    accent: 'bg-orange-950/20 border-orange-800/40 text-gray-300',
+    accent: 'bg-green-950/20 border-green-800/40 text-gray-300',
     warning: 'bg-amber-950/25 border-amber-800/40 text-amber-200',
     danger: 'bg-red-950/25 border-red-800/40 text-red-200',
   }
-  const iconTone = { default: 'text-gray-500', accent: 'text-orange-400', warning: 'text-amber-400', danger: 'text-red-400' }
+  const iconTone = { default: 'text-gray-500', accent: 'text-green-400', warning: 'text-amber-400', danger: 'text-red-400' }
   return (
     <div className={`flex items-start gap-2 text-xs border rounded-lg p-3 ${map[tone] || map.default}`}>
       {Icon && <Icon size={14} className={`${iconTone[tone] || iconTone.default} mt-0.5 shrink-0`} />}
@@ -75,7 +75,7 @@ export function Note({ icon: Icon, children, tone = 'default' }) {
 
 const TILE_TONE = {
   default: 'text-gray-100',
-  accent: 'text-orange-300',
+  accent: 'text-green-300',
   good: 'text-emerald-300',
   warning: 'text-amber-300',
   danger: 'text-red-300',
@@ -94,7 +94,7 @@ export function StatTile({ label, value, sub, tone = 'default', icon: Icon, onCl
       onClick={onClick}
       {...(onClick ? { type: 'button', 'aria-pressed': active ? true : undefined } : {})}
       className={`text-left bg-gray-900/50 border rounded-xl p-3 transition-colors w-full ${onClick ? FOCUS_RING : ''} ${
-        active ? 'border-orange-600/60 bg-orange-950/20' : 'border-gray-800'
+        active ? 'border-green-600/60 bg-green-950/20' : 'border-gray-800'
       } ${onClick ? 'hover:border-gray-700 hover:bg-gray-900' : ''}`}
     >
       <div className="flex items-center gap-1.5 mb-1">
@@ -108,7 +108,7 @@ export function StatTile({ label, value, sub, tone = 'default', icon: Icon, onCl
 }
 
 const SEG_TONE = {
-  accent: 'bg-orange-500',
+  accent: 'bg-green-500',
   good: 'bg-emerald-500',
   warning: 'bg-amber-500',
   danger: 'bg-red-500',
@@ -139,7 +139,7 @@ export function ProportionBar({ segments = [], total }) {
 
 const BADGE_TONE = {
   default: 'bg-gray-800 text-gray-300 border-gray-700',
-  accent: 'bg-orange-500/15 text-orange-300 border-orange-700/50',
+  accent: 'bg-green-500/15 text-green-300 border-green-700/50',
   good: 'bg-emerald-500/15 text-emerald-300 border-emerald-700/50',
   warning: 'bg-amber-500/15 text-amber-200 border-amber-700/50',
   danger: 'bg-red-500/15 text-red-300 border-red-700/50',
@@ -170,7 +170,7 @@ export function Code({ children, title }) {
 
 export function Btn({ children, onClick, variant = 'ghost', size = 'sm', icon: Icon, busy, disabled, title, type = 'button', ariaLabel, 'aria-label': ariaLabelAttr, className = '', ...rest }) {
   const variants = {
-    primary: 'bg-orange-500 hover:bg-orange-400 text-black font-medium border-orange-500',
+    primary: 'bg-green-500 hover:bg-green-400 text-black font-medium border-green-500',
     good: 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-600',
     danger: 'bg-red-600 hover:bg-red-500 text-white border-red-600',
     ghost: 'border-gray-800 text-gray-400 hover:text-gray-200 hover:bg-gray-800/60',
@@ -208,11 +208,11 @@ export function Segmented({ options = [], value, onChange, size = 'sm', ariaLabe
             role={itemRole} aria-selected={itemRole ? on : undefined} aria-pressed={itemRole ? undefined : on}
             disabled={off}
             className={`rounded-md inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed tp-touch-target ${FOCUS_RING} ${pad} ${
-              on ? 'bg-orange-500/20 text-orange-200 border border-orange-600/50'
+              on ? 'bg-green-500/20 text-green-200 border border-green-600/50'
                  : 'border border-transparent text-gray-500 hover:text-gray-300 hover:bg-gray-800/60'}`}>
             {o.label}
             {o.count != null && (
-              <span className={`tabular-nums text-[10px] px-1 rounded ${on ? 'bg-orange-500/25' : 'bg-gray-800 text-gray-500'}`}>
+              <span className={`tabular-nums text-[10px] px-1 rounded ${on ? 'bg-green-500/25' : 'bg-gray-800 text-gray-500'}`}>
                 {o.count}
               </span>
             )}
@@ -229,7 +229,7 @@ export function SearchInput({ value, onChange, placeholder = 'Search', className
       <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-600 pointer-events-none" />
       <input {...rest} id={id} value={value} onChange={(e) => onChange?.(e.target.value)} placeholder={placeholder}
         aria-label={ariaLabel || ariaLabelAttr || placeholder}
-        className="w-full pl-8 pr-7 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-400 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+        className="w-full pl-8 pr-7 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-400 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
       {value ? (
         <button type="button" onClick={() => onChange?.('')} title="Clear" aria-label="Clear search"
           className={`absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded text-gray-500 hover:text-gray-300 tp-touch-target ${FOCUS_RING}`}>
@@ -245,7 +245,7 @@ export function Select({ value, onChange, options = [], placeholder, disabled, c
     <div className={`relative ${className}`}>
       <select {...rest} id={id} value={value} onChange={(e) => onChange?.(e.target.value)} disabled={disabled}
         aria-label={ariaLabel || ariaLabelAttr || (typeof label === 'string' && label ? label : undefined) || (typeof placeholder === 'string' && placeholder ? placeholder : undefined)}
-        className="w-full appearance-none pl-2.5 pr-7 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 disabled:opacity-50 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+        className="w-full appearance-none pl-2.5 pr-7 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 disabled:opacity-50 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
         {placeholder != null && <option value="">{placeholder}</option>}
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
@@ -286,7 +286,7 @@ export function Th({ children, align = 'left', sortKey, sort, onSort, className 
       onKeyDown={clickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSort(sortKey) } } : undefined}
       tabIndex={clickable ? 0 : undefined}
       aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
-      className={`px-3 py-2 font-medium text-${align} ${clickable ? `cursor-pointer select-none hover:text-gray-300 ${FOCUS_RING}` : ''} ${active ? 'text-orange-300' : ''} ${className}`}
+      className={`px-3 py-2 font-medium text-${align} ${clickable ? `cursor-pointer select-none hover:text-gray-300 ${FOCUS_RING}` : ''} ${active ? 'text-green-300' : ''} ${className}`}
     >
       <span className="inline-flex items-center gap-1">
         {children}

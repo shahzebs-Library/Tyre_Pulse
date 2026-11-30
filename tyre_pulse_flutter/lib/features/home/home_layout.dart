@@ -82,3 +82,15 @@ bool homeHasNoVisibleTiles(
   bool Function(ModuleKey module) canAccess,
 ) =>
     visibleHomeSections(sections, canAccess).isEmpty;
+
+/// How many tiles go on each row so every row is full: at most [maxColumns]
+/// a row, the rows as even as possible, the longer rows first.
+/// 4 -> 2+2, 5 -> 3+2, 7 -> 3+2+2, 8 -> 3+3+2.
+List<int> homeActionRowSizes(int count, int maxColumns) {
+  if (count <= 0) return const <int>[];
+  if (count <= maxColumns) return <int>[count];
+  final int rows = (count + maxColumns - 1) ~/ maxColumns;
+  final int base = count ~/ rows;
+  final int extra = count % rows;
+  return <int>[for (int r = 0; r < rows; r++) base + (r < extra ? 1 : 0)];
+}

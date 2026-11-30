@@ -1,7 +1,23 @@
-import { Component } from 'react'
+import { Component, Suspense, lazy } from 'react'
 import { RefreshCw, ChevronDown } from 'lucide-react'
 import { captureError } from '../lib/monitoring'
-import { Illustration } from './illustrations'
+
+// The artwork is loaded only when this screen actually shows. A static import
+// of the illustrations barrel put the whole illustration registry AND
+// framer-motion (~64 kB gzip together) into the first download of every
+// visit, the login screen included, for a screen that almost never renders.
+const Illustration = lazy(() =>
+  import('./illustrations').then((m) => ({ default: m.Illustration })),
+)
+
+// If the crash being reported was itself a failed chunk download, the art can
+// fail to load too. It must never take the recovery screen down with it.
+class ArtBoundary extends Component {
+  constructor(props) { super(props); this.state = { failed: false } }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch() {}
+  render() { return this.state.failed ? null : this.props.children }
+}
 
 /**
  * Root application error boundary.
@@ -47,8 +63,12 @@ export default class AppErrorBoundary extends Component {
         style={{ background: 'var(--bg-base)' }}
         role="alert"
       >
-        <div className="mb-5">
-          <Illustration name="state/error" size={220} title="Something went wrong" />
+        <div className="mb-5" style={{ minWidth: 220, minHeight: 220 }}>
+          <ArtBoundary>
+            <Suspense fallback={null}>
+              <Illustration name="state/error" size={220} title="Something went wrong" />
+            </Suspense>
+          </ArtBoundary>
         </div>
 
         <h1 className="text-h2 text-center mb-2">Something went wrong</h1>

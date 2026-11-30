@@ -4,10 +4,8 @@
 ///
 /// 1. Light and dark are meant to be visually distinct themes, not the same
 ///    hues at a different brightness. Every token pair is checked below.
-/// 2. `TpStatus.unknown` must read as a different hue FAMILY from
-///    `TpStatus.neutral`, not merely a lighter or darker shade of the same
-///    grey-blue, because a measurement that was never taken must not look
-///    like one that came back clean.
+/// 2. `TpStatus.unknown` ("no data") is a quiet grey, never a status hue
+///    (owner, 2026-11-29): the chip's word says what is missing.
 library;
 
 import 'package:flutter/material.dart';
@@ -200,29 +198,22 @@ void main() {
       expect(p.forStatus(TpStatus.critical), same(p.critical));
     });
 
-    test(
-      'unknown is a different hue family from neutral, not a shade of it',
-      () {
-        double hueDiff(Color a, Color b) {
-          final double raw =
-              (HSLColor.fromColor(a).hue - HSLColor.fromColor(b).hue).abs();
-          return raw > 180 ? 360 - raw : raw;
-        }
-
-        // Spec section 32, and the doc comment on TpPalette.light.unknown:
-        // "not measured" must never be mistaken for "measured and
-        // unremarkable" (neutral), so the two colours are deliberately from
-        // different hue families rather than different shades of one hue.
+    test('unknown is a quiet grey, not a status colour', () {
+      // Owner, 2026-11-29: "no data" is the absence of a status, so it is
+      // drawn in grey and never competes with ok / warning / critical.
+      for (final TpPalette p in <TpPalette>[TpPalette.light, TpPalette.dark]) {
         expect(
-          hueDiff(TpPalette.light.neutral.base, TpPalette.light.unknown.base),
-          greaterThan(30),
+          HSLColor.fromColor(p.unknown.base).saturation,
+          lessThan(0.2),
+          reason: '${p.brightness} unknown.base must be grey',
         );
         expect(
-          hueDiff(TpPalette.dark.neutral.base, TpPalette.dark.unknown.base),
-          greaterThan(30),
+          HSLColor.fromColor(p.unknown.soft).saturation,
+          lessThan(0.2),
+          reason: '${p.brightness} unknown.soft must be grey',
         );
-      },
-    );
+      }
+    });
   });
 
   group('TpStatusColors', () {

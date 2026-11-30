@@ -178,12 +178,19 @@
   "movementTypes": {
     "receipt": "استلام",
     "return": "إرجاع",
-    "transfer_in": "نقل وارد",
+    "transfer_in": "تحويل وارد",
     "adjustment_up": "تسوية بالزيادة",
     "issue": "صرف",
-    "transfer_out": "نقل صادر",
+    "transfer_out": "تحويل صادر",
     "scrap": "خردة",
-    "adjustment_down": "تسوية بالنقصان"
+    "adjustment_down": "تسوية بالنقص",
+    "count_adjustment": "تسوية جرد",
+    "opening_balance": "رصيد افتتاحي",
+    "reservation": "حجز",
+    "release": "فك حجز",
+    "reversal": "عكس",
+    "stocktake": "جرد",
+    "adjustment": "تسوية"
   },
   "form": {
     "editTitle": "تعديل سجل المخزون",
@@ -198,5 +205,62 @@
     "saving": "جارٍ الحفظ...",
     "save": "حفظ",
     "cancel": "إلغاء"
+  },
+  "incoming": {
+    "title": "قيد الطلب وفي الطريق",
+    "loading": "جار تحميل الطلبات والتحويلات",
+    "loadFailed": "تعذر تحميل الطلبات والتحويلات.",
+    "retry": "إعادة المحاولة",
+    "none": "لا شيء قيد الطلب أو في الطريق.",
+    "onOrder": "قيد الطلب",
+    "onTheWay": "في الطريق",
+    "nextExpected": "الوصول المتوقع التالي",
+    "expected": "متوقع",
+    "late": "متأخر",
+    "ordered": "تاريخ الطلب",
+    "noExpectedDate": "لا يوجد تاريخ متوقع مسجل",
+    "dispatched": "تاريخ الإرسال",
+    "noExpectedArrival": "لا يوجد موعد وصول متوقع مسجل",
+    "fromTo": "من {from} إلى {to}"
+  },
+  "locations": {
+    "title": "المخزون في كل موقع",
+    "site": "الفرع",
+    "store": "المستودع",
+    "bin": "الخانة",
+    "qty": "الكمية",
+    "condition": "الحالة",
+    "lastCounted": "آخر جرد",
+    "lastMoved": "آخر حركة",
+    "total": "الإجمالي",
+    "empty": "لا يوجد مخزون من هذا الصنف في أي موقع يمكنك رؤيته.",
+    "loading": "جار تحميل المواقع",
+    "loadFailed": "تعذر تحميل المخزون في كل موقع.",
+    "retry": "إعادة المحاولة",
+    "notSetUp": "المواقع غير مهيأة بعد.",
+    "noLocation": "بدون موقع",
+    "onStore": "في المستودع نفسه",
+    "never": "أبدا"
+  },
+  "corrections": {
+    "title": "طلبات التصحيح",
+    "empty": "لا توجد طلبات تصحيح لهذا الصنف.",
+    "loading": "جار تحميل طلبات التصحيح",
+    "loadFailed": "تعذر تحميل طلبات التصحيح.",
+    "notSetUp": "طلبات التصحيح غير مهيأة بعد.",
+    "retry": "إعادة المحاولة"
+  },
+  "conditions": {
+    "new": "جديد",
+    "used": "مستعمل",
+    "unspecified": "غير محدد",
+    "damaged": "تالف",
+    "retread": "مجدد",
+    "repairable": "قابل للإصلاح",
+    "scrap": "خردة"
+  },
+  "movementTypeFallback": "حركة أخرى",
+  "pager": {
+    "range": "{from} إلى {to} من {total}"
   }
 }

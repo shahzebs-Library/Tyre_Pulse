@@ -34,6 +34,7 @@ Future<void> _pumpQueue(
   await tester.pumpWidget(
     ProviderScope(
       overrides: <Override>[
+        inspectionApprovalCanSignProvider.overrideWithValue(true),
         inspectionApprovalRepositoryProvider.overrideWithValue(
           repository,
         ),
@@ -84,7 +85,7 @@ void main() {
     );
     // No per-row status chip: the selected tab states it.
     expect(
-      find.descendant(of: row, matching: find.text('PENDING')),
+      find.descendant(of: row, matching: find.text('Pending')),
       findsNothing,
     );
     expect(

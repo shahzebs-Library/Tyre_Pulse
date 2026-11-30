@@ -211,11 +211,10 @@ class WashStepCard extends StatelessWidget {
       WashStepState.todo => palette.primary,
     };
     return TpCard(
-      borderColor: state == WashStepState.attention
-          ? palette.warning.base
-          : (state == WashStepState.done
-              ? palette.ok.base.withValues(alpha: 0.45)
-              : null),
+      // A finished step keeps the normal card border; its tick says done
+      // (owner, 2026-11-29: no tinted cards). Only attention is outlined.
+      borderColor:
+          state == WashStepState.attention ? palette.warning.base : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -304,8 +303,13 @@ class WashTypeChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final WashTypeStyle style = WashTypeStyle.of(type);
-    final ({Color background, Color foreground}) colors =
-        washToneColors(context, style.tone);
+    // Neutral: a wash type is a fact, not a status, so it carries no colour
+    // (layout pass 2026-11-29: colour only for real status).
+    final TpPalette palette = TpPalette.of(context);
+    final ({Color background, Color foreground}) colors = (
+      background: palette.surfaceAlt,
+      foreground: palette.textSecondary,
+    );
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: TpSpace.sm,

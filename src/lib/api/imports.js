@@ -62,6 +62,20 @@ async function currentOrgId(userId) {
 }
 
 /**
+ * The storage path the import pipeline uses for a file:
+ * `<org>/<country|NA>/<module>/<uuid>/<safe name>`. The import_files identity
+ * trigger refuses any path whose first segment is not the caller's org, so a
+ * metadata-only record (an upload whose bytes are not kept, e.g. Cost/M3) must
+ * still carry a path in this shape.
+ */
+export async function importStoragePath({ country, module, filename } = {}) {
+  const user = await currentUser()
+  const org = await currentOrgId(user?.id)
+  const safeName = String(filename || 'upload').replace(/[^\w.\-]+/g, '_')
+  return `${org}/${country || 'NA'}/${module || 'import'}/${uuid()}/${safeName}`
+}
+
+/**
  * Look up a previously-uploaded file by content hash and tell whether it was
  * ever committed. Used to recover gracefully from duplicate-hash uploads instead
  * of dead-ending the user.

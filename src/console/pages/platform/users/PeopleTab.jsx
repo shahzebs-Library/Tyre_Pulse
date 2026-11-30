@@ -62,7 +62,7 @@ function FacetGroup({ title, children }) {
 function FacetCheck({ label, count, checked, onChange, type = 'checkbox', name, muted }) {
   return (
     <label className="flex items-center gap-2 text-xs text-gray-300 cursor-pointer hover:text-gray-100">
-      <input type={type} name={name} checked={checked} onChange={onChange} className="accent-orange-500" />
+      <input type={type} name={name} checked={checked} onChange={onChange} className="accent-green-500" />
       <span className={`flex-1 truncate ${muted ? 'text-gray-500' : ''}`}>{label}</span>
       <span className="text-[11px] text-gray-500 tabular-nums">{count}</span>
     </label>
@@ -274,7 +274,7 @@ export default function PeopleTab({ data, onOpenManage }) {
             {allViews.map((v) => (
               <li key={v.key} className="flex items-center gap-1">
                 <button type="button" onClick={() => applyView(v)}
-                  className={`flex-1 flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${view === v.key ? 'bg-orange-950/40 text-orange-300' : 'text-gray-300 hover:bg-gray-800/60'}`}>
+                  className={`flex-1 flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${view === v.key ? 'bg-green-950/40 text-green-300' : 'text-gray-300 hover:bg-gray-800/60'}`}>
                   <Bookmark size={12} aria-hidden="true" />
                   <span className="flex-1 truncate">{v.label}</span>
                   <span className="text-[11px] tabular-nums text-gray-500">{viewCount(v)}</span>
@@ -334,7 +334,7 @@ export default function PeopleTab({ data, onOpenManage }) {
                 <div className="absolute right-0 mt-1 z-20 bg-gray-950 border border-gray-800 rounded-lg p-2 w-44 space-y-1 shadow-xl">
                   {[['scope', 'Scope'], ['device', 'Device and app'], ['mfa', '2FA'], ['problems', 'Problems']].map(([k, l]) => (
                     <label key={k} className="flex items-center gap-2 text-xs text-gray-300">
-                      <input type="checkbox" className="accent-orange-500" checked={cols[k]} onChange={() => setCols((c) => ({ ...c, [k]: !c[k] }))} /> {l}
+                      <input type="checkbox" className="accent-green-500" checked={cols[k]} onChange={() => setCols((c) => ({ ...c, [k]: !c[k] }))} /> {l}
                     </label>
                   ))}
                 </div>
@@ -344,9 +344,9 @@ export default function PeopleTab({ data, onOpenManage }) {
           </div>
 
           {selectedPeople.length > 0 && (
-            <div className="border-b border-orange-800/40 bg-orange-950/15 p-3 space-y-3">
+            <div className="border-b border-green-800/40 bg-green-950/15 p-3 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs font-semibold text-orange-300">{selectedPeople.length} selected</p>
+                <p className="text-xs font-semibold text-green-300">{selectedPeople.length} selected</p>
                 <p className="text-xs text-gray-400">{selRoles.length === 1 ? `all ${selRoles[0] || 'No role'}` : `${selRoles.length} roles`}</p>
                 <div className="flex-1" />
                 <Btn icon={UserCheck} onClick={() => setBulk('approve')}>Approve</Btn>
@@ -374,7 +374,7 @@ export default function PeopleTab({ data, onOpenManage }) {
               <table className="w-full text-xs">
                 <thead className="text-[11px] text-gray-500 border-b border-gray-800">
                   <tr>
-                    <th className="px-3 py-2 w-8"><input type="checkbox" className="accent-orange-500" aria-label="Select all shown" checked={allShownSelected} onChange={toggleAllShown} /></th>
+                    <th className="px-3 py-2 w-8"><input type="checkbox" className="accent-green-500" aria-label="Select all shown" checked={allShownSelected} onChange={toggleAllShown} /></th>
                     <th className="px-2 py-2 text-left font-semibold">Name</th>
                     <th className="px-2 py-2 text-left font-semibold">Role</th>
                     {cols.scope && <th className="px-2 py-2 text-left font-semibold">Scope</th>}
@@ -393,15 +393,15 @@ export default function PeopleTab({ data, onOpenManage }) {
                     const s = p.signals
                     const below = s?.phones > 0 && isBelowMinimum(s.app_version, minVersion)
                     return (
-                      <tr key={p.id} className={`${sel ? 'bg-orange-950/15' : 'hover:bg-gray-800/30'}`}>
-                        <td className={`px-3 ${dense ? 'py-1' : 'py-2'}`}><input type="checkbox" className="accent-orange-500" aria-label={`Select ${shortName(p.full_name)}`} checked={sel} onChange={() => toggleSel(p.id)} /></td>
+                      <tr key={p.id} className={`${sel ? 'bg-green-950/15' : 'hover:bg-gray-800/30'}`}>
+                        <td className={`px-3 ${dense ? 'py-1' : 'py-2'}`}><input type="checkbox" className="accent-green-500" aria-label={`Select ${shortName(p.full_name)}`} checked={sel} onChange={() => toggleSel(p.id)} /></td>
                         <td className="px-2">
-                          <button type="button" onClick={() => navigate(`/console/users/${p.id}`)} className="flex items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded">
+                          <button type="button" onClick={() => navigate(`/console/users/${p.id}`)} className="flex items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded">
                             <span className="text-[10px] font-semibold text-gray-400 bg-gray-800 rounded px-1 py-0.5 w-6 text-center">{initials(p.full_name)}</span>
                             <span className="font-medium text-gray-200 whitespace-nowrap">{shortName(p.full_name)}</span>
                           </button>
                         </td>
-                        <td className="px-2"><span className={`text-[11px] px-1.5 py-0.5 rounded border whitespace-nowrap ${p.is_super_admin || p.role === 'Admin' ? 'border-orange-800/50 text-orange-300' : 'border-gray-700 text-gray-300'}`}>{p.role || 'No role'}{p.is_super_admin ? ' (super)' : ''}</span></td>
+                        <td className="px-2"><span className={`text-[11px] px-1.5 py-0.5 rounded border whitespace-nowrap ${p.is_super_admin || p.role === 'Admin' ? 'border-green-800/50 text-green-300' : 'border-gray-700 text-gray-300'}`}>{p.role || 'No role'}{p.is_super_admin ? ' (super)' : ''}</span></td>
                         {cols.scope && (
                           <td className="px-2 leading-tight"><span className="text-gray-300">{countryLabel(p)}</span>{!dense && <span className="block text-[10px] text-gray-500 whitespace-nowrap">{orgName[p.organisation_id || p.org_id] || 'No organization'}, {sitesLabel(p)}</span>}</td>
                         )}
@@ -448,7 +448,7 @@ export default function PeopleTab({ data, onOpenManage }) {
                 return (
                   <li key={k} className="grid grid-cols-[5.5rem_1fr_3rem] items-center gap-2 text-xs">
                     <span className="text-gray-400">{l}</span>
-                    <span className="h-1.5 rounded-full bg-gray-800 overflow-hidden"><span className={`block h-full ${k === 'never' ? 'bg-amber-500' : 'bg-orange-500'}`} style={{ width: `${Math.max(pct, n ? 1.5 : 0)}%` }} /></span>
+                    <span className="h-1.5 rounded-full bg-gray-800 overflow-hidden"><span className={`block h-full ${k === 'never' ? 'bg-amber-500' : 'bg-green-500'}`} style={{ width: `${Math.max(pct, n ? 1.5 : 0)}%` }} /></span>
                     <span className="text-right tabular-nums text-gray-200 font-semibold">{n}</span>
                   </li>
                 )
@@ -506,7 +506,7 @@ export default function PeopleTab({ data, onOpenManage }) {
           <label className="block">
             <span className="block text-[11px] font-semibold text-gray-400 mb-1">Sites: ALL for every site, or a comma list</span>
             <input value={bulkSites} onChange={(e) => setBulkSites(e.target.value)} aria-label="Sites"
-              className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" />
+              className="w-full px-3 py-2 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500" />
           </label>
         )}
       </ConfirmImpactDialog>

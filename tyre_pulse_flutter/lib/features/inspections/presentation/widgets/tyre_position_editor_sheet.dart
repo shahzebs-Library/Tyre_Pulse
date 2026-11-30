@@ -51,9 +51,22 @@ import 'package:tyre_pulse/features/tyres/presentation/serial_search_deps.dart';
 String tyreConditionImageAsset(TyreCondition condition) =>
     'assets/tyre_conditions/${condition.name}.png';
 
+/// Starts decoding every condition picture for [context]'s screen density.
+/// Safe to call more than once; a missing file is ignored (the tile then
+/// falls back to the drawn glyph).
+Future<void> precacheTyreConditionPictures(BuildContext context) =>
+    Future.wait(<Future<void>>[
+      for (final TyreCondition c in TyreCondition.values)
+        precacheImage(
+          AssetImage(tyreConditionImageAsset(c)),
+          context,
+          onError: (Object _, StackTrace? __) {},
+        ),
+    ]);
+
 /// The stored `TyreReadingCondition` value a picker tile writes for
 /// [condition]. The tiles are laid out in [kTyreConditionDisplayOrder]
-/// (problems first); the value each one stores never depends on its place.
+/// (Good first, Missing last); the value each one stores never depends on its place.
 String tyreReadingConditionValue(TyreCondition condition) =>
     switch (condition) {
       TyreCondition.good => TyreReadingCondition.good,
@@ -166,6 +179,19 @@ class _TyrePositionEditorSheetState
     _notesController = TextEditingController(text: widget.reading.notes ?? '');
     _pressureInput = checkTyrePressure(_pressureController.text);
     _treadInput = checkTyreTread(_treadController.text);
+  }
+
+  bool _picturesWarmed = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Decode the six condition pictures as the sheet opens, so every tile
+    // shows the same realistic tyre picture on its first frame in every
+    // theme and language, instead of a drawn line icon while they load.
+    if (_picturesWarmed) return;
+    _picturesWarmed = true;
+    precacheTyreConditionPictures(context);
   }
 
   @override
@@ -447,7 +473,9 @@ class _TyrePositionEditorSheetState
                     ),
                   ),
                 ),
-                const SizedBox(height: TpSpace.lg),
+                // Room under the last section so it scrolls fully clear of
+                // the pinned button bar, never half under its top edge.
+                const SizedBox(height: TpSpace.xxl),
               ],
             ),
           ),
@@ -512,8 +540,8 @@ class _PositionHeader extends StatelessWidget {
 
     return TpCard(
       key: TyrePositionEditorSheetKeys.header,
-      background: palette.primarySoft,
-      borderColor: palette.primary.withValues(alpha: 0.32),
+      // The normal card surface; the green icon tile is the accent
+      // (owner, 2026-11-29: no green-tinted header cards).
       padding: const EdgeInsets.all(TpSpace.md),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -1021,14 +1049,16 @@ class _ConditionGrid extends StatelessWidget {
           spacing: TpSpace.sm,
           runSpacing: TpSpace.sm,
           children: <Widget>[
-            // Problems first, Good last (kTyreConditionDisplayOrder). Only
-            // the order on screen changes: each tile still stores its own
-            // TyreReadingCondition value.
+            // Good first, Missing last (kTyreConditionDisplayOrder, owner
+            // 2026-11-28). Only the order on screen changes: each tile still
+            // stores its own TyreReadingCondition value.
             for (final TyreCondition condition in kTyreConditionDisplayOrder)
               SizedBox(
                 width: itemWidth,
                 child: _ConditionTile(
                   condition: condition,
+                  // The picture fills most of the tile (owner: "too small").
+                  pictureSize: (itemWidth * 0.62).clamp(52.0, 92.0),
                   label: tyreConditionLabel(l10n, condition),
                   statusLabel: statusLabel(tyreConditionStatus(condition)),
                   isSelected: reading.checked &&
@@ -1056,9 +1086,11 @@ class _ConditionTile extends StatelessWidget {
     required this.statusLabel,
     required this.isSelected,
     required this.onTap,
+    this.pictureSize = 52,
   });
 
   final TyreCondition? condition;
+  final double pictureSize;
   final String label;
   final String statusLabel;
   final bool isSelected;
@@ -1092,7 +1124,10 @@ class _ConditionTile extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: BorderSide(
-            color: isSelected ? band : band.withValues(alpha: 0.55),
+            // Unselected tiles share one neutral outline; the condition's
+            // colour marks only the chosen one (and its picture), so six
+            // coloured frames no longer compete before anything is picked.
+            color: isSelected ? band : palette.border,
             width: isSelected ? 2.5 : TpBorderWidth.hairline,
           ),
         ),
@@ -1104,7 +1139,7 @@ class _ConditionTile extends StatelessWidget {
             children: <Widget>[
               ConstrainedBox(
                 constraints: const BoxConstraints(
-                  minHeight: 100,
+                  minHeight: 120,
                   minWidth: double.infinity,
                 ),
                 child: Padding(
@@ -1118,7 +1153,7 @@ class _ConditionTile extends StatelessWidget {
                     children: <Widget>[
                       _ConditionPicture(
                         condition: condition,
-                        size: 52,
+                        size: pictureSize,
                         color: band,
                       ),
                       const SizedBox(height: TpSpace.xs),
@@ -1193,15 +1228,18 @@ class _ConditionPicture extends StatelessWidget {
       height: size,
       fit: BoxFit.contain,
       excludeFromSemantics: true,
-      // The glyph holds the space until the picture has a frame, and stays
-      // when there is no picture yet - never an empty tile.
+      // While the picture is still decoding the tile keeps its space but
+      // stays empty: a flat line icon in its place read as a second picture
+      // set (owner, 2026-11-29). The glyph is only the missing-file fallback.
       frameBuilder: (
         BuildContext context,
         Widget child,
         int? frame,
         bool wasSynchronouslyLoaded,
       ) =>
-          (frame == null && !wasSynchronouslyLoaded) ? glyph : child,
+          (frame == null && !wasSynchronouslyLoaded)
+              ? SizedBox.square(dimension: size)
+              : child,
       errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
           glyph,
     );

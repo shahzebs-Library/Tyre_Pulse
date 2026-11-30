@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import WashRecordViewer from '../components/washing/WashRecordViewer'
+vi.mock('../contexts/LanguageContext', async (importOriginal) => (await import('./helpers/washingLanguageMock.js')).washingLanguage(importOriginal))
 
 const h = vi.hoisted(() => ({ verify: vi.fn(async () => ({ ok: true })) }))
 vi.mock('../lib/api/washRecords', () => ({

@@ -74,3 +74,34 @@ export function staffWashActivity(rows) {
   }
   return [...people.values()].map(p => ({ ...p, vehicles: p.assets.size })).sort((a,b) => b.entries-a.entries || a.name.localeCompare(b.name))
 }
+
+/**
+ * Before/after photo evidence, the same shape the phone writes
+ * (tyre_pulse_flutter/lib/features/washing/domain/wash_evidence.dart).
+ * `shots` is [{ ref, stage: 'before'|'after', taken_at, lat?, lng?, accuracy_m? }].
+ * Returns the ordered photo refs (every before, then every after) and the
+ * matching `photo_evidence` list, indexed by position in `photos`.
+ */
+export function washPhotoEvidence(shots = []) {
+  const list = Array.isArray(shots) ? shots.filter((s) => s && typeof s.ref === 'string' && s.ref) : []
+  const ordered = [...list.filter((s) => s.stage === 'before'), ...list.filter((s) => s.stage === 'after')]
+  const round = (v) => Math.round(v * 1e6) / 1e6
+  return {
+    photos: ordered.map((s) => s.ref),
+    photo_evidence: ordered.map((s, index) => {
+      const at = new Date(s.taken_at)
+      const e = { index, stage: s.stage, taken_at: (Number.isNaN(at.getTime()) ? new Date() : at).toISOString() }
+      if (Number.isFinite(s.lat) && Number.isFinite(s.lng)) {
+        e.lat = round(s.lat); e.lng = round(s.lng)
+        if (Number.isFinite(s.accuracy_m)) e.accuracy_m = Math.round(s.accuracy_m)
+      }
+      return e
+    }),
+  }
+}
+
+/** True when there is at least one before and one after photo (the audit minimum). */
+export function washPhotosComplete(shots = []) {
+  const list = Array.isArray(shots) ? shots : []
+  return list.some((s) => s?.stage === 'before') && list.some((s) => s?.stage === 'after')
+}

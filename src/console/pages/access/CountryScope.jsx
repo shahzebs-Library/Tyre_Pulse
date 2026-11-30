@@ -267,7 +267,7 @@ export default function CountryScope() {
                 ) : (
                   <ul className="flex flex-wrap gap-2" aria-label="Assigned countries">
                     {draft.map((c) => (
-                      <li key={c} className="inline-flex items-center gap-1.5 pl-3 pr-1 py-1 rounded-full bg-orange-500/15 text-orange-200 border border-orange-700/50 text-sm">
+                      <li key={c} className="inline-flex items-center gap-1.5 pl-3 pr-1 py-1 rounded-full bg-green-500/15 text-green-200 border border-green-700/50 text-sm">
                         <Globe size={12} aria-hidden="true" /> {c}
                         <Btn size="xs" variant="quiet" icon={X} title={`Remove ${c}`} ariaLabel={`Remove ${c}`} onClick={() => removeCountry(c)} className="!px-1 !py-0.5" />
                       </li>
@@ -281,7 +281,7 @@ export default function CountryScope() {
                     const on = draft.includes(c)
                     return (
                       <Btn key={c} size="sm" icon={on ? Check : Plus} aria-pressed={on}
-                        className={on ? '!border-orange-600/60 !text-orange-200 !bg-orange-950/30' : ''}
+                        className={on ? '!border-green-600/60 !text-green-200 !bg-green-950/30' : ''}
                         onClick={() => (on ? removeCountry(c) : addCountry(c))}>
                         {c}
                       </Btn>
@@ -295,7 +295,7 @@ export default function CountryScope() {
                 <div className="flex gap-2">
                   <input
                     id="country-scope-custom"
-                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-gray-200 placeholder-gray-500 focus:border-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
                     placeholder="Type a country code or name"
                     value={custom}
                     onChange={(e) => setCustom(e.target.value)}

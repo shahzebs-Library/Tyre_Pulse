@@ -4,6 +4,8 @@
 /// the phone paper matches the web paper word for word.
 library;
 
+import 'package:tyre_pulse/core/documents/handover_document.dart'
+    show HandoverDocumentPhoto;
 import 'package:tyre_pulse/features/handover/domain/handover_damage_marker.dart';
 
 String _viewName(HandoverDamageView view) => switch (view) {
@@ -47,3 +49,72 @@ List<List<String>> handoverPaperDamageRows(List<HandoverDamageMarker> marks) =>
           (marks[i].photoUrl ?? '').isNotEmpty ? 'Attached' : '',
         ],
     ];
+
+/// The photos the paper embeds, in print order and without repeats: the
+/// handover photos, then each damage mark's close-up, then each defect's
+/// photo (walk-around defects and the defects list).
+List<HandoverDocumentPhoto> handoverPaperPhotos({
+  required List<String> photos,
+  required List<HandoverDamageMarker> marks,
+  required List<Map<String, Object?>> defects,
+  List<Map<String, Object?>> checklist = const <Map<String, Object?>>[],
+}) {
+  final List<HandoverDocumentPhoto> out = <HandoverDocumentPhoto>[];
+  final Set<String> seen = <String>{};
+  void add(
+    Object? ref,
+    String caption,
+    String template,
+    Map<String, String> vars,
+  ) {
+    final String s = ref is String ? ref.trim() : '';
+    if (s.isEmpty || !seen.add(s)) return;
+    out.add(
+      HandoverDocumentPhoto(
+        ref: s,
+        caption: caption,
+        template: template,
+        vars: vars,
+      ),
+    );
+  }
+
+  // Handover photos come first, so their number is their place on the paper.
+  for (int i = 0; i < photos.length; i++) {
+    final String n = '${out.length + 1}';
+    add(photos[i], 'Photo $n', 'photo_n', <String, String>{'n': n});
+  }
+  for (int i = 0; i < marks.length; i++) {
+    final String side = _viewName(marks[i].view);
+    add(
+      marks[i].photoUrl,
+      'Damage mark ${i + 1}, $side',
+      'damage_photo',
+      <String, String>{'n': '${i + 1}', 'side': side},
+    );
+  }
+  String name(Map<String, Object?> e) {
+    final Object? item = e['item'] ?? e['key'];
+    return item == null || '$item'.trim().isEmpty ? 'Item' : '$item';
+  }
+
+  for (final Map<String, Object?> c in checklist) {
+    if (c['result'] == 'defect') {
+      add(
+        c['photo'],
+        'Defect: ${name(c)}',
+        'defect_photo',
+        <String, String>{'item': name(c)},
+      );
+    }
+  }
+  for (final Map<String, Object?> d in defects) {
+    add(
+      d['photo'],
+      'Defect: ${name(d)}',
+      'defect_photo',
+      <String, String>{'item': name(d)},
+    );
+  }
+  return out;
+}

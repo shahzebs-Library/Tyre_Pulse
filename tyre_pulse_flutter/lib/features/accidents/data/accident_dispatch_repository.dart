@@ -21,6 +21,7 @@ import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
+import 'package:tyre_pulse/core/network/settle_all.dart';
 import 'package:tyre_pulse/core/network/supabase_client_provider.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/network/supabase_gateway.dart';
@@ -324,11 +325,24 @@ class AccidentDispatchRepository with SupabaseGateway {
     if (accidentId.trim().isEmpty) {
       throw ArgumentError('An accident id is required');
     }
+    // The three reads go out together (one round trip, not three) and are
+    // judged in the same order as before.
+    final Future<Map<String, Object?>?> dispatchRead =
+        guard(() => _remote.latestDispatch(accidentId));
+    final Future<Map<String, Object?>?> vendorRead = guard(
+      () => _remote.latestRepairOrder(
+        accidentId,
+        <String>[..._repairOrderBaseColumns, ...accidentVendorColumns],
+      ),
+    );
+    final Future<List<Map<String, Object?>>> slaRead =
+        guard(() => _remote.slaInstances(accidentId));
+    await settleAll(<Future<Object?>>[dispatchRead, vendorRead, slaRead]);
+
     AccidentDispatch? dispatch;
     bool dispatchesProvisioned = true;
     try {
-      final Map<String, Object?>? row =
-          await guard(() => _remote.latestDispatch(accidentId));
+      final Map<String, Object?>? row = await dispatchRead;
       dispatch = row == null ? null : AccidentDispatch.fromRow(row);
     } on SupabaseFailure catch (failure) {
       if (!failure.isSchemaMismatch) rethrow;
@@ -338,12 +352,7 @@ class AccidentDispatchRepository with SupabaseGateway {
     AccidentVendorDetails? vendor;
     bool vendorFieldsProvisioned = true;
     try {
-      final Map<String, Object?>? row = await guard(
-        () => _remote.latestRepairOrder(
-          accidentId,
-          <String>[..._repairOrderBaseColumns, ...accidentVendorColumns],
-        ),
-      );
+      final Map<String, Object?>? row = await vendorRead;
       vendor = row == null ? null : AccidentVendorDetails.fromRow(row);
     } on SupabaseFailure catch (failure) {
       if (!failure.isSchemaMismatch) rethrow;
@@ -356,8 +365,7 @@ class AccidentDispatchRepository with SupabaseGateway {
     VendorSlaSnapshot? vendorSla;
     bool slaReadFailed = false;
     try {
-      final List<Map<String, Object?>> rows =
-          await guard(() => _remote.slaInstances(accidentId));
+      final List<Map<String, Object?>> rows = await slaRead;
       vendorSla = _vendorSla(rows);
     } on SupabaseFailure {
       slaReadFailed = true;

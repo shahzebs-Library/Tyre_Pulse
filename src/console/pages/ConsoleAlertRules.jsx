@@ -434,7 +434,7 @@ export default function ConsoleAlertRules({ tabParam = 'tab' } = {}) {
                 return (
                   <Tr key={r.id} className={isActive ? '' : 'opacity-70'} onClick={() => setOpenRule(r)} ariaLabel={`Open rule ${r.name || 'Untitled rule'}`}>
                     <Td>
-                      <input type="checkbox" className="accent-orange-500" checked={selected.has(r.id)}
+                      <input type="checkbox" className="accent-green-500" checked={selected.has(r.id)}
                         onClick={(e) => e.stopPropagation()} onChange={() => toggleSel(r.id)} aria-label={`Select rule ${r.name || 'Untitled rule'}`} />
                     </Td>
                     <Td className="max-w-[220px]">
@@ -510,10 +510,10 @@ export default function ConsoleAlertRules({ tabParam = 'tab' } = {}) {
                 {noisiest.map((r) => (
                   <li key={r.id}>
                     <button type="button" onClick={() => setOpenRule(r)}
-                      className="w-full flex items-center gap-3 py-2 text-left text-xs rounded hover:bg-gray-900/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                      className="w-full flex items-center gap-3 py-2 text-left text-xs rounded hover:bg-gray-900/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                       <span className="flex-1 min-w-0 truncate text-gray-200">{r.name || 'Untitled rule'}</span>
                       <span className="text-gray-500 truncate">{metricLabel(r.metric)}</span>
-                      <span className="tabular-nums text-orange-300 w-16 text-right">{r.triggered_count} fired</span>
+                      <span className="tabular-nums text-green-300 w-16 text-right">{r.triggered_count} fired</span>
                     </button>
                   </li>
                 ))}
@@ -597,13 +597,13 @@ export default function ConsoleAlertRules({ tabParam = 'tab' } = {}) {
                 <label className="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
                   <input type="checkbox" checked={form.notifyInApp}
                     onChange={(e) => setForm((f) => ({ ...f, notifyInApp: e.target.checked }))}
-                    className="accent-orange-500" />
+                    className="accent-green-500" />
                   <MonitorSmartphone size={13} className="text-gray-500" /> In-app
                 </label>
                 <label className="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
                   <input type="checkbox" checked={form.notifyEmail}
                     onChange={(e) => setForm((f) => ({ ...f, notifyEmail: e.target.checked }))}
-                    className="accent-orange-500" />
+                    className="accent-green-500" />
                   <Mail size={13} className="text-gray-500" /> Email
                 </label>
               </div>
@@ -641,7 +641,7 @@ export default function ConsoleAlertRules({ tabParam = 'tab' } = {}) {
           <label className="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
             <input type="checkbox" checked={form.active}
               onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))}
-              className="accent-orange-500" />
+              className="accent-green-500" />
             Rule is active
             <InfoDot text="Inactive rules are kept but never evaluated." />
           </label>

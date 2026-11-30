@@ -373,7 +373,7 @@ export default function ConsoleCrashReports({ defaultTab = 'issues' } = {}) {
       <div className="pt-3 mt-3 border-t border-gray-800 space-y-3">
         <label className="flex items-center gap-2.5 cursor-pointer">
           <button type="button" role="switch" aria-checked={alertsEnabled} onClick={() => setAlertsEnabled(v => !v)}
-            className={`relative w-10 h-5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${alertsEnabled ? 'bg-orange-500' : 'bg-gray-700'}`}>
+            className={`relative w-10 h-5 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${alertsEnabled ? 'bg-green-500' : 'bg-gray-700'}`}>
             <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${alertsEnabled ? 'left-[22px]' : 'left-0.5'}`} />
           </button>
           <span className="text-sm text-gray-200 font-medium">Alert on new fatal crashes</span>
@@ -527,7 +527,7 @@ export default function ConsoleCrashReports({ defaultTab = 'issues' } = {}) {
                     <div key={it.id} className="rounded-xl border border-gray-800 bg-gray-900/40 p-3.5 hover:border-gray-700 transition-colors">
                       <div className="flex items-start justify-between gap-3">
                         <button type="button" onClick={() => openDetail(it)} aria-label={`Open details for ${it.title || 'issue'}`}
-                          className="min-w-0 text-left group rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                          className="min-w-0 text-left group rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                           <div className="flex items-center gap-2 flex-wrap">
                             <Badge tone={lvl.tone}>{it.level ? it.level.toUpperCase() : 'ERROR'}</Badge>
                             {it.shortId && <Code>{it.shortId}</Code>}
@@ -535,13 +535,13 @@ export default function ConsoleCrashReports({ defaultTab = 'issues' } = {}) {
                             {it.platform && <span className="text-[11px] text-gray-500">{it.platform}</span>}
                             {it.status && it.status !== 'unresolved' && <Badge tone={STATUS_TONE[it.status] || 'default'}><span className="capitalize">{it.status}</span></Badge>}
                           </div>
-                          <p className="text-sm font-semibold text-gray-100 mt-1 truncate group-hover:text-orange-300" title={it.title || ''}>{it.title}</p>
+                          <p className="text-sm font-semibold text-gray-100 mt-1 truncate group-hover:text-green-300" title={it.title || ''}>{it.title}</p>
                           {it.value && it.value !== it.title && <p className="text-xs text-gray-400 mt-0.5 truncate">{it.value}</p>}
                           {it.culprit && <p className="text-[11px] text-gray-500 mt-0.5 font-mono truncate">{it.culprit}</p>}
                         </button>
                         <div className="shrink-0 flex flex-col items-end gap-1.5">
                           {safeHref(it.permalink) && (
-                            <a href={safeHref(it.permalink)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-orange-300 hover:text-orange-200">Sentry <ExternalLink size={12} /></a>
+                            <a href={safeHref(it.permalink)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-green-300 hover:text-green-200">Sentry <ExternalLink size={12} /></a>
                           )}
                           <IssueActions issue={it} acting={acting === it.id} onAct={act} compact />
                           {members.length > 0 && (
@@ -557,7 +557,7 @@ export default function ConsoleCrashReports({ defaultTab = 'issues' } = {}) {
                         <span className="inline-flex items-center gap-1 tabular-nums"><Users size={12} /> {nf.format(it.userCount || 0)} user{it.userCount !== 1 ? 's' : ''}</span>
                         <span>first {timeAgo(it.firstSeen)}</span>
                         <span>last {timeAgo(it.lastSeen)}</span>
-                        {it.assignedTo && <span className="inline-flex items-center gap-1 text-orange-300"><UserPlus size={12} /> {it.assignedTo.name}</span>}
+                        {it.assignedTo && <span className="inline-flex items-center gap-1 text-green-300"><UserPlus size={12} /> {it.assignedTo.name}</span>}
                       </div>
                     </div>
                   )
@@ -610,7 +610,7 @@ export default function ConsoleCrashReports({ defaultTab = 'issues' } = {}) {
                         {newIssues.map(it => (
                           <li key={it.id}>
                             <button type="button" onClick={() => openDetail(it)}
-                              className="w-full flex items-center gap-2 text-left rounded-lg px-2 py-1.5 hover:bg-gray-800/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                              className="w-full flex items-center gap-2 text-left rounded-lg px-2 py-1.5 hover:bg-gray-800/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500">
                               <Badge tone={levelMeta(it.level).tone}>{(it.level || 'error').toUpperCase()}</Badge>
                               <span className="text-xs text-gray-200 flex-1 min-w-0 truncate">{it.title}</span>
                               <span className="text-[11px] text-gray-500 tabular-nums">{timeAgo(it.firstSeen)}</span>
@@ -648,7 +648,7 @@ export default function ConsoleCrashReports({ defaultTab = 'issues' } = {}) {
               <IssueActions issue={detailFor} acting={acting === detailFor.id} onAct={act} />
               {safeHref(detailFor.permalink) && (
                 <a href={safeHref(detailFor.permalink)} target="_blank" rel="noopener noreferrer"
-                  className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs border border-orange-700/50 text-orange-300 hover:bg-orange-500/10">
+                  className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs border border-green-700/50 text-green-300 hover:bg-green-500/10">
                   Open in Sentry <ExternalLink size={12} />
                 </a>
               )}
@@ -657,7 +657,7 @@ export default function ConsoleCrashReports({ defaultTab = 'issues' } = {}) {
             {/* Assignee */}
             {members.length > 0 && (
               <label className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="text-gray-400 inline-flex items-center gap-1.5"><UserPlus size={14} className="text-orange-400" /> Assigned to</span>
+                <span className="text-gray-400 inline-flex items-center gap-1.5"><UserPlus size={14} className="text-green-400" /> Assigned to</span>
                 <Select value={detailFor.assignedTo?.type === 'user' ? String(detailFor.assignedTo.id) : ''} disabled={acting === detailFor.id}
                   onChange={v => assign(detailFor, v)} className="w-full sm:w-64"
                   options={[{ value: '', label: 'Unassigned' }, ...members.map(m => ({ value: m.userId, label: `${m.name}${m.email ? ` (${m.email})` : ''}` }))]} />
@@ -680,7 +680,7 @@ export default function ConsoleCrashReports({ defaultTab = 'issues' } = {}) {
                 {/* Key tags */}
                 {detail.event.tags?.length > 0 && (
                   <div>
-                    <h4 className="text-xs font-semibold text-gray-300 mb-1.5 flex items-center gap-1.5"><Smartphone size={13} className="text-orange-400" /> Device &amp; context</h4>
+                    <h4 className="text-xs font-semibold text-gray-300 mb-1.5 flex items-center gap-1.5"><Smartphone size={13} className="text-green-400" /> Device &amp; context</h4>
                     <div className="flex flex-wrap gap-1.5">
                       {detail.event.tags.filter(t => KEY_TAGS.includes(t.key)).map(t => (
                         <span key={t.key} className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-gray-900 border border-gray-800 text-[11px]">
@@ -700,11 +700,11 @@ export default function ConsoleCrashReports({ defaultTab = 'issues' } = {}) {
                 {/* Stack traces */}
                 {detail.event.exceptions?.length > 0 ? detail.event.exceptions.map((ex, xi) => (
                   <div key={xi}>
-                    <h4 className="text-xs font-semibold text-gray-300 mb-1.5 flex items-center gap-1.5"><Cpu size={13} className="text-orange-400" /> {ex.type}{ex.value ? `: ${ex.value}` : ''}</h4>
+                    <h4 className="text-xs font-semibold text-gray-300 mb-1.5 flex items-center gap-1.5"><Cpu size={13} className="text-green-400" /> {ex.type}{ex.value ? `: ${ex.value}` : ''}</h4>
                     <div className="rounded-lg border border-gray-800 bg-gray-900/60 divide-y divide-gray-800/70 overflow-hidden">
                       {ex.frames.map((f, fi) => (
-                        <div key={fi} className={`px-3 py-1.5 text-[11px] font-mono break-all ${f.inApp ? 'bg-orange-500/5' : ''}`}>
-                          <span className={f.inApp ? 'text-orange-300' : 'text-gray-300'}>{f.fn}</span>
+                        <div key={fi} className={`px-3 py-1.5 text-[11px] font-mono break-all ${f.inApp ? 'bg-green-500/5' : ''}`}>
+                          <span className={f.inApp ? 'text-green-300' : 'text-gray-300'}>{f.fn}</span>
                           {f.file && <span className="text-gray-500"> &nbsp;{f.file}{f.line != null ? `:${f.line}` : ''}</span>}
                           {f.inApp && <span className="ml-2"><Badge tone="accent">app</Badge></span>}
                         </div>
@@ -721,7 +721,7 @@ export default function ConsoleCrashReports({ defaultTab = 'issues' } = {}) {
 
             {/* Comment box */}
             <div className="pt-1">
-              <h4 className="text-xs font-semibold text-gray-300 mb-1.5 flex items-center gap-1.5"><MessageSquare size={13} className="text-orange-400" /> Add a note</h4>
+              <h4 className="text-xs font-semibold text-gray-300 mb-1.5 flex items-center gap-1.5"><MessageSquare size={13} className="text-green-400" /> Add a note</h4>
               <div className="flex items-start gap-2">
                 <textarea aria-label="Note for this issue" value={commentText} onChange={e => setCommentText(e.target.value)} rows={2}
                   placeholder="e.g. Fixed in v1.3.1 by resizing photos before base64. Assigned to me."
@@ -733,7 +733,7 @@ export default function ConsoleCrashReports({ defaultTab = 'issues' } = {}) {
             {/* Activity timeline */}
             {detail?.activity?.length > 0 && (
               <div>
-                <h4 className="text-xs font-semibold text-gray-300 mb-1.5 flex items-center gap-1.5"><Clock size={13} className="text-orange-400" /> Activity</h4>
+                <h4 className="text-xs font-semibold text-gray-300 mb-1.5 flex items-center gap-1.5"><Clock size={13} className="text-green-400" /> Activity</h4>
                 <div className="space-y-1.5">
                   {detail.activity.map((a, ai) => (
                     <div key={ai} className="text-[11px] text-gray-400 flex items-start gap-2">

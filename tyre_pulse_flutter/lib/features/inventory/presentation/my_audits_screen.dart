@@ -11,6 +11,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
@@ -123,7 +124,6 @@ class MyAuditsScreen extends ConsumerWidget {
                       pending: local[a.id]?.pending.length ?? 0,
                       onOpen: () => open(a.id),
                     ),
-                    const SizedBox(height: TpSpace.sm),
                   ],
                 ],
             },
@@ -145,10 +145,10 @@ class _Banner extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: TpSpace.sm),
       child: Material(
-        color: Theme.of(context).colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        color: TpPalette.of(context).surfaceAlt,
+        borderRadius: BorderRadius.circular(TpRadius.md),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(TpRadius.md),
           onTap: onTap,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: inventoryTouchTarget),
@@ -184,63 +184,46 @@ class _AuditCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final bool overdue = audit.isOverdue(DateTime.now());
-    return Card(
+    // One card per count: the reference, then type / status / site as one
+    // quiet line, the due date, and a status chip only when it needs
+    // action (overdue, or counts still on this phone).
+    return InventoryListCard(
       key: Key('inventory.audit.${audit.id}'),
-      child: InkWell(
-        onTap: audit.acceptsCounts || pending > 0 ? onOpen : null,
-        child: Padding(
-          padding: const EdgeInsets.all(TpSpace.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                audit.reference ?? copy('audit'),
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(height: TpSpace.xs),
-              Wrap(
-                spacing: TpSpace.sm,
-                runSpacing: TpSpace.xs,
-                children: <Widget>[
-                  if (audit.auditType != null)
-                    Chip(label: Text(copy.label('type_', audit.auditType!))),
-                  Chip(
-                    label: Text(
-                      copy.label('status_', audit.status ?? 'unknown'),
-                    ),
+      title: audit.reference ?? copy('audit'),
+      onTap: audit.acceptsCounts || pending > 0 ? onOpen : null,
+      details: <String>[
+        <String>[
+          if (audit.auditType != null) copy.label('type_', audit.auditType!),
+          copy.label('status_', audit.status ?? 'unknown'),
+          if (audit.site != null) audit.site!,
+        ].join(' · '),
+        if (audit.dueAt != null)
+          '${copy('due')}: '
+              '${MaterialLocalizations.of(context).formatMediumDate(audit.dueAt!.toLocal())}',
+        if (audit.instructions != null) audit.instructions!,
+        if (!audit.acceptsCounts) copy('notCounting'),
+      ],
+      status: overdue || pending > 0
+          ? Wrap(
+              spacing: TpSpace.sm,
+              runSpacing: TpSpace.xs,
+              children: <Widget>[
+                if (overdue)
+                  TpStatusChip(
+                    status: TpStatus.critical,
+                    label: copy('overdue'),
+                    isCompact: true,
                   ),
-                  if (audit.site != null) Chip(label: Text(audit.site!)),
-                  if (overdue)
-                    Chip(
-                      label: Text(copy('overdue')),
-                      backgroundColor: theme.colorScheme.errorContainer,
-                    ),
-                  if (pending > 0)
-                    Chip(label: Text(copy.count('pendingN', pending))),
-                ],
-              ),
-              if (audit.dueAt != null) ...<Widget>[
-                const SizedBox(height: TpSpace.xs),
-                Text(
-                  '${copy('due')}: '
-                  '${MaterialLocalizations.of(context).formatMediumDate(audit.dueAt!.toLocal())}',
-                  style: theme.textTheme.bodySmall,
-                ),
+                if (pending > 0)
+                  TpStatusChip(
+                    status: TpStatus.warning,
+                    label: copy.count('pendingN', pending),
+                    isCompact: true,
+                  ),
               ],
-              if (audit.instructions != null) ...<Widget>[
-                const SizedBox(height: TpSpace.xs),
-                Text(audit.instructions!, style: theme.textTheme.bodySmall),
-              ],
-              if (!audit.acceptsCounts) ...<Widget>[
-                const SizedBox(height: TpSpace.xs),
-                Text(copy('notCounting'), style: theme.textTheme.bodySmall),
-              ],
-            ],
-          ),
-        ),
-      ),
+            )
+          : null,
     );
   }
 }

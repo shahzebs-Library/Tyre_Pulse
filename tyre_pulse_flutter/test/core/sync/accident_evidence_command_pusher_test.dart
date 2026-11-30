@@ -263,6 +263,42 @@ void main() {
     expect(delegate.calls.single.payload['photos'], <String>[existing]);
   });
 
+  test(
+      'a report queued by an older build with null injury_count and photos '
+      'omits them so the server defaults apply (no 23502)', () async {
+    await db.queueDao.enqueue(
+      id: 'old-accident',
+      commandType: CommandType.reportAccident.wireName,
+      entityType: CommandRegistry.specFor(CommandType.reportAccident).table,
+      payloadJson: jsonEncode(<String, Object?>{
+        'asset_no': 'CP-3012',
+        'site': 'Diriyah',
+        'injuries': false,
+        'injury_count': null,
+        'photos': null,
+        'notes': null,
+      }),
+      createdBy: testUser,
+      workspaceId: workspaceA,
+      now: testNow,
+      idempotencyKey: 'old-accident-key',
+    );
+    final _RecordingPusher delegate = _RecordingPusher();
+
+    final SyncRunSummary summary = await _engine(
+      db,
+      delegate: delegate,
+      uploader: _RecordingUploader(),
+    ).runOnce(workspaceId: workspaceA, now: testNow);
+
+    expect(summary.synced, 1);
+    final Map<String, Object?> sent = delegate.calls.single.payload;
+    expect(sent.containsKey('injury_count'), isFalse);
+    expect(sent.containsKey('photos'), isFalse);
+    expect(sent.containsKey('notes'), isTrue, reason: 'nullable stays');
+    expect(sent['injuries'], isFalse);
+  });
+
   test('an unmapped local accident path fails closed', () async {
     await _seedAccident(db, photos: <String>[_localPath('missing.jpg')]);
     final _RecordingPusher delegate = _RecordingPusher();

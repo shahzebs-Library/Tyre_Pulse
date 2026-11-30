@@ -125,6 +125,11 @@ class _RcaScreenState extends ConsumerState<RcaScreen> {
   }
 }
 
+/// One analysis as its own card, the same shape as the other lists (owner,
+/// 2026-11-29): the asset and brand with the failure date on the first line,
+/// site / km / serial quietly under it, the root cause, then the contributing
+/// factors as one quiet line. Nothing here needs action, so no chips and no
+/// decorative icon; colour is kept for real status.
 class _RcaCard extends StatelessWidget {
   const _RcaCard({required this.record, required this.copy});
   final RcaRecord record;
@@ -133,69 +138,66 @@ class _RcaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
-    final List<String> meta = <String>[
+    final TextTheme text = Theme.of(context).textTheme;
+    final TextStyle? muted =
+        text.bodySmall?.copyWith(color: palette.textSecondary);
+    final String title = <String>[
+      TpDirection.isolateLtr(record.assetNo ?? copy('unknown')),
+      if (record.brand != null) record.brand!,
+    ].join(' · ');
+    final String meta = <String>[
       if (record.site != null) record.site!,
-      if (record.failureDate != null) record.failureDate!,
-      if (record.kmAtFailure != null) '${record.kmAtFailure} km',
-    ];
+      if (record.kmAtFailure != null)
+        TpDirection.isolateLtr('${record.kmAtFailure} km'),
+      if (record.tyreSerial != null) TpDirection.isolateLtr(record.tyreSerial!),
+    ].join(' · ');
     return TpCard(
       key: Key('rca.row.${record.id}'),
       padding: const EdgeInsets.all(TpSpace.md),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          CircleAvatar(
-            backgroundColor: palette.primary.withValues(alpha: 0.12),
-            foregroundColor: palette.primary,
-            child: const Icon(Icons.account_tree_outlined),
-          ),
-          const SizedBox(width: TpSpace.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                TpIdentifierText(
-                  <String>[
-                    record.assetNo ?? copy('unknown'),
-                    if (record.brand != null) record.brand!,
-                  ].join(' / '),
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w800),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                  ),
                 ),
-                if (record.rootCause != null) ...<Widget>[
-                  const SizedBox(height: TpSpace.xs),
-                  Text(record.rootCause!, maxLines: 3),
-                ],
-                if (record.contributingFactors.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: TpSpace.sm),
-                  Wrap(
-                    spacing: TpSpace.xs,
-                    runSpacing: TpSpace.xs,
-                    children: <Widget>[
-                      for (final String factor
-                          in record.contributingFactors.take(3))
-                        Chip(
-                          visualDensity: VisualDensity.compact,
-                          label: Text(factor),
-                        ),
-                    ],
-                  ),
-                ],
-                if (meta.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: TpSpace.xs),
-                  Text(
-                    meta.join(' / '),
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelSmall
-                        ?.copyWith(color: palette.textMuted),
-                  ),
-                ],
+              ),
+              if (record.failureDate != null) ...<Widget>[
+                const SizedBox(width: TpSpace.sm),
+                Text(TpDirection.isolateLtr(record.failureDate!), style: muted),
               ],
-            ),
+            ],
           ),
+          if (meta.isNotEmpty) ...<Widget>[
+            const SizedBox(height: TpSpace.xs),
+            Text(meta, style: muted),
+          ],
+          if (record.rootCause != null) ...<Widget>[
+            const SizedBox(height: TpSpace.sm),
+            Text(
+              record.rootCause!,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodyMedium,
+            ),
+          ],
+          if (record.contributingFactors.isNotEmpty) ...<Widget>[
+            const SizedBox(height: TpSpace.sm),
+            Text(
+              record.contributingFactors.take(3).join(' · '),
+              key: Key('rca.row.${record.id}.factors'),
+              style: muted,
+            ),
+          ],
         ],
       ),
     );
@@ -296,11 +298,8 @@ class _RcaFormSheetState extends ConsumerState<_RcaFormSheet> {
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
             ),
-            const SizedBox(height: TpSpace.md),
-            Text(
-              copy('factors'),
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
+            const SizedBox(height: TpSpace.xl),
+            _RcaSectionTitle(copy('factors')),
             const SizedBox(height: TpSpace.sm),
             Wrap(
               spacing: TpSpace.xs,
@@ -323,11 +322,8 @@ class _RcaFormSheetState extends ConsumerState<_RcaFormSheet> {
               keyName: 'cause',
               minLines: 3,
             ),
-            const SizedBox(height: TpSpace.md),
-            Text(
-              copy('photos'),
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
+            const SizedBox(height: TpSpace.xl),
+            _RcaSectionTitle(copy('photos')),
             const SizedBox(height: TpSpace.sm),
             Wrap(
               spacing: TpSpace.xs,
@@ -464,5 +460,21 @@ class _RcaInput extends StatelessWidget {
           maxLines: minLines == 1 ? 1 : 6,
           decoration: InputDecoration(labelText: label),
         ),
+      );
+}
+
+/// The section header used across the layout pass: titleSmall, bold, normal
+/// ink; the caller spaces it (xl above, sm below).
+class _RcaSectionTitle extends StatelessWidget {
+  const _RcaSectionTitle(this.title);
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        title,
+        style: Theme.of(context)
+            .textTheme
+            .titleSmall
+            ?.copyWith(fontWeight: FontWeight.w700),
       );
 }

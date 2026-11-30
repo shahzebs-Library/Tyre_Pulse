@@ -17,6 +17,18 @@ const List<String> kWashStatusChoices = <String>['In Progress', 'Completed'];
 /// fallback in `mobile/lib/wash.ts`.
 const String kWashDefaultStatus = 'In Progress';
 
+/// The status a wash logged on the entry screen is saved with. The screen
+/// requires after photos, so the wash is already done when it is logged;
+/// the In Progress choice was never used (every live record is Completed)
+/// and is no longer offered.
+const String kWashLoggedStatus = 'Completed';
+
+/// The wash types the entry screens offer. A wash always covers the whole
+/// vehicle, so only Exterior (outside) and Full (outside plus the cabin)
+/// are asked; they are the only two values the fleet has recorded. The rest
+/// of [kWashTypes] stays valid so older records still read and filter.
+const List<String> kWashFormTypes = <String>['Exterior', 'Full'];
+
 /// `wash_records.wash_type` CHECK vocabulary, quickest-first.
 ///
 /// #mirror: `WASH_TYPES` in `mobile/app/(app)/washing.tsx`.
@@ -146,8 +158,9 @@ final class WashRecord {
     if (nextWashDueDate != null) return nextWashDueDate;
     final String? d = washDate;
     if (d == null || d.length < 10) return null;
-    final DateTime? parsed =
-        DateTime.tryParse('${d.substring(0, 10)}T00:00:00Z');
+    final DateTime? parsed = DateTime.tryParse(
+      '${d.substring(0, 10)}T00:00:00Z',
+    );
     if (parsed == null) return null;
     final DateTime due = parsed.add(const Duration(days: 7));
     String two(int v) => v.toString().padLeft(2, '0');

@@ -141,7 +141,10 @@ void main() {
 
     expect(find.text('Workshop Daily Checklist'), findsWidgets);
     expect(find.text('TM514 - NHC'), findsOneWidget);
-    expect(find.textContaining('Submitted'), findsOneWidget);
+    // The submitted time is shown once, on the "Filled by" sign-off (layout
+    // pass: no separate "Submitted" line in the header).
+    expect(find.textContaining('Submitted'), findsNothing);
+    expect(find.textContaining('Ijaz Ali'), findsOneWidget);
 
     // Two-stage ladder: filled, supervisor signed, area manager outstanding.
     expect(find.text('Filled by'), findsOneWidget);

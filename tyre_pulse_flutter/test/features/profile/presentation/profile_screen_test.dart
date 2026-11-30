@@ -258,7 +258,10 @@ void main() {
       expect(find.text('English'), findsNWidgets(2));
       expect(find.text('Theme'), findsOneWidget);
       expect(find.text('Light'), findsOneWidget);
-      expect(find.text('Offline & data'), findsOneWidget);
+      // Pending sync and drafts are counted once, in the status strip; the
+      // "Offline & data" rows that repeated them are gone (owner,
+      // 2026-11-29).
+      expect(find.text('Offline & data'), findsNothing);
       // Organisation-wide site scope is stated once, in the header.
       expect(find.text('All'), findsNWidgets(1));
       expect(find.text('Platform administrator'), findsNothing);
@@ -266,7 +269,7 @@ void main() {
       // The old header wrongly reused an inspection's "Synced" status as an
       // account-verified line. It is gone, not replaced by an invented one.
       expect(find.text('Synced'), findsNothing);
-      expect(find.text('All changes synced'), findsOneWidget);
+      expect(find.byKey(ProfileScreenKeys.pendingSyncRow), findsNothing);
       expect(find.text('Version 2.0.0'), findsOneWidget);
       expect(find.byKey(ProfileScreenKeys.unsyncedFooter), findsNothing);
     },
@@ -438,8 +441,8 @@ void main() {
   );
 
   testWidgets(
-    'queued work shows its real count in the strip and the Offline row, '
-    'and the footer line appears only while something is queued',
+    'queued work shows its real count once, in the strip, and the footer '
+    'line appears only while something is queued',
     (WidgetTester tester) async {
       await _pumpSignedIn(tester, pendingSync: const AsyncData<int>(2));
 
@@ -450,13 +453,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(
-        find.descendant(
-          of: find.byKey(ProfileScreenKeys.pendingSyncRow),
-          matching: find.text('2 changes waiting to sync'),
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('2 changes waiting to sync'), findsNothing);
       expect(find.byKey(ProfileScreenKeys.unsyncedFooter), findsOneWidget);
       expect(
         find.text('Unsynced drafts remain safely on this device'),
@@ -493,7 +490,13 @@ void main() {
         ),
         findsNothing,
       );
-      expect(find.text('All changes synced'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(ProfileScreenKeys.pendingSyncTile),
+          matching: find.text('0'),
+        ),
+        findsOneWidget,
+      );
       expect(find.byKey(ProfileScreenKeys.unsyncedFooter), findsNothing);
     },
   );
@@ -510,13 +513,6 @@ void main() {
         find.descendant(
           of: find.byKey(ProfileScreenKeys.status),
           matching: find.text('-'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(ProfileScreenKeys.pendingSyncRow),
-          matching: find.text('Unavailable'),
         ),
         findsOneWidget,
       );
@@ -688,13 +684,14 @@ void main() {
       expect(find.text('Checklist content language'), findsOneWidget);
       expect(find.text('Independent from app language'), findsNothing);
       await tester.scrollUntilVisible(
-        find.byKey(ProfileScreenKeys.offlineDraftsRow),
+        find.byKey(ProfileScreenKeys.signatureRow),
         300,
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Captured'), findsOneWidget);
       expect(find.text('12 Aug'), findsOneWidget);
-      expect(find.text('2 stored on this device'), findsOneWidget);
+      // The drafts count is said once, on the strip tile above.
+      expect(find.text('2 stored on this device'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -973,7 +970,7 @@ void main() {
     expect(find.byKey(ProfileScreenKeys.myActivity), findsOneWidget);
   });
 
-  testWidgets('without My tasks the strip keeps the notifications tile', (
+  testWidgets('without My tasks the strip has no notifications tile', (
     WidgetTester tester,
   ) async {
     await _pumpSignedIn(tester);
@@ -986,7 +983,9 @@ void main() {
           (Widget w) => w is TpAssetIcon && w.kind == TpAssetIconKind.bell,
         ),
       ),
-      findsOneWidget,
+      // The bell in the app bar carries the unread count; the strip does
+      // not repeat it (owner, 2026-11-29: each fact once).
+      findsNothing,
     );
   });
 
@@ -1042,17 +1041,6 @@ void main() {
       );
     });
 
-    testWidgets('the Offline drafts row opens the drafts sheet', (
-      WidgetTester tester,
-    ) async {
-      await tapTarget(
-        tester,
-        ProfileScreenKeys.offlineDraftsRow,
-        draftEntries: <ProfileDraftEntry>[draft],
-      );
-      expect(find.byType(ProfileDraftsSheet), findsOneWidget);
-    });
-
     testWidgets('the Pending sync tile opens the sync sheet', (
       WidgetTester tester,
     ) async {
@@ -1060,14 +1048,6 @@ void main() {
       expect(find.byType(SyncQueueSheet), findsOneWidget);
       expect(find.byType(SyncQueueScreen), findsNothing);
       expect(find.textContaining('All synced'), findsOneWidget);
-    });
-
-    testWidgets('the Pending sync row opens the sync sheet', (
-      WidgetTester tester,
-    ) async {
-      await tapTarget(tester, ProfileScreenKeys.pendingSyncRow);
-      expect(find.byType(SyncQueueSheet), findsOneWidget);
-      expect(find.byType(SyncQueueScreen), findsNothing);
     });
 
     testWidgets('See all in the sync sheet opens the full sync queue', (

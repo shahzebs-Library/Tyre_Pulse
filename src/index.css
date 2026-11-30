@@ -2150,12 +2150,10 @@ html.light .tp-approvals button:disabled {
   background-color: #f1f5f9 !important; color: #64748b !important; border-color: #cbd5e1 !important;
 }
 
-/* Page icon tile (sidebar sub-menu + Ctrl+K): a lucide line icon on a quiet
-   neutral square, the same style as the module rail. The active page tints green. */
-.nav-icon-tile { background: rgba(255,255,255,0.06); }
-html.light .nav-icon-tile { background: #eef1f4; }
-.nav-icon-tile.is-active { background: rgba(22,163,74,0.16); }
-html.light .nav-icon-tile.is-active { background: rgba(22,163,74,0.12); }
+/* Page emoji (sidebar + Ctrl+K): a soft tile so dark emoji (tyres, gauges) stay
+   readable on the charcoal sidebar. Approved in docs/icon-preview-fluent-emoji.html. */
+.nav-emoji { background: #e4e8ec; }
+html.light .nav-emoji { background: #f1f4f3; }
 
 /* One breadcrumb per page: a page that draws its own trail (Command Center kit
    pages) hides the shell's copy, so the reader never sees the path twice. The

@@ -168,6 +168,7 @@ class _TyreRecordsListBody extends ConsumerWidget {
             ),
             child: TpSearchField(
               hint: l10n.recordsSearchHint,
+              pad: TpSearchPad.mixed,
               onChanged: controller.updateSearch,
             ),
           ),

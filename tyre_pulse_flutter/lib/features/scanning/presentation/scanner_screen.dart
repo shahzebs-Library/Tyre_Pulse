@@ -431,6 +431,7 @@ class _ManualEntrySection extends StatelessWidget {
           label: l10n.scannerCodeFieldLabel,
           controller: controller,
           hint: l10n.scannerCodeFieldHint,
+          searchPad: TpSearchPad.mixed,
           textInputAction: TextInputAction.done,
           enabled: !isBusy,
           onSubmitted: (String _) => onSubmit(),

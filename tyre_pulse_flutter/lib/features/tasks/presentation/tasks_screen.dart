@@ -165,6 +165,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             const SizedBox(height: TpSpace.sm),
             TpSearchField(
               key: TasksScreenKeys.searchField,
+              pad: TpSearchPad.mixed,
               hint: l10n.myWorkSearchHint,
               autofocus: true,
               onChanged: (String v) => setState(() => _query = v),

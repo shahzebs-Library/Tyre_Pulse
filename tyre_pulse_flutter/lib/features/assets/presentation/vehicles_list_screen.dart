@@ -548,6 +548,7 @@ class _VehiclesListScreenState extends ConsumerState<VehiclesListScreen> {
                 child: TpSearchField(
                   controller: _searchController,
                   hint: l10n.vehiclesSearchHint,
+                  pad: TpSearchPad.mixed,
                   onChanged: (String value) =>
                       setState(() => _searchTerm = value),
                 ),

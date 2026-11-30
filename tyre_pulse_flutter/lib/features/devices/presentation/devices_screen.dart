@@ -701,6 +701,7 @@ class _AddDeviceSheetState extends ConsumerState<_AddDeviceSheet> {
         TpInput(
           label: l10n.devicesPortLabel,
           controller: _port,
+          useNumberPad: true,
           keyboardType: TextInputType.number,
         ),
       ],

@@ -168,6 +168,7 @@ class _ChecklistHistoryScreenState
           TpSearchField(
             controller: _searchController,
             hint: l10n.checklistHistorySearchHint,
+            pad: TpSearchPad.mixed,
             onChanged: (String v) => setState(() => _search = v),
           ),
           const SizedBox(height: TpSpace.md),

@@ -15,6 +15,7 @@ import {
 import { toUserMessage } from '../../lib/safeError'
 import EnterpriseTable from '../ui/EnterpriseTable'
 import { useLanguage } from '../../contexts/LanguageContext'
+import { EmojiGlyph, RouteEmoji } from '../ui/NavEmoji'
 import { vehiclePhoto, vehicleKind } from '../../lib/vehiclePhoto'
 import { useVehicleImageUrl } from '../../lib/useVehicleImageUrl'
 import './commandCenter.css'
@@ -121,6 +122,7 @@ export function Trend({ value, goodWhenUp = true, title: titleProp }) {
 
 /**
  * KPI tile. `display` overrides the formatted value (e.g. "82" or "76%").
+ * `emoji` (a Fluent emoji name from the nav sprite) replaces the line icon.
  */
 /**
  * True when a tile's display is a word state ("N/A", "No upload yet") rather
@@ -131,14 +133,14 @@ export function isTextState(display) {
   return typeof display === 'string' && display.trim() !== '' && !/\d/.test(display)
 }
 
-export function Kpi({ icon: Icon, tone, value, display, label, to, onClick, trend, goodWhenUp, loading, danger, title }) {
+export function Kpi({ icon: Icon, emoji, tone, value, display, label, to, onClick, trend, goodWhenUp, loading, danger, title }) {
   const shown = display ?? fmtInt(value)
   const textState = !loading && isTextState(shown)
   // Colour only for a real status: a red value needs a real, non-zero number.
   const alarm = danger && !textState && Number(value) > 0
   const body = (
     <>
-      <span className={`cc-kpi-icon ${textState ? 't-neutral' : tone}`}><Icon size={21} aria-hidden="true" /></span>
+      <span className={`cc-kpi-icon ${textState ? 't-neutral' : tone}`}>{emoji ? <EmojiGlyph name={emoji} size={24} /> : <Icon size={21} aria-hidden="true" />}</span>
       <div className="cc-kpi-body">
         <div className={`cc-kpi-val${textState ? ' is-text' : ''}`} style={alarm ? { color: 'var(--cc-red)' } : undefined}>{loading ? '...' : shown}</div>
         <div className="cc-kpi-label">{label}</div>
@@ -160,7 +162,7 @@ export function PageHero({ hello, title, lead, imgLight, imgDark, stat, icon: Ic
     <div className="cc-hero">
       {imgDark && <div className="cc-hero-img cc-hero-dark" style={{ backgroundImage: `url(${imgDark})` }} aria-hidden="true" />}
       {imgLight && <div className="cc-hero-img cc-hero-light" style={{ backgroundImage: `url(${imgLight})` }} aria-hidden="true" />}
-      {Icon && <span className="cc-hero-icon" aria-hidden="true"><Icon size={26} strokeWidth={2} /></span>}
+      {Icon && <span className="cc-hero-icon" aria-hidden="true"><RouteEmoji fallback={<Icon size={26} strokeWidth={2} />} /></span>}
       <div className="cc-hero-copy">
         {hello && <p className="cc-hero-hello">{hello}</p>}
         <h1>{title}</h1>

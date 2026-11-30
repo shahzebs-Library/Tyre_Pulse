@@ -174,6 +174,27 @@ describe('code search box', () => {
   })
 })
 
+describe('Space while the search pad is up', () => {
+  const openPad = () => { render(<Search />); fireEvent.click(field()) }
+  const button = (name) => within(pad()).getByRole('button', { name })
+
+  it.each(['Done', 'Keyboard', '2'])('is left to a focused %s button', (name) => {
+    openPad()
+    type(['1', '2'])
+    button(name).focus()
+    // Not prevented: the browser then presses the button itself.
+    expect(fireEvent.keyDown(button(name), { key: ' ' })).toBe(true)
+    expect(stored()).toBe('"12"')
+  })
+
+  it('still types a space when no button is focused', () => {
+    openPad()
+    type(['1'])
+    expect(fireEvent.keyDown(pad(), { key: ' ' })).toBe(false)
+    expect(stored()).toBe('"1 "')
+  })
+})
+
 describe('keys on a search box', () => {
   it('leaves Space and Enter to the box', () => {
     const onEnter = vi.fn()

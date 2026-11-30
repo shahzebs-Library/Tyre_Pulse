@@ -5,6 +5,11 @@ current. Read it before adding/changing modules. Governing spec: `Tyre pulse ent
 
 ---
 
+# ⚑ 2026-11-30 — OWNER RULE: CHANGE ONLY THE DESIGN THAT WAS ASKED FOR.
+- A "clean up" request covers only what the owner named (comments, long dashes, colours that are not needed). Never swap
+  icons, move buttons into menus or restyle other things on the way; propose them first.
+- The colour (emoji) menu icons are the owner's: restored after PR #631 replaced them with line icons without a request.
+
 # ⚑ 2026-11-29 — OWNER RULE: MERGE WHEN CLAUDE AND CODEX BOTH AGREE (supersedes "ask before every merge / push only when told").
 - Merge to main without asking once Codex has approved what is being merged, Claude agrees from its own evidence, and the
   checks on that commit pass. Still ask for: production database changes, store releases, paid services, force-push, deleting data.

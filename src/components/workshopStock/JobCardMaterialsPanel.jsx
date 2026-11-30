@@ -38,6 +38,8 @@ import { Kpi, KitTable } from '../commandCenter/kit'
 import SignaturePad from '../SignaturePad'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { Field, ErrorNote, Note, NotSetUp, SectionCard, StatusPill, alignNumeric, fmtDateTime } from '../inventory/InvUi'
+import NumberInput from '../ui/NumberInput'
+import CodeSearchInput from '../ui/CodeSearchInput'
 
 const costText = (cost, na = 'N/A') => (cost?.length ? formatTotals(cost) : na)
 
@@ -229,7 +231,7 @@ function RequestParts({ data, site, country, onDone }) {
     <SectionCard title={t('wmsissue.jobmat.requestParts')} sub={site ? t('wmsissue.jobmat.requestPartsSubAt', { site }) : t('wmsissue.jobmat.requestPartsSub')}>
       <form className="inv-form" onSubmit={(e) => { e.preventDefault(); look() }}>
         <Field label={t('wmsissue.jobmat.itemCodeOrDescription')}>
-          <input className="inv-input" maxLength={80} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('wmsissue.jobmat.itemSearchPlaceholder')} />
+          <CodeSearchInput pad="code" className="inv-input" maxLength={80} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('wmsissue.jobmat.itemSearchPlaceholder')} />
         </Field>
         <div className="inv-actions">
           <button type="submit" className="cc-btn-ghost" disabled={found.loading}><Search size={14} aria-hidden="true" /> {found.loading ? t('wmsissue.jobmat.checking') : t('wmsissue.jobmat.checkStore')}</button>
@@ -249,7 +251,7 @@ function RequestParts({ data, site, country, onDone }) {
             </select>
           </Field>
           <Field label={t('wmsissue.jobmat.quantityNeeded')}>
-            <input className="inv-input inv-num" type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} />
+            <NumberInput className="inv-input inv-num" type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} />
           </Field>
         </div>
       )}
@@ -402,7 +404,7 @@ function InstallForm({ data, row, onClose, onDone }) {
           </select>
         </Field>
         <Field label={t('wmsissue.jobmat.quantityFitted')}>
-          <input className="inv-input inv-num" type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} />
+          <NumberInput className="inv-input inv-num" type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} />
         </Field>
         <Field label={t('wmsissue.jobmat.noteOptional')}>
           <input className="inv-input" maxLength={400} value={note} onChange={(e) => setNote(e.target.value)} />
@@ -448,7 +450,7 @@ function ReturnForm({ data, row, onClose, onDone }) {
       <p className="cc-card-title">{t('wmsissue.jobmat.returnUnusedTitle', { item: row.itemCode || t('wmsissue.jobmat.part') })}</p>
       <div className="inv-form">
         <Field label={t('wmsissue.jobmat.quantityUpTo', { qty: formatQty(row.unreconciled) })}>
-          <input className="inv-input inv-num" type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} />
+          <NumberInput className="inv-input inv-num" type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} />
         </Field>
         <Field label={t('wmsissue.jobmat.reason')}>
           <input className="inv-input" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />

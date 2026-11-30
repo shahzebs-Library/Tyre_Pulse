@@ -43,6 +43,7 @@ import { DISPATCH_LIVE_STATES, REPAIR_ROUTE_TILES, QUOTATION_STATES } from '../.
 import { durationLabel } from '../../lib/caseTimelineFeed'
 import { safeHref, safeImageSrc } from '../../lib/safeUrl'
 import { toUserMessage } from '../../lib/safeError'
+import NumberInput from '../ui/NumberInput'
 
 // ── labels ───────────────────────────────────────────────────────────────────
 const VEHICLE_STATUS_LABEL = {
@@ -625,10 +626,10 @@ export default function HandoverPanel({ accidentId, elevated, acc, onChanged, wo
         {canEdit && provisioned ? (
           <form onSubmit={saveCondition} className="space-y-3">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <Field label="Odometer (km)"><input type="number" min="0" className="input w-full" value={condForm.out_odometer_km} onChange={(e) => setCondForm((f) => ({ ...f, out_odometer_km: e.target.value }))} /></Field>
-              <Field label="Engine hours"><input type="number" min="0" className="input w-full" value={condForm.out_engine_hours} onChange={(e) => setCondForm((f) => ({ ...f, out_engine_hours: e.target.value }))} /></Field>
-              <Field label="Fuel (%)"><input type="number" min="0" max="100" className="input w-full" value={condForm.out_fuel_pct} onChange={(e) => setCondForm((f) => ({ ...f, out_fuel_pct: e.target.value }))} /></Field>
-              <Field label="Keys (count)"><input type="number" min="0" className="input w-full" value={condForm.keys_count} onChange={(e) => setCondForm((f) => ({ ...f, keys_count: e.target.value }))} /></Field>
+              <Field label="Odometer (km)"><NumberInput type="number" min="0" className="input w-full" value={condForm.out_odometer_km} onChange={(e) => setCondForm((f) => ({ ...f, out_odometer_km: e.target.value }))} /></Field>
+              <Field label="Engine hours"><NumberInput decimal type="number" min="0" className="input w-full" value={condForm.out_engine_hours} onChange={(e) => setCondForm((f) => ({ ...f, out_engine_hours: e.target.value }))} /></Field>
+              <Field label="Fuel (%)"><NumberInput type="number" min="0" max="100" className="input w-full" value={condForm.out_fuel_pct} onChange={(e) => setCondForm((f) => ({ ...f, out_fuel_pct: e.target.value }))} /></Field>
+              <Field label="Keys (count)"><NumberInput step="1" type="number" min="0" className="input w-full" value={condForm.keys_count} onChange={(e) => setCondForm((f) => ({ ...f, keys_count: e.target.value }))} /></Field>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Documents sent (comma separated)"><input className="input w-full" value={condForm.documents_sent} onChange={(e) => setCondForm((f) => ({ ...f, documents_sent: e.target.value }))} /></Field>
@@ -689,9 +690,9 @@ export default function HandoverPanel({ accidentId, elevated, acc, onChanged, wo
               <Field label="Arrived date/time" required><input type="datetime-local" className="input w-full" aria-label="Arrived date/time" value={rcpt.arrived_at} onChange={(e) => setRcpt((r) => ({ ...r, arrived_at: e.target.value }))} /></Field>
               <Field label="Received by (name)" required><input className="input w-full" aria-label="Received by (name)" value={rcpt.received_by_name} onChange={(e) => setRcpt((r) => ({ ...r, received_by_name: e.target.value }))} /></Field>
               <Field label="Received by (designation)" required><input className="input w-full" aria-label="Received by (designation)" value={rcpt.received_by_designation} onChange={(e) => setRcpt((r) => ({ ...r, received_by_designation: e.target.value }))} /></Field>
-              <Field label="Incoming odometer (km)"><input type="number" min="0" className="input w-full" value={rcpt.in_odometer_km} onChange={(e) => setRcpt((r) => ({ ...r, in_odometer_km: e.target.value }))} /></Field>
-              <Field label="Incoming engine hours"><input type="number" min="0" className="input w-full" value={rcpt.in_engine_hours} onChange={(e) => setRcpt((r) => ({ ...r, in_engine_hours: e.target.value }))} /></Field>
-              <Field label="Incoming fuel (%)"><input type="number" min="0" max="100" className="input w-full" value={rcpt.in_fuel_pct} onChange={(e) => setRcpt((r) => ({ ...r, in_fuel_pct: e.target.value }))} /></Field>
+              <Field label="Incoming odometer (km)"><NumberInput type="number" min="0" className="input w-full" value={rcpt.in_odometer_km} onChange={(e) => setRcpt((r) => ({ ...r, in_odometer_km: e.target.value }))} /></Field>
+              <Field label="Incoming engine hours"><NumberInput decimal type="number" min="0" className="input w-full" value={rcpt.in_engine_hours} onChange={(e) => setRcpt((r) => ({ ...r, in_engine_hours: e.target.value }))} /></Field>
+              <Field label="Incoming fuel (%)"><NumberInput type="number" min="0" max="100" className="input w-full" value={rcpt.in_fuel_pct} onChange={(e) => setRcpt((r) => ({ ...r, in_fuel_pct: e.target.value }))} /></Field>
             </div>
             <div>
               <p className="label">Condition matches dispatch</p>

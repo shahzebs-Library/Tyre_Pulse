@@ -74,7 +74,7 @@ function LedgerPanel({ scope, can }) {
   return (
     <div className="inv-hub">
       <div className="cc-filters">
-        <SearchBox value={search} onChange={reset(setSearch)} placeholder={t('inventory.movements.search')} />
+        <SearchBox pad="code" value={search} onChange={reset(setSearch)} placeholder={t('inventory.movements.search')} />
         <label className="cc-field">
           <span>{t('inventory.movements.type')}</span>
           <select className="cc-select" value={type} onChange={(e) => reset(setType)(e.target.value)}>

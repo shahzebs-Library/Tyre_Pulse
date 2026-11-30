@@ -53,7 +53,7 @@ export default function UnitEventsSection({ scope, can = () => false }) {
       {!notSetUp && (
         <>
           <div className="inv-toolbar" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-            <SearchBox value={term} onChange={setTerm} placeholder={t('wmsparts.units.searchPh')} label={t('wmsparts.units.search')} />
+            <SearchBox pad="mixed" value={term} onChange={setTerm} placeholder={t('wmsparts.units.searchPh')} label={t('wmsparts.units.search')} />
             <select className="cc-select" aria-label={t('wmsparts.units.stateLabel')} value={stateFilter} onChange={(e) => setStateFilter(e.target.value)}>
               <option value="all">{t('wmsparts.units.allStates')}</option>
               {Object.keys(UNIT_STATE_LABEL).map((k) => <option key={k} value={k}>{stateText(t, k)}</option>)}

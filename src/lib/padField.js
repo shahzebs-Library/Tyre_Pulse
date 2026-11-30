@@ -69,3 +69,22 @@ export function refocus(el, inputMode) {
   el.blur()
   el.focus()
 }
+
+// The wrapper a pad field adds must not move the field. While the pad is the
+// input method the wrapper takes no part in layout (display: contents), so the
+// input sits in its grid or row exactly as on a desktop. With the keyboard the
+// wrapper holds the field and its button, so it takes over the field's place in
+// the parent (span, flex, width, margins).
+const PLACE = /^(?:[\w-]+:)*-?(?:col-|row-|self-|justify-self-|order-|flex-(?:1|auto|none|initial)$|grow|shrink|basis-|w-full$|max-w-|m[trblxyse]?-)/
+const MARGIN = /^(?:[\w-]+:)*-?m[trblxyse]?-/
+const FIXED_WIDTH = /(?:^|\s)(?:[\w-]+:)*w-(?!full(?:\s|$))/
+
+export function padLayout(base, { className, style }, bare) {
+  if (bare) return { wrapper: `${base} tp-numpad-bare`, input: className }
+  const classes = String(className || '').split(/\s+/).filter(Boolean)
+  const fixed = style?.width != null || FIXED_WIDTH.test(className || '')
+  return {
+    wrapper: [base, ...classes.filter((c) => PLACE.test(c))].join(' '),
+    input: [...classes.filter((c) => !MARGIN.test(c)), fixed && 'tp-numpad-fixed'].filter(Boolean).join(' ') || undefined,
+  }
+}

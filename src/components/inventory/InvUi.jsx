@@ -13,6 +13,7 @@ import { toUserMessage } from '../../lib/inventory/errorText'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { isInventoryNotSetUp } from '../../lib/api/inventory'
 import { floorText } from '../../lib/inventory/floorText'
+import CodeSearchInput from '../ui/CodeSearchInput'
 
 const TONE = { good: 'good', info: 'info', warning: 'warn', warn: 'warn', bad: 'bad', muted: 'muted' }
 
@@ -128,11 +129,13 @@ export function Field({ label, error, children, full, id }) {
   )
 }
 
-export function SearchBox({ value, onChange, placeholder, label }) {
+/** `pad` ('code' | 'mixed'): a box where codes are typed gets the number pad on touch devices. */
+export function SearchBox({ value, onChange, placeholder, label, pad }) {
+  const Input = pad ? CodeSearchInput : 'input'
   return (
     <div className="cc-search">
       <Search size={15} aria-hidden="true" />
-      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label || placeholder} />
+      <Input {...(pad ? { pad, padLabel: label || placeholder } : null)} type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label || placeholder} />
     </div>
   )
 }

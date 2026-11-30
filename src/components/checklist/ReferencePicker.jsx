@@ -24,6 +24,7 @@ import { listAssets, listDataAssetOptions } from '../../lib/api/assets'
 import { listSites, siteOptionsForCountry, listDataSiteOptions } from '../../lib/api/sites'
 import { listDirectoryPeople as listProfiles } from '../../lib/api/profileDirectory'
 import { toUserMessage } from '../../lib/safeError'
+import CodeSearchInput from '../ui/CodeSearchInput'
 
 const SOURCE_META = {
   asset: { Icon: Truck,  noun: 'asset',  placeholder: 'Search assets…' },
@@ -92,6 +93,9 @@ export default function ReferencePicker({ source, value, onChange, country, plac
 
   const rootRef = useRef(null)
   const inputRef = useRef(null)
+  // Asset numbers are codes: they can also be typed on the number pad.
+  const isAsset = meta === SOURCE_META.asset
+  const Input = isAsset ? CodeSearchInput : 'input'
 
   // Load the option list once per (source, country). A failure never blocks the
   // field — the operator can still free-type a value.
@@ -142,7 +146,8 @@ export default function ReferencePicker({ source, value, onChange, country, plac
         onClick={() => { if (!disabled) { setOpen(true); inputRef.current?.focus?.() } }}
       >
         <Icon size={15} className="text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-        <input
+        <Input
+          {...(isAsset ? { pad: 'mixed', padLabel: placeholder || meta.placeholder } : null)}
           ref={inputRef}
           type="text"
           role="combobox"

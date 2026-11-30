@@ -13,6 +13,7 @@ import { Card, CardState, ViewAll, Donut, VehicleThumb, fmtInt } from '../comman
 import VehicleTyreDiagram from '../VehicleTyreDiagram'
 import { diagramPositions, relativeDay, COST_PERIODS } from '../../lib/vehicle360View'
 import { vehicleTypeIsKnown } from '../../lib/tyreBay'
+import NumberInput from '../ui/NumberInput'
 
 const NA = <span className="cc-na">N/A</span>
 export const val = (v) => (v == null || v === '' ? NA : v)
@@ -118,7 +119,7 @@ export function InfoCard({ vehicle, fleet, meters, loadingMeters, money, edit, o
           <dt>Odometer</dt>
           <dd>
             {edit
-              ? <input className="cc-select v360-in" inputMode="decimal" aria-label="Odometer km" value={draft.km} onChange={(e) => setDraft((d) => ({ ...d, km: e.target.value }))} />
+              ? <NumberInput className="cc-select v360-in" inputMode="decimal" aria-label="Odometer km" value={draft.km} onChange={(e) => setDraft((d) => ({ ...d, km: e.target.value }))} />
               : (loadingMeters ? '...' : meters.currentKm == null ? NA : <>{fmtInt(meters.currentKm)} km{meters.kmDate && <small> at {meters.kmDate}</small>}</>)}
           </dd>
         </div>
@@ -126,7 +127,7 @@ export function InfoCard({ vehicle, fleet, meters, loadingMeters, money, edit, o
           <dt>Engine hours</dt>
           <dd>
             {edit
-              ? <input className="cc-select v360-in" inputMode="decimal" aria-label="Engine hours" value={draft.hours} onChange={(e) => setDraft((d) => ({ ...d, hours: e.target.value }))} />
+              ? <NumberInput className="cc-select v360-in" inputMode="decimal" aria-label="Engine hours" value={draft.hours} onChange={(e) => setDraft((d) => ({ ...d, hours: e.target.value }))} />
               : (loadingMeters ? '...' : meters.engineHours == null ? NA : <>{fmtInt(meters.engineHours)} h{meters.hoursDate && <small> at {meters.hoursDate}</small>}</>)}
           </dd>
         </div>

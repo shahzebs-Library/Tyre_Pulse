@@ -3,7 +3,8 @@
 /* Touch devices only: the field, plus the "number pad" button in keyboard mode.
    A div on purpose, so `.cc-field > span` style rules never reach it. */
 .tp-numpad-field { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; min-width: 0; }
-.tp-numpad-field > input { flex: 1 1 48px; min-width: 0; }
+.tp-numpad-field:not(.tp-numpad-bare) > input { flex: 1 1 48px; min-width: 0; }
+.tp-numpad-field:not(.tp-numpad-bare) > input.tp-numpad-fixed { flex: 0 0 auto; }
 .tp-numpad-open {
   flex: 0 0 auto; width: 44px; height: 44px;
   display: inline-flex; align-items: center; justify-content: center;
@@ -16,6 +17,12 @@
    styling, and a lighter backdrop so the results stay readable behind. */
 .tp-search-field { flex: 1 1 auto; width: 100%; align-items: center; }
 .cc-search .tp-numpad-open svg { position: static; transform: none; color: inherit; }
+
+/* The pad is the input method: no button, so the wrapper stays out of layout and
+   the field keeps its own grid span, width and margins. Must follow the rules
+   above. A space-y parent spaces the wrapper, so the field takes that margin. */
+.tp-numpad-bare { display: contents; }
+[class*="space-y-"] > .tp-numpad-bare:not(:first-child) > input { margin-top: inherit; }
 
 /* Above every dialog, drawer, sheet and popover, since it opens from inside them. */
 .tp-numpad-overlay {

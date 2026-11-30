@@ -111,6 +111,16 @@ describe('number pad on touch', () => {
     expect([...grid.querySelectorAll('button')].slice(0, 3).map((b) => b.textContent)).toEqual(['1', '2', '3'])
   })
 
+  it('keeps the decimal point on a number field without a step, as the device keyboard had it', () => {
+    render(<><NumberInput type="number" aria-label="Rate" value="" onChange={() => {}} /><NumberInput type="number" step="1" aria-label="Count" value="" onChange={() => {}} /></>)
+    const sheet = () => within(screen.getByRole('dialog'))
+    fireEvent.click(screen.getByRole('spinbutton', { name: 'Rate' }))
+    expect(sheet().queryByRole('button', { name: 'Decimal point' })).not.toBeNull()
+    fireEvent.click(sheet().getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('spinbutton', { name: 'Count' }))
+    expect(sheet().queryByRole('button', { name: 'Decimal point' })).toBeNull()
+  })
+
   it('offers no decimal point on an integer field', () => {
     render(<Field inputMode="numeric" />)
     openPad()
@@ -492,5 +502,67 @@ describe('values the keys cannot edit', () => {
     tap(/Delete last digit/)
     type('5')
     expect(field().value).toBe('5')
+  })
+})
+
+describe('placement in the screen layout', () => {
+  const draw = () => render(<NumberInput type="number" aria-label="Quantity" className="input sm:col-span-2 mt-1" value="" onChange={() => {}} />)
+  const wrapper = () => field().parentElement
+
+  it('stays out of layout while the pad is used, so the field keeps its own classes', () => {
+    draw()
+    expect(wrapper().classList.contains('tp-numpad-bare')).toBe(true)
+    expect(field().className).toBe('input sm:col-span-2 mt-1')
+  })
+
+  it('takes over the span and margins once it holds the keyboard button', () => {
+    localStorage.setItem(NUMBER_MODE_KEY, 'keyboard')
+    draw()
+    expect(wrapper().classList.contains('tp-numpad-bare')).toBe(false)
+    expect(wrapper().classList.contains('sm:col-span-2')).toBe(true)
+    expect(wrapper().classList.contains('mt-1')).toBe(true)
+    expect(field().classList.contains('mt-1')).toBe(false)
+    expect(field().classList.contains('tp-numpad-fixed')).toBe(false)
+  })
+
+  it('keeps a fixed width on a narrow field', () => {
+    localStorage.setItem(NUMBER_MODE_KEY, 'keyboard')
+    render(<NumberInput type="number" aria-label="Quantity" className="input w-20" value="" onChange={() => {}} />)
+    expect(field().classList.contains('tp-numpad-fixed')).toBe(true)
+  })
+})
+
+describe('a field that saves when it is left, switched to the keyboard mid-entry', () => {
+  it('keeps what was typed on the pad and saves it when the field is left', () => {
+    const save = vi.fn()
+    render(<NumberInput type="number" step="1" aria-label="Quantity" defaultValue="2" onBlur={(e) => save(e.target.value)} />)
+    openPad()
+    fireEvent.click(within(pad()).getByRole('button', { name: /^Delete last digit/ }))
+    type('7')
+    expect(save).not.toHaveBeenCalled()
+    tap('Keyboard')
+    expect(save).not.toHaveBeenCalled()
+    expect(field().value).toBe('7')
+    expect(document.activeElement).toBe(field())
+    act(() => field().blur())
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(save).toHaveBeenLastCalledWith('7')
+  })
+
+  it('does not save when the pad is brought back mid-entry, only when it is finished with', () => {
+    const save = vi.fn()
+    render(<NumberInput type="number" step="1" aria-label="Quantity" defaultValue="2" onBlur={(e) => save(e.target.value)} />)
+    openPad()
+    tap('Keyboard')
+    fireEvent.change(field(), { target: { value: '9' } })
+    const button = screen.getByRole('button', { name: /number pad/i })
+    // The tap must not take the focus out of the field.
+    expect(fireEvent.mouseDown(button)).toBe(false)
+    fireEvent.click(button)
+    expect(pad()).toBeTruthy()
+    expect(save).not.toHaveBeenCalled()
+    tap('Done')
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(save).toHaveBeenLastCalledWith('9')
   })
 })

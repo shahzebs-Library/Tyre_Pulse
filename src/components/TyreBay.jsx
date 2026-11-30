@@ -25,6 +25,7 @@ import { moveTyre, removeTyre } from '../lib/api/tyreRecords'
 import { formatCurrencyCompact, formatDate } from '../lib/formatters'
 import toUserMessage from '../lib/safeError'
 import TyreChangeApprovals from './workflow/TyreChangeApprovals'
+import NumberInput from './ui/NumberInput'
 
 const RISK_BADGE = {
   Critical: 'bg-red-900/50 text-red-300',
@@ -127,7 +128,7 @@ function MoveModal({ tyre, asset, positions, onClose, onDone }) {
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="Odometer at move (km)">
-            <input type="number" min="0" value={km} onChange={(e) => setKm(e.target.value)}
+            <NumberInput type="number" min="0" value={km} onChange={(e) => setKm(e.target.value)}
               placeholder="optional" className="w-full bg-[var(--surface-2)] border border-[var(--border-bright)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-blue-500" />
           </Field>
           <Field label="Date">
@@ -170,7 +171,7 @@ function RemoveModal({ tyre, asset, onClose, onDone }) {
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Odometer at removal (km)">
-            <input type="number" min="0" value={km} onChange={(e) => setKm(e.target.value)}
+            <NumberInput type="number" min="0" value={km} onChange={(e) => setKm(e.target.value)}
               placeholder="optional" className="w-full bg-[var(--surface-2)] border border-[var(--border-bright)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] focus:outline-none focus:border-blue-500" />
           </Field>
           <Field label="Date">

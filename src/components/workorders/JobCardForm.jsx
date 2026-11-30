@@ -26,6 +26,7 @@ import {
 } from '../../lib/jobCard'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { toUserMessage } from '../../lib/safeError'
+import NumberInput from '../ui/NumberInput'
 
 /**
  * Sections open on first render.
@@ -255,7 +256,7 @@ export default function JobCardForm({
       )
     } else if (f.type === 'number' || f.type === 'hours' || f.type === 'money') {
       control = (
-        <input {...common} type="number" step="any" value={inputValue(raw)}
+        <NumberInput {...common} type="number" step="any" value={inputValue(raw)}
           onChange={e => setField(f.key, e.target.value)} />
       )
     } else if (f.key === 'site' && Array.isArray(siteOptions) && siteOptions.length) {
@@ -385,14 +386,14 @@ export default function JobCardForm({
                       </div>
                     )}
                     {!locked && (
-                      <div className="grid grid-cols-4 gap-2">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         <input aria-label={tx('workorders.jobcard.partName', 'Part name')} value={partRow.part_name} onChange={e => setPartRow(p => ({ ...p, part_name: e.target.value }))}
                           placeholder={tx('workorders.jobcard.partName', 'Part name')} className={`col-span-2 ${INPUT_CLS}`} />
-                        <input type="number" min="1" aria-label={tx('workorders.jobcard.qty', 'Qty')} value={partRow.quantity}
+                        <NumberInput step="1" type="number" min="1" aria-label={tx('workorders.jobcard.qty', 'Qty')} value={partRow.quantity}
                           onChange={e => setPartRow(p => ({ ...p, quantity: e.target.value }))}
                           placeholder={tx('workorders.jobcard.qty', 'Qty')} className={INPUT_CLS} />
                         <div className="flex gap-1">
-                          <input type="number" step="any" aria-label={tx('workorders.jobcard.unitCost', 'Unit cost')} value={partRow.unit_cost}
+                          <NumberInput type="number" step="any" aria-label={tx('workorders.jobcard.unitCost', 'Unit cost')} value={partRow.unit_cost}
                             onChange={e => setPartRow(p => ({ ...p, unit_cost: e.target.value }))}
                             placeholder={tx('workorders.jobcard.unitCost', 'Unit cost')} className={`flex-1 ${INPUT_CLS}`} />
                           <button type="button" onClick={addPart} aria-label={tx('workorders.jobcard.addPart', 'Add part')} className="px-2 rounded-lg bg-[var(--surface-3)] text-[var(--text-primary)] hover:bg-[var(--surface-2)]">

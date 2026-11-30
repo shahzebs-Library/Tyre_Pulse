@@ -14,6 +14,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { Camera, ClipboardList, FileDown, Minus, Play, Plus, Save, ScanLine, Search, Square, Store } from 'lucide-react'
 import { Tabs, Kpi } from '../commandCenter/kit'
 import { useLanguage } from '../../contexts/LanguageContext'
+import NumberInput from '../ui/NumberInput'
 import { useSettings } from '../../contexts/SettingsContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { listSites } from '../../lib/api/sites'
@@ -33,6 +34,7 @@ import { toUserMessage } from '../../lib/inventory/errorText'
 import {
   useInvQuery, useHubTab, ErrorNote, NotSetUp, Note, Field, SectionCard, StatusPill, PagedTable, fmtDateTime,
 } from './InvUi'
+import CodeSearchInput from '../ui/CodeSearchInput'
 
 const PhysicalInventoryReview = lazy(() => import('./PhysicalInventoryReview'))
 // Corrections is its own section in the app sidebar (CorrectionsSection), not a tab here.
@@ -123,7 +125,7 @@ function PickResults({ result, onPick, t }) {
         return (
           <div key={r.canonical_id} className="inv-pi-result">
             <div>
-              <strong>{r.description}</strong> <span className="cc-na">{r.company_sku || t('inventory.pi.common.noCompanySku')}</span>
+              <strong>{r.description}</strong> <span className="cc-na">{r.company_sku ? <bdi dir="ltr">{r.company_sku}</bdi> : t('inventory.pi.common.noCompanySku')}</span>
               {r.status !== 'active' && <StatusPill value={r.status} tone="warn" label={t(`inventory.pi.status.${r.status}`)} />}
             </div>
             <div className="inv-pi-variants">
@@ -245,7 +247,7 @@ function CaptureDesk({ session, orgId, onChanged, t }) {
           <div className="cc-filters">
             <div className="cc-search inv-pi-scan" style={{ flex: 2 }}>
               <ScanLine size={20} aria-hidden="true" />
-              <input ref={codeRef} autoFocus value={form.scanned_code} onChange={set('scanned_code')}
+              <CodeSearchInput pad="code" ref={codeRef} autoFocus value={form.scanned_code} onChange={set('scanned_code')}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); lookup() } }}
                 placeholder={t('inventory.pi.capture.codePlaceholder')} aria-label={t('inventory.pi.capture.codePlaceholder')} autoComplete="off" />
             </div>
@@ -283,7 +285,7 @@ function CaptureDesk({ session, orgId, onChanged, t }) {
               <span id="pi-qty-label">{t('inventory.pi.common.qty')}</span>
               <div className="inv-pi-qty">
                 <button type="button" className="cc-btn inv-pi-big" onClick={() => bump(-1)} aria-label={t('inventory.pi.capture.qtyLess')}><Minus size={20} aria-hidden="true" /></button>
-                <input className="inv-input inv-pi-qty-input" inputMode="decimal" value={form.quantity} onChange={set('quantity')} required aria-labelledby="pi-qty-label" />
+                <NumberInput decimal padLabel={t('inventory.pi.common.qty')} unit={form.uom || undefined} className="inv-input inv-pi-qty-input" inputMode="decimal" value={form.quantity} onChange={set('quantity')} required aria-labelledby="pi-qty-label" />
                 <button type="button" className="cc-btn inv-pi-big" onClick={() => bump(1)} aria-label={t('inventory.pi.capture.qtyMore')}><Plus size={20} aria-hidden="true" /></button>
               </div>
             </div>

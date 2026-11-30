@@ -222,7 +222,7 @@ export default function OemCrossRefPanel({ scope, userId }) {
                           {STATUS_FILTERS.map((k) => <option key={k} value={k}>{t(`inventory.oemx.status.${k}`)}</option>)}
                         </select>
                       </label>
-                      <SearchBox value={filters.search} onChange={(v) => setFilters((f) => ({ ...f, search: v }))}
+                      <SearchBox pad="mixed" value={filters.search} onChange={(v) => setFilters((f) => ({ ...f, search: v }))}
                         placeholder={t('inventory.oemx.searchPh')} label={t('inventory.oemx.search')} />
                     </div>
                     {!all.length ? <div className="cc-empty">{t('inventory.oemx.empty')}</div>

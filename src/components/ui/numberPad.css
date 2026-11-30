@@ -1,0 +1,88 @@
+/* In-app number pad (components/ui/NumberInput.jsx, NumberPad.jsx). */
+
+/* Touch devices only: the field, plus the "number pad" button in keyboard mode.
+   A div on purpose, so `.cc-field > span` style rules never reach it. */
+.tp-numpad-field { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; min-width: 0; }
+.tp-numpad-field > input { flex: 1 1 48px; min-width: 0; }
+.tp-numpad-open {
+  flex: 0 0 auto; width: 44px; height: 44px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 12px; border: 1px solid var(--input-border);
+  background: var(--surface-3); color: var(--text-primary); cursor: pointer;
+}
+.tp-numpad-open:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* A search box: the field and its button side by side inside the box's own
+   styling, and a lighter backdrop so the results stay readable behind. */
+.tp-search-field { flex: 1 1 auto; width: 100%; align-items: center; }
+.cc-search .tp-numpad-open svg { position: static; transform: none; color: inherit; }
+
+/* Above every dialog, drawer, sheet and popover, since it opens from inside them. */
+.tp-numpad-overlay {
+  position: fixed; inset: 0; z-index: 10000;
+  display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+}
+.tp-numpad-search { background: rgba(0, 0, 0, 0.15); }
+.tp-numpad {
+  width: 100%; max-width: 28rem; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border-bright); border-bottom: 0; border-radius: 20px 20px 0 0;
+  padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+  animation: tp-numpad-in 0.18s ease-out;
+}
+@keyframes tp-numpad-in { from { transform: translateY(24px); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .tp-numpad { animation: none; } }
+.tp-numpad:focus { outline: none; }
+
+.tp-numpad-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.tp-numpad-label { flex: 1 1 10rem; min-width: 0; font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
+.tp-numpad-value {
+  display: flex; align-items: baseline; justify-content: center; gap: 8px;
+  min-height: 52px; margin: 6px 0 10px;
+  font-size: 36px; line-height: 1.3; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.tp-numpad-empty { font-size: 18px; font-weight: 500; color: var(--text-muted); }
+.tp-numpad-unit { font-size: 16px; font-weight: 600; color: var(--text-secondary); }
+
+.tp-numpad-extra { display: grid; margin-bottom: 8px; }
+.tp-numpad-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tp-numpad-key {
+  min-height: 60px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 26px; font-weight: 650;
+  border-radius: 14px; border: 1px solid var(--input-border);
+  background: var(--surface-3); color: var(--text-primary); cursor: pointer;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.tp-numpad-key:active { background: var(--accent-soft); border-color: var(--accent); }
+
+.tp-numpad-foot { display: flex; gap: 8px; margin-top: 12px; }
+.tp-numpad-switch {
+  min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0 14px; font-size: 14px; font-weight: 600;
+  border-radius: 12px; border: 1px solid var(--input-border);
+  background: var(--surface-2); color: var(--text-primary); cursor: pointer; touch-action: manipulation;
+}
+/* Two classes so the app's smaller .btn-primary sizing does not win. */
+.tp-numpad-foot .tp-numpad-done { flex: 1; min-height: 60px; font-size: 17px; border-radius: 14px; }
+
+/* A phone held sideways: label, value and Done beside the keys, so nothing
+   scrolls out of sight and the keys keep their size. */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .tp-numpad {
+    max-width: 44rem; display: grid; align-content: end; column-gap: 16px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-areas: "head keys" "value keys" "foot keys";
+  }
+  .tp-numpad-head { grid-area: head; align-self: start; }
+  .tp-numpad-value { grid-area: value; align-self: center; }
+  .tp-numpad-foot { grid-area: foot; align-self: end; }
+  .tp-numpad-grid { grid-area: keys; }
+  .tp-numpad-key { min-height: 56px; }
+}
+
+.tp-numpad-key:focus-visible,
+.tp-numpad-switch:focus-visible,
+.tp-numpad-open:focus-visible,
+.tp-numpad-foot .tp-numpad-done:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

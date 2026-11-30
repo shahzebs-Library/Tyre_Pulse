@@ -88,5 +88,17 @@
     "range": "{from} to {to} of {total}",
     "compact": "Compact",
     "comfortable": "Comfortable"
+  },
+  "numberPad": {
+    "open": "Number pad",
+    "openFor": "Number pad: {label}",
+    "enter": "Enter a number",
+    "keyboard": "Keyboard",
+    "done": "Done",
+    "delete": "Delete last digit (hold to clear all)",
+    "decimal": "Decimal point",
+    "sign": "Change plus or minus",
+    "hyphen": "Hyphen",
+    "empty": "Empty"
   }
 }

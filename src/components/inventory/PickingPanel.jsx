@@ -25,6 +25,7 @@ import { exportToExcel, exportToPdf, reportFileName } from '../../lib/exportUtil
 import { KitTable } from '../commandCenter/kit'
 import { Field, ErrorNote, Note, NotSetUp, SectionCard, StatusPill, alignNumeric } from './InvUi'
 import { useLanguage } from '../../contexts/LanguageContext'
+import NumberInput from '../ui/NumberInput'
 
 export default function PickingPanel({ scope, can }) {
   const { t } = useLanguage()
@@ -107,7 +108,7 @@ export default function PickingPanel({ scope, can }) {
         <>
           {l.source === 'reservation' ? (
             <div className="inv-actions">
-              <input className="inv-input inv-num" type="number" min="0" step="any" style={{ width: 90 }}
+              <NumberInput className="inv-input inv-num" type="number" min="0" step="any" style={{ width: 90 }}
                 aria-label={p('qtyAria', { item: l.itemCode || p('thisLine') })}
                 value={qtys[l.key] ?? String(l.qty)} onChange={(e) => setQtys((m) => ({ ...m, [l.key]: e.target.value }))} />
               <button type="button" className="cc-btn-primary" disabled={!!busy} onClick={async () => { if (await confirm(l)) load(data.jobCard) }}>
@@ -189,7 +190,7 @@ export default function PickingPanel({ scope, can }) {
                 <div key={loc.path} className="inv-pick-loc">
                   <p className="cc-card-sub"><strong>{loc.path}</strong></p>
                   <div className="inv-scroll">
-                    <KitTable compact columns={alignNumeric(pickColumns)} rows={loc.lines} empty={p('noLines')} />
+                    <KitTable compact stableCells getRowId={(l) => String(l.key)} columns={alignNumeric(pickColumns)} rows={loc.lines} empty={p('noLines')} />
                   </div>
                 </div>
               ))}

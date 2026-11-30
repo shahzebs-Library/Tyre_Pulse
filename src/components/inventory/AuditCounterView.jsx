@@ -14,6 +14,8 @@ import { getCounterView, submitCount, newIdempotencyKey, lookupCode } from '../.
 import { resolveLocationCode, pickItem, payloadSignature, splitSubmitResult } from '../../lib/inventory/countSubmit'
 import { toUserMessage } from '../../lib/inventory/errorText'
 import { useInvQuery, ErrorNote, NotSetUp, Note, Field } from './InvUi'
+import NumberInput from '../ui/NumberInput'
+import CodeSearchInput from '../ui/CodeSearchInput'
 
 const CONDITIONS = ['new', 'used_serviceable', 'damaged', 'repairable', 'scrap']
 
@@ -127,7 +129,7 @@ export default function AuditCounterView({ audit, round = 1, onSubmitted }) {
               <div className="cc-card-sub">{[l.description, l.location_code, l.serial_no && `${t('inventory.common.serial')} ${l.serial_no}`].filter(Boolean).join(' | ')}</div>
               {why && <div className="cc-card-sub" role="alert" style={{ color: 'var(--cc-red)' }}>{why}</div>}
             </div>
-            <input className="inv-input inv-num" inputMode="decimal" type="number" min="0" step="any"
+            <NumberInput decimal unit={l.uom || undefined} className="inv-input inv-num" inputMode="decimal" type="number" min="0" step="any"
               aria-label={t('inventory.count.qtyFor', { item: l.item_code || l.serial_no || '' })}
               value={v.confirmed_zero ? '' : (v.counted_qty ?? '')} disabled={!!v.confirmed_zero || saved}
               onChange={(e) => set(k, 'counted_qty', e.target.value)} />
@@ -149,9 +151,9 @@ export default function AuditCounterView({ audit, round = 1, onSubmitted }) {
       <p className="cc-card-sub">{t('inventory.count.extrasBody')}</p>
       {extras.map((x, i) => (
         <div key={x.id} className="inv-form" aria-disabled={done.has(x.id) || undefined}>
-          <Field label={t('inventory.common.item')}><input className="inv-input" value={x.item_code} onChange={(e) => setExtras((xs) => xs.map((y, j) => (j === i ? { ...y, item_code: e.target.value } : y)))} /></Field>
+          <Field label={t('inventory.common.item')}><CodeSearchInput pad="code" className="inv-input" value={x.item_code} onChange={(e) => setExtras((xs) => xs.map((y, j) => (j === i ? { ...y, item_code: e.target.value } : y)))} /></Field>
           <Field label={t('inventory.common.location')}><input className="inv-input" value={x.location_code} onChange={(e) => setExtras((xs) => xs.map((y, j) => (j === i ? { ...y, location_code: e.target.value } : y)))} /></Field>
-          <Field label={t('inventory.count.qty')}><input className="inv-input" type="number" min="0" step="any" value={x.counted_qty} onChange={(e) => setExtras((xs) => xs.map((y, j) => (j === i ? { ...y, counted_qty: e.target.value } : y)))} /></Field>
+          <Field label={t('inventory.count.qty')}><NumberInput decimal padLabel={t('inventory.count.qty')} className="inv-input" type="number" min="0" step="any" value={x.counted_qty} onChange={(e) => setExtras((xs) => xs.map((y, j) => (j === i ? { ...y, counted_qty: e.target.value } : y)))} /></Field>
           <Field label={t('inventory.count.remarks')}><input className="inv-input" value={x.remarks} onChange={(e) => setExtras((xs) => xs.map((y, j) => (j === i ? { ...y, remarks: e.target.value } : y)))} /></Field>
           {(extraErr.get(x.id) || reasonFor(x.id)) && (
             <div className="cc-card-sub" role="alert" style={{ color: 'var(--cc-red)' }}>

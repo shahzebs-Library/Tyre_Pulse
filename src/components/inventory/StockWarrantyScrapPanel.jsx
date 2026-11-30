@@ -28,6 +28,7 @@ import { formatMoney, formatQty } from '../../lib/inventory/inventoryMoney'
 import { toUserMessage } from '../../lib/inventory/errorText'
 import { ScrapRequestsSection, ScrapProposeModal } from '../warehouseClasses/ScrapRequests'
 import { useLanguage } from '../../contexts/LanguageContext'
+import NumberInput from '../ui/NumberInput'
 
 const CLAIM_TONE = { Submitted: 'info', 'Under Review': 'warn', Approved: 'good', Rejected: 'bad', 'Credit Issued': 'good', Closed: 'muted' }
 const MATCH_LIMIT = 25
@@ -105,7 +106,7 @@ export default function StockWarrantyScrapPanel({ scope, can, userId, onNavigate
       </div>
 
       <SectionCard title={p('findTitle')} sub={p('findSub')}>
-        <SearchBox value={term} onChange={setTerm} placeholder={p('findPlaceholder')} label={p('findLabel')} />
+        <SearchBox pad="code" value={term} onChange={setTerm} placeholder={p('findPlaceholder')} label={p('findLabel')} />
         {term.trim().length >= 2 && (
           <div className="inv-scroll" style={{ marginTop: 10 }}>
             <KitTable compact rows={matches} columns={stockColumns} empty={p('noMatch')} />
@@ -208,7 +209,7 @@ function ClaimModal({ stock, onClose, onSaved }) {
           </select>
         </Field>
         <Field label={p('fQty')} id="wc-qty">
-          <input id="wc-qty" className="cc-input" type="number" min="0" step="any" value={form.qty} onChange={set('qty')} />
+          <NumberInput id="wc-qty" className="cc-input" type="number" min="0" step="any" value={form.qty} onChange={set('qty')} />
         </Field>
         <Field label={p('colSupplier')} id="wc-supplier">
           <input id="wc-supplier" className="cc-input" value={form.supplier} onChange={set('supplier')} maxLength={200} />

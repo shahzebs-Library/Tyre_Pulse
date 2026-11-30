@@ -94,7 +94,7 @@ export default function TyreInventorySection({ scope, can, onNavigate }) {
           </div>
         )}
         <div className="cc-filters" style={{ margin: '12px 0' }}>
-          <SearchBox value={search} onChange={(v) => { setSearch(v); setPage(0) }} placeholder={t('inventory.tyres.search')} />
+          <SearchBox pad="mixed" value={search} onChange={(v) => { setSearch(v); setPage(0) }} placeholder={t('inventory.tyres.search')} />
           <Link className="cc-btn-ghost" to="/serial-tracker"><ExternalLink size={14} aria-hidden="true" /> {t('inventory.tyres.serialTracker')}</Link>
           {canDerive && !notInstalled && (
             <button type="button" className="cc-btn-ghost" disabled={syncing} onClick={runSync} title={t('inventory.tyres.syncHint')}>

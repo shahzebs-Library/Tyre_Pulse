@@ -12,6 +12,7 @@ import { lookupCode, compatibilityCounts } from '../../lib/api/inventory'
 import { toUserMessage } from '../../lib/inventory/errorText'
 import { useInvQuery, ErrorNote, Note, SectionCard, StatusPill } from './InvUi'
 import { KitTable } from '../commandCenter/kit'
+import CodeSearchInput from '../ui/CodeSearchInput'
 
 export default function IdentificationSection({ onNavigate }) {
   const { t } = useLanguage()
@@ -37,7 +38,7 @@ export default function IdentificationSection({ onNavigate }) {
         <form className="cc-filters" onSubmit={find}>
           <div className="cc-search">
             <ScanLine size={15} aria-hidden="true" />
-            <input type="search" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('inventory.ident.placeholder')}
+            <CodeSearchInput pad="code" type="search" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('inventory.ident.placeholder')}
               aria-label={t('inventory.ident.placeholder')} autoComplete="off" />
           </div>
           <button type="submit" className="cc-btn-primary" disabled={busy || !code.trim()}>{busy ? t('inventory.actions.searching') : t('inventory.ident.find')}</button>

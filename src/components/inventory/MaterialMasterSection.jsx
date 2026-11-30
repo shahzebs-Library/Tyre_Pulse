@@ -37,6 +37,7 @@ import OemFitmentPanel from './OemFitmentPanel'
 import { CorrectionRows, CorrectionDetail } from './PhysicalInventoryReview'
 import { KitTable, Pager } from '../commandCenter/kit'
 import { useInvQuery, ErrorNote, NotSetUp, Note, SectionCard, StatusPill, fmtDateTime } from './InvUi'
+import CodeSearchInput from '../ui/CodeSearchInput'
 
 const DETAIL_TABS = ['availability', 'references', 'compatibility', 'photos', 'history', 'corrections', 'documents']
 // `t` (when given) translates the N/A shown for an empty value.
@@ -459,7 +460,7 @@ export default function MaterialMasterSection({ scope, userId, onNavigate, seedQ
       <form className="inv-mm-search" onSubmit={submit} role="search">
         <div className="inv-mm-input">
           <Search size={17} aria-hidden="true" />
-          <input type="search" value={term} onChange={(e) => setTerm(e.target.value)} placeholder={t('inventory.mm.searchPh')} aria-label={t('inventory.mm.searchPh')} />
+          <CodeSearchInput pad="code" type="search" value={term} onChange={(e) => setTerm(e.target.value)} placeholder={t('inventory.mm.searchPh')} aria-label={t('inventory.mm.searchPh')} />
         </div>
         <button type="submit" className="inv-btn-accent"><Search size={15} aria-hidden="true" /> {t('inventory.mm.search')}</button>
         {codeScanSupported() && (

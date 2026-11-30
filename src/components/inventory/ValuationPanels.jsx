@@ -31,6 +31,7 @@ import {
   StatusPill, Field, fmtDateTime, useHubTab,
 } from './InvUi'
 import { RequestApprovalButton, ApprovalState } from './ApprovalsPanel'
+import NumberInput from '../ui/NumberInput'
 
 const COMPLETE_ICON = { true: CheckCircle2, false: AlertTriangle, null: HelpCircle }
 
@@ -220,7 +221,7 @@ function CostReconciliationQueue({ scope, can, userId }) {
                 <div className="inv-form">
                   {allocation ? (
                     <Field label={t('inventory.costRecon.valuedQty', { total: formatQty(open.row.allocationQty) })}>
-                      <input className="inv-input inv-num" type="number" min="0" max={open.row.allocationQty ?? undefined} step="any" value={open.valuedQty}
+                      <NumberInput className="inv-input inv-num" type="number" min="0" max={open.row.allocationQty ?? undefined} step="any" value={open.valuedQty}
                         onChange={(e) => setOpen((o) => ({ ...o, valuedQty: e.target.value }))} />
                     </Field>
                   ) : (<>
@@ -232,7 +233,7 @@ function CostReconciliationQueue({ scope, can, userId }) {
                   </Field>
                   {open.resolution === 'resolved' && (
                     <Field label={`${t('inventory.costRecon.unitCost')} (${open.row.currency || t('wmsfloor.common.na')})`}>
-                      <input className="inv-input inv-num" type="number" min="0" step="any" value={open.unitCost}
+                      <NumberInput className="inv-input inv-num" type="number" min="0" step="any" value={open.unitCost}
                         onChange={(e) => setOpen((o) => ({ ...o, unitCost: e.target.value }))} />
                     </Field>
                   )}
@@ -309,7 +310,7 @@ function ErpReconciliationPanel({ scope, can }) {
     <div className="inv-hub">
       <Note>{t('inventory.erp.rule')}</Note>
       <div className="cc-filters">
-        <SearchBox value={search} onChange={(v) => { setSearch(v); setPage(0) }} placeholder={t('inventory.erp.search')} />
+        <SearchBox pad="code" value={search} onChange={(v) => { setSearch(v); setPage(0) }} placeholder={t('inventory.erp.search')} />
         <label className="cc-field">
           <span>{t('inventory.common.status')}</span>
           <select className="cc-select" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0) }}>

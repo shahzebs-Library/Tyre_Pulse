@@ -26,6 +26,7 @@ import {
 import { toUserMessage } from '../../lib/inventory/errorText'
 import { KitTable } from '../commandCenter/kit'
 import { useInvQuery, ErrorNote, NotSetUp, Note, SectionCard, StatusPill, SearchBox, Field } from './InvUi'
+import CodeSearchInput from '../ui/CodeSearchInput'
 
 const TABS = [
   { key: 'fitment', icon: Wrench },
@@ -81,7 +82,7 @@ function FitmentTab({ base, country }) {
     <>
       <Note>{t('wmsparts.fitment.evidenceNote')}</Note>
       {q.data?.truncated && <Note tone="warn">{t('wmsparts.fitment.fleetTruncated')}</Note>}
-      <SearchBox value={lookup} onChange={setLookup} placeholder={t('wmsparts.fitment.lookupPh')} label={t('wmsparts.fitment.lookup')} />
+      <SearchBox pad="mixed" value={lookup} onChange={setLookup} placeholder={t('wmsparts.fitment.lookupPh')} label={t('wmsparts.fitment.lookup')} />
       {lookupHits && (
         lookupHits.manualIds.length ? (
           <ul className="cc-card-sub" style={{ display: 'grid', gap: 6 }}>
@@ -162,7 +163,7 @@ function StockTab({ base }) {
               <p className="cc-card-sub">{t('wmsparts.fitment.stockSummary', { items: sum.items, linked: sum.linked, inStock: sum.inStock, sites: sum.sites })}</p>
               {cat.data?.truncated && <Note tone="warn">{t('wmsparts.fitment.stockTruncated')}</Note>}
               <div className="inv-toolbar">
-                <SearchBox value={search} onChange={setSearch} placeholder={t('wmsparts.fitment.stockSearchPh')} label={t('wmsparts.fitment.stockSearch')} />
+                <SearchBox pad="code" value={search} onChange={setSearch} placeholder={t('wmsparts.fitment.stockSearchPh')} label={t('wmsparts.fitment.stockSearch')} />
                 <label className="cc-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <input type="checkbox" checked={onlyStock} onChange={(e) => setOnlyStock(e.target.checked)} /> <span>{t('wmsparts.fitment.onlyStock')}</span>
                 </label>
@@ -232,7 +233,7 @@ function AlternativesTab({ base }) {
       <Note>{t('wmsparts.fitment.altNote')}</Note>
       <div className="inv-form-grid" style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
         <Field label={t('wmsparts.fitment.altTarget')} id="oemfit-alt-target">
-          <input id="oemfit-alt-target" className="inv-input" value={target ? `${target.company_sku} ${target.description || ''}` : targetSearch}
+          <CodeSearchInput pad="code" id="oemfit-alt-target" className="inv-input" value={target ? `${target.company_sku} ${target.description || ''}` : targetSearch}
             onChange={(e) => { setTarget(null); setTargetSearch(e.target.value) }} placeholder={t('wmsparts.fitment.altTargetPh')} />
         </Field>
         <Field label={t('wmsparts.fitment.altValue')} id="oemfit-alt-value">
@@ -250,7 +251,7 @@ function AlternativesTab({ base }) {
       {!target && targetHits.length > 0 && (
         <ul className="cc-card-sub" style={{ display: 'grid', gap: 4 }}>
           {targetHits.map((c) => (
-            <li key={c.id}><button type="button" className="cc-btn-ghost" onClick={() => { setTarget(c); setTargetSearch('') }}><strong>{c.company_sku}</strong> {c.description}</button></li>
+            <li key={c.id}><button type="button" className="cc-btn-ghost" onClick={() => { setTarget(c); setTargetSearch('') }}><strong><bdi dir="ltr">{c.company_sku}</bdi></strong> {c.description}</button></li>
           ))}
         </ul>
       )}
@@ -305,7 +306,7 @@ function UnmatchedTab({ base }) {
             {UNMATCHED_FILTERS.map((k) => <option key={k} value={k}>{ruleLabel(k)}</option>)}
           </select>
         </label>
-        <SearchBox value={filters.search} onChange={(v) => setFilters((f) => ({ ...f, search: v }))} placeholder={t('wmsparts.fitment.unmatchedSearchPh')} label={t('wmsparts.fitment.unmatchedSearch')} />
+        <SearchBox pad="mixed" value={filters.search} onChange={(v) => setFilters((f) => ({ ...f, search: v }))} placeholder={t('wmsparts.fitment.unmatchedSearchPh')} label={t('wmsparts.fitment.unmatchedSearch')} />
       </div>
       {!shown.length ? <div className="cc-empty">{rows.length ? t('wmsparts.fitment.noRowMatch') : t('wmsparts.fitment.allProposed')}</div> : (
         <KitTable rows={shown} columns={[

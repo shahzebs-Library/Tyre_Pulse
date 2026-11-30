@@ -687,6 +687,7 @@
     "sortDesc": "Sort by {label}, currently descending",
     "tyreSummaryError": "Tyre change summary could not be loaded.",
     "useAddStock": "Use Add Stock to record new stock.",
+    "levelsRequired": "Enter both the minimum level and the critical level.",
     "historyError": "Could not load movement history.",
     "transferLocked": "Transfer is locked pending approval.",
     "timelineError": "Could not load the stock timeline.",

@@ -490,6 +490,7 @@
     "noLineItems": "No line items yet.",
     "materialHelp": "Material Master items become receivable PO lines. Brand and size free text stays on the PO only.",
     "taxPercent": "Tax percent",
+    "taxRequired": "Enter the tax %. Enter 0 if there is no tax.",
     "closePo": "Close purchase order",
     "emergencyApprovedBy": "Emergency purchase, approved after the fact by {name}",
     "emergencyWaiting": "Emergency purchase, waiting for after-the-fact approval",

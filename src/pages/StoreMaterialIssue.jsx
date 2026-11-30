@@ -65,6 +65,8 @@ import {
   singleCurrencyOf, headlineValue, categoryShare, docTypeShare, returnFlag,
   recentSlipRows, topItemRows, slipLineRows, issueHistoryYears,
 } from '../lib/storeMaterialIssueAnalytics'
+import NumberInput from '../components/ui/NumberInput'
+import CodeSearchInput from '../components/ui/CodeSearchInput'
 
 const WRITE_ROLES = new Set(['Admin', 'Manager', 'Director'])
 
@@ -506,7 +508,7 @@ export default function StoreMaterialIssue() {
             <span>{t('wmsissue.filters.search')}</span>
             <div className="relative">
               <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
-              <input
+              <CodeSearchInput pad="mixed"
                 value={filters.search}
                 onChange={(e) => setFilter('search', e.target.value)}
                 className={`${inputCls} ps-9`}
@@ -1273,7 +1275,7 @@ function RaiseTab({ canWrite: canWriteBase, canIssue = false, activeCountry, pro
             <span>{t('wmsissue.raise.jobCard')}</span>
             <div className="relative">
               <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
-              <input
+              <CodeSearchInput pad="mixed"
                 value={header.work_order_no || jobSearch}
                 onChange={(e) => {
                   setJobSearch(e.target.value)
@@ -1361,7 +1363,7 @@ function RaiseTab({ canWrite: canWriteBase, canIssue = false, activeCountry, pro
                 <div className="sm:col-span-4 space-y-1">
                   <div className="relative">
                     <Search size={13} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
-                    <input
+                    <CodeSearchInput pad="code"
                       value={l.item_code || l.query || ''}
                       onChange={(e) => searchItems(i, e.target.value)}
                       className={`${inputCls} ps-9`}
@@ -1433,7 +1435,7 @@ function RaiseTab({ canWrite: canWriteBase, canIssue = false, activeCountry, pro
                     )
                   })()}
                 </div>
-                <input
+                <NumberInput
                   className={`${inputCls} sm:col-span-2`}
                   value={l.qty}
                   onChange={(e) => setLine(i, { qty: e.target.value })}
@@ -1448,7 +1450,7 @@ function RaiseTab({ canWrite: canWriteBase, canIssue = false, activeCountry, pro
                   aria-label={t('wmsissue.raise.uomAria', { n: i + 1 })}
                   placeholder={t('wmsissue.raise.uom')}
                 />
-                <input
+                <NumberInput
                   className={`${inputCls} sm:col-span-2`}
                   value={l.unit_cost}
                   onChange={(e) => setLine(i, { unit_cost: e.target.value })}

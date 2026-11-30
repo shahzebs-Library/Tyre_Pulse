@@ -48,6 +48,8 @@ import { listGrnLineTotals } from '../lib/api/procurementChain'
 import { summarizeGrnLines, withLineTotals } from '../lib/procurementChain'
 import { ReceiveAgainstPoPanel, useProcurementCaps } from '../components/procurement/ProcurementChainPanels'
 import PhoneReceiptsPanel from '../components/procurement/PhoneReceiptsPanel'
+import NumberInput from '../components/ui/NumberInput'
+import CodeSearchInput from '../components/ui/CodeSearchInput'
 
 ChartJS.register(ArcElement, Tooltip, Legend)
 
@@ -412,7 +414,7 @@ export default function GoodsReceipt() {
           <div className="relative flex-1 min-w-[200px]">
             <label htmlFor="grn-search" className="sr-only">{t('wmsprocure.grn.searchLabel')}</label>
             <Search size={15} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
-            <input id="grn-search" type="search" className="input ps-9 w-full min-h-[44px]" placeholder={t('wmsprocure.grn.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} />
+            <CodeSearchInput pad="mixed" id="grn-search" type="search" className="input ps-9 w-full min-h-[44px]" placeholder={t('wmsprocure.grn.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <select className="input min-h-[44px]" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label={t('wmsprocure.grn.colStatus')}>
             <option value="all">{t('wmsprocure.grn.allStatuses')}</option>
@@ -498,8 +500,8 @@ export default function GoodsReceipt() {
             {field('grn-po', t('wmsprocure.grn.fPo'), <input id="grn-po" className="input w-full" placeholder="PO-2026-00318" value={form.po_ref} onChange={(e) => set('po_ref', e.target.value)} maxLength={120} />)}
             {field('grn-supplier', t('wmsprocure.grn.colSupplier'), <input id="grn-supplier" className="input w-full" placeholder="Gulf Tyre Trading" value={form.supplier} onChange={(e) => set('supplier', e.target.value)} maxLength={200} list="grn-supplier-options" />)}
             {field('grn-item', t('wmsprocure.grn.colItem'), <input id="grn-item" className="input w-full" placeholder="315/80R22.5 Steer Tyre" value={form.item} onChange={(e) => set('item', e.target.value)} maxLength={200} />)}
-            {field('grn-ordered', t('wmsprocure.grn.fOrdered'), <input id="grn-ordered" type="number" inputMode="decimal" min="0" step="any" className="input w-full" placeholder="100" value={form.qty_ordered} onChange={(e) => set('qty_ordered', e.target.value)} />)}
-            {field('grn-received', t('wmsprocure.grn.fReceived'), <input id="grn-received" type="number" inputMode="decimal" min="0" step="any" className="input w-full" placeholder="100" value={form.qty_received} onChange={(e) => set('qty_received', e.target.value)} />)}
+            {field('grn-ordered', t('wmsprocure.grn.fOrdered'), <NumberInput id="grn-ordered" type="number" inputMode="decimal" min="0" step="any" className="input w-full" placeholder="100" value={form.qty_ordered} onChange={(e) => set('qty_ordered', e.target.value)} />)}
+            {field('grn-received', t('wmsprocure.grn.fReceived'), <NumberInput id="grn-received" type="number" inputMode="decimal" min="0" step="any" className="input w-full" placeholder="100" value={form.qty_received} onChange={(e) => set('qty_received', e.target.value)} />)}
             {field('grn-condition', t('wmsprocure.grn.colCondition'), (
               <select id="grn-condition" className="input w-full" value={form.condition} onChange={(e) => set('condition', e.target.value)}>
                 {GOODS_RECEIPT_CONDITIONS.map((c) => <option key={c} value={c}>{tv(t, 'wmsprocure.grn.condition', c, CONDITION_LABEL[c] || c)}</option>)}

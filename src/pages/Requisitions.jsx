@@ -40,6 +40,8 @@ import {
   requisitionMaterial,
 } from '../lib/procurementChain'
 import { useProcurementCaps, MaterialPicker, RaisePoModal } from '../components/procurement/ProcurementChainPanels'
+import NumberInput from '../components/ui/NumberInput'
+import CodeSearchInput from '../components/ui/CodeSearchInput'
 
 const STATUS_META = {
   draft: { label: 'Draft', cls: 'bg-[var(--input-bg)] text-[var(--text-dim)] border border-[var(--input-border)]' },
@@ -203,14 +205,14 @@ function RequisitionModal({ open, initial, onClose, onSaved, canProcure, userId,
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="label" htmlFor="req-qty">{t('wmsprocure.req.quantity')}</label>
-            <input
+            <NumberInput
               id="req-qty" className="input w-full" type="number" min="0" step="1" placeholder="0"
               value={form.quantity} onChange={(e) => set('quantity', e.target.value)}
             />
           </div>
           <div>
             <label className="label" htmlFor="req-unit">{t('wmsprocure.req.estUnitCost')}</label>
-            <input
+            <NumberInput
               id="req-unit" className="input w-full" type="number" min="0" step="0.01" placeholder="0.00"
               value={form.est_cost} onChange={(e) => set('est_cost', e.target.value)}
             />
@@ -592,7 +594,7 @@ export default function Requisitions() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[200px]">
             <Search size={15} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
-            <input className="input ps-9 w-full min-h-[44px]" placeholder={t('wmsprocure.req.searchPlaceholder')} aria-label={t('wmsprocure.req.searchAria')} value={search} onChange={(e) => setSearch(e.target.value)} />
+            <CodeSearchInput pad="mixed" className="input ps-9 w-full min-h-[44px]" placeholder={t('wmsprocure.req.searchPlaceholder')} aria-label={t('wmsprocure.req.searchAria')} value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <select className="input min-h-[44px]" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label={t('wmsprocure.req.statusLabel')}>
             <option value="all">{t('wmsprocure.req.allStatuses')}</option>

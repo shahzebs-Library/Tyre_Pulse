@@ -48,6 +48,8 @@ import { colorAt, categorical, withAlpha } from '../lib/reportColors'
 import { exportToExcel, exportToPdf, reportFileName } from '../lib/exportUtils'
 import { toUserMessage } from '../lib/safeError'
 import { isMissingRelation } from '../lib/api/_client'
+import NumberInput from '../components/ui/NumberInput'
+import CodeSearchInput from '../components/ui/CodeSearchInput'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Title, Tooltip, Legend)
 
@@ -464,8 +466,8 @@ export default function PartsCatalog() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(220px,2fr)_repeat(4,minmax(0,1fr))] gap-2 items-end">
           <div className="relative">
             <label htmlFor="parts-search" className="sr-only">Search parts</label>
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
-            <input id="parts-search" type="search" className="input pl-9 w-full min-h-[44px]" placeholder="Search part no, name, supplier..." value={search} onChange={(e) => setSearch(e.target.value)} />
+            <Search size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+            <CodeSearchInput pad="mixed" id="parts-search" type="search" className="input ps-9 w-full min-h-[44px]" placeholder="Search part no, name, supplier..." value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <select className="input min-h-[44px]" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} aria-label="Category">
             <option value="all">All categories</option>
@@ -700,15 +702,15 @@ export default function PartsCatalog() {
                 </div>
                 <div>
                   <label className="label" htmlFor="part-unit_cost">Unit cost ({activeCurrency})</label>
-                  <input id="part-unit_cost" type="number" step="0.01" min="0" className="input w-full" value={form.unit_cost} onChange={(e) => set('unit_cost', e.target.value)} placeholder="0.00" />
+                  <NumberInput id="part-unit_cost" type="number" step="0.01" min="0" className="input w-full" value={form.unit_cost} onChange={(e) => set('unit_cost', e.target.value)} placeholder="0.00" />
                 </div>
                 <div>
                   <label className="label" htmlFor="part-on_hand_qty">On-hand quantity</label>
-                  <input id="part-on_hand_qty" type="number" step="any" min="0" className="input w-full" value={form.on_hand_qty} onChange={(e) => set('on_hand_qty', e.target.value)} placeholder="0" />
+                  <NumberInput id="part-on_hand_qty" type="number" step="any" min="0" className="input w-full" value={form.on_hand_qty} onChange={(e) => set('on_hand_qty', e.target.value)} placeholder="0" />
                 </div>
                 <div>
                   <label className="label" htmlFor="part-reorder_level">Reorder level</label>
-                  <input id="part-reorder_level" type="number" step="any" min="0" className="input w-full" value={form.reorder_level} onChange={(e) => set('reorder_level', e.target.value)} placeholder="e.g. 5" />
+                  <NumberInput id="part-reorder_level" type="number" step="any" min="0" className="input w-full" value={form.reorder_level} onChange={(e) => set('reorder_level', e.target.value)} placeholder="e.g. 5" />
                 </div>
                 <div>
                   <label className="label" htmlFor="part-supplier">Supplier</label>

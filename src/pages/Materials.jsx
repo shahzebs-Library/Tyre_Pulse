@@ -39,6 +39,8 @@ import { compareValues } from '../lib/consoleTable'
 import { exportToExcel, exportToPdf, reportFileName } from '../lib/exportUtils'
 import { toUserMessage } from '../lib/safeError'
 import { isMissingRelation } from '../lib/api/_client'
+import NumberInput from '../components/ui/NumberInput'
+import CodeSearchInput from '../components/ui/CodeSearchInput'
 
 const STATUSES = ['active', 'low', 'out_of_stock', 'discontinued']
 
@@ -379,7 +381,7 @@ export default function Materials() {
           <div className="relative flex-1 min-w-[200px]">
             <label htmlFor="mat-search" className="sr-only">{t('wmsissue.materials.searchLabel')}</label>
             <Search size={15} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
-            <input id="mat-search" type="search" className="input ps-9 w-full min-h-[44px]" placeholder={t('wmsissue.materials.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} />
+            <CodeSearchInput pad="code" id="mat-search" type="search" className="input ps-9 w-full min-h-[44px]" placeholder={t('wmsissue.materials.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <select className="input min-h-[44px]" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} aria-label={t('wmsissue.materials.colCategory')}>
             <option value="">{t('wmsissue.materials.allCategories')}</option>
@@ -481,10 +483,10 @@ export default function Materials() {
             ))}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {field('mat-qty', t('wmsissue.materials.qtyOnHand'), <input id="mat-qty" className="input w-full" type="number" inputMode="decimal" step="any" min="0" placeholder="0" value={form.quantity_on_hand} onChange={(e) => set('quantity_on_hand', e.target.value)} />)}
-            {field('mat-rp', t('wmsissue.materials.reorderPoint'), <input id="mat-rp" className="input w-full" type="number" inputMode="decimal" step="any" min="0" placeholder="0" value={form.reorder_point} onChange={(e) => set('reorder_point', e.target.value)} />)}
-            {field('mat-rq', t('wmsissue.materials.reorderQty'), <input id="mat-rq" className="input w-full" type="number" inputMode="decimal" step="any" min="0" placeholder="0" value={form.reorder_qty} onChange={(e) => set('reorder_qty', e.target.value)} />)}
-            {field('mat-cost', t('wmsissue.materials.unitCostIn', { currency }), <input id="mat-cost" className="input w-full" type="number" inputMode="decimal" step="any" min="0" placeholder="0.00" value={form.unit_cost} onChange={(e) => set('unit_cost', e.target.value)} />)}
+            {field('mat-qty', t('wmsissue.materials.qtyOnHand'), <NumberInput id="mat-qty" className="input w-full" type="number" inputMode="decimal" step="any" min="0" placeholder="0" value={form.quantity_on_hand} onChange={(e) => set('quantity_on_hand', e.target.value)} />)}
+            {field('mat-rp', t('wmsissue.materials.reorderPoint'), <NumberInput id="mat-rp" className="input w-full" type="number" inputMode="decimal" step="any" min="0" placeholder="0" value={form.reorder_point} onChange={(e) => set('reorder_point', e.target.value)} />)}
+            {field('mat-rq', t('wmsissue.materials.reorderQty'), <NumberInput id="mat-rq" className="input w-full" type="number" inputMode="decimal" step="any" min="0" placeholder="0" value={form.reorder_qty} onChange={(e) => set('reorder_qty', e.target.value)} />)}
+            {field('mat-cost', t('wmsissue.materials.unitCostIn', { currency }), <NumberInput id="mat-cost" className="input w-full" type="number" inputMode="decimal" step="any" min="0" placeholder="0.00" value={form.unit_cost} onChange={(e) => set('unit_cost', e.target.value)} />)}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {field('mat-supplier', t('wmsissue.materials.supplierLabel'), <input id="mat-supplier" className="input w-full" placeholder={t('wmsissue.materials.supplierPlaceholder')} value={form.supplier} maxLength={200} onChange={(e) => set('supplier', e.target.value)} list="mat-supplier-options" />)}

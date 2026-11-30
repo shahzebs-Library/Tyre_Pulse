@@ -46,6 +46,7 @@ import {
 } from '../lib/procurementChain'
 import { EmergencyJustificationFields, EmergencyJustificationView } from '../components/procurement/EmergencyJustification'
 import { EMPTY_EMERGENCY, validateEmergency, emergencyColumns, emergencyExportValues } from '../lib/procurement/emergencyJustification'
+import NumberInput from '../components/ui/NumberInput'
 
 ChartJS.register(
   CategoryScale, LinearScale, BarElement, PointElement, LineElement,
@@ -427,6 +428,8 @@ export default function Procurement() {
     const vendorName = (supplierPick?.supplier_name || formData.vendor_name || '').trim()
     if (!vendorName) { alert(t('procurement.alerts.vendorRequired')); return }
     if (formData.items.length === 0)  { alert(t('procurement.alerts.lineItemRequired')); return }
+    // The tax amount cannot be stored as unknown, so a blank is never read as 0.
+    if (taxPct === '') { alert(t('wmsprocure.proc.taxRequired')); return }
     if (!editPO && formData.is_emergency) {
       const check = validateEmergency(formData.emergency, {
         currency: currencyForCountry(formData.country?.trim()), supplier: vendorName, country: formData.country?.trim(), t,
@@ -841,7 +844,7 @@ export default function Procurement() {
 
           {editBudget && (
             <div className="flex gap-2 mb-4">
-              <input
+              <NumberInput
                 type="number" min="0" step="1000"
                 value={budgetInput}
                 onChange={e => setBudgetInput(e.target.value)}
@@ -1134,9 +1137,9 @@ export default function Procurement() {
                       placeholder={t('procurement.modal.brandPlaceholder')} aria-label={t('procurement.modal.brandPlaceholder')} className="input" />
                     <input disabled={!!materialPick} value={materialPick ? (materialPick.item_name || '') : itemRow.size} onChange={e => setItemRow(r => ({ ...r, size: e.target.value }))}
                       placeholder={t('procurement.modal.sizePlaceholder')} aria-label={t('procurement.modal.sizePlaceholder')} className="input" />
-                    <input type="number" min="1" value={itemRow.quantity} onChange={e => setItemRow(r => ({ ...r, quantity: e.target.value }))}
+                    <NumberInput step="1" type="number" min="1" value={itemRow.quantity} onChange={e => setItemRow(r => ({ ...r, quantity: e.target.value }))}
                       placeholder={t('procurement.modal.qtyPlaceholder')} aria-label={t('procurement.modal.qtyPlaceholder')} className="input" />
-                    <input type="number" min="0" step="0.01" value={itemRow.unit_price} onChange={e => setItemRow(r => ({ ...r, unit_price: e.target.value }))}
+                    <NumberInput type="number" min="0" step="0.01" value={itemRow.unit_price} onChange={e => setItemRow(r => ({ ...r, unit_price: e.target.value }))}
                       placeholder={t('procurement.modal.unitPricePlaceholder')} aria-label={t('procurement.modal.unitPricePlaceholder')} className="input"
                       onKeyDown={e => e.key === 'Enter' && addItem()} />
                     <button onClick={addItem} className="btn-primary">
@@ -1154,7 +1157,7 @@ export default function Procurement() {
                       <div className="flex justify-between items-center text-sm">
                         <span className="text-[var(--text-secondary)] flex items-center gap-2">
                           {t('procurement.modal.tax')}
-                          <input type="number" min="0" max="100" aria-label={t('wmsprocure.proc.taxPercent')} value={taxPct} onChange={e => setTaxPct(parseFloat(e.target.value) || 0)}
+                          <NumberInput type="number" min="0" max="100" aria-label={t('wmsprocure.proc.taxPercent')} value={taxPct} onChange={e => setTaxPct(e.target.value === '' ? '' : parseFloat(e.target.value) || 0)}
                             className="w-14 px-2 py-0.5 bg-[var(--surface-3)] border border-[var(--border-bright)] rounded text-[var(--text-primary)] text-xs focus:outline-none" />
                           %
                         </span>
@@ -1318,11 +1321,16 @@ export default function Procurement() {
                             </div>
                             {['Ordered','Partial Delivery'].includes(viewPO.status) && !(poLines || []).length && caps.procure && (
                               <div className="flex items-center gap-2">
-                                <input type="number" min="0" max={it.quantity} defaultValue={received}
+                                <NumberInput step="1" type="number" min="0" max={it.quantity} defaultValue={received}
                                   disabled={poLocked}
                                   title={poLocked ? t('wmsprocure.proc.locked') : undefined}
                                   className="w-20 px-2 py-1 bg-[var(--surface-3)] border border-[var(--border-bright)] rounded text-[var(--text-primary)] text-xs focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed"
-                                  onBlur={e => updateItemReceivedQty(viewPO.id, idx, e.target.value)} />
+                                  onBlur={e => {
+                                    // A blank writes nothing: the box goes back to the stored number.
+                                    if (e.target.value === '') { e.target.value = received; return }
+                                    if (Number(e.target.value) === Number(received)) return
+                                    updateItemReceivedQty(viewPO.id, idx, e.target.value)
+                                  }} />
                                 <span className="text-[var(--text-muted)] text-xs">{t('procurement.drawer.markReceivedQty')}</span>
                               </div>
                             )}

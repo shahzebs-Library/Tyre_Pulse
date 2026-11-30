@@ -21,6 +21,12 @@ current. Read it before adding/changing modules. Governing spec: `Tyre pulse ent
   photos (app stop before linking; attach succeeding with no row; retry after the record landed; unmatched photo slot;
   insert fallback without client_uuid). Partial fix + findings in the same WIP folder
   (phone-late-photos-fix-on-49dd5aab.patch).
+- PR #631 GitHub review (2026-11-30): applied live 20261130090000 (signed-handover photo refs can no longer be removed;
+  photo_url may be filled late) + 20261130091000 (a "found elsewhere" move only from new company stock). Web incoming
+  stock now filters open orders/transfers on the server; the PHONE read (stock_incoming_repository.dart) still has the
+  50-row limit: fix with the phone follow-up.
+- OWNER APPROVED (2026-11-30) the agent change to the never-edit file lib/core/sync/queued_command_repository.dart
+  (commit 2f5ab62b, status changes never syncing). The never-edit rule stays for everything else.
 - Applied live 2026-11-29: 20261129180000 + 20261129190000 (blind counters cannot see or guess a hidden quantity
   through a correction request, including the 'found elsewhere' location).
   20261129150000 (inspection_plan_best_match speed) is NOT applied; it sits in supabase/pending_migrations/.

@@ -455,12 +455,15 @@ test('company, country, site and role restrictions on approvals, reconciliations
 test('ERP reconciliation: every status, read-only, no double count, never sums currencies', async () => {
   const { db, L, post } = await setup()
   try {
-    const month = new Date().toISOString().slice(0, 8) + '01'
+    // Months come from the database clock, like the movement dates below. A
+    // JavaScript date is UTC, which for some hours around the turn of a month is
+    // another month than the database session's.
+    const month = `date_trunc('month', now())::date`
     const S = (code, qty, value, extra = {}) => ({ code, qty, value, ...extra })
     const erp = [S('FLT-01', 4, 40), S('BRK-07', 3, 60), S('TYR-315', 1, 900), S('ERP-ONLY', 2, 10)]
     for (const e of erp) {
       await db.exec(`insert into parts_consumption(organisation_id, country, site, issue_number, item_code, qty_n, line_cost, currency, event_date)
-        values ('${ORG_A}','KSA','S1','ISS-${e.code}','${e.code}',${e.qty},${e.value},'SAR','${month}')`)
+        values ('${ORG_A}','KSA','S1','ISS-${e.code}','${e.code}',${e.qty},${e.value},'SAR',${month})`)
     }
     // a store issue already in the ERP grid (same issue_number) must not be counted twice; one that is not, is added
     const mi1 = (await one(db, `insert into material_issues(organisation_id, country, site, issue_number, status, issued_at) values ('${ORG_A}','KSA','S1','ISS-FLT-01','issued',now()) returning id`)).id
@@ -479,7 +482,7 @@ test('ERP reconciliation: every status, read-only, no double count, never sums c
     const un = await post(U.keeper, { idempotency_key: 'e6', item_id: id(106), location_id: L.s1, movement_type: 'receipt', qty_change: 2 })
     await call(db, U.keeper, 'inv_issue', { stock_id: un.stock_id, qty: 1 })
     await db.exec(`insert into parts_consumption(organisation_id, country, site, issue_number, item_code, qty_n, line_cost, currency, event_date)
-      values ('${ORG_A}','KSA','S1','ISS-UNV','UNV-1',1,5,'SAR','${month}'), ('${ORG_A}','KSA','S1','ISS-AED','FLT-01',1,9,'AED','${month}')`)
+      values ('${ORG_A}','KSA','S1','ISS-UNV','UNV-1',1,5,'SAR',${month}), ('${ORG_A}','KSA','S1','ISS-AED','FLT-01',1,9,'AED',${month})`)
     const rows = await asUser(db, U.reviewer, () => q(db, `select item_code, currency, status, inventory_qty, erp_qty, value_difference
       from v_inv_erp_reconciliation where site = 'S1' order by item_code, currency`))
     const st = Object.fromEntries(rows.map(r => [`${r.item_code}:${r.currency}`, r.status]))

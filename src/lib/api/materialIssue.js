@@ -28,7 +28,7 @@
  */
 import { supabase, fetchAllPages, isMissingRelation, isNotProvisioned, isMissingColumn, ServiceError, toServiceError } from './_client'
 import { toUserMessage } from '../safeError'
-import { groupLinesIntoSlips } from '../materialIssue'
+import { groupLinesIntoSlips, slipKey, canonicalIssueNumber } from '../materialIssue'
 
 /**
  * The columns the slip register needs. Least-privilege: no `select('*')`, and
@@ -42,9 +42,77 @@ const LINE_COLS = [
   'currency', 'country', 'source_system', 'source_row',
 ].join(', ')
 
-/** Default ceiling for one register read. ~26k lines a year, so a 12-month
+/** Default line ceiling for one register read. ~26k lines a year, so a 12-month
  *  window sits comfortably inside this and a wider one reports truncation. */
 export const DEFAULT_LINE_MAX = 60000
+
+/** Slip identities whose lines are read together. */
+const SLIP_BATCH_SIZE = 100
+
+/** One `in` list: at most this many values and this many URL-encoded characters,
+ *  so long or unusual numbers cannot grow the request past what a proxy takes. */
+const IN_LIST_MAX_VALUES = 100
+export const IN_LIST_MAX_ENCODED = 6000
+
+/** Backstops for the line reads and the spelling read, both above the size of
+ *  the table. Hitting one is an error, never a cut slip. */
+const SLIP_BATCH_LINE_MAX = 500000
+const SPELLING_LINE_MAX = 500000
+
+/** Every character JavaScript `trim()` removes, sent to the database as literal
+ *  characters (`[:space:]` does not cover the same set). */
+export const TRIM_SPACE_CHARS = '\u0009\u000a\u000b\u000c\u000d\u0020\u00a0\u1680'
+  + '\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a'
+  + '\u2028\u2029\u202f\u205f\u3000\ufeff'
+
+/** Matches a stored slip number that differs from its canonical spelling:
+ *  padded, or holding an ASCII lower-case letter. */
+const NON_CANONICAL = `^[${TRIM_SPACE_CHARS}]|[${TRIM_SPACE_CHARS}]$|[a-z]`
+
+/** PostgREST `in` list with every value quoted, so padding, commas, brackets,
+ *  quotes and backslashes arrive as data. */
+function quotedList(values) {
+  return `(${values.map(quoted).join(',')})`
+}
+
+const quoted = (v) => `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+
+/** The URL-encoded characters one value takes inside an `in` list. */
+const encodedLength = (v) => new URLSearchParams({ v: `${quoted(v)},` }).toString().length - 2
+
+/** A stored number longer than a whole list cannot be asked for. */
+const canAskFor = (v) => encodedLength(v) <= IN_LIST_MAX_ENCODED
+
+/** `values` (each of which can be asked for) split into lists that stay within
+ *  the value and length limits. */
+function inListChunks(values) {
+  const chunks = []
+  let size = 0
+  for (const v of values) {
+    const length = encodedLength(v)
+    const last = chunks[chunks.length - 1]
+    if (!last || last.length >= IN_LIST_MAX_VALUES || size + length > IN_LIST_MAX_ENCODED) {
+      chunks.push([v])
+      size = length
+    } else {
+      last.push(v)
+      size += length
+    }
+  }
+  return chunks
+}
+
+/** The order of a line read (event_date then id, newest first, empty dates
+ *  first as the database sorts them), kept across several reads. */
+function newestFirst(a, b) {
+  const x = a.event_date ?? '\uffff'
+  const y = b.event_date ?? '\uffff'
+  if (x !== y) return x < y ? 1 : -1
+  const i = String(a.id)
+  const j = String(b.id)
+  if (i === j) return 0
+  return i < j ? 1 : -1
+}
 
 /** A slip has ~2.5 lines; 500 is a real bound well under the 1,000 server cap. */
 const SLIP_LINE_LIMIT = 500
@@ -97,11 +165,85 @@ export async function getMaterialIssueCoverage({ country } = {}) {
 }
 
 /**
+ * Every stored slip number the caller may see that is NOT in canonical spelling.
+ * Together with the canonical numbers themselves it lists every spelling a slip
+ * can have, so its lines can be asked for by exact value. A case-insensitive
+ * pattern over a batch of numbers was far slower: it runs the whole pattern
+ * against every row of the table.
+ */
+function readNonCanonicalSpellings() {
+  const build = (fromIdx, toIdx) => supabase
+    .from('parts_consumption')
+    .select('country, issue_number')
+    .filter('issue_number', 'match', NON_CANONICAL)
+    // Not `id` alone: that makes the database walk the primary key row by row.
+    .order('event_date', { ascending: false })
+    .order('id', { ascending: false })
+    .range(fromIdx, toIdx)
+  return fetchAllPages(build, { max: SPELLING_LINE_MAX })
+}
+
+/** The rows of a spelling read; throws rather than work from a partial list. */
+function spellingRows({ data, error, truncated }) {
+  if (error) {
+    throw new ServiceError(toUserMessage(error, 'Could not load the material issue register.'), error?.code, error)
+  }
+  if (truncated) throw new ServiceError('Could not check every stored spelling of the slip numbers.')
+  return data
+}
+
+/**
+ * Every line the caller may see for a batch of slips, in every stored spelling
+ * of their number. Deliberately NO date, search, site, store or country filter:
+ * the first read chooses WHICH slips appear, never which lines of a slip (a
+ * country can be stored in several spellings too, so it is compared here). Row
+ * security still limits the lines to the caller's own sites and countries.
+ *
+ * Any failed page throws, so a partial slip is never returned.
+ */
+async function readSlipBatch(batch, spellings) {
+  const values = [...new Set(batch.flatMap(({ key, number }) => [number, ...(spellings.get(key) || [])]))]
+  const results = await Promise.all(inListChunks(values).map((chunk) => {
+    const build = (fromIdx, toIdx) => supabase
+      .from('parts_consumption')
+      .select(LINE_COLS)
+      .filter('issue_number', 'in', quotedList(chunk))
+      .order('event_date', { ascending: false })
+      .order('id', { ascending: false })
+      .range(fromIdx, toIdx)
+    return fetchAllPages(build, { max: SLIP_BATCH_LINE_MAX })
+  }))
+
+  const wanted = new Set(batch.map((b) => b.key))
+  const rows = []
+  for (const { data, error, truncated } of results) {
+    if (error) {
+      throw new ServiceError(toUserMessage(error, 'Could not load the material issue register.'), error?.code, error)
+    }
+    if (truncated) throw new ServiceError('Could not load every line of these slips. Narrow the filters.')
+    for (const row of data) {
+      if (wanted.has(slipKey(row?.country, row?.issue_number))) rows.push(row)
+    }
+  }
+  // A slip's header comes from its first line, whichever read returned it.
+  return rows.sort(newestFirst)
+}
+
+/**
  * The real store document register, folded out of the expense lines.
  *
- * Bounded three ways so a 216k-row table can never be read whole into a browser:
- * server-side country scope, a server-side date window, and a `max` ceiling on
- * the paged read. `truncated` is returned rather than swallowed so the page can
+ * Two steps. First the filters (country, date window, site, store, search) pick
+ * slip identities, newest first. Then every line of those slips is read, so a
+ * slip is never shown with only the lines that happened to match.
+ *
+ * Bounded so a 216k-row table can never be read whole into a browser:
+ * server-side country scope, a server-side date window, and a `max` line
+ * ceiling. A slip is never cut to fit it: the register stops before the first
+ * slip that would pass `max` (a newest slip larger than `max` on its own is
+ * returned whole). A slip with a stored number too long to ask the database for
+ * cannot be read: the register stops before it the same way, and fails if it is
+ * the newest one.
+ * `truncated` is returned rather than swallowed so the page can
  * say the view is capped instead of quietly showing a partial register as if it
  * were complete.
  *
@@ -109,9 +251,10 @@ export async function getMaterialIssueCoverage({ country } = {}) {
  * @param {string} [opts.country] one country, or 'All'
  * @param {string} [opts.from]    ISO day, inclusive
  * @param {string} [opts.to]      ISO day, inclusive
- * @param {string} [opts.site]
+ * @param {string} [opts.site]   exact stored site; blank for every site
+ * @param {string} [opts.store]  exact stored store code; blank for every store
  * @param {string} [opts.search]  matches slip number, job card or item text
- * @param {number} [opts.max]
+ * @param {number} [opts.max]     line ceiling
  * @returns {Promise<{slips:Array, lines:Array, truncated:boolean, unslipped:number}>}
  */
 export async function listSlipsFromConsumption(opts = {}) {
@@ -120,7 +263,7 @@ export async function listSlipsFromConsumption(opts = {}) {
   const build = (fromIdx, toIdx) => {
     let q = supabase
       .from('parts_consumption')
-      .select(LINE_COLS)
+      .select('country, issue_number, event_date, id')
       .not('issue_number', 'is', null)
       .order('event_date', { ascending: false })
       // `id` is the unique tiebreak. Paging on event_date alone would drop or
@@ -130,8 +273,8 @@ export async function listSlipsFromConsumption(opts = {}) {
     if (country && country !== 'All') q = q.eq('country', country)
     if (from) q = q.gte('event_date', from)
     if (to) q = q.lte('event_date', to)
-    if (site && site !== 'All') q = q.eq('site', site)
-    if (store && store !== 'All') q = q.eq('store_code', store)
+    if (site) q = q.eq('site', site)
+    if (store) q = q.eq('store_code', store)
     const s = sanitizeSearch(search)
     if (s) {
       q = q.or(
@@ -142,24 +285,93 @@ export async function listSlipsFromConsumption(opts = {}) {
     return q
   }
 
-  const [pageResult, unslipped] = await Promise.all([
+  const [pageResult, unslipped, spellingResult] = await Promise.all([
     fetchAllPages(build, { max }),
     countUnslippedLines({ country, from, to, site, store }),
+    readNonCanonicalSpellings(),
   ])
-  const { data, error, truncated } = pageResult
+  const { data, error } = pageResult
   if (error) {
     if (isMissingRelation(error)) {
       return { slips: [], lines: [], truncated: false, unslipped: null, missing: true }
     }
     throw new ServiceError(toUserMessage(error, 'Could not load the material issue register.'), error?.code, error)
   }
-  const rows = Array.isArray(data) ? data : []
+
+  const identities = new Map()
+  for (const row of Array.isArray(data) ? data : []) {
+    const number = canonicalIssueNumber(row?.issue_number)
+    if (!number) continue
+    const key = slipKey(row?.country, number)
+    if (!identities.has(key)) identities.set(key, { key, number })
+  }
+  const ordered = [...identities.values()]
+
+  const spellings = new Map()
+  if (ordered.length) {
+    for (const row of spellingRows(spellingResult)) {
+      // By slip, so country included: the same number in another country is
+      // another slip.
+      const key = slipKey(row?.country, row?.issue_number)
+      if (!identities.has(key)) continue
+      const found = spellings.get(key) || new Set()
+      found.add(String(row.issue_number))
+      spellings.set(key, found)
+    }
+  }
+
+  // A slip with any spelling too long to ask for is never shown without those
+  // lines, and no older slip takes its place.
+  const unreadable = ordered.findIndex(({ key, number }) => !canAskFor(number)
+    || ![...(spellings.get(key) || [])].every(canAskFor))
+  if (unreadable === 0) {
+    throw new ServiceError('The newest slip here has a number too long to read. Change the dates or filters.')
+  }
+  const readable = unreadable < 0 ? ordered : ordered.slice(0, unreadable)
+
+  const slips = []
+  const lines = []
+  let truncated = Boolean(pageResult.truncated) || unreadable > 0
+  let full = false
+  for (let i = 0; i < readable.length && !full; i += SLIP_BATCH_SIZE) {
+    const batch = readable.slice(i, i + SLIP_BATCH_SIZE)
+    const found = new Map(groupLinesIntoSlips(await readSlipBatch(batch, spellings)).map((s) => [s.key, s]))
+    // Added in the order of the first read, never re-sorted by document date.
+    for (const { key } of batch) {
+      const slip = found.get(key)
+      if (!slip) continue
+      const over = lines.length + slip.lineCount > max
+      if (!over || slips.length === 0) {
+        slips.push(slip)
+        for (const line of slip.lines) lines.push(line)
+      }
+      if (over) {
+        truncated = true
+        full = true
+        break
+      }
+    }
+  }
+
+  // The line reads asked for the spellings known before them. A line saved in a
+  // new spelling meanwhile (an upload running now) would be missing from a shown
+  // slip, so look again and refuse the load instead.
+  if (slips.length) {
+    const shown = new Set(slips.map((s) => s.key))
+    for (const row of spellingRows(await readNonCanonicalSpellings())) {
+      if (!shown.has(slipKey(row?.country, row?.issue_number))) continue
+      if (!spellings.get(slipKey(row.country, row.issue_number))?.has(String(row.issue_number))) {
+        throw new ServiceError('Lines were added while the register was loading. Try again.')
+      }
+    }
+  }
+
   return {
-    slips: groupLinesIntoSlips(rows),
-    lines: rows,
-    truncated: Boolean(truncated),
+    slips,
+    lines,
+    truncated,
     // COUNTED SEPARATELY, and this is the point: the read above filters null
-    // slip numbers out server-side, so counting them in `rows` would always be
+    // slip numbers out server-side, so counting them in `lines` would always be
     // zero and would read as "we checked and found none" when we never looked.
     // A head count answers over the WHOLE window, not just the capped read.
     unslipped,
@@ -188,8 +400,8 @@ export async function countUnslippedLines({ country, from, to, site, store } = {
     if (country && country !== 'All') q = q.eq('country', country)
     if (from) q = q.gte('event_date', from)
     if (to) q = q.lte('event_date', to)
-    if (site && site !== 'All') q = q.eq('site', site)
-    if (store && store !== 'All') q = q.eq('store_code', store)
+    if (site) q = q.eq('site', site)
+    if (store) q = q.eq('store_code', store)
     const { count, error } = await q
     if (error) return null
     return Number.isFinite(count) ? count : null

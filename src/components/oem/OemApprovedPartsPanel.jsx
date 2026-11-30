@@ -13,6 +13,7 @@ import { KitTable } from '../commandCenter/kit'
 import { listApprovedOemParts, createRequisitionsForParts } from '../../lib/api/materialLinks'
 import { toUserMessage } from '../../lib/inventory/errorText'
 import { formatQty } from '../../lib/inventory/inventoryMoney'
+import { namedSite } from '../../lib/inventory/stockReconcile'
 import { useInvQuery, ErrorNote, NotSetUp, Note, SectionCard, SearchBox, Field, fmtDate } from '../inventory/InvUi'
 import OemPartDetail from './OemPartDetail'
 import NumberInput from '../ui/NumberInput'
@@ -24,7 +25,7 @@ export default function OemApprovedPartsPanel({ scope, can }) {
   const [search, setSearch] = useState('')
   const [openId, setOpenId] = useState(null)
   const [picked, setPicked] = useState(() => new Set())
-  const [form, setForm] = useState({ quantity: '1', neededBy: '', site: scope?.site || '', notes: '' })
+  const [form, setForm] = useState({ quantity: '1', neededBy: '', site: namedSite(scope?.site) || '', notes: '' })
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
@@ -46,7 +47,7 @@ export default function OemApprovedPartsPanel({ scope, can }) {
     try {
       const res = await createRequisitionsForParts(
         selection.map((r) => ({ item_id: r.item_id, item_code: r.item_code, item_name: r.item_name, oem_part_no: r.oem_part_no, country: r.item_country || r.country })),
-        { quantity: form.quantity, neededBy: form.neededBy || null, site: form.site || null, notes: form.notes || null },
+        { quantity: form.quantity, neededBy: form.neededBy || null, site: namedSite(form.site), notes: form.notes || null },
       )
       setResult(res)
       if (res.created.length) setPicked(new Set())

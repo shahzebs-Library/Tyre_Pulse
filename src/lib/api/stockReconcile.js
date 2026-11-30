@@ -17,7 +17,7 @@
 import { supabase, toServiceError, fetchAllPages, applyCountry, isNotProvisioned } from './_client'
 import { mapSettled, settledValue } from '../concurrency'
 import {
-  buildUnmatchedReview, reconcileStock, foldLedger, stockLineCode, parseTyreSize, sizeSearchPattern,
+  buildUnmatchedReview, reconcileStock, foldLedger, stockLineCode, parseTyreSize, sizeSearchPattern, namedSite,
 } from '../inventory/stockReconcile'
 
 const STOCK_COLS = 'id, organisation_id, country, site, description, brand, tyre_size, item_id, qty_on_hand, stock_qty, qty_reserved, valued_qty, unvalued_qty, custom_data'
@@ -34,7 +34,8 @@ const chunks = (arr, n = CHUNK) => {
 
 const scoped = (q, scope) => {
   let query = applyCountry(q, scope?.country)
-  if (scope?.site) query = query.eq('site', scope.site)
+  const site = namedSite(scope?.site)
+  if (site) query = query.eq('site', site)
   return query
 }
 

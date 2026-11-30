@@ -44,6 +44,7 @@ import {
 import { exportToExcel, exportToPdf, reportFileName } from '../lib/exportUtils'
 import { toUserMessage } from '../lib/safeError'
 import { isMissingRelation, probeRelation } from '../lib/api/_client'
+import NumberInput from '../components/ui/NumberInput'
 
 const EMPTY_FORM = {
   bay_name: '', workshop_site: '', asset_no: '', job_type: '', technician: '',
@@ -645,7 +646,7 @@ export default function BayScheduling() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="label" htmlFor="bs-est">Estimated (min)</label>
-                <input id="bs-est" className="input w-full min-h-[44px]" type="number" step="1" min="0" placeholder="90" value={form.estimated_min} onChange={(e) => set('estimated_min', e.target.value)} />
+                <NumberInput id="bs-est" className="input w-full min-h-[44px]" type="number" step="1" min="0" placeholder="90" value={form.estimated_min} onChange={(e) => set('estimated_min', e.target.value)} />
               </div>
               <div>
                 <label className="label" htmlFor="bs-priority">Priority</label>

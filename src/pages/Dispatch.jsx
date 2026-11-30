@@ -32,6 +32,7 @@ import {
 import { exportToExcel, exportToPdf, reportFileName } from '../lib/exportUtils'
 import { toUserMessage } from '../lib/safeError'
 import { isMissingRelation } from '../lib/api/_client'
+import NumberInput from '../components/ui/NumberInput'
 
 ChartJS.register(ArcElement, Tooltip, Legend)
 
@@ -156,7 +157,7 @@ function LoadModal({ initial, onClose, onSaved }) {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label htmlFor="dl-f8" className="label">Weight (kg)</label>
-              <input id="dl-f8" type="number" min="0" step="any" className="input w-full" placeholder="0" value={form.weight_kg} onChange={(e) => set('weight_kg', e.target.value)} />
+              <NumberInput id="dl-f8" type="number" min="0" step="any" className="input w-full" placeholder="0" value={form.weight_kg} onChange={(e) => set('weight_kg', e.target.value)} />
             </div>
             <div>
               <label htmlFor="dl-f9" className="label">Scheduled</label>

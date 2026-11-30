@@ -15,6 +15,7 @@
  * Each card loads, fails and retries on its own.
  */
 import { useState, useEffect, useMemo, useCallback } from 'react'
+import NumberInput from '../components/ui/NumberInput'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   Gauge, Clock, CalendarX, Wrench, AlertOctagon, Plus, RefreshCw, Search, X,
@@ -808,16 +809,16 @@ export default function EngineHours() {
         <Card title="Settings" sub="How this page judges utilization, overdue readings and service windows. Saved on this device only; the data itself is unchanged.">
           <form className="eh-settings" onSubmit={saveSettings}>
             <label className="cc-field"><span>Low utilization below (hours a day)</span>
-              <input className="cc-select eh-num" type="number" min="0.1" max="24" step="0.1" value={draft.lowHoursPerDay} onChange={(e) => setDraft((d) => ({ ...d, lowHoursPerDay: e.target.value }))} />
+              <NumberInput className="cc-select eh-num" type="number" min="0.1" max="24" step="0.1" value={draft.lowHoursPerDay} onChange={(e) => setDraft((d) => ({ ...d, lowHoursPerDay: e.target.value }))} />
             </label>
             <label className="cc-field"><span>Utilization basis (hours a day)</span>
-              <input className="cc-select eh-num" type="number" min="1" max="24" step="0.5" value={draft.basisHoursPerDay} onChange={(e) => setDraft((d) => ({ ...d, basisHoursPerDay: e.target.value }))} />
+              <NumberInput className="cc-select eh-num" type="number" min="1" max="24" step="0.5" value={draft.basisHoursPerDay} onChange={(e) => setDraft((d) => ({ ...d, basisHoursPerDay: e.target.value }))} />
             </label>
             <label className="cc-field"><span>Reading overdue after (days)</span>
-              <input className="cc-select eh-num" type="number" min="1" max="365" step="1" value={draft.staleDays} onChange={(e) => setDraft((d) => ({ ...d, staleDays: e.target.value }))} />
+              <NumberInput className="cc-select eh-num" type="number" min="1" max="365" step="1" value={draft.staleDays} onChange={(e) => setDraft((d) => ({ ...d, staleDays: e.target.value }))} />
             </label>
             <label className="cc-field"><span>Near service within (hours)</span>
-              <input className="cc-select eh-num" type="number" min="1" max="5000" step="1" value={draft.serviceWindowHours} onChange={(e) => setDraft((d) => ({ ...d, serviceWindowHours: e.target.value }))} />
+              <NumberInput className="cc-select eh-num" type="number" min="1" max="5000" step="1" value={draft.serviceWindowHours} onChange={(e) => setDraft((d) => ({ ...d, serviceWindowHours: e.target.value }))} />
             </label>
             <div className="eh-settings-actions">
               <button type="submit" className="cc-btn-primary"><Save size={14} aria-hidden="true" /> Save settings</button>
@@ -839,7 +840,7 @@ export default function EngineHours() {
               </div>
               <div>
                 <label className="label" htmlFor="eh-f-hours">Engine hours</label>
-                <input id="eh-f-hours" className="input w-full" type="number" step="0.1" min="0" placeholder="0.0" value={form.engine_hours} onChange={(e) => setField('engine_hours', e.target.value)} />
+                <NumberInput decimal padLabel="Engine hours" unit="hours" id="eh-f-hours" className="input w-full" type="number" step="0.1" min="0" placeholder="0.0" value={form.engine_hours} onChange={(e) => setField('engine_hours', e.target.value)} />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

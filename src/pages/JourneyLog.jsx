@@ -40,6 +40,7 @@ import {
 import { colorAt, categorical, withAlpha } from '../lib/reportColors'
 import { isMissingRelation } from '../lib/api/_client'
 import TableNotInUse from '../components/ui/TableNotInUse'
+import NumberInput from '../components/ui/NumberInput'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, LineElement, PointElement, ArcElement, Filler, Tooltip, Legend)
 
@@ -569,7 +570,7 @@ export default function JourneyLog() {
               <input id="j-end" type="datetime-local" className="input w-full" value={form.end_time} min={form.start_time || undefined} onChange={(e) => set('end_time', e.target.value)} />
             </Field>
             <Field id="j-distance" label="Distance (km)">
-              <input id="j-distance" type="number" min="0" step="0.1" inputMode="decimal" className="input w-full" value={form.distance_km} onChange={(e) => set('distance_km', e.target.value)} placeholder="0" />
+              <NumberInput id="j-distance" type="number" min="0" step="0.1" inputMode="decimal" className="input w-full" value={form.distance_km} onChange={(e) => set('distance_km', e.target.value)} placeholder="0" />
             </Field>
             <Field id="j-purpose" label="Purpose">
               <input id="j-purpose" className="input w-full" value={form.purpose} maxLength={240} onChange={(e) => set('purpose', e.target.value)} placeholder="Delivery / Collection / Service" />

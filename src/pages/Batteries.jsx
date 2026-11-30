@@ -51,6 +51,7 @@ import { exportToExcel, exportToPdf, reportFileName } from '../lib/exportUtils'
 import { toUserMessage } from '../lib/safeError'
 import { isMissingRelation } from '../lib/api/_client'
 import './Batteries.css'
+import NumberInput from '../components/ui/NumberInput'
 
 const EMPTY_FORM = {
   serial_no: '', asset_no: '', brand: '', install_date: '', warranty_months: '',
@@ -456,13 +457,13 @@ export default function Batteries() {
               <input type="date" className="input w-full" value={form.install_date} onChange={(e) => set('install_date', e.target.value)} />
             </label>
             <label className="block"><span className="label">Warranty (months)</span>
-              <input type="number" min="0" className="input w-full" placeholder="24" value={form.warranty_months} onChange={(e) => set('warranty_months', e.target.value)} />
+              <NumberInput step="1" type="number" min="0" className="input w-full" placeholder="24" value={form.warranty_months} onChange={(e) => set('warranty_months', e.target.value)} />
             </label>
             <label className="block"><span className="label">Health %</span>
-              <input type="number" min="0" max="100" step="0.1" className="input w-full" placeholder="95" value={form.health_pct} onChange={(e) => set('health_pct', e.target.value)} />
+              <NumberInput type="number" min="0" max="100" step="0.1" className="input w-full" placeholder="95" value={form.health_pct} onChange={(e) => set('health_pct', e.target.value)} />
             </label>
             <label className="block"><span className="label">Voltage (V)</span>
-              <input type="number" step="0.1" className="input w-full" placeholder="12.6" value={form.voltage} onChange={(e) => set('voltage', e.target.value)} />
+              <NumberInput type="number" step="0.1" className="input w-full" placeholder="12.6" value={form.voltage} onChange={(e) => set('voltage', e.target.value)} />
             </label>
             <label className="block sm:col-span-2"><span className="label">Status</span>
               <select className="input w-full" value={form.status} onChange={(e) => set('status', e.target.value)}>

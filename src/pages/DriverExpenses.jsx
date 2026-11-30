@@ -45,6 +45,7 @@ import { toUserMessage } from '../lib/safeError'
 import { exportToExcel, exportToPdf, reportFileName } from '../lib/exportUtils'
 import { colorAt, categorical, withAlpha } from '../lib/reportColors'
 import EnterpriseTable from '../components/ui/EnterpriseTable'
+import NumberInput from '../components/ui/NumberInput'
 
 ChartJS.register(
   ArcElement, CategoryScale, LinearScale, BarElement,
@@ -163,7 +164,7 @@ function ExpenseModal({ open, initial, onClose, onSaved }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="label" htmlFor="dx-amount">Amount</label>
-            <input id="dx-amount"
+            <NumberInput id="dx-amount"
               className="input w-full" type="number" min="0" step="0.01" placeholder="0.00"
               value={form.amount} onChange={(e) => set('amount', e.target.value)}
             />

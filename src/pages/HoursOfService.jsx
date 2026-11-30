@@ -33,6 +33,7 @@ import { exportToExcel, exportToPdf, reportFileName, reportDateLabel } from '../
 import { colorAt } from '../lib/reportColors'
 import { toUserMessage } from '../lib/safeError'
 import { isMissingRelation } from '../lib/api/_client'
+import NumberInput from '../components/ui/NumberInput'
 
 const EMPTY_FORM = {
   driver_name: '', asset_no: '', log_date: '', duty_status: 'driving',
@@ -545,11 +546,11 @@ export default function HoursOfService() {
             </div>
             <div>
               <label htmlFor="hos-f-dur" className="label">Duration (min)</label>
-              <input id="hos-f-dur" className="input w-full" type="number" step="1" min="0" inputMode="numeric" placeholder="480" value={form.duration_min} onChange={(e) => set('duration_min', e.target.value)} />
+              <NumberInput id="hos-f-dur" className="input w-full" type="number" step="1" min="0" inputMode="numeric" placeholder="480" value={form.duration_min} onChange={(e) => set('duration_min', e.target.value)} />
             </div>
             <div>
               <label htmlFor="hos-f-km" className="label">Distance (km, optional)</label>
-              <input id="hos-f-km" className="input w-full" type="number" step="1" min="0" inputMode="numeric" placeholder="620" value={form.distance_km} onChange={(e) => set('distance_km', e.target.value)} />
+              <NumberInput id="hos-f-km" className="input w-full" type="number" step="1" min="0" inputMode="numeric" placeholder="620" value={form.distance_km} onChange={(e) => set('distance_km', e.target.value)} />
             </div>
           </div>
           <div>

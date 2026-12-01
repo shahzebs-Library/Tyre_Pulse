@@ -12,6 +12,7 @@
 import { supabase, applyCountry, toServiceError, isNotProvisioned, isMissingColumn, ServiceError } from './_client'
 import { newIdempotencyKey } from './inventory'
 import { enText } from '../wmsText'
+import { namedSite } from '../inventory/stockReconcile'
 
 export { newIdempotencyKey }
 
@@ -39,7 +40,10 @@ async function read(query, what) {
   return { status: 'ok', rows: data || [] }
 }
 
-const withSite = (q, site) => (site ? q.eq('site', String(site).toUpperCase()) : q)
+const withSite = (q, site) => {
+  const s = namedSite(site)
+  return s ? q.eq('site', s.toUpperCase()) : q
+}
 
 // ── Approved supplier list ──────────────────────────────────────────────────
 
@@ -105,7 +109,7 @@ export async function createRfq({ country, site, title, neededBy, requisitionId,
     }
   }
   return rpc('inv_rfq_create', {
-    country: country || null, site: site || null, title: title || null, needed_by: neededBy || null,
+    country: country || null, site: namedSite(site), title: title || null, needed_by: neededBy || null,
     requisition_id: requisitionId || null, supplier_ids: supplierIds || [],
     lines: (lines || []).map((l) => ({ item_id: l.item_id || null, description: l.description || null, qty: Number(l.qty) })),
   }, key)

@@ -254,7 +254,7 @@ describe('reports', () => {
   })
   it('exports N/A for blanks and flattens evidence', () => {
     const rows = exportRowsFor(reportByKey('conflicts'), [{ serial_no: 'S', evidence: { a: 1 } }])
-    expect(rows[0]).toMatchObject({ serial_no: 'S', status: 'N/A', evidence_text: '{"a":1}' })
+    expect(rows[0]).toMatchObject({ serial_no: 'S', status: 'N/A', evidence_text: 'A: 1' })
   })
 })
 

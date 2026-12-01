@@ -21,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tyre_pulse/core/database/app_database.dart';
 import 'package:tyre_pulse/core/database/app_database_provider.dart';
 import 'package:tyre_pulse/core/network/supabase_client_provider.dart';
+import 'package:tyre_pulse/core/permissions/access_resolver.dart';
 import 'package:tyre_pulse/core/permissions/inspection_signers.dart';
 import 'package:tyre_pulse/core/permissions/permission_providers.dart';
 import 'package:tyre_pulse/core/sync/sync_workspace_id.dart';
@@ -39,6 +40,7 @@ import 'package:tyre_pulse/features/inspections/data/inspection_submission_queue
 import 'package:tyre_pulse/features/inspections/domain/inspection_draft_summary.dart';
 import 'package:tyre_pulse/features/inspections/inspections_providers.dart';
 import 'package:tyre_pulse/features/inventory/physical_inventory_providers.dart';
+import 'package:tyre_pulse/features/stock_count/store_item_providers.dart';
 import 'package:tyre_pulse/features/workshop/data/workshop_repository.dart';
 import 'package:tyre_pulse/features/workshop/workshop_providers.dart';
 
@@ -294,3 +296,19 @@ final FutureProvider<List<ChecklistTemplateRecord>> homeChecklistsDueProvider =
         t,
   ];
 });
+
+/// Whether this person may review stock corrections, for the Home store tools.
+///
+/// The same rule as the item card's [storeItemPermissionsProvider], but a
+/// failed read stays an error: Home must say it could not check, with a retry,
+/// instead of looking like a refusal.
+final homeCorrectionReviewerProvider = FutureProvider.autoDispose<bool>(
+  (Ref ref) async {
+    final AccessState access = ref.watch(accessStateProvider);
+    // As on the item card, which does not offer review to an administrator.
+    if (access.isSuperAdmin || access.role.isAdministrator) return false;
+    return (await ref.watch(storeItemRepositoryProvider).permissions())
+        .canApproveCorrections;
+  },
+  retry: (int retryCount, Object error) => null,
+);

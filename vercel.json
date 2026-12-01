@@ -136,6 +136,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "claude/test-build-0.1.6": false,
       "claude/number-pad": false,
       "claude/inventory-fixes": false,
       "claude/intake-asset-only": false,

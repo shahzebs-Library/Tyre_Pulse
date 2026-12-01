@@ -8,6 +8,7 @@ library;
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/network/supabase_gateway.dart';
 import 'package:tyre_pulse/features/inventory/data/inventory_backend.dart';
 import 'package:tyre_pulse/features/inventory/domain/physical_capture.dart';
@@ -19,6 +20,7 @@ abstract final class PhysicalInventoryRpcs {
   static const String search = 'inv_material_search';
   static const String sessions = 'physical_inventory_sessions';
   static const String locations = 'inventory_locations';
+  static const String materials = 'material_canonical';
 }
 
 abstract interface class PhysicalInventoryRepository {
@@ -67,6 +69,8 @@ final class SupabasePhysicalInventoryRepository
   static const Duration _readTimeout = Duration(seconds: 15);
   static const Duration _writeTimeout = Duration(seconds: 30);
   static const Duration _uploadTimeout = Duration(seconds: 90);
+  // The vehicle / site lines are extra: never hold the results for long.
+  static const Duration _useTimeout = Duration(seconds: 5);
 
   @override
   Future<List<PhysicalSession>> openSessions() => guard<List<PhysicalSession>>(
@@ -158,7 +162,10 @@ final class SupabasePhysicalInventoryRepository
       );
 
   @override
-  Future<List<MaterialPick>> search(String query) => guard<List<MaterialPick>>(
+  Future<List<MaterialPick>> search(String query) async =>
+      _withUse(await _search(query));
+
+  Future<List<MaterialPick>> _search(String query) => guard<List<MaterialPick>>(
         () async {
           final Object? r = await _client.rpc<Object?>(
             PhysicalInventoryRpcs.search,
@@ -170,6 +177,30 @@ final class SupabasePhysicalInventoryRepository
         },
         timeout: _readTimeout,
       );
+
+  /// `inv_material_search` does not return `specs`, so the materials found are
+  /// read once more by id (same row security). A failure keeps the results and
+  /// marks them, so the screen can say the lines are missing.
+  Future<List<MaterialPick>> _withUse(List<MaterialPick> picks) async {
+    if (picks.isEmpty) return picks;
+    final List<String> ids = <String>{
+      for (final MaterialPick p in picks) p.canonicalId,
+    }.toList(growable: false);
+    try {
+      final List<Map<String, dynamic>> rows =
+          await guard<List<Map<String, dynamic>>>(
+        () async => _client
+            .from(PhysicalInventoryRpcs.materials)
+            .select('id,specs')
+            .inFilter('id', ids)
+            .limit(ids.length),
+        timeout: _useTimeout,
+      );
+      return MaterialPick.withUse(picks, rows);
+    } on SupabaseFailure {
+      return MaterialPick.withUse(picks, null);
+    }
+  }
 
   @override
   Future<Map<String, Object?>> capture(Map<String, Object?> payload) =>

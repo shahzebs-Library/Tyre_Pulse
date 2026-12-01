@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { createElement as el } from 'react'
 import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -579,7 +579,13 @@ const { default: RepairRequests } = await import('../pages/RepairRequests')
 const mount = () => render(el(MemoryRouter, null, el(RepairRequests)))
 
 describe('page renders', () => {
+  // The page reads the real clock. On the 1st of a month "This month" and
+  // "Today" are the same dates, so the clock is held mid-month. Timers stay real.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-15T12:00:00Z') })
+  })
   afterEach(() => {
+    vi.useRealTimers()
     cleanup()
     stub.queue = { ok: true, reason: null, rows: [], truncated: false }
     stub.cards = { ok: true, reason: null, rows: [], truncated: false }

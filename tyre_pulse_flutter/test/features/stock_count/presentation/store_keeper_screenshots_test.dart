@@ -23,6 +23,7 @@ import 'package:tyre_pulse/app/router/routes.dart';
 import 'package:tyre_pulse/app/theme/tp_theme.dart';
 import 'package:tyre_pulse/core/auth/auth_providers.dart';
 import 'package:tyre_pulse/core/database/app_database_provider.dart';
+import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/permissions/access_resolver.dart';
@@ -55,6 +56,7 @@ import 'package:tyre_pulse/features/stock_count/data/store_item_repository.dart'
 import 'package:tyre_pulse/features/stock_count/domain/stock_item.dart';
 import 'package:tyre_pulse/features/stock_count/domain/stock_movement.dart';
 import 'package:tyre_pulse/features/stock_count/domain/store_item_card.dart';
+import 'package:tyre_pulse/features/stock_count/presentation/stock_count_copy.dart';
 import 'package:tyre_pulse/features/stock_count/presentation/stock_count_screen.dart';
 import 'package:tyre_pulse/features/stock_count/stock_count_providers.dart';
 import 'package:tyre_pulse/features/stock_count/store_item_providers.dart';
@@ -73,6 +75,19 @@ const WorkspaceContext _ws = WorkspaceContext(
   companyId: 'org-1',
   tenantId: 'org-1',
   activeCountry: 'KSA',
+  legacySite: 'DEMO YARD',
+  fullName: 'Store Keeper',
+);
+
+const WorkspaceContext _wsAllCountries = WorkspaceContext(
+  userId: 'user-1',
+  role: UserRole.known(RoleId.storeKeeper),
+  effectivePermissions: _keeper,
+  countryScope: CountryScope.none,
+  siteScope: SiteScope.none,
+  companyId: 'org-1',
+  tenantId: 'org-1',
+  activeCountry: 'All',
   legacySite: 'DEMO YARD',
   fullName: 'Store Keeper',
 );
@@ -306,6 +321,10 @@ final class _ShotStore extends SecureKeyValueStore {
 }
 
 final class _ShotInv implements PhysicalInventoryRepository {
+  _ShotInv({this.captureError});
+
+  /// Thrown instead of accepting a capture: offline or a server refusal.
+  final Exception? captureError;
   final List<Map<String, Object?>> captures = <Map<String, Object?>>[];
 
   @override
@@ -330,6 +349,8 @@ final class _ShotInv implements PhysicalInventoryRepository {
 
   @override
   Future<Map<String, Object?>> capture(Map<String, Object?> payload) async {
+    final Exception? error = captureError;
+    if (error != null) throw error;
     captures.add(payload);
     return <String, Object?>{'id': 'srv-${payload['client_uuid']}'};
   }
@@ -418,10 +439,15 @@ void main() {
     }
   }
 
-  List<Override> common(String base) => <Override>[
+  List<Override> common(
+    String base, {
+    WorkspaceContext workspace = _ws,
+    Exception? captureError,
+  }) =>
+      <Override>[
         accessStateProvider.overrideWithValue(_keeper),
-        workspaceContextProvider.overrideWithValue(_ws),
-        activeCountryProvider.overrideWithValue('KSA'),
+        workspaceContextProvider.overrideWithValue(workspace),
+        activeCountryProvider.overrideWithValue(workspace.activeCountry),
         storeItemRepositoryProvider.overrideWithValue(_Repo()),
         storeItemPermissionsProvider.overrideWith(
           (Ref ref) async =>
@@ -433,7 +459,7 @@ void main() {
           final _ShotStore store = _ShotStore();
           int n = 0;
           return StockCountRecorder(
-            repository: _ShotInv(),
+            repository: _ShotInv(captureError: captureError),
             outbox: PhysicalCaptureOutbox(
               store,
               readBytes: (String p) async => const PhotoMissing(),
@@ -724,5 +750,100 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 5));
     });
+
+    // The five Add stock messages, as the real dialog and snackbar show them.
+    final List<(String, String, WorkspaceContext, Exception?)> addCases =
+        <(String, String, WorkspaceContext, Exception?)>[
+      ('21_add_stock_no_country', 'addNoCountry', _wsAllCountries, null),
+      ('22_add_stock_recorded', 'addRecorded', _ws, null),
+      (
+        '23_add_stock_saved_on_phone',
+        'addSavedOnPhone',
+        _ws,
+        const SupabaseFailure(
+          error: AppError(
+            kind: AppErrorKind.network,
+            message: 'No connection.',
+          ),
+          cause: SupabaseFailureCause.offline,
+        ),
+      ),
+      (
+        '24_add_stock_refused',
+        'addRefused',
+        _ws,
+        const SupabaseFailure(
+          error: AppError(
+            kind: AppErrorKind.validation,
+            message: 'DEMO server reason.',
+          ),
+          cause: SupabaseFailureCause.serverRaise,
+        ),
+      ),
+    ];
+    for (final (
+          String name,
+          String key,
+          WorkspaceContext workspace,
+          Exception? error,
+        ) in addCases) {
+      testWidgets('add stock $key $tag', skip: !enabled,
+          (WidgetTester tester) async {
+        phone(tester);
+        final String base = await serve(tester);
+        final ProviderContainer c = ProviderContainer(
+          overrides: <Override>[
+            ...common(base, workspace: workspace, captureError: error),
+            numberInputModeStoreProvider.overrideWithValue(
+              InMemoryNumberInputModeStore(TpNumberInputMode.keyboard),
+            ),
+            stockItemsProvider.overrideWith((Ref ref) async => _rows),
+          ],
+        );
+        addTearDown(c.dispose);
+        final GlobalKey shot = GlobalKey();
+        await tester.pumpWidget(
+          wrap(shot, c, b, l, const StockCountScreen(route: StockCountRoute())),
+        );
+        await settle(tester);
+        await tester.tap(find.byKey(const Key('stock.more')));
+        await settle(tester);
+        await tester.tap(find.byKey(const Key('stock.add')));
+        await settle(tester);
+        final StockCountCopy copy = StockCountCopy.of(
+          tester.element(find.byKey(const Key('stock.add.note'))),
+        );
+        expect(find.text(copy('addNote')), findsOneWidget);
+        if (key == 'addRecorded') {
+          await save(tester, shot, '20_add_stock_note_$tag');
+        }
+        await tester.enterText(
+          find.byKey(const Key('stock.add.size')),
+          '12R22.5',
+        );
+        await tester.enterText(
+          find.byKey(const Key('stock.add.site')),
+          'DEMO YARD',
+        );
+        await tester.enterText(
+          find.byKey(const Key('stock.add.quantity')),
+          '4',
+        );
+        FocusManager.instance.primaryFocus?.unfocus();
+        await settle(tester);
+        await tester.ensureVisible(find.byKey(const Key('stock.add.save')));
+        await tester.tap(find.byKey(const Key('stock.add.save')));
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.textContaining(copy(key)), findsOneWidget);
+        if (key == 'addNoCountry') {
+          await tester.ensureVisible(find.textContaining(copy(key)));
+          await settle(tester);
+        }
+        await save(tester, shot, '${name}_$tag');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      });
+    }
   }
 }

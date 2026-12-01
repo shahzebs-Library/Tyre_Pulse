@@ -19,7 +19,8 @@ import { formatQty } from '../../lib/inventory/inventoryMoney'
 const RESTRICTION_KEYS = new Set(LOCATION_RESTRICTIONS.map((r) => r.value))
 const restrictionText = (t, v) => t(`wmsparts.loc.restriction.${RESTRICTION_KEYS.has(v || '') && v ? v : 'none'}`)
 
-export function LocationRulesFields({ draft, setDraft, errors = {} }) {
+/** `rulesLocked`: the saved capacity / rule / van values are not known, so they cannot be edited. */
+export function LocationRulesFields({ draft, setDraft, errors = {}, rulesLocked = false }) {
   const { t } = useLanguage()
   const [people, setPeople] = useState([])
   useEffect(() => {
@@ -37,24 +38,24 @@ export function LocationRulesFields({ draft, setDraft, errors = {} }) {
         </select>
       </Field>
       <Field label={t('wmsparts.loc.capacityOptional')} error={errors.capacity_qty}>
-        <input className="inv-input" type="number" min="0" step="any" value={draft.capacity_qty ?? ''} onChange={set('capacity_qty')} />
+        <input className="inv-input" type="number" min="0" step="any" value={draft.capacity_qty ?? ''} onChange={set('capacity_qty')} disabled={rulesLocked} />
       </Field>
       <Field label={t('wmsparts.loc.capacityUnit')} error={errors.capacity_uom}>
-        <input className="inv-input" value={draft.capacity_uom || ''} onChange={set('capacity_uom')} maxLength={20} />
+        <input className="inv-input" value={draft.capacity_uom || ''} onChange={set('capacity_uom')} maxLength={20} disabled={rulesLocked} />
       </Field>
       <Field label={t('wmsparts.loc.storageRule')} full>
-        <select className="cc-select" value={draft.restriction || ''} onChange={set('restriction')}>
+        <select className="cc-select" value={draft.restriction || ''} onChange={set('restriction')} disabled={rulesLocked}>
           {LOCATION_RESTRICTIONS.map((r) => <option key={r.value} value={r.value}>{restrictionText(t, r.value)}</option>)}
         </select>
       </Field>
       {draft.restriction && (
         <Field label={t('wmsparts.loc.ruleNote')} full>
-          <input className="inv-input" value={draft.restriction_note || ''} onChange={set('restriction_note')} maxLength={400} />
+          <input className="inv-input" value={draft.restriction_note || ''} onChange={set('restriction_note')} maxLength={400} disabled={rulesLocked} />
         </Field>
       )}
       {draft.location_type === 'service_van' && (
         <Field label={t('wmsparts.loc.van')} error={errors.van_asset_no} full>
-          <input className="inv-input" value={draft.van_asset_no || ''} onChange={set('van_asset_no')} maxLength={60} />
+          <input className="inv-input" value={draft.van_asset_no || ''} onChange={set('van_asset_no')} maxLength={60} disabled={rulesLocked} />
         </Field>
       )}
     </div>

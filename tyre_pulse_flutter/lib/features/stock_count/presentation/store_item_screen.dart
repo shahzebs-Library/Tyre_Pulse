@@ -32,6 +32,7 @@ import 'package:tyre_pulse/core/errors/app_error.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
 import 'package:tyre_pulse/core/storage/storage_providers.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
+import 'package:tyre_pulse/features/inventory/domain/material_use.dart';
 import 'package:tyre_pulse/features/inventory/inventory_providers.dart';
 import 'package:tyre_pulse/features/inventory/presentation/entry_correction_sheet.dart';
 import 'package:tyre_pulse/features/inventory/presentation/inventory_copy.dart';
@@ -807,8 +808,14 @@ class _Identity extends StatelessWidget {
   Widget build(BuildContext context) {
     final TpPalette palette = TpPalette.of(context);
     final TextTheme text = Theme.of(context).textTheme;
-    Widget fact(String key, String label, String? value) => SizedBox(
-          width: 140,
+    Widget fact(
+      String key,
+      String label,
+      String? value, {
+      double width = 140,
+    }) =>
+        SizedBox(
+          width: width,
           child: Column(
             key: Key('storeItem.fact.$key'),
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -822,6 +829,8 @@ class _Identity extends StatelessWidget {
           ),
         );
     final StoreCatalogueEntry? cat = card.catalogue;
+    // Long catalogue texts take the whole width, and show only when stated.
+    final MaterialUse use = cat?.use ?? MaterialUse.none;
     return TpCard(
       padding: const EdgeInsets.all(TpSpace.md),
       child: Column(
@@ -853,6 +862,14 @@ class _Identity extends StatelessWidget {
               if (card.uom != null) fact('uom', copy('unit'), card.uom),
             ],
           ),
+          for (final (String key, String? value) in <(String, String?)>[
+            ('fitsVehicle', use.fitsVehicleDisplay),
+            ('neededAt', use.neededAtDisplay),
+          ])
+            if (value != null) ...<Widget>[
+              const SizedBox(height: TpSpace.sm),
+              fact(key, copy(key), value, width: double.infinity),
+            ],
           if (onSetBrand != null)
             Align(
               alignment: AlignmentDirectional.centerEnd,

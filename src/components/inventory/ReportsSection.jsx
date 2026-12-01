@@ -10,7 +10,9 @@ import DateField from '../ui/DateField'
 import { useLanguage } from '../../contexts/LanguageContext'
 import { useSettings } from '../../contexts/SettingsContext'
 import { loadReportRows, SNAPSHOT_MAX } from '../../lib/api/inventory'
-import { REPORTS, reportByKey, makeReportRef, describeFilters, exportRowsFor } from '../../lib/inventory/reportCatalog'
+import {
+  REPORTS, reportByKey, makeReportRef, describeFilters, exportRowsFor, reportHeaders, valueLabel, pdfTable, reportDownloadName,
+} from '../../lib/inventory/reportCatalog'
 import { toUserMessage } from '../../lib/inventory/errorText'
 import { Denied, ErrorNote, Note, SectionCard, StatusPill, fmtDateTime } from './InvUi'
 
@@ -41,22 +43,30 @@ export default function ReportsSection({ scope, can }) {
       if (res.status === 'not_provisioned') { setErr(t('inventory.reports.notSetUp')); return }
       const now = new Date()
       const ref = makeReportRef(key, now)
-      const filterText = describeFilters(filters)
+      const filterText = describeFilters(filters, t, report)
       const snapshot = fmtDateTime(now)
-      const rows = exportRowsFor(report, res.rows)
+      const rows = exportRowsFor(report, res.rows, t)
       const title = `${t(report.titleKey)} (${ref})`
-      const { exportToExcel, exportToPdf, reportFileName } = await import('../../lib/exportUtils')
-      const filename = reportFileName('Inventory', t(report.titleKey), ref)
+      const { exportToExcel, exportToPdf } = await import('../../lib/exportUtils')
+      const filename = reportDownloadName('Inventory', t(report.titleKey), ref)
       const keys = report.columns.map(([k]) => k)
-      const headers = report.columns.map(([, h]) => h)
-      const note = `${filterText} | Snapshot ${snapshot}${res.truncated ? ` | First ${SNAPSHOT_MAX} rows only` : ''}`
+      const headers = reportHeaders(report, t)
+      const truncatedText = t('inventory.reports.truncated', { max: SNAPSHOT_MAX })
+      const note = `${filterText} | ${t('inventory.reports.meta.snapshotShort', { snapshot })}${res.truncated ? ` | ${truncatedText}` : ''}`
       if (format === 'xlsx') {
-        await exportToExcel(rows, keys, headers, filename, 'Report', {
-          title, company: appSettings?.company_name || '',
-          meta: { 'Report reference': ref, Filters: filterText, 'Snapshot taken': snapshot, Truncated: res.truncated ? `Yes, first ${SNAPSHOT_MAX} rows` : 'No' },
+        await exportToExcel(rows, keys, headers, filename, t('inventory.reports.meta.sheet'), {
+          title, company: appSettings?.company_name || '', numericSummary: false,
+          meta: {
+            [t('inventory.reports.meta.ref')]: ref,
+            [t('inventory.reports.meta.filters')]: filterText,
+            [t('inventory.reports.meta.snapshot')]: snapshot,
+            [t('inventory.reports.meta.truncated')]: res.truncated
+              ? t('inventory.reports.meta.truncatedYes', { max: SNAPSHOT_MAX }) : t('inventory.reports.evidence.no'),
+          },
         })
       } else {
-        await exportToPdf(rows, keys.map((k, i) => ({ key: k, header: headers[i] })), title, filename, 'landscape', appSettings?.company_name || '', { subtitleNote: note })
+        const pdf = pdfTable(report, rows, headers)
+        await exportToPdf(pdf.rows, pdf.columns, title, filename, 'landscape', appSettings?.company_name || '', { subtitleNote: note, numericSummary: false })
       }
       setLast({ ref, rows: rows.length, truncated: res.truncated, snapshot, filterText, format })
     } catch (e) {
@@ -79,7 +89,7 @@ export default function ReportsSection({ scope, can }) {
               <span>{t('inventory.common.status')}</span>
               <select className="cc-select" value={status} onChange={(e) => setStatus(e.target.value)}>
                 <option value="all">{t('inventory.common.all')}</option>
-                {STATUS_OPTIONS[key].map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
+                {STATUS_OPTIONS[key].map((s) => <option key={s} value={s}>{valueLabel(t, report.values.status, s)}</option>)}
               </select>
             </label>
           )}
@@ -90,7 +100,7 @@ export default function ReportsSection({ scope, can }) {
             </>
           )}
         </div>
-        <p className="cc-card-sub" style={{ margin: '10px 0' }}>{t('inventory.reports.scope')}: {describeFilters({ country: scope.country || 'All', site: scope.site, status, from: report.dated ? from : '', to: report.dated ? to : '' })}</p>
+        <p className="cc-card-sub" style={{ margin: '10px 0' }}>{t('inventory.reports.scope')}: {describeFilters({ country: scope.country || 'All', site: scope.site, status, from: report.dated ? from : '', to: report.dated ? to : '' }, t, report)}</p>
         <div className="inv-actions">
           <button type="button" className="cc-btn-primary" disabled={!!busy} onClick={() => run('xlsx')}>
             <FileSpreadsheet size={14} aria-hidden="true" /> {busy === 'xlsx' ? t('inventory.reports.building') : t('inventory.actions.excel')}

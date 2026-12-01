@@ -244,7 +244,7 @@ final class SupabaseStoreItemRepository
                     .from('material_canonical')
                     .select(
                       'id,company_sku,description,category,brand,manufacturer,'
-                      'status',
+                      'status,specs',
                     )
                     .eq('id', canonicalId)
                     .limit(1),

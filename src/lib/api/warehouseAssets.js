@@ -226,16 +226,26 @@ async function classRead(pageFn, max) {
 
 // Locations
 
-/** Save a location with its capacity, restriction, owner and van (inv_location_upsert). */
-export function saveLocationWithRules(draft, idempotencyKey) {
+/**
+ * Save a location with its capacity, restriction, owner and van (inv_location_upsert).
+ *
+ * `includeRules: false` leaves the five rule keys (capacity, unit, restriction,
+ * note, van) out of the payload: the server keeps what it holds for a key that is
+ * absent, while a blank one would erase it. Use it whenever the current values
+ * were not read. `parent_id` and `responsible_user_id` are always sent because
+ * the server always overwrites them.
+ */
+export function saveLocationWithRules(draft, idempotencyKey, { includeRules = true } = {}) {
   const cap = draft.capacity_qty === '' || draft.capacity_qty === null || draft.capacity_qty === undefined ? null : Number(draft.capacity_qty)
   return classRpc('inv_location_upsert', {
     id: draft.id || null, site: draft.site, country: draft.country || null, parent_id: draft.parent_id || null,
     location_type: draft.location_type, code: String(draft.code || '').trim(), name: String(draft.name || '').trim(),
     responsible_user_id: draft.responsible_user_id || null, active: draft.active !== false,
-    capacity_qty: cap, capacity_uom: String(draft.capacity_uom || '').trim() || null,
-    restriction: draft.restriction || null, restriction_note: String(draft.restriction_note || '').trim() || null,
-    van_asset_no: draft.location_type === 'service_van' ? (String(draft.van_asset_no || '').trim() || null) : null,
+    ...(includeRules ? {
+      capacity_qty: cap, capacity_uom: String(draft.capacity_uom || '').trim() || null,
+      restriction: draft.restriction || null, restriction_note: String(draft.restriction_note || '').trim() || null,
+      van_asset_no: draft.location_type === 'service_van' ? (String(draft.van_asset_no || '').trim() || null) : null,
+    } : null),
   }, idempotencyKey)
 }
 

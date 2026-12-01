@@ -273,9 +273,24 @@ export function returnBookedPositive(slip) {
  * cross-boundary merge the expense identity and the material master were both
  * hardened against.
  */
-function slipKey(country, issueNumber) {
-  return `${str(country).toUpperCase()}\u0000${str(issueNumber).toUpperCase()}`
+export function slipKey(country, issueNumber) {
+  return `${asciiUpper(str(country))}\u0000${canonicalIssueNumber(issueNumber)}`
 }
+
+/**
+ * The one spelling of a slip number that its identity is built on: trimmed, with
+ * ASCII letters upper-cased.
+ */
+export function canonicalIssueNumber(issueNumber) {
+  return asciiUpper(str(issueNumber))
+}
+
+/**
+ * Upper-case ASCII letters only. `toUpperCase()` also rewrites other letters
+ * (the German sharp s becomes SS), which would merge two different spellings
+ * and lose the stored one the register loader has to ask the database for.
+ */
+const asciiUpper = (v) => v.replace(/[a-z]/g, (c) => c.toUpperCase())
 
 /**
  * Fold flat `parts_consumption` lines into the store's document register.
@@ -668,6 +683,12 @@ export function filterSlips(slips = [], f = {}) {
 /**
  * The distinct values a filter can offer, derived from the slips ON SCREEN.
  *
+ * Sites and stores come from EVERY line of a slip, not only the first filled
+ * value on its header: the server filter matches any line, so any of them is a
+ * valid choice. A slip carrying no lines falls back to its own fields. Each is
+ * offered exactly as stored, padding included, because the server filter is an
+ * exact match: a tidied value would find nothing.
+ *
  * Derived rather than queried on purpose: offering a store that has no slip in
  * the loaded window is a choice that returns nothing, and a second read of a
  * 209,536-row table to populate a dropdown is not worth it.
@@ -680,8 +701,13 @@ export function slipFilterOptions(slips = []) {
   const stores = new Set()
   const countries = new Set()
   for (const s of list) {
-    if (str(s.site)) sites.add(str(s.site))
-    if (str(s.storeCode)) stores.add(str(s.storeCode))
+    const lines = Array.isArray(s.lines) && s.lines.length
+      ? s.lines
+      : [{ site: s.site, store_code: s.storeCode }]
+    for (const line of lines) {
+      if (str(line?.site)) sites.add(String(line.site))
+      if (str(line?.store_code)) stores.add(String(line.store_code))
+    }
     if (str(s.country)) countries.add(str(s.country))
   }
   const sort = (set) => [...set].sort((a, b) => a.localeCompare(b))

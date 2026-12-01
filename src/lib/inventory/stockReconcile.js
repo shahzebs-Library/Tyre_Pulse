@@ -35,6 +35,16 @@ const upper = (s) => clean(s).toUpperCase()
 /** Letters and digits only, upper case: "Double coin" and "DOUBLECOIN" compare equal. */
 export const compact = (s) => upper(s).replace(/[^A-Z0-9]/g, '')
 
+/**
+ * The site a scope or form field actually names, or null. "All sites" is the
+ * value 'all' on screen (or an empty box): it means no site restriction and must
+ * never be filtered on, or saved, as if it were a site.
+ */
+export function namedSite(site) {
+  const s = clean(site)
+  return !s || s.toLowerCase() === 'all' ? null : s
+}
+
 /* ------------------------------------------------------------------ */
 /* Tyre size                                                           */
 /* ------------------------------------------------------------------ */

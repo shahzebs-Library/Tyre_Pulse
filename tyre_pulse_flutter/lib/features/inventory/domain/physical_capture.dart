@@ -8,6 +8,8 @@
 /// of times and the server stores it once.
 library;
 
+import 'package:tyre_pulse/features/inventory/domain/material_use.dart';
+
 const List<String> piConditions = <String>[
   'new',
   'used',
@@ -372,6 +374,8 @@ final class MaterialPick {
     required this.label,
     this.variantId,
     this.classification,
+    this.use = MaterialUse.none,
+    this.useUnread = false,
   });
 
   final String canonicalId;
@@ -380,6 +384,37 @@ final class MaterialPick {
 
   /// genuine / oes / aftermarket / unknown (null for the material itself).
   final String? classification;
+
+  /// The vehicle the material fits and the sites that need it.
+  final MaterialUse use;
+
+  /// True when [use] could not be read (not the same as "not stated").
+  final bool useUnread;
+
+  /// The picks with [use] taken from `material_canonical` rows (`id, specs`).
+  /// A material with no row, or every material when [rows] is null (the read
+  /// failed), is marked unread. Pure.
+  static List<MaterialPick> withUse(
+    List<MaterialPick> picks,
+    List<Map<String, Object?>>? rows,
+  ) {
+    final Map<String, MaterialUse> byId = <String, MaterialUse>{
+      for (final Map<String, Object?> r
+          in rows ?? const <Map<String, Object?>>[])
+        '${r['id']}': MaterialUse.fromSpecs(r['specs']),
+    };
+    return <MaterialPick>[
+      for (final MaterialPick p in picks)
+        MaterialPick(
+          canonicalId: p.canonicalId,
+          variantId: p.variantId,
+          classification: p.classification,
+          label: p.label,
+          use: byId[p.canonicalId] ?? MaterialUse.none,
+          useUnread: !byId.containsKey(p.canonicalId),
+        ),
+    ];
+  }
 
   /// Flattens `inv_material_search` results; genuine first, aftermarket after.
   static List<MaterialPick> fromSearch(Object? data) {

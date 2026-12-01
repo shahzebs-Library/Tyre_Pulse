@@ -68,7 +68,8 @@
   },
   "notices": {
     "cappedTitle": "This is a capped view.",
-    "cappedBody": "The window holds more lines than one read returns, so this page is showing the most recent {max} of them. Narrow the dates, the site or the store to see a complete register.",
+    "cappedBody": "Some slips may be left out; each shown slip includes all lines your access allows.",
+    "accessNote": "Each slip shows the lines your site access allows; lines for other sites may be missing and totals cover the shown lines only.",
     "cappedServer": "The server counts {count} slips in this window.",
     "unslippedTitle": "Some lines carry no slip number.",
     "unslippedBody": "{count} expense lines in this window have no slip number, so they belong to no document and are not counted in this register."

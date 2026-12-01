@@ -10,6 +10,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:tyre_pulse/core/permissions/device_access_notice.dart';
 
 final class HandoverLocationReading {
   const HandoverLocationReading({
@@ -46,6 +47,7 @@ final class GeolocatorHandoverLocation implements HandoverLocationReader {
   Future<HandoverLocationReading> read() async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
+        deviceAccessIssue.value = DeviceAccessIssue.locationServiceOff;
         return const HandoverLocationReading.unavailable();
       }
       LocationPermission permission = await Geolocator.checkPermission();
@@ -54,6 +56,7 @@ final class GeolocatorHandoverLocation implements HandoverLocationReader {
       }
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
+        deviceAccessIssue.value = DeviceAccessIssue.location;
         return const HandoverLocationReading.denied();
       }
       final Position p = await Geolocator.getCurrentPosition(

@@ -4,11 +4,13 @@ import 'dart:io';
 
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:tyre_pulse/core/permissions/device_access_notice.dart';
 
 enum RcaPhotoSource { camera, gallery }
 
 final class RcaPhotoCapture {
-  RcaPhotoCapture({ImagePicker? picker}) : _picker = picker ?? ImagePicker();
+  RcaPhotoCapture({ImagePicker? picker})
+      : _picker = picker ?? NoticingImagePicker();
 
   final ImagePicker _picker;
   static const int maxPhotos = 6;

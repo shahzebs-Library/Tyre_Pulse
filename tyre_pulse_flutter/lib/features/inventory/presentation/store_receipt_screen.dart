@@ -25,6 +25,7 @@ import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
 import 'package:tyre_pulse/core/errors/app_error.dart';
 import 'package:tyre_pulse/core/network/supabase_error_mapper.dart';
+import 'package:tyre_pulse/core/permissions/device_access_notice.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/features/inventory/data/count_photo_capture.dart';
 import 'package:tyre_pulse/features/inventory/data/store_receipt_repository.dart';
@@ -525,7 +526,7 @@ class _StoreReceiptFormScreenState
     // OS) and uploaded when the receipt is sent.
     final StoreReceiptPhotoPicker pick = widget.pickPhoto ??
         () async {
-          final XFile? f = await ImagePicker().pickImage(
+          final XFile? f = await NoticingImagePicker().pickImage(
             source: ImageSource.camera,
             maxWidth: 1280,
             maxHeight: 1280,

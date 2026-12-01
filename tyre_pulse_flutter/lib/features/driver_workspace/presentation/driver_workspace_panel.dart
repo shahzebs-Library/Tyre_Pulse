@@ -10,6 +10,7 @@ import 'package:tyre_pulse/app/localization/tp_localizations.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
+import 'package:tyre_pulse/core/permissions/device_access_notice.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/features/approvals/presentation/widgets/inspection_approval_signature_pad.dart';
 import 'package:tyre_pulse/features/driver_concerns/presentation/driver_list_ui.dart';
@@ -489,7 +490,7 @@ class _DriverFineCardState extends ConsumerState<DriverFineCard> {
       _error = null;
     });
     try {
-      final XFile? file = await ImagePicker().pickImage(
+      final XFile? file = await NoticingImagePicker().pickImage(
         source: ImageSource.gallery,
         maxWidth: 1800,
         imageQuality: 80,

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:tyre_pulse/core/network/supabase_client_provider.dart';
 import 'package:tyre_pulse/core/permissions/access_resolver.dart';
+import 'package:tyre_pulse/core/permissions/device_access_notice.dart';
 import 'package:tyre_pulse/core/permissions/permission_providers.dart';
 import 'package:tyre_pulse/features/stock_count/data/stock_incoming_repository.dart';
 import 'package:tyre_pulse/features/stock_count/data/store_item_repository.dart';
@@ -114,7 +115,7 @@ final Provider<Future<Uint8List?> Function({required bool camera})>
     storeItemPhotoPickerProvider =
     Provider<Future<Uint8List?> Function({required bool camera})>(
   (Ref ref) => ({required bool camera}) async {
-    final XFile? picked = await ImagePicker().pickImage(
+    final XFile? picked = await NoticingImagePicker().pickImage(
       source: camera ? ImageSource.camera : ImageSource.gallery,
       maxWidth: 1600,
       maxHeight: 1600,

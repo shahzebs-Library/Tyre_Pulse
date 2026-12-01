@@ -21,8 +21,13 @@ const can = () => true
 
 async function raise(scope, typed) {
   render(<MemoryRouter><LanguageProvider><OemApprovedPartsPanel scope={scope} can={can} /></LanguageProvider></MemoryRouter>)
-  fireEvent.click(await screen.findByRole('checkbox', { name: /OEM-100/ }))
-  const site = screen.getByLabelText('Site')
+  await screen.findByRole('checkbox', { name: /OEM-100/ })
+  // The table can redraw between finding the box and clicking it (seen on a busy
+  // CI runner), so click the box now on screen until the request form opens.
+  const site = await waitFor(() => {
+    if (!screen.queryByLabelText('Site')) fireEvent.click(screen.getByRole('checkbox', { name: /OEM-100/ }))
+    return screen.getByLabelText('Site')
+  })
   const initial = site.value
   if (typed !== undefined) fireEvent.change(site, { target: { value: typed } })
   fireEvent.click(screen.getByRole('button', { name: /Create/ }))

@@ -28,6 +28,7 @@ import 'package:tyre_pulse/core/design_system/tp_number_input_mode.dart';
 import 'package:tyre_pulse/core/design_system/tp_report_problem_scope.dart';
 import 'package:tyre_pulse/core/network/supabase_bootstrap.dart';
 import 'package:tyre_pulse/core/permissions/access_resolver.dart';
+import 'package:tyre_pulse/core/permissions/device_access_notice.dart';
 import 'package:tyre_pulse/core/permissions/permission_providers.dart';
 import 'package:tyre_pulse/core/push/firebase_push_messaging_client.dart';
 import 'package:tyre_pulse/core/push/push_providers.dart';
@@ -474,20 +475,22 @@ class TyrePulseApp extends ConsumerWidget {
       // the scope that lets the shared error states offer "Report a
       // problem". The handler receives the error state's own context, which
       // sits below the Navigator, so it can push the report screen.
-      builder: (BuildContext context, Widget? child) => TpReportProblemScope(
-        onReport: (BuildContext stateContext) =>
-            unawaited(openReportProblem(stateContext)),
-        child: TelemetryUserBinding(
-          child: PushBinding(
-            child: WorkforceSyncBinding(
-              child: PhysicalOutboxSyncBinding(
-                child: FleetVerificationSyncBinding(
-                  child: HandoverSyncBinding(
-                    child: PhotoRetryBinding(
-                      // The first-run intro lies over whatever the router
-                      // shows; it never decides where the app goes.
-                      child: TpIntroGate(
-                        child: child ?? const SizedBox.shrink(),
+      builder: (BuildContext context, Widget? child) => DeviceAccessNoticeHost(
+        child: TpReportProblemScope(
+          onReport: (BuildContext stateContext) =>
+              unawaited(openReportProblem(stateContext)),
+          child: TelemetryUserBinding(
+            child: PushBinding(
+              child: WorkforceSyncBinding(
+                child: PhysicalOutboxSyncBinding(
+                  child: FleetVerificationSyncBinding(
+                    child: HandoverSyncBinding(
+                      child: PhotoRetryBinding(
+                        // The first-run intro lies over whatever the router
+                        // shows; it never decides where the app goes.
+                        child: TpIntroGate(
+                          child: child ?? const SizedBox.shrink(),
+                        ),
                       ),
                     ),
                   ),

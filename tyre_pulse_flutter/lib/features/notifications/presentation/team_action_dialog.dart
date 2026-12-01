@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tyre_pulse/app/localization/tp_localizations.dart';
+import 'package:tyre_pulse/core/permissions/device_access_notice.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// A refusal this dialog raises itself, carrying a sentence that is already
@@ -165,7 +166,7 @@ class _TeamActionDialogState extends State<TeamActionDialog> {
     try {
       final uid = _db.auth.currentUser?.id;
       if (uid == null) throw _TeamActionProblem(l10n.teamActionSignIn);
-      final XFile? photo = await ImagePicker().pickImage(
+      final XFile? photo = await NoticingImagePicker().pickImage(
         source: ImageSource.gallery,
         imageQuality: 83,
         maxWidth: 2200,

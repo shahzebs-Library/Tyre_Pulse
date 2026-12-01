@@ -1936,7 +1936,10 @@ class _TyresStepState extends ConsumerState<_TyresStep> {
                 .updateTyreReading(updated),
             onCapturePhoto: (source) => sheetRef
                 .read(inspectionWizardControllerProvider.notifier)
-                .capturePhotoForActivePosition(source),
+                .capturePhotoForActivePosition(
+                  source,
+                  forPosition: position,
+                ),
           );
         },
       ),
@@ -3533,7 +3536,8 @@ class _GpsChip extends StatelessWidget {
         visualDensity: VisualDensity.compact,
         constraints: const BoxConstraints.tightFor(width: 40, height: 40),
         padding: EdgeInsets.zero,
-        onPressed: state.gpsStatus == InspectionGpsStatus.unavailable
+        onPressed: state.gpsStatus == InspectionGpsStatus.unavailable ||
+                state.gpsStatus == InspectionGpsStatus.idle
             ? controller.retryGps
             : null,
         icon: TpIcon(icon, color: colors.base, size: TpSizing.iconMd),

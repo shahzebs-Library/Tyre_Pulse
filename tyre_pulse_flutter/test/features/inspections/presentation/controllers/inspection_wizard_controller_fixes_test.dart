@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:tyre_pulse/app/router/routes.dart';
 import 'package:tyre_pulse/core/database/app_database.dart';
 import 'package:tyre_pulse/core/permissions/access_resolver.dart';
@@ -15,9 +16,12 @@ import 'package:tyre_pulse/features/assets/data/vehicle_fleet_repository.dart';
 import 'package:tyre_pulse/features/assets/domain/vehicle_asset.dart';
 import 'package:tyre_pulse/features/assets/presentation/vehicle_fleet_providers.dart';
 import 'package:tyre_pulse/features/inspections/data/inspection_draft_repository.dart';
+import 'package:tyre_pulse/features/inspections/data/inspection_gps_source.dart';
+import 'package:tyre_pulse/features/inspections/data/inspection_photo_capture.dart';
 import 'package:tyre_pulse/features/inspections/data/inspection_photo_uploader.dart';
 import 'package:tyre_pulse/features/inspections/data/inspection_remote_repository.dart';
 import 'package:tyre_pulse/features/inspections/data/inspection_submission_queue.dart';
+import 'package:tyre_pulse/features/inspections/domain/inspection_gps_fix.dart';
 import 'package:tyre_pulse/features/inspections/domain/inspection_payload.dart';
 import 'package:tyre_pulse/features/inspections/domain/inspection_record.dart';
 import 'package:tyre_pulse/features/inspections/domain/queued_inspection.dart';
@@ -121,6 +125,35 @@ final class _NoFitments implements TyreFitmentRepository {
       const <TyreFitment>[];
 }
 
+/// Records what the camera was asked for and answers "cancelled".
+class _Picker extends ImagePicker {
+  final List<ImageSource> asked = <ImageSource>[];
+
+  @override
+  Future<XFile?> pickImage({
+    required ImageSource source,
+    double? maxWidth,
+    double? maxHeight,
+    int? imageQuality,
+    CameraDevice preferredCameraDevice = CameraDevice.rear,
+    bool requestFullMetadata = true,
+  }) async {
+    asked.add(source);
+    return null;
+  }
+}
+
+/// Counts location requests and answers "refused".
+class _Gps extends InspectionGpsSource {
+  int asked = 0;
+
+  @override
+  Future<GpsCaptureResult> captureFix() async {
+    asked++;
+    return const GpsCaptureResult(status: InspectionGpsStatus.unavailable);
+  }
+}
+
 Future<void> _settle() async {
   for (int i = 0; i < 10; i++) {
     await Future<void>.delayed(Duration.zero);
@@ -133,6 +166,8 @@ void main() {
   late _Remote remote;
   late _Queue queue;
   late ProviderContainer container;
+  late _Picker picker;
+  late _Gps gps;
 
   InspectionWizardController controller() =>
       container.read(inspectionWizardControllerProvider.notifier);
@@ -144,6 +179,8 @@ void main() {
     repo = DriftInspectionDraftRepository(db.draftsDao, db.mediaDao);
     remote = _Remote();
     queue = _Queue();
+    picker = _Picker();
+    gps = _Gps();
     container = ProviderContainer(
       overrides: [
         workspaceContextProvider.overrideWithValue(_workspace),
@@ -151,6 +188,9 @@ void main() {
         inspectionRemoteRepositoryProvider.overrideWithValue(remote),
         inspectionSubmissionQueueProvider.overrideWithValue(queue),
         inspectionPhotoUploaderProvider.overrideWithValue(_Uploader()),
+        inspectionGpsSourceProvider.overrideWithValue(gps),
+        inspectionPhotoCaptureProvider
+            .overrideWithValue(InspectionPhotoCapture(picker: picker)),
         tyreFitmentRepositoryProvider.overrideWithValue(_NoFitments()),
         vehicleFleetListProvider.overrideWith(
           (ref) async => const VehicleFleetListLoaded(
@@ -246,6 +286,44 @@ void main() {
 
     await controller().resumeOrStart(assetNo: 'ZZ999');
     expect(state().selectedVehicleType, '');
+  });
+
+  test(
+      'the camera still opens for the tapped wheel after a late sheet close '
+      'cleared the active wheel', () async {
+    await controller().resumeOrStart(assetNo: 'TM514', vehicleType: 'TR-MIXER');
+    final String position = state().positions.first;
+    controller().openPosition(position);
+    controller().closePosition();
+
+    await controller().capturePhotoForActivePosition(
+      PhotoCaptureSource.camera,
+      forPosition: position,
+    );
+
+    expect(picker.asked, <ImageSource>[ImageSource.camera]);
+    expect(state().isCapturingPhoto, isFalse);
+  });
+
+  test(
+      'a sheet that opens straight on the tyres asks for the location and '
+      'shows the refusal', () async {
+    await controller().resumeOrStart(assetNo: 'TM514', vehicleType: 'TR-MIXER');
+    final String position = state().positions.first;
+    expect(gps.asked, 0, reason: 'the header step does not ask');
+    controller().changeVehicle();
+
+    await controller().resumeOrStart(
+      assetNo: 'TM514',
+      vehicleType: 'TR-MIXER',
+      prefillSerial: 'SN-1',
+      prefillPosition: position,
+    );
+    await _settle();
+
+    expect(state().step, InspectionWizardStep.tyres);
+    expect(gps.asked, 1);
+    expect(state().gpsStatus, InspectionGpsStatus.unavailable);
   });
 
   test('P1-9 removing a wheel photo removes it from the draft too', () async {

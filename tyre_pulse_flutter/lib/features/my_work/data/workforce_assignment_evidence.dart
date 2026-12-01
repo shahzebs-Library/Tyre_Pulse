@@ -28,6 +28,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tyre_pulse/core/permissions/device_access_notice.dart';
 import 'package:tyre_pulse/features/my_work/data/workforce_assignments_repository.dart';
 
 /// Private bucket for workforce evidence.
@@ -293,7 +294,7 @@ const List<({int maxDimension, int quality})> _kResizeLadder =
 
 final class PlatformWorkforceEvidencePicker implements WorkforceEvidencePicker {
   PlatformWorkforceEvidencePicker({ImagePicker? picker})
-      : _picker = picker ?? ImagePicker();
+      : _picker = picker ?? NoticingImagePicker();
 
   final ImagePicker _picker;
 

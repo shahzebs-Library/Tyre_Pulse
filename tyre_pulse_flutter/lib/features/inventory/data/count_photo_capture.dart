@@ -11,9 +11,11 @@ import 'dart:io';
 
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:tyre_pulse/core/permissions/device_access_notice.dart';
 
 final class CountPhotoCapture {
-  CountPhotoCapture({ImagePicker? picker}) : _picker = picker ?? ImagePicker();
+  CountPhotoCapture({ImagePicker? picker})
+      : _picker = picker ?? NoticingImagePicker();
 
   final ImagePicker _picker;
 

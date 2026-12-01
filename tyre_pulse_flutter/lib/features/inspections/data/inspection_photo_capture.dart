@@ -43,6 +43,7 @@ import 'dart:io';
 
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:tyre_pulse/core/permissions/device_access_notice.dart';
 
 /// Where a photo should come from.
 enum PhotoCaptureSource { camera, gallery }
@@ -84,7 +85,7 @@ const List<({int maxDimension, int quality})> _kResizeLadder =
 /// callers must not report a failure for it.
 final class InspectionPhotoCapture {
   InspectionPhotoCapture({ImagePicker? picker})
-      : _picker = picker ?? ImagePicker();
+      : _picker = picker ?? NoticingImagePicker();
 
   final ImagePicker _picker;
 
@@ -98,6 +99,7 @@ final class InspectionPhotoCapture {
         : ImageSource.gallery;
 
     XFile? picked;
+    bool failed = false;
     for (final ({int maxDimension, int quality}) rung in _kResizeLadder) {
       try {
         picked = await _picker.pickImage(
@@ -112,6 +114,7 @@ final class InspectionPhotoCapture {
         // picker again, so stop rather than looping.
         return null;
       } on Object {
+        failed = true;
         // This rung failed (typically memory pressure on a low-end
         // device, the same failure mode `photoUpload.ts` documents) - the
         // loop tries the next, smaller rung rather than falling back to
@@ -119,7 +122,11 @@ final class InspectionPhotoCapture {
         continue;
       }
     }
-    if (picked == null) return null;
+    if (picked == null) {
+      // Every rung threw: say so instead of leaving a button that did nothing.
+      if (failed) deviceAccessIssue.value = DeviceAccessIssue.cameraFailed;
+      return null;
+    }
 
     final Directory folder = await _draftPhotoFolder(draftKey);
     final DateTime now = DateTime.now().toUtc();

@@ -35,6 +35,7 @@ library;
 import 'dart:async';
 
 import 'package:geolocator/geolocator.dart';
+import 'package:tyre_pulse/core/permissions/device_access_notice.dart';
 import 'package:tyre_pulse/features/inspections/domain/inspection_gps_fix.dart';
 
 /// The outcome of one capture attempt.
@@ -45,7 +46,7 @@ class GpsCaptureResult {
   final InspectionGpsFix? fix;
 }
 
-final class InspectionGpsSource {
+class InspectionGpsSource {
   /// A generous but bounded wait - the RN source does not block Save on a
   /// slow radio, and this mirrors that by giving up rather than hanging
   /// the tyre step indefinitely.
@@ -55,6 +56,7 @@ final class InspectionGpsSource {
     try {
       final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
+        deviceAccessIssue.value = DeviceAccessIssue.locationServiceOff;
         return const GpsCaptureResult(status: InspectionGpsStatus.unavailable);
       }
 
@@ -64,6 +66,7 @@ final class InspectionGpsSource {
       }
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
+        deviceAccessIssue.value = DeviceAccessIssue.location;
         return const GpsCaptureResult(status: InspectionGpsStatus.unavailable);
       }
 

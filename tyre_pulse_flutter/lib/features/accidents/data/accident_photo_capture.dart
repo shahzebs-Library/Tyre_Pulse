@@ -5,12 +5,13 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:tyre_pulse/core/permissions/device_access_notice.dart';
 
 enum AccidentPhotoSource { camera, gallery }
 
 final class AccidentPhotoCapture {
   AccidentPhotoCapture({ImagePicker? picker})
-      : _picker = picker ?? ImagePicker();
+      : _picker = picker ?? NoticingImagePicker();
   final ImagePicker _picker;
 
   Future<String?> capture({

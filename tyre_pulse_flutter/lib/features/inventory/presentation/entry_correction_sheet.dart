@@ -17,6 +17,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:tyre_pulse/app/theme/tp_colors.dart';
 import 'package:tyre_pulse/app/theme/tp_spacing.dart';
 import 'package:tyre_pulse/core/design_system/design_system.dart';
+import 'package:tyre_pulse/core/permissions/device_access_notice.dart';
 import 'package:tyre_pulse/core/workspace/workspace_context.dart';
 import 'package:tyre_pulse/core/workspace/workspace_providers.dart';
 import 'package:tyre_pulse/features/inventory/data/stock_correction_outbox.dart';
@@ -205,7 +206,7 @@ class _CorrectStockScreenState extends ConsumerState<CorrectStockScreen> {
     final int n = _photos.length + 1;
     final CorrectionPhotoPicker pick = widget.pickPhoto ??
         (int n) async {
-          final XFile? f = await ImagePicker().pickImage(
+          final XFile? f = await NoticingImagePicker().pickImage(
             source: ImageSource.camera,
             maxWidth: 1280,
             maxHeight: 1280,

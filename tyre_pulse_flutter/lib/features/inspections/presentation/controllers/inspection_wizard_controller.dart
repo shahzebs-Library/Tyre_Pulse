@@ -316,6 +316,9 @@ final class InspectionWizardController extends Notifier<InspectionWizardState> {
     // Re-save the header WITH what was restored - saving nulls here used
     // to wipe a resumed sheet's odometer, hour meter and findings.
     await _persistHeader();
+    // A resumed sheet opens straight on the tyres, so it never passed the
+    // header's "next" that asks for the location.
+    if (state.step == InspectionWizardStep.tyres) unawaited(_warmUpGps());
   }
 
   /// Returns the wizard to "pick a vehicle", dropping everything that
@@ -510,9 +513,15 @@ final class InspectionWizardController extends Notifier<InspectionWizardState> {
     state = state.copyWith(isSavingPosition: false);
   }
 
-  Future<void> capturePhotoForActivePosition(PhotoCaptureSource source) async {
+  /// [forPosition] is the wheel whose sheet was tapped. A sheet that closed
+  /// late can clear [InspectionWizardState.activePosition] after the next one
+  /// opened, and the camera button then did nothing.
+  Future<void> capturePhotoForActivePosition(
+    PhotoCaptureSource source, {
+    String? forPosition,
+  }) async {
     final String? key = state.draftKey;
-    final String? position = state.activePosition;
+    final String? position = forPosition ?? state.activePosition;
     if (key == null || position == null) return;
 
     state = state.copyWith(isCapturingPhoto: true);

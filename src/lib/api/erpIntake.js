@@ -650,7 +650,10 @@ export async function countExistingRows(target, rows = [], { country } = {}) {
         return { index, status: 'already_in_system', old_match }
       }
       if (inFile.has(k)) {
-        if (blockedKeys.has(k)) return { index, status: blockedKeys.get(k).status, old_match, candidates: blockedKeys.get(k).candidates }
+        if (blockedKeys.has(k)) {
+          blocked += 1
+          return { index, status: blockedKeys.get(k).status, old_match, candidates: blockedKeys.get(k).candidates }
+        }
         existing += 1
         return { index, status: 'repeated_in_upload', old_match }
       }

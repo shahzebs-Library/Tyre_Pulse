@@ -191,6 +191,7 @@ export default function ErpIntake() {
   const handleFile = useCallback(async (file) => {
     if (!file) return
     setError(null)
+    setReviewConfirmed(false)
     setPhase('parsing')
     setFileName(file.name || '')
     setDetected([])

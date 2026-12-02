@@ -66,7 +66,7 @@ BEGIN
         END;
       END IF;
 
-      v_asset := nullif(upper(regexp_replace(coalesce(r->>'asset_no', ''), '\\s+', '', 'g')), '');
+      v_asset := nullif(upper(regexp_replace(coalesce(r->>'asset_no', ''), '\s+', '', 'g')), '');
       v_pos := nullif(upper(btrim(coalesce(r->>'tyre_position', r->>'position', ''))), '');
 
       IF v_res IS NULL AND v_asset IS NOT NULL AND v_pos IS NOT NULL THEN
@@ -74,7 +74,7 @@ BEGIN
         FROM public.tyre_records t
         WHERE t.organisation_id IS NOT DISTINCT FROM v_org
           AND coalesce(t.country, '') = coalesce(v_country, '')
-          AND upper(regexp_replace(coalesce(t.asset_no, t.asset_number, ''), '\\s+', '', 'g')) = v_asset
+          AND upper(regexp_replace(coalesce(t.asset_no, t.asset_number, ''), '\s+', '', 'g')) = v_asset
           AND upper(btrim(coalesce(t.tyre_position, t.position, ''))) = v_pos
           AND public.tyre_status_is_active(t.status);
 
@@ -83,7 +83,7 @@ BEGIN
           FROM public.tyre_records t
           WHERE t.organisation_id IS NOT DISTINCT FROM v_org
             AND coalesce(t.country, '') = coalesce(v_country, '')
-            AND upper(regexp_replace(coalesce(t.asset_no, t.asset_number, ''), '\\s+', '', 'g')) = v_asset
+            AND upper(regexp_replace(coalesce(t.asset_no, t.asset_number, ''), '\s+', '', 'g')) = v_asset
             AND upper(btrim(coalesce(t.tyre_position, t.position, ''))) = v_pos
             AND public.tyre_status_is_active(t.status)
           FOR UPDATE;

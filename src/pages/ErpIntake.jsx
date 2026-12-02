@@ -152,6 +152,7 @@ export default function ErpIntake() {
   const currency = currencyForCountry(countryChoice) || activeCurrency || 'SAR'
 
   const [phase, setPhase] = useState('idle') // idle | parsing | preview | importing | done
+  const [reviewConfirmed, setReviewConfirmed] = useState(false)
   const [fileName, setFileName] = useState('')
   const [detected, setDetected] = useState([]) // [{ sheetName, type, target, targetLabel, label, rows, dropped, summary }]
   const [error, setError] = useState(null)
@@ -445,6 +446,7 @@ export default function ErpIntake() {
   }, [detected, country])
 
   const reset = useCallback(() => {
+    setReviewConfirmed(false)
     setPhase('idle')
     setFileName('')
     setDetected([])
@@ -455,6 +457,7 @@ export default function ErpIntake() {
 
   const pct = progress.t ? Math.round((progress.d / progress.t) * 100) : 0
   const importing = phase === 'importing'
+  const ramcoReviewRequired = detected.some((d) => d.type === 'ramco_job_lines')
   const tyreReviewBlocked = detected.some((d) => d.type === 'ramco_job_lines'
     && (d.tyreRows || []).length > 0
     && (!Array.isArray(d.dupTyre?.matches) || d.dupTyre.matches.length !== d.tyreRows.length))
@@ -475,7 +478,7 @@ export default function ErpIntake() {
           id="intake-country"
           value={countryChoice}
           onChange={(e) => setCountryChoice(e.target.value)}
-          disabled={busy}
+          disabled={busy || phase !== 'idle'}
           className="input min-h-[44px] text-sm disabled:opacity-50"
         >
           {(COUNTRIES || []).map((c) => <option key={c} value={c}>{c}</option>)}
@@ -897,16 +900,24 @@ export default function ErpIntake() {
 
           {/* Import button */}
           {phase === 'preview' && (
-            <div className="flex justify-end">
+            <div className="space-y-3">
+              {ramcoReviewRequired && (
+                <label className="flex items-start gap-3 rounded-xl border border-[var(--border)] p-3 text-sm text-[var(--text-secondary)]">
+                  <input type="checkbox" className="mt-1" checked={reviewConfirmed} onChange={(e) => setReviewConfirmed(e.target.checked)} />
+                  <span>I reviewed the Ramco row matches, removed and fitted tyre details, and any different-wheel or missing-area flags. Incomplete tyre rows will be held. Existing fitments will only be refreshed with supplied details.</span>
+                </label>
+              )}
+              <div className="flex justify-end">
               <button
                 type="button"
                 className="btn-primary inline-flex items-center gap-2"
                 onClick={runImport}
-                disabled={busy || !totalRows || tyreReviewBlocked}
+                disabled={busy || !totalRows || tyreReviewBlocked || (ramcoReviewRequired && !reviewConfirmed)}
               >
                 <ArrowRight className="h-4 w-4" />
                 {detected.some((d) => d.type === 'ramco_job_lines') ? 'Confirm reviewed rows and import' : `Import ${num(totalRows)} rows`}
               </button>
+              </div>
             </div>
           )}
         </div>

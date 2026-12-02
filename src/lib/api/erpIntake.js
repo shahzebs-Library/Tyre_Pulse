@@ -599,10 +599,12 @@ export async function countExistingRows(target, rows = [], { country } = {}) {
       : []
     const oldBySerial = new Map()
     for (const row of oldRecords) {
-      const key = String(row.serial_no ?? '').trim().toUpperCase()
+      const serial = row.serial_no || row.serial_number || row.tyre_serial || ''
+      const key = String(serial).trim().toUpperCase()
+      if (!key) continue
       if (!oldBySerial.has(key)) oldBySerial.set(key, [])
       oldBySerial.get(key).push({
-        serial_no: row.serial_no,
+        serial_no: serial,
         asset_no: row.asset_no || row.asset_number || null,
         position: row.tyre_position || row.position || null,
         status: row.status || null,

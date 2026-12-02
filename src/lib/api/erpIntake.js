@@ -564,24 +564,56 @@ export async function countExistingRows(target, rows = [], { country } = {}) {
     // Let a read failure PROPAGATE so the page records dup: null ("could not
     // check") instead of a false all-new preview from a swallowed empty set.
     const seen = await existingTyreKeys(country, { org })
+    const sourceOldSerial = (row) => {
+      const fields = row?.extra_fields && typeof row.extra_fields === 'object' ? row.extra_fields : {}
+      const key = Object.keys(fields).find((name) => {
+        const n = String(name).toLowerCase().replace(/[^a-z0-9]/g, '')
+        return n === 'oldserialno' || n === 'oldserial'
+      })
+      return key ? String(fields[key] ?? '').trim() : ''
+    }
+    const oldSerials = rows.map(sourceOldSerial)
+    const serialVariants = [...new Set(oldSerials.filter(Boolean).flatMap((s) => [s, s.toUpperCase(), s.toLowerCase()]))]
+    const oldRecords = serialVariants.length
+      ? await fetchRowsByIn('tyre_records', 'serial_no', serialVariants, { country, org })
+      : []
+    const oldBySerial = new Map()
+    for (const row of oldRecords) {
+      const key = String(row.serial_no ?? '').trim().toUpperCase()
+      if (!oldBySerial.has(key)) oldBySerial.set(key, [])
+      oldBySerial.get(key).push({
+        serial_no: row.serial_no,
+        asset_no: row.asset_no || row.asset_number || null,
+        position: row.tyre_position || row.position || null,
+        status: row.status || null,
+        issue_date: row.issue_date || row.fitment_date || null,
+        removal_date: row.removal_date || null,
+      })
+    }
     let existing = 0
     const inFile = new Set()
     const matches = rows.map((r, index) => {
+      const sourceSerial = oldSerials[index]
+      const priorRows = sourceSerial ? (oldBySerial.get(sourceSerial.toUpperCase()) || []) : []
+      const old_match = {
+        status: !sourceSerial ? 'not_provided' : priorRows.length ? 'found' : 'not_found',
+        records: priorRows,
+      }
       if (!String(r.serial_no ?? '').trim() && !String(r.asset_no ?? '').trim()) {
         existing += 1
-        return { index, status: 'missing_key' }
+        return { index, status: 'missing_key', old_match }
       }
       const k = tyreLifecycleKey(r)
       if (seen.has(k)) {
         existing += 1
-        return { index, status: 'already_in_system' }
+        return { index, status: 'already_in_system', old_match }
       }
       if (inFile.has(k)) {
         existing += 1
-        return { index, status: 'repeated_in_upload' }
+        return { index, status: 'repeated_in_upload', old_match }
       }
       inFile.add(k)
-      return { index, status: 'new_fitment' }
+      return { index, status: 'new_fitment', old_match }
     })
     return { total, existing, fresh: total - existing, keyed: true, matches }
   }

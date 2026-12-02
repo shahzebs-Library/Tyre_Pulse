@@ -398,7 +398,7 @@ export default function ErpIntake() {
           const tyres = d.tyreRows
             .filter((_, index) => d.type !== 'ramco_job_lines' || matches[index]?.status !== 'missing_key')
             .map((r) => ({ ...r, country }))
-          tyreRes = await loadIntake('tyre_records', tyres, { country })
+          if (tyres.length) tyreRes = await loadIntake('tyre_records', tyres, { country })
           d.tyresHeldForReview = heldTyreRows.length
         }
         const excludedByValidation = d.costPreview?.excludedCount || 0

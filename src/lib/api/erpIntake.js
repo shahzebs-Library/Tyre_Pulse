@@ -612,9 +612,18 @@ export async function countExistingRows(target, rows = [], { country } = {}) {
         removal_date: row.removal_date || null,
       })
     }
+    const isRamcoTyreLine = (row) => Object.entries(row?.extra_fields || {}).some(([name, value]) => {
+      const key = String(name).toLowerCase().replace(/[^a-z0-9]/g, '')
+      return (key === 'categoy' || key === 'category') && String(value ?? '').trim().toLowerCase() === 'tyres'
+    })
+    const ramcoRows = rows.filter(isRamcoTyreLine)
+    const candidateRows = ramcoRows.length
+      ? await fetchRowsByIn('tyre_records', 'asset_no', ramcoRows.map((row) => row.asset_no), { country, org })
+      : []
     let existing = 0
     let blocked = 0
     const inFile = new Set()
+    const blockedKeys = new Map()
     const matches = rows.map((r, index) => {
       const sourceSerial = oldSerials[index]
       const priorRows = sourceSerial ? (oldBySerial.get(sourceSerial.toUpperCase()) || []) : []
@@ -622,11 +631,7 @@ export async function countExistingRows(target, rows = [], { country } = {}) {
         status: !sourceSerial ? 'not_provided' : priorRows.length ? 'found' : 'not_found',
         records: priorRows,
       }
-      const fields = r?.extra_fields && typeof r.extra_fields === 'object' ? r.extra_fields : {}
-      const ramcoTyreLine = Object.entries(fields).some(([name, value]) => {
-        const key = String(name).toLowerCase().replace(/[^a-z0-9]/g, '')
-        return (key === 'categoy' || key === 'category') && String(value ?? '').trim().toLowerCase() === 'tyres'
-      })
+      const ramcoTyreLine = isRamcoTyreLine(r)
       const missingRequired = ramcoTyreLine && (
         !String(r.serial_no ?? '').trim() || !String(r.asset_no ?? '').trim()
         || !String(r.position ?? '').trim() || !String(r.issue_date ?? '').trim()
@@ -645,10 +650,44 @@ export async function countExistingRows(target, rows = [], { country } = {}) {
         return { index, status: 'already_in_system', old_match }
       }
       if (inFile.has(k)) {
+        if (blockedKeys.has(k)) return { index, status: blockedKeys.get(k).status, old_match, candidates: blockedKeys.get(k).candidates }
         existing += 1
         return { index, status: 'repeated_in_upload', old_match }
       }
       inFile.add(k)
+      const sameWheelOld = priorRows.filter((old) => (
+        NORM(old.asset_no) === NORM(r.asset_no) && NORM(old.position) === NORM(r.position)
+      ))
+      if (sourceSerial && priorRows.length && sameWheelOld.length !== 1) {
+        blocked += 1
+        const blockedMatch = { status: 'old_serial_conflict', candidates: priorRows }
+        blockedKeys.set(k, blockedMatch)
+        return { index, ...blockedMatch, old_match }
+      }
+      const incomingDate = String(r.issue_date ?? '').slice(0, 10)
+      const possible = ramcoTyreLine ? candidateRows.filter((old) => {
+        const oldAsset = NORM(old.asset_no || old.asset_number)
+        const oldPosition = NORM(old.position || old.tyre_position)
+        const oldSerial = NORM(old.serial_no || old.serial_number || old.tyre_serial)
+        const oldDate = String(old.issue_date || old.fitment_date || '').slice(0, 10)
+        const sameAsset = oldAsset === NORM(r.asset_no)
+        const samePosition = !oldPosition || oldPosition === NORM(r.position)
+        const sameDate = incomingDate && oldDate && incomingDate === oldDate
+        const matchingSerialButMissingDate = oldSerial && oldSerial === NORM(r.serial_no) && !oldDate
+        return sameAsset && samePosition && (sameDate || matchingSerialButMissingDate)
+      }) : []
+      if (possible.length) {
+        blocked += 1
+        const blockedMatch = { status: 'possible_existing', candidates: possible.map((old) => ({
+          serial_no: old.serial_no || old.serial_number || old.tyre_serial || null,
+          asset_no: old.asset_no || old.asset_number || null,
+          position: old.position || old.tyre_position || null,
+          issue_date: old.issue_date || old.fitment_date || null,
+          status: old.status || null,
+        })) }
+        blockedKeys.set(k, blockedMatch)
+        return { index, ...blockedMatch, old_match }
+      }
       return { index, status: 'new_fitment', old_match }
     })
     return { total, existing, fresh: total - existing - blocked, blocked, keyed: true, matches }

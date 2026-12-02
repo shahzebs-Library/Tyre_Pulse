@@ -243,7 +243,7 @@ const NORM = (v) => String(v ?? '').trim().toLowerCase()
  * the server-side match is case-exact; the caller indexes results by normalised
  * key. Chunked to keep the .in() list short; country-scoped when given.
  */
-async function fetchRowsByIn(table, column, values, { country, org } = {}) {
+async function fetchRowsByIn(table, column, values, { country, org } = {}, projection = '*') {
   const uniq = [...new Set((values || []).filter((v) => v != null && String(v).trim() !== ''))]
   const out = []
   const columns = table === 'tyre_records' && column === 'serial_no'
@@ -255,7 +255,7 @@ async function fetchRowsByIn(table, column, values, { country, org } = {}) {
   for (const searchColumn of columns) {
     for (let i = 0; i < variants.length; i += 200) {
       const chunk = variants.slice(i, i + 200)
-      let q = supabase.from(table).select('*').in(searchColumn, chunk)
+      let q = supabase.from(table).select(projection).in(searchColumn, chunk)
       if (country) q = q.eq('country', country)
       if (org) q = q.eq('organisation_id', org)
       const { data, error } = await q
@@ -632,7 +632,7 @@ export async function countExistingRows(target, rows = [], { country } = {}) {
     })
     const ramcoRows = rows.filter(isRamcoTyreLine)
     const candidateRows = ramcoRows.length
-      ? await fetchRowsByIn('tyre_records', 'asset_no', ramcoRows.map((row) => row.asset_no), { country, org })
+      ? await fetchRowsByIn('tyre_records', 'asset_no', ramcoRows.map((row) => row.asset_no), { country, org }, 'id,serial_no,serial_number,tyre_serial,asset_no,asset_number,position,tyre_position,issue_date,fitment_date,status')
       : []
     let existing = 0
     let blocked = 0

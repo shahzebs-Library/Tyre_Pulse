@@ -383,8 +383,8 @@ function mapCombined(dataRows, headerRow, country, acc, { ramcoJobLines = false,
       const [fkm, rkm] = orderFitRemove(numStr(cellAt(r, c.fixkm)) || null, numStr(cellAt(r, c.remkm)) || null, true)
       const [fhr, rhr] = orderFitRemove(numStr(cellAt(r, c.fixhm)) || null, numStr(cellAt(r, c.remhm)) || null, true)
       tyres.push({
-        source_row: sourceRow,
-        serial_no: serial, asset_no: asset, job_card: cellAt(r, c.jc), site: cellAt(r, c.loc) || null,
+        ...(ramcoJobLines ? { source_row: sourceRow, site: cellAt(r, c.loc) || null } : {}),
+        serial_no: serial, asset_no: asset, job_card: cellAt(r, c.jc),
         size: cellAt(r, c.size), position: cellAt(r, c.pos), tyre_position: cellAt(r, c.pos),
         brand: cellAt(r, c.brand) || null,
         issue_date: issue,

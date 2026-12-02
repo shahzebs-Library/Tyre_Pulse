@@ -197,7 +197,8 @@ BEGIN
     'batch_id', CASE WHEN p_dry_run THEN NULL ELSE v_batch END,
     'counts', v_counts, 'moved_from_other_vehicle', v_moved,
     'review', (SELECT coalesce(jsonb_agg(q.e), '[]'::jsonb) FROM (SELECT e FROM jsonb_array_elements(v_review) e LIMIT 200) q),
-    'review_total', jsonb_array_length(v_review), 'held', v_review
+    'review_total', jsonb_array_length(v_review), 'held', v_review,
+    'source_removal_details_supported', true
   );
 END;
 $function$;

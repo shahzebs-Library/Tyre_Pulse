@@ -285,10 +285,10 @@ const normCmp = (v) => {
  *  file actually provides (non-blank) whose value differs. Empty incoming fields
  *  are ignored so a sparse re-export never blanks a curated value. Empty object
  *  means the incoming row is an exact duplicate (nothing to refresh). */
-function changedFields(incoming, existing) {
+function changedFields(incoming, existing, compareSkip = COMPARE_SKIP) {
   const patch = {}
   for (const [k, v] of Object.entries(incoming)) {
-    if (COMPARE_SKIP.has(k)) continue
+    if (compareSkip.has(k)) continue
     if (v == null || String(v).trim() === '') continue
     if (normCmp(v) !== normCmp(existing[k])) patch[k] = v
   }
@@ -357,7 +357,7 @@ function collapseByKey(rows, keyFn) {
  *   rows for the overlap and return Map(normKey -> row)
  * @returns {Promise<{inserted,updated,unchanged,failed}>}
  */
-async function mergeRows(table, collapsed, seen, loadExisting, onProgress) {
+async function mergeRows(table, collapsed, seen, loadExisting, onProgress, compareSkip = COMPARE_SKIP) {
   const toInsert = []
   const overlap = []
   for (const [k, r] of collapsed) {
@@ -373,7 +373,7 @@ async function mergeRows(table, collapsed, seen, loadExisting, onProgress) {
     // key that no longer resolves): treat as unchanged rather than risk a
     // duplicate-key insert. Nothing new is added, nothing is lost.
     if (!ex) { unchanged += 1; continue }
-    const patch = changedFields(row, ex)
+    const patch = changedFields(row, ex, compareSkip)
     if (Object.keys(patch).length) toUpdate.push({ id: ex.id, patch })
     else unchanged += 1
   }
@@ -435,25 +435,14 @@ export async function insertTyreRecords(rows = [], { onProgress, country } = {})
         km_at_fitment: r.km_at_fitment ?? null, hrs_at_fitment: r.hrs_at_fitment ?? null,
         job_card: r.job_card ?? null, vehicle_type: r.vehicle_type ?? null, size: r.size ?? null, brand: r.brand ?? null,
         old_serial_no: fields._ramco_old_serial_no || null,
-        old_removal_date: fields._ramco_old_removal_date || null,
-        old_removal_km: fields._ramco_old_removal_km || null,
-        old_removal_hrs: fields._ramco_old_removal_hrs || null,
+        old_fit_date: fields._ramco_old_fit_date || null,
+        old_fit_km: fields._ramco_old_fit_km || null,
+        old_fit_hrs: fields._ramco_old_fit_hrs || null,
       }
     })
     const ramcoLifecycle = latest.some((r) => (
       r.extra_fields && Object.prototype.hasOwnProperty.call(r.extra_fields, '_ramco_old_serial_no')
     ))
-    if (ramcoLifecycle) {
-      // Fail closed if the database migration that applies Ramco's old-tyre
-      // removal readings is not installed. This dry run makes no writes.
-      const preflight = await supabase.rpc('tyre_import_reconcile', {
-        p_rows: payload, p_country: country, p_dry_run: true,
-      })
-      if (preflight.error) throw toServiceError(preflight.error)
-      if (preflight.data?.source_removal_details_supported !== true) {
-        throw new Error('Ramco removal reconciliation needs the database update. No tyre records were imported.')
-      }
-    }
     const { data, error } = await supabase.rpc('tyre_import_reconcile', {
       p_rows: payload, p_country: country, p_dry_run: false,
     })
@@ -486,7 +475,9 @@ export async function insertTyreRecords(rows = [], { onProgress, country } = {})
     for (const er of found) { const k = tyreLifecycleKey(er); if (!map.has(k)) map.set(k, er) }
     return map
   }
-  const res = await mergeRows('tyre_records', collapsed, seen, loadExisting, onProgress)
+  const preserveExistingStatus = rows.some((r) => r.extra_fields && Object.prototype.hasOwnProperty.call(r.extra_fields, '_ramco_old_serial_no'))
+  const compareSkip = preserveExistingStatus ? new Set([...COMPARE_SKIP, 'status']) : COMPARE_SKIP
+  const res = await mergeRows('tyre_records', collapsed, seen, loadExisting, onProgress, compareSkip)
   return {
     ...res,
     noKey: rows.length - usable.length,
@@ -624,6 +615,7 @@ export async function countExistingRows(target, rows = [], { country } = {}) {
         status: row.status || null,
         issue_date: row.issue_date || row.fitment_date || null,
         removal_date: row.removal_date || null,
+        km_at_removal: row.km_at_removal ?? null,
       })
     }
     const isRamcoTyreLine = (row) => Object.entries(row?.extra_fields || {}).some(([name, value]) => {

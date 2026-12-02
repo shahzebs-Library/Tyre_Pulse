@@ -917,7 +917,7 @@ export default function ErpIntake() {
               {ramcoReviewRequired && (
                 <label className="flex items-start gap-3 rounded-xl border border-[var(--border)] p-3 text-sm text-[var(--text-secondary)]">
                   <input type="checkbox" className="mt-1" checked={reviewConfirmed} onChange={(e) => setReviewConfirmed(e.target.checked)} />
-                  <span>I reviewed the Ramco row matches, removed and fitted tyre details, and any different-wheel, possible-duplicate, or missing-area flags. Incomplete or conflicting rows will be held. Existing fitments will only be refreshed with supplied details.</span>
+                  <span>I reviewed the Ramco row matches, removed and fitted tyre details, and any different-wheel, possible-duplicate, or missing-area flags. Incomplete or conflicting tyre rows will be held. Matching tyre and work-order records will be refreshed with supplied details.</span>
                 </label>
               )}
               <div className="flex justify-end">

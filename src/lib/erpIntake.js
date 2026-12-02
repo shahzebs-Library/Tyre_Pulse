@@ -379,9 +379,15 @@ function mapCombined(dataRows, headerRow, country, acc, { ramcoJobLines = false,
     const serial = cellAt(r, c.srno)
     const isTyreLine = !ramcoJobLines || norm(cellAt(r, c.cat)) === 'tyres'
     if ((ramcoJobLines && isTyreLine) || (!ramcoJobLines && serial)) {
-      const [issue, removal] = orderFitRemove(pd(cellAt(r, c.fixd)), pd(cellAt(r, c.remd)), false)
-      const [fkm, rkm] = orderFitRemove(numStr(cellAt(r, c.fixkm)) || null, numStr(cellAt(r, c.remkm)) || null, true)
-      const [fhr, rhr] = orderFitRemove(numStr(cellAt(r, c.fixhm)) || null, numStr(cellAt(r, c.remhm)) || null, true)
+      const [issue, removal] = ramcoJobLines
+        ? [pd(cellAt(r, c.fixd)), pd(cellAt(r, c.remd))]
+        : orderFitRemove(pd(cellAt(r, c.fixd)), pd(cellAt(r, c.remd)), false)
+      const [fkm, rkm] = ramcoJobLines
+        ? [numStr(cellAt(r, c.fixkm)) || null, numStr(cellAt(r, c.remkm)) || null]
+        : orderFitRemove(numStr(cellAt(r, c.fixkm)) || null, numStr(cellAt(r, c.remkm)) || null, true)
+      const [fhr, rhr] = ramcoJobLines
+        ? [numStr(cellAt(r, c.fixhm)) || null, numStr(cellAt(r, c.remhm)) || null]
+        : orderFitRemove(numStr(cellAt(r, c.fixhm)) || null, numStr(cellAt(r, c.remhm)) || null, true)
       tyres.push({
         ...(ramcoJobLines ? { source_row: sourceRow, site: cellAt(r, c.loc) || null } : {}),
         serial_no: serial, asset_no: asset, job_card: cellAt(r, c.jc),
@@ -396,7 +402,13 @@ function mapCombined(dataRows, headerRow, country, acc, { ramcoJobLines = false,
         km_at_removal: ramcoJobLines ? null : rkm, hrs_at_removal: ramcoJobLines ? null : rhr,
         total_km: numStr(cellAt(r, c.tkm)) || null,
         status: ramcoJobLines ? 'Active' : removal ? 'Removed' : 'Active',
-        extra_fields: rawObject(headerRow, r),
+        extra_fields: ramcoJobLines ? {
+          ...rawObject(headerRow, r),
+          _ramco_old_serial_no: cellAt(r, h.find('old serial no')),
+          _ramco_old_removal_date: removal || '',
+          _ramco_old_removal_km: rkm || '',
+          _ramco_old_removal_hrs: rhr || '',
+        } : rawObject(headerRow, r),
         country,
       })
     }

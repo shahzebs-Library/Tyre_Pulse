@@ -566,13 +566,24 @@ export async function countExistingRows(target, rows = [], { country } = {}) {
     const seen = await existingTyreKeys(country, { org })
     let existing = 0
     const inFile = new Set()
-    for (const r of rows) {
-      if (!String(r.serial_no ?? '').trim() && !String(r.asset_no ?? '').trim()) continue
+    const matches = rows.map((r, index) => {
+      if (!String(r.serial_no ?? '').trim() && !String(r.asset_no ?? '').trim()) {
+        existing += 1
+        return { index, status: 'missing_key' }
+      }
       const k = tyreLifecycleKey(r)
-      if (seen.has(k) || inFile.has(k)) existing += 1
-      else inFile.add(k)
-    }
-    return { total, existing, fresh: total - existing, keyed: true }
+      if (seen.has(k)) {
+        existing += 1
+        return { index, status: 'already_in_system' }
+      }
+      if (inFile.has(k)) {
+        existing += 1
+        return { index, status: 'repeated_in_upload' }
+      }
+      inFile.add(k)
+      return { index, status: 'new_fitment' }
+    })
+    return { total, existing, fresh: total - existing, keyed: true, matches }
   }
   const col = KEY_COL[target]
   if (!col) return { total, existing: 0, fresh: total, keyed: false }

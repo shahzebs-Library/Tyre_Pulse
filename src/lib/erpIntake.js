@@ -405,9 +405,9 @@ function mapCombined(dataRows, headerRow, country, acc, { ramcoJobLines = false,
         extra_fields: ramcoJobLines ? {
           ...rawObject(headerRow, r),
           _ramco_old_serial_no: cellAt(r, h.find('old serial no')),
-          _ramco_old_removal_date: removal || '',
-          _ramco_old_removal_km: rkm || '',
-          _ramco_old_removal_hrs: rhr || '',
+          _ramco_old_fit_date: removal || '',
+          _ramco_old_fit_km: rkm || '',
+          _ramco_old_fit_hrs: rhr || '',
         } : rawObject(headerRow, r),
         country,
       })

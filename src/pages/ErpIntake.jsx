@@ -927,6 +927,7 @@ export default function ErpIntake() {
               <KpiTile label="Exact duplicates" value={num(doneTotals.notAdded)} sub="unchanged, already stored" />
               <KpiTile label="Excluded by validation" value={num(doneTotals.excludedByValidation)} tone={doneTotals.excludedByValidation ? 'text-amber-400' : 'text-[var(--text-primary)]'} sub={doneTotals.excludedByValidation ? 'invalid or duplicate cost rows' : 'none'} />
               <KpiTile label="Held for review" value={num(doneTotals.heldForReview)} tone={doneTotals.heldForReview ? 'text-amber-400' : 'text-[var(--text-primary)]'} sub={doneTotals.heldForReview ? 'tyre placement needs a decision' : 'none'} />
+              <KpiTile label="Tyre rows missing details" value={num(doneTotals.tyresHeldForReview)} tone={doneTotals.tyresHeldForReview ? 'text-amber-400' : 'text-[var(--text-primary)]'} sub={doneTotals.tyresHeldForReview ? 'not imported; fix source details first' : 'none'} />
               <KpiTile label="Failed" value={num(doneTotals.failed)} tone={doneTotals.failed ? 'text-red-400' : 'text-[var(--text-primary)]'} sub={doneTotals.failed ? 're-run to retry these' : 'none'} />
             </div>
             <div className="mt-4 w-full max-w-lg space-y-2 text-left">

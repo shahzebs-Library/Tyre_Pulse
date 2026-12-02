@@ -90,6 +90,7 @@ const SAMPLE_COLS = {
     { key: 'issue_date', header: 'Fit date' },
     { key: 'km_at_fitment', header: 'Fit KM' },
     { key: 'match_label', header: 'TyrePulse match' },
+    { key: 'potential_existing_label', header: 'Possible existing record' },
     { key: 'action_label', header: 'Proposed action' },
   ],
   open_work_orders: [
@@ -311,21 +312,29 @@ export default function ErpIntake() {
                     : oldRecord ? `Found on same wheel (${oldRecord.status || 'status not set'}${oldIsClosed ? ', already closed' : ', candidate to close'} )`
                       : (oldMatch?.records || []).length ? 'Found in TyrePulse on a different wheel'
                         : 'Could not check old serial'
+              const candidateLabel = (rowMatch?.candidates || []).map((candidate) => [
+                candidate.serial_no || 'serial missing', candidate.asset_no || 'asset missing',
+                candidate.position || 'wheel missing', candidate.issue_date || 'date missing',
+                candidate.status || '',
+              ].filter(Boolean).join(' / ')).join('; ')
               const matchLabel = missingFields.length ? `Incomplete: missing ${missingFields.join(', ')}`
-                : match === 'already_in_system' ? 'Fitment already in TyrePulse'
-                  : match === 'repeated_in_upload' ? 'Repeated fitment row in this file'
-                    : match === 'new_fitment' ? 'New fitment not found in TyrePulse'
-                      : 'Missing key: review'
+                : match === 'possible_existing' ? 'Possible existing row: review before adding'
+                  : match === 'old_serial_conflict' ? 'Old serial conflicts with live wheel history'
+                    : match === 'already_in_system' ? 'Fitment already in TyrePulse'
+                      : match === 'repeated_in_upload' ? 'Repeated fitment row in this file'
+                        : match === 'new_fitment' ? 'New fitment not found in TyrePulse'
+                          : 'Missing key: review'
               const actionLabel = missingFields.length ? `Held from tyre import until ${missingFields.join(', ')} are supplied`
-                : match === 'already_in_system'
+                : ['possible_existing', 'old_serial_conflict'].includes(match) ? 'Held: resolve the live-record match before importing'
+                  : match === 'already_in_system'
                 ? 'Fitment already present; refresh only changed fields'
                 : match === 'repeated_in_upload'
-                  ? 'Repeated source row; first matching row is the keeper'
+                  ? 'Repeated fitment key; nonblank details are merged before saving'
                   : oldSerial && oldRecord && !oldIsClosed
                     ? `Ramco says remove ${oldSerial} → fit ${r.serial_no || 'serial missing'}; old record is on this wheel`
                     : oldSerial ? `Review old serial match before adding ${r.serial_no || 'new tyre'}`
                       : `Fit ${r.serial_no || 'serial missing'}; old serial missing in source`
-              return { ...r, site_label: r.site || 'Missing in Ramco export', old_serial: oldSerial, old_brand: oldBrand, old_removal_date: oldRemovalDate || 'Not provided', old_removal_km: oldRemovalKm || 'Not provided', old_match_label: oldMatchLabel, match_label: matchLabel, action_label: actionLabel }
+              return { ...r, site_label: r.site || 'Missing in Ramco export', old_serial: oldSerial, old_brand: oldBrand, old_removal_date: oldRemovalDate || 'Not provided', old_removal_km: oldRemovalKm || 'Not provided', old_match_label: oldMatchLabel, match_label: matchLabel, potential_existing_label: candidateLabel || (match === 'old_serial_conflict' ? 'See old serial and wheel match above' : 'None found'), action_label: actionLabel }
             })
           } catch { d.dupTyre = null; d.tyrePreviewRows = [] }
         }
@@ -394,11 +403,12 @@ export default function ErpIntake() {
         let tyreRes = null
         if (['combined', 'ramco_job_lines'].includes(d.type) && Array.isArray(d.tyreRows) && d.tyreRows.length) {
           const matches = d.dupTyre?.matches || []
+          const heldStatuses = new Set(['missing_key', 'possible_existing', 'old_serial_conflict'])
           const heldTyreRows = d.type === 'ramco_job_lines'
-            ? d.tyreRows.filter((_, index) => matches[index]?.status === 'missing_key')
+            ? d.tyreRows.filter((_, index) => heldStatuses.has(matches[index]?.status))
             : []
           const tyres = d.tyreRows
-            .filter((_, index) => d.type !== 'ramco_job_lines' || matches[index]?.status !== 'missing_key')
+            .filter((_, index) => d.type !== 'ramco_job_lines' || !heldStatuses.has(matches[index]?.status))
             .map((r) => ({ ...r, country }))
           if (tyres.length) tyreRes = await loadIntake('tyre_records', tyres, { country })
           d.tyresHeldForReview = heldTyreRows.length
@@ -736,7 +746,7 @@ export default function ErpIntake() {
                           <span>{num(d.dupTyre.fresh)} new fitments</span>
                           <span>{num(d.dupTyre.matches?.filter((m) => m.status === 'already_in_system').length || 0)} already in TyrePulse</span>
                           <span>{num(d.dupTyre.matches?.filter((m) => m.status === 'repeated_in_upload').length || 0)} repeated in this file</span>
-                          <span>{num(d.dupTyre.blocked || 0)} held for missing serial, asset, wheel, or fit date</span>
+                          <span>{num(d.dupTyre.blocked || 0)} held for missing fields or possible duplicate / old-serial conflict</span>
                           <span>{num(d.tyreRows?.filter((r) => !String(r.site || '').trim()).length || 0)} missing area / site</span>
                         </>}
                       </div>
@@ -907,7 +917,7 @@ export default function ErpIntake() {
               {ramcoReviewRequired && (
                 <label className="flex items-start gap-3 rounded-xl border border-[var(--border)] p-3 text-sm text-[var(--text-secondary)]">
                   <input type="checkbox" className="mt-1" checked={reviewConfirmed} onChange={(e) => setReviewConfirmed(e.target.checked)} />
-                  <span>I reviewed the Ramco row matches, removed and fitted tyre details, and any different-wheel or missing-area flags. Incomplete tyre rows will be held. Existing fitments will only be refreshed with supplied details.</span>
+                  <span>I reviewed the Ramco row matches, removed and fitted tyre details, and any different-wheel, possible-duplicate, or missing-area flags. Incomplete or conflicting rows will be held. Existing fitments will only be refreshed with supplied details.</span>
                 </label>
               )}
               <div className="flex justify-end">

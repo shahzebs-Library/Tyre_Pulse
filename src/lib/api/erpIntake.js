@@ -414,12 +414,19 @@ export async function insertTyreRecords(rows = [], { onProgress, country } = {})
     throw new Error('Choose a country before importing tyre fitments: the replacement check needs it.')
   }
   if (latest.length) {
-    const payload = latest.map((r) => ({
-      asset_no: r.asset_no, position: r.tyre_position ?? r.position, serial_no: r.serial_no,
-      issue_date: r.issue_date ? String(r.issue_date).slice(0, 10) : null,
-      km_at_fitment: r.km_at_fitment ?? null, hrs_at_fitment: r.hrs_at_fitment ?? null,
-      job_card: r.job_card ?? null, vehicle_type: r.vehicle_type ?? null, size: r.size ?? null, brand: r.brand ?? null,
-    }))
+    const payload = latest.map((r) => {
+      const fields = r.extra_fields && typeof r.extra_fields === 'object' ? r.extra_fields : {}
+      return {
+        asset_no: r.asset_no, position: r.tyre_position ?? r.position, serial_no: r.serial_no,
+        issue_date: r.issue_date ? String(r.issue_date).slice(0, 10) : null,
+        km_at_fitment: r.km_at_fitment ?? null, hrs_at_fitment: r.hrs_at_fitment ?? null,
+        job_card: r.job_card ?? null, vehicle_type: r.vehicle_type ?? null, size: r.size ?? null, brand: r.brand ?? null,
+        old_serial_no: fields._ramco_old_serial_no || null,
+        old_removal_date: fields._ramco_old_removal_date || null,
+        old_removal_km: fields._ramco_old_removal_km || null,
+        old_removal_hrs: fields._ramco_old_removal_hrs || null,
+      }
+    })
     const { data, error } = await supabase.rpc('tyre_import_reconcile', {
       p_rows: payload, p_country: country, p_dry_run: false,
     })

@@ -330,15 +330,16 @@ function mapComplaints(dataRows, headerRow, country, acc) {
 
 /** Map a COMBINED job-card + tyre export. Each row is a job-card line; some rows also
  * carry a tyre change (srno). Returns BOTH the work_orders rows (deduped downstream by
- * work_order_no) and the tyre_records rows (only where a tyre serial is present). Cost
- * is NOT taken from this file. */
-function mapCombined(dataRows, headerRow, country, acc, { ramcoJobLines = false } = {}) {
+ * work_order_no) and the tyre_records rows. Ramco tyre-category lines stay visible
+ * for review even if key fields are missing, and incomplete rows are held before import.
+ * Cost is NOT taken from this file. */
+function mapCombined(dataRows, headerRow, country, acc, { ramcoJobLines = false, sourceRows = [] } = {}) {
   const pd = (raw) => dateCell(raw, acc)
   const h = indexByToken(headerRow)
   const c = {
     loc: h.find('asset location'), cat: h.find('category', 'categoy'), jtype: h.find('job type', 'type'),
     jc: h.find('job card no', 'jc no'), indt: h.find('job card in date', 'jc in date'), outdt: h.find('job card out date', 'jc out date'),
-    asset: h.find('asset no'), km: h.find('kilometer', 'km'), comp: h.find('complaints'),
+    assetNumber: h.find('asset number'), asset: h.find('asset no'), km: h.find('kilometer', 'km'), comp: h.find('complaints'),
     qc: h.find('qc_remarks', 'qc remarks'), done: h.find('work_done_desc', 'work done desc'),
     wshop: h.find('workshop location'), jcrem: h.find('jc remarks'),
     pos: h.find('tire_pos', 'tire pos', 'tire position', 'tyre position'), srno: h.find('srno', 'serial no', 'tyre no', 'tire no'), size: h.find('tire_size', 'tire size', 'tyre size'),
@@ -348,9 +349,11 @@ function mapCombined(dataRows, headerRow, country, acc, { ramcoJobLines = false 
   }
   const workOrders = []
   const tyres = []
-  for (const r of dataRows) {
+  for (let rowIndex = 0; rowIndex < dataRows.length; rowIndex += 1) {
+    const r = dataRows[rowIndex]
+    const sourceRow = sourceRows[rowIndex] ?? null
     const wo = cellAt(r, c.jc)
-    const asset = cellAt(r, c.asset)
+    const asset = ramcoJobLines ? (cellAt(r, c.assetNumber) || cellAt(r, c.asset)) : cellAt(r, c.asset)
     if (wo || asset) {
       const outDate = pd(cellAt(r, c.outdt))
       const openedAt = pd(cellAt(r, c.indt))
@@ -375,12 +378,13 @@ function mapCombined(dataRows, headerRow, country, acc, { ramcoJobLines = false 
     }
     const serial = cellAt(r, c.srno)
     const isTyreLine = !ramcoJobLines || norm(cellAt(r, c.cat)) === 'tyres'
-    if (serial && isTyreLine) {
+    if ((ramcoJobLines && isTyreLine) || (!ramcoJobLines && serial)) {
       const [issue, removal] = orderFitRemove(pd(cellAt(r, c.fixd)), pd(cellAt(r, c.remd)), false)
       const [fkm, rkm] = orderFitRemove(numStr(cellAt(r, c.fixkm)) || null, numStr(cellAt(r, c.remkm)) || null, true)
       const [fhr, rhr] = orderFitRemove(numStr(cellAt(r, c.fixhm)) || null, numStr(cellAt(r, c.remhm)) || null, true)
       tyres.push({
-        serial_no: serial, asset_no: asset, job_card: cellAt(r, c.jc),
+        source_row: sourceRow,
+        serial_no: serial, asset_no: asset, job_card: cellAt(r, c.jc), site: cellAt(r, c.loc) || null,
         size: cellAt(r, c.size), position: cellAt(r, c.pos), tyre_position: cellAt(r, c.pos),
         brand: cellAt(r, c.brand) || null,
         issue_date: issue,
@@ -490,12 +494,16 @@ export function intakeSheet(aoa = [], { country = 'KSA' } = {}) {
   if (!det) return null
   const body = aoa.slice(det.headerIndex + 1)
   const kept = []
+  const keptSourceRows = []
   let blankRows = 0
   let footerRows = 0
-  for (const r of body) {
+  for (let bodyIndex = 0; bodyIndex < body.length; bodyIndex += 1) {
+    const r = body[bodyIndex]
+    const sourceRow = det.headerIndex + 2 + bodyIndex
     if (!r || r.every((c) => c == null || String(c).trim() === '')) { blankRows += 1; continue }
     if (isFooterRow(r)) { footerRows += 1; continue }
     kept.push(r)
+    keptSourceRows.push(sourceRow)
   }
   let rows = []
   let tyreRows = [] // combined export: tyre_records rows carried alongside the work orders
@@ -505,7 +513,7 @@ export function intakeSheet(aoa = [], { country = 'KSA' } = {}) {
   if (det.type === REPORT_TYPES.MONTHLY_TYRES) rows = mapMonthlyTyres(kept, det.headerRow, country, dateStats)
   else if (det.type === REPORT_TYPES.COMPLAINTS) rows = mapComplaints(kept, det.headerRow, country, dateStats)
   else if (det.type === REPORT_TYPES.COMBINED || det.type === REPORT_TYPES.RAMCO_JOB_LINES) {
-    const combined = mapCombined(kept, det.headerRow, country, dateStats, { ramcoJobLines: det.type === REPORT_TYPES.RAMCO_JOB_LINES })
+    const combined = mapCombined(kept, det.headerRow, country, dateStats, { ramcoJobLines: det.type === REPORT_TYPES.RAMCO_JOB_LINES, sourceRows: keptSourceRows })
     rows = combined.workOrders
     tyreRows = combined.tyres
   } else if (det.type === REPORT_TYPES.OPEN_WO) rows = mapOpenWo(kept, det.headerRow, country, dateStats)

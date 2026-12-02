@@ -440,6 +440,20 @@ export async function insertTyreRecords(rows = [], { onProgress, country } = {})
         old_removal_hrs: fields._ramco_old_removal_hrs || null,
       }
     })
+    const ramcoLifecycle = latest.some((r) => (
+      r.extra_fields && Object.prototype.hasOwnProperty.call(r.extra_fields, '_ramco_old_serial_no')
+    ))
+    if (ramcoLifecycle) {
+      // Fail closed if the database migration that applies Ramco's old-tyre
+      // removal readings is not installed. This dry run makes no writes.
+      const preflight = await supabase.rpc('tyre_import_reconcile', {
+        p_rows: payload, p_country: country, p_dry_run: true,
+      })
+      if (preflight.error) throw toServiceError(preflight.error)
+      if (preflight.data?.source_removal_details_supported !== true) {
+        throw new Error('Ramco removal reconciliation needs the database update. No tyre records were imported.')
+      }
+    }
     const { data, error } = await supabase.rpc('tyre_import_reconcile', {
       p_rows: payload, p_country: country, p_dry_run: false,
     })

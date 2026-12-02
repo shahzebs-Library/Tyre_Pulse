@@ -79,6 +79,7 @@ const SAMPLE_COLS = {
     { key: 'position', header: 'Wheel' },
     { key: 'old_serial', header: 'Removed tyre serial' },
     { key: 'old_brand', header: 'Removed brand' },
+    { key: 'old_match_label', header: 'Old serial in TyrePulse' },
     { key: 'serial_no', header: 'Fitted tyre serial' },
     { key: 'brand', header: 'Fitted brand' },
     { key: 'size', header: 'Tyre size' },
@@ -279,7 +280,25 @@ export default function ErpIntake() {
               const extra = r.extra_fields || {}
               const oldSerial = extra['Old Serial No'] || extra['Old Serial'] || ''
               const oldBrand = extra['Old Tyre Brand'] || extra['Old Brand'] || ''
-              const match = d.dupTyre?.matches?.[index]?.status
+              const rowMatch = d.dupTyre?.matches?.[index]
+              const match = rowMatch?.status
+              const oldMatch = rowMatch?.old_match
+              const assetKey = (value) => String(value ?? '').trim().toUpperCase().replace(/\s+/g, '')
+              const positionKey = (value) => String(value ?? '').trim().toUpperCase()
+              const sameWheelRows = (oldMatch?.records || []).filter((old) => (
+                assetKey(old.asset_no) === assetKey(r.asset_no)
+                && positionKey(old.position) === positionKey(r.position)
+              ))
+              const oldRecord = sameWheelRows[0] || null
+              const oldIsClosed = oldRecord && (oldRecord.removal_date
+                || String(oldRecord.status || '').toLowerCase().includes('removed')
+                || String(oldRecord.status || '').toLowerCase().includes('scrap'))
+              const oldMatchLabel = !oldSerial ? 'Old serial absent from source'
+                : oldMatch?.status === 'not_found' ? 'Old serial not found in TyrePulse'
+                  : sameWheelRows.length > 1 ? 'Multiple old-serial matches on this wheel'
+                    : oldRecord ? `Found on same wheel (${oldRecord.status || 'status not set'}${oldIsClosed ? ', already closed' : ', candidate to close'} )`
+                      : (oldMatch?.records || []).length ? 'Found in TyrePulse on a different wheel'
+                        : 'Could not check old serial'
               const matchLabel = match === 'already_in_system' ? 'Fitment already in TyrePulse'
                 : match === 'repeated_in_upload' ? 'Repeated fitment row in this file'
                   : match === 'new_fitment' ? 'New fitment not found in TyrePulse'
@@ -288,10 +307,11 @@ export default function ErpIntake() {
                 ? 'Fitment already present; refresh only changed fields'
                 : match === 'repeated_in_upload'
                   ? 'Repeated source row; first matching row is the keeper'
-                  : oldSerial
-                    ? `Ramco says remove ${oldSerial} → fit ${r.serial_no || 'serial missing'}`
-                    : `Fit ${r.serial_no || 'serial missing'}; old serial missing in source`
-              return { ...r, old_serial: oldSerial, old_brand: oldBrand, match_label: matchLabel, action_label: actionLabel }
+                  : oldSerial && oldRecord && !oldIsClosed
+                    ? `Ramco says remove ${oldSerial} → fit ${r.serial_no || 'serial missing'}; old record is on this wheel`
+                    : oldSerial ? `Review old serial match before adding ${r.serial_no || 'new tyre'}`
+                      : `Fit ${r.serial_no || 'serial missing'}; old serial missing in source`
+              return { ...r, old_serial: oldSerial, old_brand: oldBrand, old_match_label: oldMatchLabel, match_label: matchLabel, action_label: actionLabel }
             })
           } catch { d.dupTyre = null; d.tyrePreviewRows = [] }
         }

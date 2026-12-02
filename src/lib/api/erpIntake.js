@@ -207,7 +207,12 @@ async function existingKeys(table, column, country, { org } = {}) {
 function tyreLifecycleKey(row) {
   const norm = (v) => String(v ?? '').trim().toLowerCase()
   const day = (v) => norm(v).slice(0, 10)
-  return [norm(row.serial_no), norm(row.asset_no), norm(row.position), day(row.issue_date)].join('|')
+  return [
+    norm(row.serial_no || row.serial_number || row.tyre_serial),
+    norm(row.asset_no || row.asset_number),
+    norm(row.position || row.tyre_position),
+    day(row.issue_date || row.fitment_date),
+  ].join('|')
 }
 
 /** Existing tyre lifecycle keys for this country, paged. Fails fast (see
@@ -215,7 +220,7 @@ function tyreLifecycleKey(row) {
 async function existingTyreKeys(country, { org } = {}) {
   return pagedExistenceSet(
     (from, size, after) => {
-      let q = supabase.from('tyre_records').select('serial_no,asset_no,position,issue_date,id')
+      let q = supabase.from('tyre_records').select('serial_no,asset_no,position,issue_date,serial_number,tyre_serial,asset_number,tyre_position,fitment_date,id')
       if (country) q = q.eq('country', country)
       if (org) q = q.eq('organisation_id', org)
       if (after != null) q = q.gt('id', after)
@@ -241,16 +246,24 @@ const NORM = (v) => String(v ?? '').trim().toLowerCase()
 async function fetchRowsByIn(table, column, values, { country, org } = {}) {
   const uniq = [...new Set((values || []).filter((v) => v != null && String(v).trim() !== ''))]
   const out = []
-  for (let i = 0; i < uniq.length; i += 200) {
-    const chunk = uniq.slice(i, i + 200)
-    let q = supabase.from(table).select('*').in(column, chunk)
-    if (country) q = q.eq('country', country)
-    if (org) q = q.eq('organisation_id', org)
-    const { data, error } = await q
-    if (error) throw toServiceError(error)
-    if (data) out.push(...data)
+  const columns = table === 'tyre_records' && column === 'serial_no'
+    ? ['serial_no', 'serial_number', 'tyre_serial']
+    : table === 'tyre_records' && column === 'asset_no'
+      ? ['asset_no', 'asset_number']
+      : [column]
+  const variants = [...new Set(uniq.flatMap((v) => [String(v), String(v).toUpperCase(), String(v).toLowerCase()]))]
+  for (const searchColumn of columns) {
+    for (let i = 0; i < variants.length; i += 200) {
+      const chunk = variants.slice(i, i + 200)
+      let q = supabase.from(table).select('*').in(searchColumn, chunk)
+      if (country) q = q.eq('country', country)
+      if (org) q = q.eq('organisation_id', org)
+      const { data, error } = await q
+      if (error) throw toServiceError(error)
+      if (data) out.push(...data)
+    }
   }
-  return out
+  return [...new Map(out.map((row) => [row.id, row])).values()]
 }
 
 // Columns never compared for "did anything change" and never overwritten on a

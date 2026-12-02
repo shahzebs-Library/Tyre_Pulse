@@ -85,8 +85,8 @@ const SAMPLE_COLS = {
     { key: 'serial_no', header: 'Fitted tyre serial' },
     { key: 'brand', header: 'Fitted brand' },
     { key: 'size', header: 'Tyre size' },
-    { key: 'removal_date', header: 'Removal date' },
-    { key: 'km_at_removal', header: 'Removal KM' },
+    { key: 'old_removal_date', header: 'Removed tyre date' },
+    { key: 'old_removal_km', header: 'Removed tyre KM' },
     { key: 'issue_date', header: 'Fit date' },
     { key: 'km_at_fitment', header: 'Fit KM' },
     { key: 'match_label', header: 'TyrePulse match' },
@@ -284,6 +284,8 @@ export default function ErpIntake() {
               const extra = r.extra_fields || {}
               const oldSerial = extra['Old Serial No'] || extra['Old Serial'] || ''
               const oldBrand = extra['Old Tyre Brand'] || extra['Old Brand'] || ''
+              const oldRemovalDate = extra['Remove Date'] || ''
+              const oldRemovalKm = extra['Remove KM'] || ''
               const missingFields = [
                 !String(r.serial_no ?? '').trim() && 'fitted serial',
                 !String(r.asset_no ?? '').trim() && 'asset',
@@ -323,7 +325,7 @@ export default function ErpIntake() {
                     ? `Ramco says remove ${oldSerial} → fit ${r.serial_no || 'serial missing'}; old record is on this wheel`
                     : oldSerial ? `Review old serial match before adding ${r.serial_no || 'new tyre'}`
                       : `Fit ${r.serial_no || 'serial missing'}; old serial missing in source`
-              return { ...r, site_label: r.site || 'Missing in Ramco export', old_serial: oldSerial, old_brand: oldBrand, old_match_label: oldMatchLabel, match_label: matchLabel, action_label: actionLabel }
+              return { ...r, site_label: r.site || 'Missing in Ramco export', old_serial: oldSerial, old_brand: oldBrand, old_removal_date: oldRemovalDate || 'Not provided', old_removal_km: oldRemovalKm || 'Not provided', old_match_label: oldMatchLabel, match_label: matchLabel, action_label: actionLabel }
             })
           } catch { d.dupTyre = null; d.tyrePreviewRows = [] }
         }

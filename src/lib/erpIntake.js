@@ -389,10 +389,13 @@ function mapCombined(dataRows, headerRow, country, acc, { ramcoJobLines = false,
         brand: cellAt(r, c.brand) || null,
         issue_date: issue,
         km_at_fitment: fkm, hrs_at_fitment: fhr,
-        removal_date: removal,
-        km_at_removal: rkm, hrs_at_removal: rhr,
+        // In this Ramco layout, Remove Date/KM describe Old Serial No. Applying
+        // them to the new serial would mark the replacement as already removed and
+        // bypass the wheel replacement reconciliation. Keep them in extra_fields.
+        removal_date: ramcoJobLines ? null : removal,
+        km_at_removal: ramcoJobLines ? null : rkm, hrs_at_removal: ramcoJobLines ? null : rhr,
         total_km: numStr(cellAt(r, c.tkm)) || null,
-        status: removal ? 'Removed' : 'Active',
+        status: ramcoJobLines ? 'Active' : removal ? 'Removed' : 'Active',
         extra_fields: rawObject(headerRow, r),
         country,
       })

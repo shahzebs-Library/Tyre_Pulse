@@ -126,6 +126,7 @@ export const REPORT_TYPES = Object.freeze({
   MONTHLY_TYRES: 'monthly_tyres',
   COMPLAINTS: 'complaints',
   COMBINED: 'combined',
+  RAMCO_JOB_LINES: 'ramco_job_lines',
   OPEN_WO: 'open_wo',
   ASSETS: 'assets',
 })
@@ -136,6 +137,10 @@ export const REPORT_TYPES = Object.freeze({
 const SIGNATURES = [
   { type: REPORT_TYPES.GRID, need: ['work order number', 'item description', 'values', 'spare parts'], target: 'parts_consumption' },
   { type: REPORT_TYPES.MONTHLY_TYRES, need: ['tyre position', 'tyre fix date', 'removed km', 'reason'], target: 'tyre_records' },
+  // Ramco job-card line export used by the KSA fleet. Keep its abbreviated
+  // headers distinct from the legacy combined report so only Tyres-category
+  // lines become tyre fitment events.
+  { type: REPORT_TYPES.RAMCO_JOB_LINES, need: ['jc no', 'jc in date', 'old serial no', 'serial no', 'tire position', 'categoy'], target: 'work_orders' },
   { type: REPORT_TYPES.COMPLAINTS, need: ['complaints', 'job done description', 'vehicle in date'], target: 'work_orders' },
   // Combined job-card + tyre-change export (one sheet carries the work order AND the
   // tyre fitment columns). Distinctive: a job card, complaints, and a "job card in date".
@@ -327,19 +332,19 @@ function mapComplaints(dataRows, headerRow, country, acc) {
  * carry a tyre change (srno). Returns BOTH the work_orders rows (deduped downstream by
  * work_order_no) and the tyre_records rows (only where a tyre serial is present). Cost
  * is NOT taken from this file. */
-function mapCombined(dataRows, headerRow, country, acc) {
+function mapCombined(dataRows, headerRow, country, acc, { ramcoJobLines = false } = {}) {
   const pd = (raw) => dateCell(raw, acc)
   const h = indexByToken(headerRow)
   const c = {
-    loc: h.find('asset location'), cat: h.find('category'), jtype: h.find('job type'),
-    jc: h.find('job card no'), indt: h.find('job card in date'), outdt: h.find('job card out date'),
-    asset: h.find('asset no'), km: h.find('kilometer'), comp: h.find('complaints'),
+    loc: h.find('asset location'), cat: h.find('category', 'categoy'), jtype: h.find('job type', 'type'),
+    jc: h.find('job card no', 'jc no'), indt: h.find('job card in date', 'jc in date'), outdt: h.find('job card out date', 'jc out date'),
+    asset: h.find('asset no'), km: h.find('kilometer', 'km'), comp: h.find('complaints'),
     qc: h.find('qc_remarks', 'qc remarks'), done: h.find('work_done_desc', 'work done desc'),
     wshop: h.find('workshop location'), jcrem: h.find('jc remarks'),
-    pos: h.find('tire_pos', 'tire pos'), srno: h.find('srno'), size: h.find('tire_size', 'tire size'),
+    pos: h.find('tire_pos', 'tire pos', 'tire position', 'tyre position'), srno: h.find('srno', 'serial no', 'tyre no', 'tire no'), size: h.find('tire_size', 'tire size', 'tyre size'),
     fixd: h.find('fix_date', 'fix date'), fixkm: h.find('fix_km', 'fix km'), fixhm: h.find('fix_hm', 'fix hm'),
     remd: h.find('remove_date', 'remove date'), remkm: h.find('remove_km', 'remove km'),
-    remhm: h.find('remove_hm', 'remove hm'), tkm: h.find('total_km', 'total km'), brand: h.find('tyre_brand', 'tyre brand'),
+    remhm: h.find('remove_hm', 'remove hm'), tkm: h.find('total_km', 'total km'), brand: h.find('tyre_brand', 'tyre brand', 'tire brand'),
   }
   const workOrders = []
   const tyres = []
@@ -369,7 +374,8 @@ function mapCombined(dataRows, headerRow, country, acc) {
       })
     }
     const serial = cellAt(r, c.srno)
-    if (serial) {
+    const isTyreLine = !ramcoJobLines || norm(cellAt(r, c.cat)) === 'tyres'
+    if (serial && isTyreLine) {
       const [issue, removal] = orderFitRemove(pd(cellAt(r, c.fixd)), pd(cellAt(r, c.remd)), false)
       const [fkm, rkm] = orderFitRemove(numStr(cellAt(r, c.fixkm)) || null, numStr(cellAt(r, c.remkm)) || null, true)
       const [fhr, rhr] = orderFitRemove(numStr(cellAt(r, c.fixhm)) || null, numStr(cellAt(r, c.remhm)) || null, true)
@@ -498,8 +504,8 @@ export function intakeSheet(aoa = [], { country = 'KSA' } = {}) {
   const dateStats = { unparsed: 0, rejected: [] }
   if (det.type === REPORT_TYPES.MONTHLY_TYRES) rows = mapMonthlyTyres(kept, det.headerRow, country, dateStats)
   else if (det.type === REPORT_TYPES.COMPLAINTS) rows = mapComplaints(kept, det.headerRow, country, dateStats)
-  else if (det.type === REPORT_TYPES.COMBINED) {
-    const combined = mapCombined(kept, det.headerRow, country, dateStats)
+  else if (det.type === REPORT_TYPES.COMBINED || det.type === REPORT_TYPES.RAMCO_JOB_LINES) {
+    const combined = mapCombined(kept, det.headerRow, country, dateStats, { ramcoJobLines: det.type === REPORT_TYPES.RAMCO_JOB_LINES })
     rows = combined.workOrders
     tyreRows = combined.tyres
   } else if (det.type === REPORT_TYPES.OPEN_WO) rows = mapOpenWo(kept, det.headerRow, country, dateStats)

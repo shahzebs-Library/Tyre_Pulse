@@ -591,6 +591,7 @@ export async function countExistingRows(target, rows = [], { country } = {}) {
       })
     }
     let existing = 0
+    let blocked = 0
     const inFile = new Set()
     const matches = rows.map((r, index) => {
       const sourceSerial = oldSerials[index]
@@ -598,6 +599,19 @@ export async function countExistingRows(target, rows = [], { country } = {}) {
       const old_match = {
         status: !sourceSerial ? 'not_provided' : priorRows.length ? 'found' : 'not_found',
         records: priorRows,
+      }
+      const fields = r?.extra_fields && typeof r.extra_fields === 'object' ? r.extra_fields : {}
+      const ramcoTyreLine = Object.entries(fields).some(([name, value]) => {
+        const key = String(name).toLowerCase().replace(/[^a-z0-9]/g, '')
+        return (key === 'categoy' || key === 'category') && String(value ?? '').trim().toLowerCase() === 'tyres'
+      })
+      const missingRequired = ramcoTyreLine && (
+        !String(r.serial_no ?? '').trim() || !String(r.asset_no ?? '').trim()
+        || !String(r.position ?? '').trim() || !String(r.issue_date ?? '').trim()
+      )
+      if (missingRequired) {
+        blocked += 1
+        return { index, status: 'missing_key', old_match }
       }
       if (!String(r.serial_no ?? '').trim() && !String(r.asset_no ?? '').trim()) {
         existing += 1
@@ -615,7 +629,7 @@ export async function countExistingRows(target, rows = [], { country } = {}) {
       inFile.add(k)
       return { index, status: 'new_fitment', old_match }
     })
-    return { total, existing, fresh: total - existing, keyed: true, matches }
+    return { total, existing, fresh: total - existing - blocked, blocked, keyed: true, matches }
   }
   const col = KEY_COL[target]
   if (!col) return { total, existing: 0, fresh: total, keyed: false }

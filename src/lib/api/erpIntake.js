@@ -440,9 +440,6 @@ export async function insertTyreRecords(rows = [], { onProgress, country } = {})
         old_fit_hrs: fields._ramco_old_fit_hrs || null,
       }
     })
-    const ramcoLifecycle = latest.some((r) => (
-      r.extra_fields && Object.prototype.hasOwnProperty.call(r.extra_fields, '_ramco_old_serial_no')
-    ))
     const { data, error } = await supabase.rpc('tyre_import_reconcile', {
       p_rows: payload, p_country: country, p_dry_run: false,
     })

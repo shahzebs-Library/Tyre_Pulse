@@ -51,6 +51,7 @@ const REPORT_META = {
   monthly_tyres: { label: 'Monthly Tyres Consumption', target: 'tyre_records', targetLabel: 'Tyre Records (lifecycle)' },
   complaints: { label: 'Vehicle Complaints History', target: 'work_orders', targetLabel: 'Work Orders (no cost)' },
   combined: { label: 'Job Cards + Tyre Changes', target: 'work_orders', targetLabel: 'Work Orders + Tyre Records (no cost)' },
+  ramco_job_lines: { label: 'Ramco Job Card + Tyre Detail', target: 'work_orders', targetLabel: 'Work Orders + Tyre Records (no cost)' },
   open_wo: { label: 'Open Job Cards', target: 'open_work_orders', targetLabel: 'Open Work Orders (snapshot)' },
 }
 
@@ -71,6 +72,27 @@ const SAMPLE_COLS = {
     { key: 'opened_at', header: 'In' },
     { key: 'completed_at', header: 'Out' },
     { key: 'description', header: 'Complaint' },
+  ],
+  ramco_tyre_detail: [
+    { key: 'source_row', header: 'ERP row' },
+    { key: 'job_card', header: 'Job card' },
+    { key: 'asset_no', header: 'Asset' },
+    { key: 'site_label', header: 'Area / site' },
+    { key: 'position', header: 'Wheel' },
+    { key: 'old_serial', header: 'Removed tyre serial' },
+    { key: 'old_brand', header: 'Removed brand' },
+    { key: 'old_match_label', header: 'Old serial in TyrePulse' },
+    { key: 'serial_no', header: 'Fitted tyre serial' },
+    { key: 'brand', header: 'Fitted brand' },
+    { key: 'size', header: 'Tyre size' },
+    { key: 'old_fit_date', header: 'Old tyre prior fit date' },
+    { key: 'old_fit_km', header: 'Old tyre prior fit KM' },
+    { key: 'old_actual_removal', header: 'TyrePulse old removal date / KM' },
+    { key: 'issue_date', header: 'Fit date' },
+    { key: 'km_at_fitment', header: 'Fit KM' },
+    { key: 'match_label', header: 'TyrePulse match' },
+    { key: 'potential_existing_label', header: 'Possible existing record' },
+    { key: 'action_label', header: 'Proposed action' },
   ],
   open_work_orders: [
     { key: 'job_card_no', header: 'Job Card' },
@@ -94,13 +116,16 @@ function KpiTile({ label, value, sub, tone = 'text-[var(--text-primary)]' }) {
 }
 
 /** Full, paged + sortable preview of the mapped rows for one sheet. */
-function SamplePreview({ target, rows }) {
-  const columns = useMemo(() => (SAMPLE_COLS[target] || []).map((c) => ({
+function SamplePreview({ target, rows, kind = target }) {
+  const columns = useMemo(() => (SAMPLE_COLS[kind] || []).map((c) => ({
     id: c.key,
     header: c.header,
-    accessorFn: (r) => (r[c.key] == null || r[c.key] === '' ? 'N/A' : String(r[c.key])),
-    size: c.key === 'description' || c.key === 'complaint' ? 260 : 130,
-  })), [target])
+    accessorFn: (r) => {
+      const value = typeof c.accessorFn === 'function' ? c.accessorFn(r) : r[c.key]
+      return value == null || value === '' ? 'N/A' : String(value)
+    },
+    size: c.size || (c.key === 'description' || c.key === 'complaint' || c.key.endsWith('_label') ? 250 : 130),
+  })), [kind])
   return (
     <EnterpriseTable
       columns={columns}
@@ -129,6 +154,7 @@ export default function ErpIntake() {
   const currency = currencyForCountry(countryChoice) || activeCurrency || 'SAR'
 
   const [phase, setPhase] = useState('idle') // idle | parsing | preview | importing | done
+  const [reviewConfirmed, setReviewConfirmed] = useState(false)
   const [fileName, setFileName] = useState('')
   const [detected, setDetected] = useState([]) // [{ sheetName, type, target, targetLabel, label, rows, dropped, summary }]
   const [error, setError] = useState(null)
@@ -167,6 +193,7 @@ export default function ErpIntake() {
   const handleFile = useCallback(async (file) => {
     if (!file) return
     setError(null)
+    setReviewConfirmed(false)
     setPhase('parsing')
     setFileName(file.name || '')
     setDetected([])
@@ -243,19 +270,76 @@ export default function ErpIntake() {
         }
       }
       if (!found.length) {
-        setError('Not a recognised ERP report (checked headers). Supported: grid / monthly tyres / complaints / job cards + tyre changes / open job cards / asset list.')
+        setError('Not a recognised ERP report (checked headers). Supported: grid / monthly tyres / complaints / job cards + tyre changes / Ramco job card + tyre detail / open job cards / asset list.')
         setPhase('idle')
         return
       }
-      // Surface same-key rows before import. The database later drops exact copies
-      // and refreshes records when the uploaded values have changed.
+      // Compare each mapped row with the scoped live table before import. Tyre
+      // fitment results also retain a per-source-row match status for the review grid.
       for (const d of found) {
-        try {
-          d.dup = await countExistingRows(d.target, d.rows, { country })
-          if (Array.isArray(d.tyreRows) && d.tyreRows.length) {
+        try { d.dup = await countExistingRows(d.target, d.rows, { country }) }
+        catch { d.dup = null }
+        if (Array.isArray(d.tyreRows) && d.tyreRows.length) {
+          try {
             d.dupTyre = await countExistingRows('tyre_records', d.tyreRows, { country })
-          }
-        } catch { d.dup = null }
+            d.tyrePreviewRows = d.tyreRows.map((r, index) => {
+              const extra = r.extra_fields || {}
+              const oldSerial = extra['Old Serial No'] || extra['Old Serial'] || ''
+              const oldBrand = extra['Old Tyre Brand'] || extra['Old Brand'] || ''
+              const oldFitDate = extra['Remove Date'] || ''
+              const oldFitKm = extra['Remove KM'] || ''
+              const missingFields = [
+                !String(r.serial_no ?? '').trim() && 'fitted serial',
+                !String(r.asset_no ?? '').trim() && 'asset',
+                !String(r.position ?? '').trim() && 'wheel position',
+                !String(r.issue_date ?? '').trim() && 'fit date',
+              ].filter(Boolean)
+              const rowMatch = d.dupTyre?.matches?.[index]
+              const match = rowMatch?.status
+              const oldMatch = rowMatch?.old_match
+              const assetKey = (value) => String(value ?? '').trim().toUpperCase().replace(/\s+/g, '')
+              const positionKey = (value) => String(value ?? '').trim().toUpperCase()
+              const sameWheelRows = (oldMatch?.records || []).filter((old) => (
+                assetKey(old.asset_no) === assetKey(r.asset_no)
+                && positionKey(old.position) === positionKey(r.position)
+              ))
+              const oldRecord = sameWheelRows[0] || null
+              const oldIsClosed = oldRecord && (oldRecord.removal_date
+                || String(oldRecord.status || '').toLowerCase().includes('removed')
+                || String(oldRecord.status || '').toLowerCase().includes('scrap'))
+              const oldActualRemoval = oldRecord ? `${oldRecord.removal_date || 'date missing'} / ${oldRecord.km_at_removal ?? 'KM missing'}` : 'No matching old tyre record'
+              const oldMatchLabel = !oldSerial ? 'Old serial absent from source'
+                : oldMatch?.status === 'not_found' ? 'Old serial not found in TyrePulse'
+                  : sameWheelRows.length > 1 ? 'Multiple old-serial matches on this wheel'
+                    : oldRecord ? `Found on same wheel (${oldRecord.status || 'status not set'}${oldIsClosed ? ', already closed' : ', candidate to close'} )`
+                      : (oldMatch?.records || []).length ? 'Found in TyrePulse on a different wheel'
+                        : 'Could not check old serial'
+              const candidateLabel = (rowMatch?.candidates || []).map((candidate) => [
+                candidate.serial_no || 'serial missing', candidate.asset_no || 'asset missing',
+                candidate.position || 'wheel missing', candidate.issue_date || 'date missing',
+                candidate.status || '',
+              ].filter(Boolean).join(' / ')).join('; ')
+              const matchLabel = missingFields.length ? `Incomplete: missing ${missingFields.join(', ')}`
+                : match === 'possible_existing' ? 'Possible existing row: review before adding'
+                  : match === 'old_serial_conflict' ? 'Old serial conflicts with live wheel history'
+                    : match === 'already_in_system' ? 'Fitment already in TyrePulse'
+                      : match === 'repeated_in_upload' ? 'Repeated fitment row in this file'
+                        : match === 'new_fitment' ? 'New fitment not found in TyrePulse'
+                          : 'Missing key: review'
+              const actionLabel = missingFields.length ? `Held from tyre import until ${missingFields.join(', ')} are supplied`
+                : ['possible_existing', 'old_serial_conflict'].includes(match) ? 'Held: resolve the live-record match before importing'
+                  : match === 'already_in_system'
+                ? 'Fitment already present; refresh only changed fields'
+                : match === 'repeated_in_upload'
+                  ? 'Repeated fitment key; nonblank details are merged before saving'
+                  : oldSerial && oldRecord && !oldIsClosed
+                    ? `Ramco says remove ${oldSerial} → fit ${r.serial_no || 'serial missing'}; old record is on this wheel`
+                    : oldSerial ? `Review old serial match before adding ${r.serial_no || 'new tyre'}`
+                      : `Fit ${r.serial_no || 'serial missing'}; old serial missing in source`
+              return { ...r, site_label: r.site || 'Missing in Ramco export', old_serial: oldSerial, old_brand: oldBrand, old_fit_date: oldFitDate || 'Not provided', old_fit_km: oldFitKm || 'Not provided', old_actual_removal: oldActualRemoval, old_match_label: oldMatchLabel, match_label: matchLabel, potential_existing_label: candidateLabel || (match === 'old_serial_conflict' ? 'See old serial and wheel match above' : 'None found'), action_label: actionLabel }
+            })
+          } catch { d.dupTyre = null; d.tyrePreviewRows = [] }
+        }
       }
       // Tyre cost validation BEFORE commit (expense grid + monthly tyres). Stored prices
       // are read only for the grid: monthly tyre rows are never priced by size alone.
@@ -319,9 +403,17 @@ export default function ErpIntake() {
         }
         // Combined job-card + tyre export: also load the tyre_records carried alongside.
         let tyreRes = null
-        if (d.type === 'combined' && Array.isArray(d.tyreRows) && d.tyreRows.length) {
-          const tyres = d.tyreRows.map((r) => ({ ...r, country }))
-          tyreRes = await loadIntake('tyre_records', tyres, { country })
+        if (['combined', 'ramco_job_lines'].includes(d.type) && Array.isArray(d.tyreRows) && d.tyreRows.length) {
+          const matches = d.dupTyre?.matches || []
+          const heldStatuses = new Set(['missing_key', 'possible_existing', 'old_serial_conflict'])
+          const heldTyreRows = d.type === 'ramco_job_lines'
+            ? d.tyreRows.filter((_, index) => heldStatuses.has(matches[index]?.status))
+            : []
+          const tyres = d.tyreRows
+            .filter((_, index) => d.type !== 'ramco_job_lines' || !heldStatuses.has(matches[index]?.status))
+            .map((r) => ({ ...r, country }))
+          if (tyres.length) tyreRes = await loadIntake('tyre_records', tyres, { country })
+          d.tyresHeldForReview = heldTyreRows.length
         }
         const excludedByValidation = d.costPreview?.excludedCount || 0
         // Tyre rows the replacement check could not place on the wheel were held
@@ -344,9 +436,10 @@ export default function ErpIntake() {
           tyresSourceRows: Array.isArray(d.tyreRows) ? d.tyreRows.length : 0,
           tyresInserted: tyreRes?.inserted ?? 0,
           tyresUpdated: tyreRes?.updated ?? 0,
+          tyresHeldForReview: d.tyresHeldForReview ?? 0,
           tyresNotAdded: Math.max(
             0,
-            (Array.isArray(d.tyreRows) ? d.tyreRows.length : 0) - (tyreRes?.inserted ?? 0) - (tyreRes?.updated ?? 0) - (tyreRes?.failed ?? 0),
+            (Array.isArray(d.tyreRows) ? d.tyreRows.length : 0) - (tyreRes?.inserted ?? 0) - (tyreRes?.updated ?? 0) - (tyreRes?.failed ?? 0) - (d.tyresHeldForReview ?? 0),
           ),
         })
         setResults([...out])
@@ -368,6 +461,7 @@ export default function ErpIntake() {
   }, [detected, country])
 
   const reset = useCallback(() => {
+    setReviewConfirmed(false)
     setPhase('idle')
     setFileName('')
     setDetected([])
@@ -378,6 +472,10 @@ export default function ErpIntake() {
 
   const pct = progress.t ? Math.round((progress.d / progress.t) * 100) : 0
   const importing = phase === 'importing'
+  const ramcoReviewRequired = detected.some((d) => d.type === 'ramco_job_lines')
+  const tyreReviewBlocked = detected.some((d) => d.type === 'ramco_job_lines'
+    && (d.tyreRows || []).length > 0
+    && (!Array.isArray(d.dupTyre?.matches) || d.dupTyre.matches.length !== d.tyreRows.length))
 
   return (
     <div className="space-y-6">
@@ -395,7 +493,7 @@ export default function ErpIntake() {
           id="intake-country"
           value={countryChoice}
           onChange={(e) => setCountryChoice(e.target.value)}
-          disabled={busy}
+          disabled={busy || phase !== 'idle'}
           className="input min-h-[44px] text-sm disabled:opacity-50"
         >
           {(COUNTRIES || []).map((c) => <option key={c} value={c}>{c}</option>)}
@@ -419,6 +517,10 @@ export default function ErpIntake() {
           <li className="flex items-start gap-2">
             <FileSpreadsheet className="h-4 w-4 mt-0.5 shrink-0 text-[var(--text-tertiary)]" />
             <span><span className="font-medium text-[var(--text-primary)]">Monthly Tyres Consumption</span> to tyre lifecycle</span>
+          </li>
+          <li className="flex items-start gap-2">
+            <FileSpreadsheet className="h-4 w-4 mt-0.5 shrink-0 text-[var(--text-tertiary)]" />
+            <span><span className="font-medium text-[var(--text-primary)]">Ramco Job Card + Tyre Detail</span> to work orders and reviewed old/new tyre fitments</span>
           </li>
           <li className="flex items-start gap-2">
             <FileSpreadsheet className="h-4 w-4 mt-0.5 shrink-0 text-[var(--text-tertiary)]" />
@@ -628,8 +730,30 @@ export default function ErpIntake() {
                   )}
 
                   {/* NON-GRID: sample table */}
-                  {d.type !== 'grid' && (SAMPLE_COLS[d.target] || []).length > 0 && (
+                  {d.type !== 'grid' && d.type !== 'ramco_job_lines' && (SAMPLE_COLS[d.target] || []).length > 0 && (
                     <SamplePreview target={d.target} rows={d.rows} />
+                  )}
+
+                  {d.type === 'ramco_job_lines' && (
+                    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2,#0f172a)]/30 p-4 space-y-3">
+                      <div>
+                        <p className="text-sm font-semibold text-[var(--text-primary)]">Tyre replacement row review</p>
+                        <p className="mt-1 text-xs text-[var(--text-tertiary)]">
+                          Each source row shows its ERP row number, area/site, removed tyre, replacement tyre, and live match. Incomplete tyre rows stay visible and are held from tyre import until their serial, asset, wheel, and fit date are supplied.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">
+                        <span>{num(d.tyreRows?.length || 0)} tyre-source rows</span>
+                        {d.dupTyre?.keyed && <>
+                          <span>{num(d.dupTyre.fresh)} new fitments</span>
+                          <span>{num(d.dupTyre.matches?.filter((m) => m.status === 'already_in_system').length || 0)} already in TyrePulse</span>
+                          <span>{num(d.dupTyre.matches?.filter((m) => m.status === 'repeated_in_upload').length || 0)} repeated in this file</span>
+                          <span>{num(d.dupTyre.blocked || 0)} held for missing fields or possible duplicate / old-serial conflict</span>
+                          <span>{num(d.tyreRows?.filter((r) => !String(r.site || '').trim()).length || 0)} missing area / site</span>
+                        </>}
+                      </div>
+                      <SamplePreview target="tyre_records" kind="ramco_tyre_detail" rows={d.tyrePreviewRows || []} />
+                    </div>
                   )}
 
                   {/* Per-sheet import status */}
@@ -740,6 +864,15 @@ export default function ErpIntake() {
             )}
           </div>
 
+          {tyreReviewBlocked && phase === 'preview' && (
+            <div role="alert" className="card p-4 border border-amber-500/40 flex items-start gap-2">
+              <AlertTriangle className="h-5 w-5 mt-0.5 text-amber-400 shrink-0" aria-hidden="true" />
+              <p className="text-sm text-[var(--text-secondary)]">
+                TyrePulse could not finish checking every tyre fitment against the existing records. Import is paused for this Ramco layout until the comparison completes, so existing tyres are not accidentally added again.
+              </p>
+            </div>
+          )}
+
           {/* Big-file guidance */}
           {totalRows > 40000 && (
             <div className="card p-4 flex items-start gap-2 border border-[var(--warning,#f59e0b)]/40">
@@ -782,16 +915,24 @@ export default function ErpIntake() {
 
           {/* Import button */}
           {phase === 'preview' && (
-            <div className="flex justify-end">
+            <div className="space-y-3">
+              {ramcoReviewRequired && (
+                <label className="flex items-start gap-3 rounded-xl border border-[var(--border)] p-3 text-sm text-[var(--text-secondary)]">
+                  <input type="checkbox" className="mt-1" checked={reviewConfirmed} onChange={(e) => setReviewConfirmed(e.target.checked)} />
+                  <span>I reviewed the Ramco row matches, removed and fitted tyre details, and any different-wheel, possible-duplicate, or missing-area flags. Incomplete or conflicting tyre rows will be held. Matching tyre and work-order records will be refreshed with supplied details.</span>
+                </label>
+              )}
+              <div className="flex justify-end">
               <button
                 type="button"
                 className="btn-primary inline-flex items-center gap-2"
                 onClick={runImport}
-                disabled={busy || !totalRows}
+                disabled={busy || !totalRows || tyreReviewBlocked || (ramcoReviewRequired && !reviewConfirmed)}
               >
                 <ArrowRight className="h-4 w-4" />
-                Import {num(totalRows)} rows
+                {detected.some((d) => d.type === 'ramco_job_lines') ? 'Confirm reviewed rows and import' : `Import ${num(totalRows)} rows`}
               </button>
+              </div>
             </div>
           )}
         </div>
@@ -812,6 +953,7 @@ export default function ErpIntake() {
               <KpiTile label="Exact duplicates" value={num(doneTotals.notAdded)} sub="unchanged, already stored" />
               <KpiTile label="Excluded by validation" value={num(doneTotals.excludedByValidation)} tone={doneTotals.excludedByValidation ? 'text-amber-400' : 'text-[var(--text-primary)]'} sub={doneTotals.excludedByValidation ? 'invalid or duplicate cost rows' : 'none'} />
               <KpiTile label="Held for review" value={num(doneTotals.heldForReview)} tone={doneTotals.heldForReview ? 'text-amber-400' : 'text-[var(--text-primary)]'} sub={doneTotals.heldForReview ? 'tyre placement needs a decision' : 'none'} />
+              <KpiTile label="Tyre rows missing details" value={num(doneTotals.tyresHeldForReview)} tone={doneTotals.tyresHeldForReview ? 'text-amber-400' : 'text-[var(--text-primary)]'} sub={doneTotals.tyresHeldForReview ? 'not imported; fix source details first' : 'none'} />
               <KpiTile label="Failed" value={num(doneTotals.failed)} tone={doneTotals.failed ? 'text-red-400' : 'text-[var(--text-primary)]'} sub={doneTotals.failed ? 're-run to retry these' : 'none'} />
             </div>
             <div className="mt-4 w-full max-w-lg space-y-2 text-left">

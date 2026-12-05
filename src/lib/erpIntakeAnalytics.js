@@ -43,6 +43,12 @@ export function resultSummary(row) {
     if (c.excludedByValidation) parts.push(`${num(c.excludedByValidation)} excluded by validation`)
     if (c.heldForReview) parts.push(`${num(c.heldForReview)} held for review`)
   }
+  if (row?.tyresSourceRows) {
+    parts.push(`${num(row.tyresInserted)} tyre rows new`)
+    if (row.tyresUpdated) parts.push(`${num(row.tyresUpdated)} tyre rows refreshed`)
+    if (row.tyresHeldForReview) parts.push(`${num(row.tyresHeldForReview)} tyre rows held for missing details`)
+    if (row.tyresNotAdded) parts.push(`${num(row.tyresNotAdded)} tyre rows unchanged or not added`)
+  }
   if (c.failed) parts.push(`${num(c.failed)} failed`)
   return parts.join(', ')
 }
@@ -112,11 +118,12 @@ export function resultTotals(results = []) {
       acc.failed += c.failed
       acc.tyresInserted += n(r?.tyresInserted)
       acc.tyresUpdated += n(r?.tyresUpdated)
+      acc.tyresHeldForReview += n(r?.tyresHeldForReview)
       return acc
     },
     {
       processed: 0, inserted: 0, updated: 0, notAdded: 0,
-      excludedByValidation: 0, heldForReview: 0, failed: 0, tyresInserted: 0, tyresUpdated: 0,
+      excludedByValidation: 0, heldForReview: 0, failed: 0, tyresInserted: 0, tyresUpdated: 0, tyresHeldForReview: 0,
     },
   )
 }
@@ -153,7 +160,7 @@ export function importReportRows(results = [], country = '') {
       excluded: isSnapshot ? 'N/A' : c.excludedByValidation,
       heldForReview: isSnapshot ? 'N/A' : c.heldForReview,
       failed: c.failed,
-      tyres: n(r?.tyresSourceRows) ? `${num(r.tyresInserted)} / ${num(r.tyresUpdated)}` : 'N/A',
+      tyres: n(r?.tyresSourceRows) ? `${num(r.tyresInserted)} new / ${num(r.tyresUpdated)} refreshed / ${num(r.tyresHeldForReview)} held` : 'N/A',
     }
   })
 }

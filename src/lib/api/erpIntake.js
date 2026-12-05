@@ -207,7 +207,12 @@ async function existingKeys(table, column, country, { org } = {}) {
 function tyreLifecycleKey(row) {
   const norm = (v) => String(v ?? '').trim().toLowerCase()
   const day = (v) => norm(v).slice(0, 10)
-  return [norm(row.serial_no), norm(row.asset_no), norm(row.position), day(row.issue_date)].join('|')
+  return [
+    norm(row.serial_no || row.serial_number || row.tyre_serial),
+    norm(row.asset_no || row.asset_number),
+    norm(row.position || row.tyre_position),
+    day(row.issue_date || row.fitment_date),
+  ].join('|')
 }
 
 /** Existing tyre lifecycle keys for this country, paged. Fails fast (see
@@ -215,7 +220,7 @@ function tyreLifecycleKey(row) {
 async function existingTyreKeys(country, { org } = {}) {
   return pagedExistenceSet(
     (from, size, after) => {
-      let q = supabase.from('tyre_records').select('serial_no,asset_no,position,issue_date,id')
+      let q = supabase.from('tyre_records').select('serial_no,asset_no,position,issue_date,serial_number,tyre_serial,asset_number,tyre_position,fitment_date,id')
       if (country) q = q.eq('country', country)
       if (org) q = q.eq('organisation_id', org)
       if (after != null) q = q.gt('id', after)
@@ -238,19 +243,27 @@ const NORM = (v) => String(v ?? '').trim().toLowerCase()
  * the server-side match is case-exact; the caller indexes results by normalised
  * key. Chunked to keep the .in() list short; country-scoped when given.
  */
-async function fetchRowsByIn(table, column, values, { country, org } = {}) {
+async function fetchRowsByIn(table, column, values, { country, org } = {}, projection = '*') {
   const uniq = [...new Set((values || []).filter((v) => v != null && String(v).trim() !== ''))]
   const out = []
-  for (let i = 0; i < uniq.length; i += 200) {
-    const chunk = uniq.slice(i, i + 200)
-    let q = supabase.from(table).select('*').in(column, chunk)
-    if (country) q = q.eq('country', country)
-    if (org) q = q.eq('organisation_id', org)
-    const { data, error } = await q
-    if (error) throw toServiceError(error)
-    if (data) out.push(...data)
+  const columns = table === 'tyre_records' && column === 'serial_no'
+    ? ['serial_no', 'serial_number', 'tyre_serial']
+    : table === 'tyre_records' && column === 'asset_no'
+      ? ['asset_no', 'asset_number']
+      : [column]
+  const variants = [...new Set(uniq.flatMap((v) => [String(v), String(v).toUpperCase(), String(v).toLowerCase()]))]
+  for (const searchColumn of columns) {
+    for (let i = 0; i < variants.length; i += 200) {
+      const chunk = variants.slice(i, i + 200)
+      let q = supabase.from(table).select(projection).in(searchColumn, chunk)
+      if (country) q = q.eq('country', country)
+      if (org) q = q.eq('organisation_id', org)
+      const { data, error } = await q
+      if (error) throw toServiceError(error)
+      if (data) out.push(...data)
+    }
   }
-  return out
+  return [...new Map(out.map((row) => [row.id, row])).values()]
 }
 
 // Columns never compared for "did anything change" and never overwritten on a
@@ -272,10 +285,10 @@ const normCmp = (v) => {
  *  file actually provides (non-blank) whose value differs. Empty incoming fields
  *  are ignored so a sparse re-export never blanks a curated value. Empty object
  *  means the incoming row is an exact duplicate (nothing to refresh). */
-function changedFields(incoming, existing) {
+function changedFields(incoming, existing, compareSkip = COMPARE_SKIP) {
   const patch = {}
   for (const [k, v] of Object.entries(incoming)) {
-    if (COMPARE_SKIP.has(k)) continue
+    if (compareSkip.has(k)) continue
     if (v == null || String(v).trim() === '') continue
     if (normCmp(v) !== normCmp(existing[k])) patch[k] = v
   }
@@ -344,7 +357,7 @@ function collapseByKey(rows, keyFn) {
  *   rows for the overlap and return Map(normKey -> row)
  * @returns {Promise<{inserted,updated,unchanged,failed}>}
  */
-async function mergeRows(table, collapsed, seen, loadExisting, onProgress) {
+async function mergeRows(table, collapsed, seen, loadExisting, onProgress, compareSkip = COMPARE_SKIP) {
   const toInsert = []
   const overlap = []
   for (const [k, r] of collapsed) {
@@ -360,7 +373,7 @@ async function mergeRows(table, collapsed, seen, loadExisting, onProgress) {
     // key that no longer resolves): treat as unchanged rather than risk a
     // duplicate-key insert. Nothing new is added, nothing is lost.
     if (!ex) { unchanged += 1; continue }
-    const patch = changedFields(row, ex)
+    const patch = changedFields(row, ex, compareSkip)
     if (Object.keys(patch).length) toUpdate.push({ id: ex.id, patch })
     else unchanged += 1
   }
@@ -414,12 +427,19 @@ export async function insertTyreRecords(rows = [], { onProgress, country } = {})
     throw new Error('Choose a country before importing tyre fitments: the replacement check needs it.')
   }
   if (latest.length) {
-    const payload = latest.map((r) => ({
-      asset_no: r.asset_no, position: r.tyre_position ?? r.position, serial_no: r.serial_no,
-      issue_date: r.issue_date ? String(r.issue_date).slice(0, 10) : null,
-      km_at_fitment: r.km_at_fitment ?? null, hrs_at_fitment: r.hrs_at_fitment ?? null,
-      job_card: r.job_card ?? null, vehicle_type: r.vehicle_type ?? null, size: r.size ?? null, brand: r.brand ?? null,
-    }))
+    const payload = latest.map((r) => {
+      const fields = r.extra_fields && typeof r.extra_fields === 'object' ? r.extra_fields : {}
+      return {
+        asset_no: r.asset_no, position: r.tyre_position ?? r.position, serial_no: r.serial_no,
+        issue_date: r.issue_date ? String(r.issue_date).slice(0, 10) : null,
+        km_at_fitment: r.km_at_fitment ?? null, hrs_at_fitment: r.hrs_at_fitment ?? null,
+        job_card: r.job_card ?? null, vehicle_type: r.vehicle_type ?? null, size: r.size ?? null, brand: r.brand ?? null,
+        old_serial_no: fields._ramco_old_serial_no || null,
+        old_fit_date: fields._ramco_old_fit_date || null,
+        old_fit_km: fields._ramco_old_fit_km || null,
+        old_fit_hrs: fields._ramco_old_fit_hrs || null,
+      }
+    })
     const { data, error } = await supabase.rpc('tyre_import_reconcile', {
       p_rows: payload, p_country: country, p_dry_run: false,
     })
@@ -452,7 +472,9 @@ export async function insertTyreRecords(rows = [], { onProgress, country } = {})
     for (const er of found) { const k = tyreLifecycleKey(er); if (!map.has(k)) map.set(k, er) }
     return map
   }
-  const res = await mergeRows('tyre_records', collapsed, seen, loadExisting, onProgress)
+  const preserveExistingStatus = rows.some((r) => r.extra_fields && Object.prototype.hasOwnProperty.call(r.extra_fields, '_ramco_old_serial_no'))
+  const compareSkip = preserveExistingStatus ? new Set([...COMPARE_SKIP, 'status']) : COMPARE_SKIP
+  const res = await mergeRows('tyre_records', collapsed, seen, loadExisting, onProgress, compareSkip)
   return {
     ...res,
     noKey: rows.length - usable.length,
@@ -564,15 +586,117 @@ export async function countExistingRows(target, rows = [], { country } = {}) {
     // Let a read failure PROPAGATE so the page records dup: null ("could not
     // check") instead of a false all-new preview from a swallowed empty set.
     const seen = await existingTyreKeys(country, { org })
-    let existing = 0
-    const inFile = new Set()
-    for (const r of rows) {
-      if (!String(r.serial_no ?? '').trim() && !String(r.asset_no ?? '').trim()) continue
-      const k = tyreLifecycleKey(r)
-      if (seen.has(k) || inFile.has(k)) existing += 1
-      else inFile.add(k)
+    const sourceOldSerial = (row) => {
+      const fields = row?.extra_fields && typeof row.extra_fields === 'object' ? row.extra_fields : {}
+      const key = Object.keys(fields).find((name) => {
+        const n = String(name).toLowerCase().replace(/[^a-z0-9]/g, '')
+        return n === 'oldserialno' || n === 'oldserial'
+      })
+      return key ? String(fields[key] ?? '').trim() : ''
     }
-    return { total, existing, fresh: total - existing, keyed: true }
+    const oldSerials = rows.map(sourceOldSerial)
+    const serialVariants = [...new Set(oldSerials.filter(Boolean).flatMap((s) => [s, s.toUpperCase(), s.toLowerCase()]))]
+    const oldRecords = serialVariants.length
+      ? await fetchRowsByIn('tyre_records', 'serial_no', serialVariants, { country, org })
+      : []
+    const oldBySerial = new Map()
+    for (const row of oldRecords) {
+      const serial = row.serial_no || row.serial_number || row.tyre_serial || ''
+      const key = String(serial).trim().toUpperCase()
+      if (!key) continue
+      if (!oldBySerial.has(key)) oldBySerial.set(key, [])
+      oldBySerial.get(key).push({
+        serial_no: serial,
+        asset_no: row.asset_no || row.asset_number || null,
+        position: row.tyre_position || row.position || null,
+        status: row.status || null,
+        issue_date: row.issue_date || row.fitment_date || null,
+        removal_date: row.removal_date || null,
+        km_at_removal: row.km_at_removal ?? null,
+      })
+    }
+    const isRamcoTyreLine = (row) => Object.entries(row?.extra_fields || {}).some(([name, value]) => {
+      const key = String(name).toLowerCase().replace(/[^a-z0-9]/g, '')
+      return (key === 'categoy' || key === 'category') && String(value ?? '').trim().toLowerCase() === 'tyres'
+    })
+    const ramcoRows = rows.filter(isRamcoTyreLine)
+    const candidateRows = ramcoRows.length
+      ? await fetchRowsByIn('tyre_records', 'asset_no', ramcoRows.map((row) => row.asset_no), { country, org }, 'id,serial_no,serial_number,tyre_serial,asset_no,asset_number,position,tyre_position,issue_date,fitment_date,status')
+      : []
+    let existing = 0
+    let blocked = 0
+    const inFile = new Set()
+    const blockedKeys = new Map()
+    const matches = rows.map((r, index) => {
+      const sourceSerial = oldSerials[index]
+      const priorRows = sourceSerial ? (oldBySerial.get(sourceSerial.toUpperCase()) || []) : []
+      const old_match = {
+        status: !sourceSerial ? 'not_provided' : priorRows.length ? 'found' : 'not_found',
+        records: priorRows,
+      }
+      const ramcoTyreLine = isRamcoTyreLine(r)
+      const missingRequired = ramcoTyreLine && (
+        !String(r.serial_no ?? '').trim() || !String(r.asset_no ?? '').trim()
+        || !String(r.position ?? '').trim() || !String(r.issue_date ?? '').trim()
+      )
+      if (missingRequired) {
+        blocked += 1
+        return { index, status: 'missing_key', old_match }
+      }
+      if (!String(r.serial_no ?? '').trim() && !String(r.asset_no ?? '').trim()) {
+        existing += 1
+        return { index, status: 'missing_key', old_match }
+      }
+      const k = tyreLifecycleKey(r)
+      if (seen.has(k)) {
+        existing += 1
+        return { index, status: 'already_in_system', old_match }
+      }
+      if (inFile.has(k)) {
+        if (blockedKeys.has(k)) {
+          blocked += 1
+          return { index, status: blockedKeys.get(k).status, old_match, candidates: blockedKeys.get(k).candidates }
+        }
+        existing += 1
+        return { index, status: 'repeated_in_upload', old_match }
+      }
+      inFile.add(k)
+      const sameWheelOld = priorRows.filter((old) => (
+        NORM(old.asset_no) === NORM(r.asset_no) && NORM(old.position) === NORM(r.position)
+      ))
+      if (sourceSerial && priorRows.length && sameWheelOld.length !== 1) {
+        blocked += 1
+        const blockedMatch = { status: 'old_serial_conflict', candidates: priorRows }
+        blockedKeys.set(k, blockedMatch)
+        return { index, ...blockedMatch, old_match }
+      }
+      const incomingDate = String(r.issue_date ?? '').slice(0, 10)
+      const possible = ramcoTyreLine ? candidateRows.filter((old) => {
+        const oldAsset = NORM(old.asset_no || old.asset_number)
+        const oldPosition = NORM(old.position || old.tyre_position)
+        const oldSerial = NORM(old.serial_no || old.serial_number || old.tyre_serial)
+        const oldDate = String(old.issue_date || old.fitment_date || '').slice(0, 10)
+        const sameAsset = oldAsset === NORM(r.asset_no)
+        const samePosition = !oldPosition || oldPosition === NORM(r.position)
+        const sameDate = incomingDate && oldDate && incomingDate === oldDate
+        const matchingSerialButMissingDate = oldSerial && oldSerial === NORM(r.serial_no) && !oldDate
+        return sameAsset && samePosition && (sameDate || matchingSerialButMissingDate)
+      }) : []
+      if (possible.length) {
+        blocked += 1
+        const blockedMatch = { status: 'possible_existing', candidates: possible.map((old) => ({
+          serial_no: old.serial_no || old.serial_number || old.tyre_serial || null,
+          asset_no: old.asset_no || old.asset_number || null,
+          position: old.position || old.tyre_position || null,
+          issue_date: old.issue_date || old.fitment_date || null,
+          status: old.status || null,
+        })) }
+        blockedKeys.set(k, blockedMatch)
+        return { index, ...blockedMatch, old_match }
+      }
+      return { index, status: 'new_fitment', old_match }
+    })
+    return { total, existing, fresh: total - existing - blocked, blocked, keyed: true, matches }
   }
   const col = KEY_COL[target]
   if (!col) return { total, existing: 0, fresh: total, keyed: false }
